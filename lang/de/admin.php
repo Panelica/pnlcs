@@ -3616,6 +3616,11 @@ return [
     'ticket_statuses.edit_marks_hint' => 'An: Eine bearbeitete Nachricht zeigt „bearbeitet“, eine entfernte Antwort hinterlässt den Hinweis „Nachricht entfernt“. Aus: Kunden sehen beides nicht. Das Team sieht beides immer.',
     'ticket_statuses.edit_marks_saved' => 'Gespeichert.',
     'tickets' => [
+        'auto_refresh' => 'Auto-Aktualisierung',
+        'auto_refresh_off' => 'Aus',
+        'auto_refresh_1' => 'Jede Minute',
+        'auto_refresh_5' => 'Alle 5 Min.',
+        'auto_refresh_15' => 'Alle 15 Min.',
         'add_reply' => 'Antwort hinzufügen',
         'back' => 'Zurück',
         'client_label' => 'Kunde:',

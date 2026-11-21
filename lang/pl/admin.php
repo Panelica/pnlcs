@@ -3616,6 +3616,11 @@ return [
     'ticket_statuses.edit_marks_hint' => 'Wł.: edytowana wiadomość ma oznaczenie „edytowano”, a usunięta odpowiedź zostawia wiersz „wiadomość usunięta”. Wył.: klient nie widzi żadnego z nich. Personel widzi je zawsze.',
     'ticket_statuses.edit_marks_saved' => 'Zapisano.',
     'tickets' => [
+        'auto_refresh' => 'Auto-odświeżanie',
+        'auto_refresh_off' => 'Wyłączone',
+        'auto_refresh_1' => 'Co minutę',
+        'auto_refresh_5' => 'Co 5 min',
+        'auto_refresh_15' => 'Co 15 min',
         'add_reply' => 'Dodaj odpowiedź',
         'back' => 'Wstecz',
         'client_label' => 'Klient:',
