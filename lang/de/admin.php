@@ -3016,6 +3016,7 @@ return [
         'terminated' => 'Beendet',
         'title' => 'Produkte/Dienstleistungen',
         'search_placeholder' => 'Domain, Benutzername, IP-Adresse oder Dienst-ID',
+        'total_with_addons' => 'Gesamt inkl. Zusatzoptionen',
         'unsuspend' => 'Suspendierung aufheben',
         'unsuspend_account' => 'Suspendierung aufheben',
         'username' => 'Benutzername',

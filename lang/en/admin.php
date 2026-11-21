@@ -3016,6 +3016,7 @@ return [
         'terminated' => 'Terminated',
         'title' => 'Products/Services',
         'search_placeholder' => 'Domain, username, IP address or service ID',
+        'total_with_addons' => 'Total with addons',
         'unsuspend' => 'Unsuspend',
         'unsuspend_account' => 'Unsuspend',
         'username' => 'Username',

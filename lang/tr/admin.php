@@ -2947,6 +2947,7 @@ return [
         'terminated' => 'Sonlandırılmış',
         'title' => 'Ürünler/Hizmetler',
         'search_placeholder' => 'Alan adı, kullanıcı adı, IP adresi ya da hizmet no',
+        'total_with_addons' => 'Eklentiler dahil toplam',
         'unsuspend' => 'Askıyı Kaldır',
         'unsuspend_account' => 'Askıyı Kaldır',
         'username' => 'Kullanıcı Adı',

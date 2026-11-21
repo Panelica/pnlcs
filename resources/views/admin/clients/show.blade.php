@@ -438,7 +438,7 @@ $tabs = ['summary'=>__('admin.clients.tab_summary'),'services'=>__('admin.client
             <td><a href="{{ route('admin.services.show', $service) }}" style="color:#337ab7;">{{ $service->product?->name ?? 'N/A' }}</a></td>
             <td>{{ $service->domain ?? '-' }}</td>
             <td>{{ cycle_label($service->billing_cycle) }}</td>
-            <td>{{ money_fmt($service->amount) }}</td>
+            <td>{{ money_fmt($service->amount) }}@if($service->recurringTotalWithAddons() > (float) $service->amount + 0.009)<span style="color:#999;"> ({{ __('admin.services.total_with_addons') }}: {{ money_fmt($service->recurringTotalWithAddons()) }})</span>@endif</td>
             <td>{{ $service->next_due_date?->format(date_fmt()) ?? '-' }}</td>
             <td><span class="badge-{{ strtolower($service->status) }}">{{ status_label($service->status) }}</span></td>
         </tr>

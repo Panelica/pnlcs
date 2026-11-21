@@ -3016,6 +3016,7 @@ return [
         'terminated' => '已终止',
         'title' => '服务',
         'search_placeholder' => '域名、用户名、IP 地址或服务 ID',
+        'total_with_addons' => '含附加项总额',
         'unsuspend' => '解除暂停',
         'unsuspend_account' => '解除账户暂停',
         'username' => '用户名',
