@@ -3616,6 +3616,8 @@ return [
     'ticket_statuses.edit_marks_hint' => 'On: an edited message says "edited" and a removed reply leaves a "message removed" line. Off: customers see neither. Staff always see both.',
     'ticket_statuses.edit_marks_saved' => 'Saved.',
     'tickets' => [
+        'order_newest_first' => 'Show newest first',
+        'order_oldest_first' => 'Show oldest first',
         'add_reply' => 'Add reply',
         'back' => 'Back',
         'client_label' => 'Client:',

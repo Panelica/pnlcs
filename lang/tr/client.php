@@ -1288,6 +1288,8 @@ return [
     ],
     'support_tickets' => 'Destek Talepleri',
     'tickets' => [
+        'order_newest_first' => 'Önce en yeni göster',
+        'order_oldest_first' => 'Önce en eski göster',
         'feedback_title' => 'Nasıl yardımcı olduk?',
         'feedback_question' => 'Bu talepte aldığınız desteği nasıl puanlarsınız?',
         'feedback_score_1' => 'Çok kötü',

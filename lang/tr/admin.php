@@ -3542,6 +3542,8 @@ return [
     'ticket_statuses.edit_marks_hint' => 'Açık: düzenlenen mesajda "düzenlendi" yazar, kaldırılan yanıtın yerinde "mesaj kaldırıldı" satırı kalır. Kapalı: müşteri ikisini de görmez. Personel her zaman görür.',
     'ticket_statuses.edit_marks_saved' => 'Kaydedildi.',
     'tickets' => [
+        'order_newest_first' => 'Önce en yeni göster',
+        'order_oldest_first' => 'Önce en eski göster',
         'add_reply' => 'Yanıt ekle',
         'back' => 'Geri',
         'client_label' => 'Müşteri:',

@@ -51,7 +51,28 @@
     @endif
 </div>
 
-{{-- Replies --}}
+{{-- Replies: newest-first toggle, then the thread --}}
+@php
+    $newestFirst = request('order') === 'newest';
+@endphp
+<div style="text-align:right;margin-bottom:8px;">
+    <a href="{{ route('client.tickets.show', array_filter(['ticket' => $ticket, 'order' => $newestFirst ? null : 'newest'])) }}" id="reply-order-toggle" data-order="{{ $newestFirst ? 'oldest' : 'newest' }}" style="font-size:12px;">
+        {{ $newestFirst ? __('client.tickets.order_oldest_first') : __('client.tickets.order_newest_first') }}
+    </a>
+</div>
+<script>
+(function(){
+    var KEY='pnlcs_ticket_reply_order';
+    try{
+        var pref=localStorage.getItem(KEY);
+        if(pref&&!new URLSearchParams(location.search).get('order')){
+            var u=new URL(location.href);u.searchParams.set('order',pref);location.replace(u.toString());return;
+        }
+    }catch(e){}
+    var t=document.getElementById('reply-order-toggle');
+    if(t)t.addEventListener('click',function(){try{localStorage.setItem(KEY,t.getAttribute('data-order'));}catch(e){}});
+})();
+</script>
 @foreach($ticket->replies as $reply)
 @if($reply->removed_at)
     {{-- Staff removed it: a line where it was, or nothing if the operator hides the marks. --}}

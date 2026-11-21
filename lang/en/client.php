@@ -1289,6 +1289,8 @@ return [
     ],
     'support_tickets' => 'Support Tickets',
     'tickets' => [
+        'order_newest_first' => 'Show newest first',
+        'order_oldest_first' => 'Show oldest first',
         'feedback_title' => 'How did we do?',
         'feedback_question' => 'How would you rate the help you got with this ticket?',
         'feedback_score_1' => 'Very poor',

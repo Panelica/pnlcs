@@ -126,10 +126,15 @@ class TicketController extends Controller
         return redirect()->route('client.tickets.show', $ticket)->with('success', __('messages.success.ticket_opened'));
     }
 
-    public function show(Ticket $ticket)
+    public function show(Request $request, Ticket $ticket)
     {
         abort_if($ticket->client_id !== $this->getClientId(), 403);
         $ticket->load('department.translations', 'replies', 'feedback');
+
+        // Same newest-first option the admin ticket view has.
+        if ($request->query('order') === 'newest') {
+            $ticket->setRelation('replies', $ticket->replies->sortByDesc('id')->values());
+        }
 
         // A reply stores the staff member's sign-in username (ticket_replies.admin).
         // That is half of an admin login and is not for the customer: they see

@@ -3616,6 +3616,8 @@ return [
     'ticket_statuses.edit_marks_hint' => '开启：编辑过的消息显示“已编辑”，删除的回复会留下“消息已删除”一行。关闭：客户两者都看不到。员工始终可见。',
     'ticket_statuses.edit_marks_saved' => '已保存。',
     'tickets' => [
+        'order_newest_first' => '最新回复在前',
+        'order_oldest_first' => '最早回复在前',
         'add_reply' => '添加回复',
         'back' => '返回',
         'client_label' => '客户：',

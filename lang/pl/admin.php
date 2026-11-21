@@ -3616,6 +3616,8 @@ return [
     'ticket_statuses.edit_marks_hint' => 'Wł.: edytowana wiadomość ma oznaczenie „edytowano”, a usunięta odpowiedź zostawia wiersz „wiadomość usunięta”. Wył.: klient nie widzi żadnego z nich. Personel widzi je zawsze.',
     'ticket_statuses.edit_marks_saved' => 'Zapisano.',
     'tickets' => [
+        'order_newest_first' => 'Pokaż najnowsze pierwsze',
+        'order_oldest_first' => 'Pokaż najstarsze pierwsze',
         'add_reply' => 'Dodaj odpowiedź',
         'back' => 'Wstecz',
         'client_label' => 'Klient:',

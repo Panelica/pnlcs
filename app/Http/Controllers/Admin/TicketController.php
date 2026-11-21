@@ -122,9 +122,15 @@ class TicketController extends Controller
         return ctype_digit($input) ? \App\Models\Client::find((int) $input) : \App\Models\Client::where('email', $input)->first();
     }
 
-    public function show(Ticket $ticket)
+    public function show(Request $request, Ticket $ticket)
     {
         $ticket->load('department', 'client', 'replies.revisions', 'revisions', 'notes', 'feedback');
+
+        // ?order=newest: the thread reads bottom-up in long tickets - read the
+        // fresh end without scrolling there. Display-only; the stored order is untouched.
+        if ($request->query('order') === 'newest') {
+            $ticket->setRelation('replies', $ticket->replies->sortByDesc('id')->values());
+        }
 
         // For the options panel.
         $options = auth('admin')->user()?->hasPermission('manage_tickets') ? [

@@ -3616,6 +3616,8 @@ return [
     'ticket_statuses.edit_marks_hint' => 'An: Eine bearbeitete Nachricht zeigt „bearbeitet“, eine entfernte Antwort hinterlässt den Hinweis „Nachricht entfernt“. Aus: Kunden sehen beides nicht. Das Team sieht beides immer.',
     'ticket_statuses.edit_marks_saved' => 'Gespeichert.',
     'tickets' => [
+        'order_newest_first' => 'Neueste zuerst anzeigen',
+        'order_oldest_first' => 'Älteste zuerst anzeigen',
         'add_reply' => 'Antwort hinzufügen',
         'back' => 'Zurück',
         'client_label' => 'Kunde:',
