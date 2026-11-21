@@ -109,7 +109,7 @@ class ConfigController extends Controller
     }
 
     /**
-     * Who is told about a new ticket, from the staff form.
+     * Who is told about a ticket and its replies, from the staff form.
      *
      * Admin has carried support_departments and ticket_notifications since
      * the first release, and nothing set or read them: the new-ticket alert

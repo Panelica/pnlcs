@@ -210,10 +210,10 @@ class SendNotificationListener
     }
 
     /**
-     * The staff who asked to hear about new tickets in this ticket's department.
+     * The staff who asked to hear about tickets in this ticket's department.
      *
      * Set on the staff form: the departments a member of staff handles, and
-     * whether new tickets there are emailed to them. Nobody is in a department
+     * whether tickets there are emailed to them. Nobody is in a department
      * until somebody is put there, so the company address alone is told until
      * then, as before. That address is not mailed twice.
      *
@@ -258,6 +258,13 @@ class SendNotificationListener
                 $adminEmail = Setting::get('Email', null);
                 if ($adminEmail) {
                     Mail::to($adminEmail)->queue(new TicketReplyMail($event->ticket, $event->replyMessage, false));
+                }
+                // The same staff who hear about new tickets in this department
+                // hear about the customer's replies to them, using the same
+                // ticket_notifications opt-in and the same deduplication
+                // against the address that was just told.
+                foreach ($this->departmentStaffEmails($event->ticket, $adminEmail) as $staffEmail) {
+                    Mail::to($staffEmail)->queue(new TicketReplyMail($event->ticket, $event->replyMessage, false));
                 }
             }
         } catch (\Throwable $e) {
