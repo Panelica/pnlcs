@@ -211,7 +211,7 @@ test('the client page shows the unpaid total in red only when something is owed'
     $client = Client::factory()->create();
 
     $page = $this->actingAs($admin, 'admin')->get(route('admin.clients.show', $client))->assertOk()->getContent();
-    $redCard = '#<div class="stat-card"\s+style="border-color:\#d9534f;"\s*>#';
+    $redCard = '#class="stat-card"[^>]*border-color:\#d9534f;#';
     expect($page)->toContain(__('admin.clients.unpaid_invoices'))
         ->and(preg_match($redCard, $page))->toBe(0);
 
