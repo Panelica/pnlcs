@@ -4341,6 +4341,11 @@ return [
     'settings.test_email_mail_off' => 'Testowy e-mail nie został wysłany: wysyłanie e-maili jest wyłączone na tej stronie.',
     'settings.test_email_cancelled' => 'Testowy e-mail nie został wysłany: anulował go hook poczty.',
     'server_sync' => [
+        'link_placeholder' => 'Istniejąca usługa #',
+        'link_help' => 'Wybierz istniejącą usługę zamiast tworzyć nową dla tego konta.',
+        'linked' => 'Połączono kont z istniejącymi usługami: :count.',
+        'service_already_linked' => 'Usługa #:id jest już połączona z kontem.',
+        'service_other_server' => 'Usługa #:id jest przypisana do serwera #:server, więc nie może zostać połączona z kontem na tym serwerze. Najpierw przenieś usługę.',
         'button' => 'Synchronizuj konta',
         'title' => 'Konta na :name',
         'back' => 'Wróć do serwerów',

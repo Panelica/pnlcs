@@ -4341,6 +4341,11 @@ return [
     'settings.test_email_mail_off' => 'Deneme e-postası gönderilmedi: giden e-posta bu sayfada kapalı.',
     'settings.test_email_cancelled' => 'Deneme e-postası gönderilmedi: bir e-posta kancası onu iptal etti.',
     'server_sync' => [
+        'link_placeholder' => 'Mevcut hizmet #',
+        'link_help' => 'Bu hesap için yeni hizmet oluşturmak yerine mevcut bir hizmet seçin.',
+        'linked' => ':count hesap mevcut hizmetlere bağlandı.',
+        'service_already_linked' => '#:id numaralı hizmet zaten bir hesaba bağlı.',
+        'service_other_server' => '#:id numaralı hizmet #:server numaralı sunucuya atanmış, bu nedenle bu sunucudaki bir hesaba bağlanamaz. Önce hizmeti taşıyın.',
         'button' => 'Hesapları eşitle',
         'title' => ':name üzerindeki hesaplar',
         'back' => 'Sunuculara dön',

@@ -4341,6 +4341,11 @@ return [
     'settings.test_email_mail_off' => '测试邮件未发送：此页面已关闭外发邮件。',
     'settings.test_email_cancelled' => '测试邮件未发送：某个邮件钩子取消了它。',
     'server_sync' => [
+        'link_placeholder' => '现有服务 #',
+        'link_help' => '为该账户选择一个现有服务，而不是新建。',
+        'linked' => '已将 :count 个账户关联到现有服务。',
+        'service_already_linked' => '服务 #:id 已关联到一个账户。',
+        'service_other_server' => '服务 #:id 已分配到服务器 #:server，因此无法关联到此服务器上的账户。请先移动该服务。',
         'button' => '同步账户',
         'title' => ':name 上的账户',
         'back' => '返回服务器',
