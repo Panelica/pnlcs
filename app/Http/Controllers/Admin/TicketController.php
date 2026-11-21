@@ -357,4 +357,32 @@ class TicketController extends Controller
 
         return back()->with('success', __('admin.tickets.bulk_deleted', ['count' => $deleted]));
     }
+
+    /**
+     * Close the tickets ticked on the list. The same service path the options
+     * panel uses, so TicketClosed (and its hook) fires per ticket;
+     * already-closed tickets are skipped - no double event, no duplicate log.
+     * Closing never emails the customer: TicketClosed has no listener in
+     * EventServiceProvider, only the addon-hook bridge, and nothing in
+     * modules/ registers those hooks.
+     */
+    public function bulkClose(Request $request): \Illuminate\Http\RedirectResponse
+    {
+        $validated = $request->validate([
+            'ticket_ids' => 'required|array|min:1|max:500',
+            'ticket_ids.*' => 'integer',
+        ]);
+
+        $service = app(\App\Services\TicketService::class);
+        $by = auth('admin')->user()->username;
+        $closed = 0;
+        foreach (Ticket::whereIn('id', $validated['ticket_ids'])
+            ->whereRaw('LOWER(status) <> ?', ['closed'])->get() as $ticket) {
+            $service->closeTicket($ticket);
+            \App\Models\ActivityLog::log("Ticket #{$ticket->tid} closed (bulk) by {$by}", $by, $ticket->client_id);
+            $closed++;
+        }
+
+        return back()->with('success', __('admin.tickets.bulk_closed', ['count' => $closed]));
+    }
 }

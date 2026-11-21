@@ -35,6 +35,7 @@
     <div style="padding:10px 16px;border-bottom:1px solid #e5e7eb;display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
         <strong style="font-size:12px;color:#777;margin-right:6px;">{{ __('admin.invoices.bulk_actions') }}:</strong>
         <button type="submit" class="btn btn-danger btn-sm" id="ticket-bulk-delete"><i class="fas fa-trash"></i> {{ __('admin.tickets.bulk_delete') }}</button>
+        <button type="submit" class="btn btn-warning btn-sm" id="ticket-bulk-close" formaction="{{ route('admin.tickets.bulk-close') }}"><i class="fas fa-check-double"></i> {{ __('admin.tickets.bulk_close') }}</button>
     </div>
     @endif
     <table class="data-table">
@@ -97,15 +98,21 @@
 document.getElementById('ticket-select-all').addEventListener('change', function () {
     document.querySelectorAll('.ticket-row-checkbox').forEach(function (cb) { cb.checked = this.checked; }, this);
 });
-document.getElementById('ticket-bulk-delete').addEventListener('click', function (e) {
-    var count = document.querySelectorAll('.ticket-row-checkbox:checked').length;
-    if (count === 0) {
-        e.preventDefault();
-        pnDialog.alert(@js(__('admin.tickets.select_none')), { icon: 'warning' });
-        return;
-    }
-    return pnConfirm(e, @js(__('admin.tickets.bulk_delete_confirm')).replace(':count', count), { danger: true });
-});
+// Both bulk buttons share the none-selected guard and a count confirm; each
+// submits to its own endpoint via formaction.
+function wireBulkButton(id, confirmText, opts) {
+    document.getElementById(id).addEventListener('click', function (e) {
+        var count = document.querySelectorAll('.ticket-row-checkbox:checked').length;
+        if (count === 0) {
+            e.preventDefault();
+            pnDialog.alert(@js(__('admin.tickets.select_none')), { icon: 'warning' });
+            return;
+        }
+        return pnConfirm(e, confirmText.replace(':count', count), opts);
+    });
+}
+wireBulkButton('ticket-bulk-close', @js(__('admin.tickets.bulk_close_confirm')), {});
+wireBulkButton('ticket-bulk-delete', @js(__('admin.tickets.bulk_delete_confirm')), { danger: true });
 </script>
 @endif
 
