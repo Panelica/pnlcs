@@ -3023,6 +3023,9 @@ return [
     'services.status_hint_cancelled' => 'Hizmet iptal edildi',
     'services.delete_hint' => 'Hizmeti müşteriden ayır ve kalıcı olarak sil',
     'settings' => [
+        'ticket_reply_order' => 'Bilet yanıtları',
+        'ticket_reply_order_oldest' => 'Önce en eski',
+        'ticket_reply_order_newest' => 'Önce en yeni',
         'proforma_number_format' => 'Proforma numaralandırma düzeni',
         'proforma_number_last' => 'Son proforma',
         'proforma_enabled' => 'Proforma düzenini etkinleştir',
