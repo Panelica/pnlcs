@@ -11,19 +11,14 @@
     </form>
 </div>
 
+@php
+    $adminTabs = ['' => __('common.form.all')] + collect(['active', 'suspended', 'terminated', 'pending', 'cancelled'])->mapWithKeys(fn ($v) => [$v => status_label($v)])->all();
+    $adminQuery = ['q' => request('q')];
+@endphp
+
 <!-- Status Filter Tabs -->
-<div style="margin-bottom:16px;border-bottom:1px solid #ddd;display:flex;gap:0;flex-wrap:wrap;">
-    @foreach(["", "active", "suspended", "terminated", "pending", "cancelled"] as $val)
-    @php
-        $label = $val === "" ? __('common.form.all') : status_label($val);
-        $isActive = (request("status", "") == $val);
-    @endphp
-    <a href="{{ route("admin.services.index", array_filter(["status" => $val, "q" => request("q")])) }}"
-       style="display:inline-block;padding:8px 16px;font-size:13px;text-decoration:none;color:{{ $isActive ? "#1a4d80" : "#666" }};font-weight:{{ $isActive ? "700" : "400" }};border-bottom:{{ $isActive ? "3px solid #1a4d80" : "3px solid transparent" }};margin-bottom:-1px;">
-        {{ $label }}
-    </a>
-    @endforeach
-</div>
+<x-status-tabs :items="$adminTabs" :active="request('status', '')" :route="'admin.services.index'" :query="$adminQuery">
+</x-status-tabs>
 
 <!-- Table -->
 <div class="card">

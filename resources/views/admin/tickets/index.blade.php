@@ -7,23 +7,18 @@
     <a href="{{ route('admin.tickets.create') }}" class="btn btn-primary btn-sm">+ {{ __('admin.tickets.open_ticket') }}</a>
 </div>
 
+@php
+    $adminTabs = ['' => __('common.form.all')] + collect(['open', 'answered', 'customer-reply', 'closed', 'on hold'])->mapWithKeys(fn ($v) => [$v => status_label($v)])->all();
+    $adminQuery = [];
+@endphp
+
 <!-- Status Filter Tabs -->
-<div style="margin-bottom:16px;border-bottom:1px solid #ddd;display:flex;gap:0;flex-wrap:wrap;">
-    @foreach(["", "open", "answered", "customer-reply", "closed", "on hold"] as $val)
-    @php
-        $label = $val === "" ? __('common.form.all') : status_label($val);
-        $isActive = (request("status", "") == $val);
-    @endphp
-    <a href="{{ route("admin.tickets.index", ["status" => $val]) }}"
-       style="display:inline-block;padding:8px 16px;font-size:13px;text-decoration:none;color:{{ $isActive ? "#1a4d80" : "#666" }};font-weight:{{ $isActive ? "700" : "400" }};border-bottom:{{ $isActive ? "3px solid #1a4d80" : "3px solid transparent" }};margin-bottom:-1px;">
-        {{ $label }}
-    </a>
-    @endforeach
+<x-status-tabs :items="$adminTabs" :active="request('status', '')" :route="'admin.tickets.index'" :query="$adminQuery">
     <a href="{{ request()->boolean('guests') ? route('admin.tickets.index', request()->except('guests', 'page')) : route('admin.tickets.index', array_merge(request()->except('page'), ['guests' => 1])) }}"
        style="margin-left:auto;align-self:center;font-size:12px;text-decoration:none;padding:4px 10px;border-radius:12px;border:1px solid {{ request()->boolean('guests') ? '#1a4d80' : '#ddd' }};color:{{ request()->boolean('guests') ? '#1a4d80' : '#666' }};">
         <i class="fas fa-user-slash"></i> {{ __('admin.tickets.only_guests') }}
     </a>
-</div>
+</x-status-tabs>
 
 @php $canDelete = auth('admin')->user()?->hasPermission('manage_tickets'); @endphp
 
