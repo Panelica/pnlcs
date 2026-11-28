@@ -78,6 +78,31 @@ class BankMatchController extends BankPaymentsController
         );
     }
 
+    public function dismiss(BankTransaction $transaction): RedirectResponse
+    {
+        $this->ensureActive();
+
+        abort_if(in_array((string) $transaction->matching_status, ['imported', 'rejected'], true), 404);
+        abort_if($transaction->import()->where('status', 'imported')->exists(), 404);
+
+        $reason = __('bank-payments::matches.not_service_reason');
+
+        $transaction->update([
+            'matching_status' => 'rejected',
+            'matching_reason' => $reason,
+            'matched_at' => now(),
+        ]);
+
+        $transaction->matches()->update([
+            'status' => 'rejected',
+            'reason' => $reason,
+            'reviewed_by' => auth('admin')->id(),
+            'reviewed_at' => now(),
+        ]);
+
+        return back()->with('success', __('bank-payments::matches.dismissed'));
+    }
+
     public function reject(BankMatch $match): RedirectResponse
     {
         $this->ensureActive();

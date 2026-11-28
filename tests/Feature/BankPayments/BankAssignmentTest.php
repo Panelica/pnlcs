@@ -200,3 +200,40 @@ it('filters the matching queue by status without returning a 500', function () {
 
     $this->get(route('admin.bank-payments.matches.index', ['status' => '']))->assertOk();
 });
+
+it('removes an unrelated transfer from the matching queue', function () {
+    bankAssignmentBoot();
+    $this->actingAs(Admin::factory()->create(), 'admin');
+
+    $transaction = bankAssignmentTransaction();
+
+    $this->get(route('admin.bank-payments.matches.index'))
+        ->assertOk()
+        ->assertSee(route('admin.bank-payments.transactions.dismiss', $transaction), false);
+
+    $this->delete(route('admin.bank-payments.transactions.dismiss', $transaction))
+        ->assertRedirect()
+        ->assertSessionHas('success');
+
+    $transaction->refresh();
+
+    expect($transaction->matching_status)->toBe('rejected')
+        ->and($transaction->matching_reason)->toBe(__('bank-payments::matches.not_service_reason'));
+
+    $this->get(route('admin.bank-payments.matches.index'))
+        ->assertOk()
+        ->assertDontSee('172,20');
+});
+
+it('does not dismiss a transfer that has already been booked', function () {
+    bankAssignmentBoot();
+    $this->actingAs(Admin::factory()->create(), 'admin');
+
+    $transaction = bankAssignmentTransaction();
+    $transaction->update(['matching_status' => 'imported']);
+
+    $this->delete(route('admin.bank-payments.transactions.dismiss', $transaction))
+        ->assertNotFound();
+
+    expect($transaction->fresh()->matching_status)->toBe('imported');
+});

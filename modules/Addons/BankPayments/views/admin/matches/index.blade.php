@@ -63,6 +63,11 @@
                         @csrf
                         <button type="submit" class="btn btn-default btn-xs">{{ __('bank-payments::matches.rematch_action') }}</button>
                     </form>
+                    <form method="POST" action="{{ route('admin.bank-payments.transactions.dismiss', $transaction) }}" style="display:inline;" onsubmit="return pnConfirm(event, @js(__('bank-payments::matches.dismiss_confirm')));">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="btn btn-danger btn-xs"><i class="fas fa-trash"></i> {{ __('bank-payments::matches.dismiss_action') }}</button>
+                    </form>
                     @endunless
                 </div>
             </div>

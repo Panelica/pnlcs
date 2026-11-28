@@ -66,4 +66,8 @@ return [
     'payer_forget' => 'Forget',
     'payer_forget_confirm' => 'Forget this payer mapping?',
     'payer_forgotten' => 'Payer mapping removed.',
+    'dismiss_action' => 'Remove',
+    'dismiss_confirm' => 'Remove this transfer from the matching queue? It does not relate to a service payment.',
+    'dismissed' => 'Transfer removed from the queue as not related to a service payment.',
+    'not_service_reason' => 'Not related to a service payment.',
 ];

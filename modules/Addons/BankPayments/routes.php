@@ -18,6 +18,7 @@ Route::middleware(['web', 'admin.auth', 'admin.2fa', 'admin.permission:manage_in
         Route::get('transactions/{transaction}/assign', [BankAssignmentController::class, 'show'])->name('transactions.assign');
         Route::post('transactions/{transaction}/assign', [BankAssignmentController::class, 'store'])->name('transactions.assign.store');
         Route::post('transactions/{transaction}/rematch', [BankMatchController::class, 'rematch'])->name('transactions.rematch');
+        Route::delete('transactions/{transaction}/dismiss', [BankMatchController::class, 'dismiss'])->name('transactions.dismiss');
         Route::get('payers', [BankAssignmentController::class, 'payers'])->name('payers.index');
         Route::delete('payers/{profile}', [BankAssignmentController::class, 'forgetPayer'])->name('payers.destroy');
         Route::get('matches', [BankMatchController::class, 'index'])->name('matches.index');

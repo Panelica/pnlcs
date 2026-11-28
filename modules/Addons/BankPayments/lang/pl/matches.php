@@ -66,4 +66,8 @@ return [
     'payer_forget' => 'Zapomnij',
     'payer_forget_confirm' => 'Usunąć skojarzenie tego płatnika?',
     'payer_forgotten' => 'Skojarzenie płatnika usunięte.',
+    'dismiss_action' => 'Usuń',
+    'dismiss_confirm' => 'Usunąć tę wpłatę z kolejki dopasowań? Nie dotyczy płatności za usługi.',
+    'dismissed' => 'Wpłata usunięta z kolejki jako nie dotycząca płatności za usługi.',
+    'not_service_reason' => 'Nie dotyczy płatności za usługi.',
 ];
