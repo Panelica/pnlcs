@@ -2,6 +2,180 @@
 
 All notable changes to PNLCS are documented here. Newest first.
 
+## 1.33.0 — 2026-11-28
+
+A feature release: fourteen reviewed pull requests, from three contributors.
+The large one is bank payment reconciliation — an add-on that reads the bank's
+own notification e-mails, matches each incoming transfer to an open invoice and
+books it through the ordinary payment path, with a posting window, a review
+queue and three modes, the first of which books nothing at all. Alongside it
+the KSeF screen now imports what the registry holds instead of only what we
+sent, an add-on can publish its link into any of the six admin menus without a
+core edit, every outgoing subject carries the company name, and a customer can
+verify a phone number by sending a code on WhatsApp.
+
+No release of this series was on the beta channel: every change below went
+through the gates on its way to this stable release.
+
+Thank you [@hedon77](https://github.com/hedon77) for twelve of the fourteen
+(#496, #498, #499, #500, #502 through #509),
+[@A-Baer](https://github.com/A-Baer) for #501 and
+[@gkkrlmz](https://github.com/gkkrlmz) for #497.
+
+### Added
+
+- **Bank payment reconciliation (add-on).** A new add-on under **Setup →
+  Modules**, off until it is switched on, which reads a bank mailbox over IMAP,
+  parses the notification e-mails — Nest Bank's signed HTML format to begin
+  with — and proposes the open invoices an incoming PLN transfer could pay. Each
+  proposal is scored out of 90 on three things: the invoice number in the
+  reference, the amount against the balance, and the payer against the client.
+  What happens next is the mode: **test** books nothing and only shows what it
+  would have done, **semi-automatic** waits for an operator to approve each
+  match, and **automatic** books a transfer by itself only when all three agree,
+  the amount equals the balance to the penny, it is the single candidate, and
+  the bank's posting window is open. Staff can be notified by e-mail when
+  matches are waiting. Every booking goes through the same `PaymentService` the
+  payment pages use, with the invoice row locked, the balance checked against
+  the one the proposal was made on, and the transfer's own reference as the
+  payment reference, so the same transfer cannot pay twice. The add-on brings
+  eight tables of its own, created when it is switched on (#502).
+- **A transfer can be assigned by hand, and the payer is remembered.** A
+  transfer whose reference carries no invoice number could only be rejected.
+  An operator can now search the open invoices, assign one, and the add-on
+  writes a proposal for the ordinary review-and-approve path rather than booking
+  by itself. After a manually booked payment the payer's name is remembered
+  against that client, so the next transfer from them is proposed; **Learned
+  payers** lists the mappings with a remove button, and
+  `pnlcs:bank-payments:rematch` recomputes candidates for transfers still
+  waiting (#509).
+- **The KSeF screen shows the invoices the registry holds.** Sales and cost
+  invoices are imported from KSeF, not only the ones we sent: metadata is
+  fetched in ranges of at most three months, an imported invoice can be
+  previewed and its XML downloaded, and only an invoice issued by someone else
+  counts as a cost. The scheduled import is optional and labelled as such
+  (#504).
+- **An add-on publishes its links into the admin menus.** `AdminMenuProvider`
+  with an `AdminMenuRegistry` behind it: an add-on names a location — clients,
+  orders, billing, support, utilities or extensions — and a route, and PNLCS
+  builds the URL, checks the route exists and the acting admin has the
+  permission, and renders it in that menu. No core layout edit for a new
+  add-on, and a malformed entry or a missing route is logged and skipped rather
+  than breaking the navigation (#505, #508).
+- **A phone number can be verified on WhatsApp.** Where it is configured, the
+  customer opens WhatsApp and sends us a short code rather than waiting for an
+  SMS: the account's security page shows the code and the number to send it to,
+  then notices by itself that it arrived. The SMS route is unchanged and is
+  hidden when no gateway can send (#497).
+- **The timezone is picked from a list.** A grouped selector instead of a typed
+  identifier, and the two switches that had drifted onto the wrong settings tab
+  are where they belong (#503).
+- **A customer can sort their services and domains** by name or by due date
+  (#498).
+- **Staff can raise an invoice from a client's invoices tab**, instead of
+  starting from the invoice list and finding the client again (#506).
+- **A ticket page says where it sits**, with a breadcrumb back to the ticket
+  list (#499).
+
+### Changed
+
+- **Every outgoing subject carries the company name.** A customer with several
+  providers sees whose message it is in the inbox list. A white-label
+  installation uses the name configured for the brand, which is what the
+  customer-facing site carries (#496).
+- **The line unit is shown and editable.** The unit column appeared on the VAT
+  table but was dropped from an untaxed invoice entirely, and it could only
+  ever be set when the invoice was written: the edit screen silently discarded
+  it. It is now a field on the invoice screen, printed on an untaxed invoice
+  when a line uses one, and it is what KSeF receives as `P_8A` instead of the
+  default "szt." for everything typed by hand (#507).
+- **Security updates for every advisory in the dependency lock.** Sixty-one
+  advisories across thirteen packages, none of them our own code: the versions
+  moved inside the constraints already declared — Laravel 13.2 to 13.44,
+  Symfony 8.0 to 8.1 — and `composer audit` reports none (#501).
+
+### Fixed
+
+- **A bank booking cannot exceed the money the transfer brought.** The operator
+  sets the amount, and more than the invoice balance is deliberate: it leaves
+  the customer a credit. More than the transfer carried is money that never
+  arrived, and nothing checked for it — 2,000.00 typed against a 1,234.87
+  transfer was booked in full, and two bookings of 1,000.00 from one transfer
+  both went through. The limit is now what is left of that transfer, so
+  splitting one across several invoices still works.
+- **An IPv6 server address is written into the URL in brackets**, so a module
+  can reach a server on an IPv6 address at all (#501).
+- **The one-click unsubscribe is exempt from the CSRF check again.** The route
+  excluded the subclass rather than the middleware itself, so a mail provider
+  acting on `List-Unsubscribe-Post` received a 419 and the customer stayed
+  subscribed (#501).
+- **A task with a daily window is judged by that window**, not by the batch it
+  happened to run in: domain sync no longer reports a domain as lapsed because
+  the batch had not reached it yet (#500).
+- **`forceRootUrl()` is replaced by `useOrigin()`**, which is what the
+  framework offers now (#501).
+- **Only a third-party invoice is treated as a cost** in the KSeF import, so
+  our own sales invoices stop appearing as costs (#504).
+- **The KSeF navigation entry is named KSeF**, and its screen carries an icon
+  rather than the menu doing so (#504, #508).
+
+### Database changes
+
+- One table, added: `ksef_imported_invoices`, for the sales and cost invoices
+  read from the registry. Additive, safe to run twice, with a working `down()`.
+- The bank payments add-on brings eight tables of its own —
+  `bank_mailboxes`, `bank_messages`, `bank_transactions`, `bank_sync_logs`,
+  `bank_matches`, `bank_imports`, `bank_payer_profiles` and a column added to
+  `bank_transactions`. **They are created when the add-on is switched on, not by
+  this update**, and are left in place when it is switched off, so nothing is
+  added to an installation that does not use it.
+- No existing data is changed by this release.
+
+### For operators
+
+- `pnlcs:bank-payments:sync` reads the configured mailboxes and is scheduled by
+  the add-on while it is active; `pnlcs:bank-payments:rematch` recomputes
+  candidates for transfers still waiting, with `--transaction=` for one of them
+  and `--limit=` for a sweep. Both do nothing while the add-on is inactive.
+- The bank payments add-on starts in **test** mode. It books nothing until the
+  mode is changed, which is the intended way to watch what it would have done
+  for a few days first.
+
+### For theme and module authors
+
+- **`App\Contracts\AdminMenuProvider` is how an add-on publishes a link.** An
+  entry names `location` (`clients`, `orders`, `billing`, `support`,
+  `utilities`, `extensions`), a `label`, and either a `route` with optional
+  `parameters` or a ready `url`; `permission` and `order` are optional. The
+  entry has no icon: the navigation prints the label, and an add-on that wants
+  an icon puts it on its own page heading. `App\Services\AdminMenuRegistry`
+  collects the entries, `App\Enums\AdminMenuLocation` names the locations, and
+  `docs/developer/modules.md` has a worked example.
+- **An add-on that implements `AdminMenuProvider` is represented only by
+  `adminMenu()`.** `sidebar()` remains for add-ons that do not implement the
+  contract and is shown in **Extensions** as before, so a link cannot appear in
+  both places. An add-on that fills both now shows only the published entry.
+- `AddonManager::getAdminMenuItems()` returns the entries grouped by location.
+  The `MENU_LOCATIONS` constant it carried for one release is gone, and the
+  admin layout no longer receives an `addonMenuItems` variable; both were
+  internal to the two releases that introduced them.
+- An invoice line's `unit` is validated and saved by the invoice item update
+  endpoint (`items.*.unit` on creation was already accepted), and it reaches
+  the PDF and the KSeF XML.
+
+### Views a theme may override that changed
+
+A theme that ships its own copy of these keeps working and simply will not show
+what was added to them:
+
+- `client/services/index.blade.php` and `client/domains/index.blade.php` — the
+  sort controls.
+- `client/tickets/show.blade.php` — the breadcrumb.
+- `client/account/security.blade.php` — the WhatsApp verification block, and
+  the SMS button is hidden when no gateway can send. The view now receives
+  `$smsVerifyAvailable` and `$whatsappVerify`.
+- `client/layouts/app.blade.php` — the breadcrumb's own styles.
+
 ## 1.32.1 — 2026-11-25
 
 A patch release: four reviewed changes, every one of them corrective, no
