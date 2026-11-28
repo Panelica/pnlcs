@@ -522,3 +522,12 @@ select.form-control { height: 34px !important; }
     .twofa-setup { grid-template-columns: 1fr; gap: 16px; }
     .twofa-qr img { margin: 0 auto; }
 }
+
+/* ── ACCOUNT ACTIVITY ── */
+.account-activity-card { max-width: 1100px; margin-top: 16px; }
+.activity-table-wrap { overflow-x: auto; }
+.activity-table { width: 100%; }
+.activity-table th, .activity-table td { white-space: nowrap; }
+.activity-ip { font-family: monospace; font-size: 12px; }
+.activity-time { font-size: 12px; color: #666; }
+.activity-pagination { margin-top: 12px; }

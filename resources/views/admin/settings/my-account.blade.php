@@ -152,4 +152,46 @@
     </aside>
 </div>
 
+<div class="card account-activity-card">
+    <div class="card-header">
+        <span><i class="fas fa-history account-card-icon"></i>{{ __('admin.settings.account_activity') }} <small style="font-weight:400;color:#999;">{{ __('admin.settings.account_activity_period') }}</small></span>
+    </div>
+    <div class="card-body">
+        <p class="account-muted">{{ __('admin.settings.account_activity_desc') }}</p>
+
+        @if($activities->isEmpty())
+            <p class="account-empty">{{ __('admin.settings.account_activity_empty') }}</p>
+        @else
+            <div class="activity-table-wrap">
+                <table class="data-table activity-table">
+                    <thead>
+                        <tr>
+                            <th>{{ __('admin.settings.activity_event') }}</th>
+                            <th>{{ __('admin.settings.activity_ip') }}</th>
+                            <th>{{ __('admin.settings.activity_time') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($activities as $activity)
+                            <tr>
+                                <td>{{ $activity->label() }}</td>
+                                <td class="activity-ip">{{ $activity->ip_address ?: __('admin.settings.trusted_device_unknown_ip') }}</td>
+                                <td class="activity-time">
+                                    <time datetime="{{ $activity->created_at->toIso8601String() }}">
+                                        {{ $activity->created_at->timezone(display_tz())->format(datetime_fmt()) }}
+                                    </time>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+
+            @if($activities->hasPages())
+                <div class="activity-pagination">{{ $activities->links() }}</div>
+            @endif
+        @endif
+    </div>
+</div>
+
 @endsection

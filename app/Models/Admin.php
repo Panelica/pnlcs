@@ -64,6 +64,11 @@ class Admin extends Authenticatable
         return $this->hasMany(AdminTrustedDevice::class);
     }
 
+    public function activityLogs(): HasMany
+    {
+        return $this->hasMany(AdminActivity::class);
+    }
+
     public function getFullNameAttribute(): string
     {
         return "{$this->first_name} {$this->last_name}";

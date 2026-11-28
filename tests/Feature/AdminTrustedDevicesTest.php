@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Admin;
+use App\Models\AdminActivity;
 use App\Models\AdminRole;
 use App\Models\AdminTrustedDevice;
 use App\Models\Language;
@@ -51,7 +52,9 @@ it('trusts a browser for the chosen number of days and skips the code next time'
     $token = $response->getCookie(AdminTrustedDevice::COOKIE_NAME)?->getValue();
 
     expect($device->expires_at->isBetween(now()->addDays(6)->addHour(), now()->addDays(7)->addHour()))->toBeTrue()
-        ->and($token)->not->toBeNull();
+        ->and($token)->not->toBeNull()
+        ->and(AdminActivity::where('admin_id', $admin->id)->where('event', AdminActivity::LOGIN)->exists())->toBeTrue()
+        ->and(AdminActivity::where('admin_id', $admin->id)->where('event', AdminActivity::TRUSTED_DEVICE_ADDED)->exists())->toBeTrue();
 
     test()->post(route('admin.logout'))->assertRedirect(route('admin.login'));
     test()->withCookie(AdminTrustedDevice::COOKIE_NAME, $token)
@@ -103,7 +106,8 @@ it('removes remembered browsers when 2FA is turned off', function () {
         ->post(route('admin.2fa.disable'), ['password' => 'the-admin-password'])
         ->assertRedirect();
 
-    expect(AdminTrustedDevice::where('admin_id', $admin->id)->count())->toBe(0);
+    expect(AdminTrustedDevice::where('admin_id', $admin->id)->count())->toBe(0)
+        ->and(AdminActivity::where('admin_id', $admin->id)->where('event', AdminActivity::TWO_FACTOR_DISABLED)->exists())->toBeTrue();
 });
 
 it('removes remembered browsers when the password changes', function () {
@@ -151,7 +155,8 @@ it('lets an administrator remove their own remembered browser but not somebody e
         ->delete(route('admin.my-account.trusted-devices.destroy', $device))
         ->assertRedirect();
 
-    expect(AdminTrustedDevice::find($device->id))->toBeNull();
+    expect(AdminTrustedDevice::find($device->id))->toBeNull()
+        ->and(AdminActivity::where('admin_id', $admin->id)->where('event', AdminActivity::TRUSTED_DEVICE_REMOVED)->exists())->toBeTrue();
 
     test()->withSession(['admin_2fa_verified' => true])
         ->actingAs($admin, 'admin')

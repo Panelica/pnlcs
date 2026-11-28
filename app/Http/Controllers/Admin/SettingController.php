@@ -2,6 +2,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AdminActivity;
 use App\Models\AdminTrustedDevice;
 use App\Models\HomepageContent;
 use App\Models\HomepageSection;
@@ -374,8 +375,14 @@ class SettingController extends Controller
             $admin,
             $request->cookie(AdminTrustedDevice::COOKIE_NAME)
         );
+        $activities = AdminActivity::where("admin_id", $admin->id)
+            ->where("created_at", ">=", now()->subDays(AdminActivity::RETENTION_DAYS))
+            ->orderByDesc("created_at")
+            ->orderByDesc("id")
+            ->paginate(10, ["*"], "activity_page")
+            ->withQueryString();
 
-        return view("admin.settings.my-account", compact("admin", "languages", "trustedDevices", "currentDevice"));
+        return view("admin.settings.my-account", compact("admin", "languages", "trustedDevices", "currentDevice", "activities"));
     }
 
     public function updateMyAccount(Request $request)
@@ -410,6 +417,11 @@ class SettingController extends Controller
             Cookie::expire(AdminTrustedDevice::COOKIE_NAME, '/');
         }
 
+        AdminActivity::record(
+            $admin,
+            $passwordChanged ? AdminActivity::PASSWORD_CHANGED : AdminActivity::PROFILE_UPDATED
+        );
+
         $request->session()->put('locale', $data['language']);
         cookie()->queue('pnlcs_locale', $data['language'], 43200);
 
@@ -423,6 +435,8 @@ class SettingController extends Controller
         $cookie = $request->cookie(AdminTrustedDevice::COOKIE_NAME);
         $isCurrent = $cookie && hash_equals($device->token_hash, hash('sha256', $cookie));
 
+        $admin = auth('admin')->user();
+        AdminActivity::record($admin, AdminActivity::TRUSTED_DEVICE_REMOVED);
         $device->delete();
 
         if ($isCurrent) {

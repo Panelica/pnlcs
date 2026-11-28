@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Admin;
+use App\Models\AdminActivity;
 use App\Models\AdminTrustedDevice;
 use App\Services\TwoFactorService;
 use App\Support\QrCode;
@@ -76,6 +77,7 @@ class AuthController extends Controller
                 if ($trusted) {
                     $trusted->markUsed();
                     session(['admin_2fa_verified' => true]);
+                    AdminActivity::record($admin, AdminActivity::LOGIN, ['two_factor' => 'trusted']);
 
                     return redirect()->intended(route('admin.dashboard'));
                 }
@@ -83,6 +85,8 @@ class AuthController extends Controller
                 session(['admin_2fa_pending' => true]);
                 return redirect()->route('admin.2fa.verify');
             }
+
+            AdminActivity::record($admin, AdminActivity::LOGIN, ['two_factor' => false]);
 
             return redirect()->intended(route('admin.dashboard'));
         }
@@ -184,6 +188,7 @@ class AuthController extends Controller
 
         session()->forget('2fa_setup_secret');
         session(['admin_2fa_verified' => true]);
+        AdminActivity::record($admin, AdminActivity::TWO_FACTOR_ENABLED);
 
         return redirect()->route('admin.my-account')->with('success', __('admin.messages.2fa_enabled', ['codes' => implode(', ', $backupCodes)]));
     }
@@ -206,6 +211,7 @@ class AuthController extends Controller
 
         session()->forget('admin_2fa_verified');
         Cookie::expire(AdminTrustedDevice::COOKIE_NAME, '/');
+        AdminActivity::record($admin, AdminActivity::TWO_FACTOR_DISABLED);
 
         return back()->with('success', __('messages.success.2fa_has_been_disabled'));
     }
@@ -214,6 +220,7 @@ class AuthController extends Controller
     {
         session(['admin_2fa_verified' => true]);
         session()->forget('admin_2fa_pending');
+        AdminActivity::record($admin, AdminActivity::LOGIN, ['two_factor' => true]);
 
         if (! $request->boolean('trust_device')) {
             return;
@@ -228,6 +235,8 @@ class AuthController extends Controller
             $request->ip(),
             $request->userAgent()
         );
+
+        AdminActivity::record($admin, AdminActivity::TRUSTED_DEVICE_ADDED, ['days' => $days]);
 
         Cookie::queue(
             AdminTrustedDevice::COOKIE_NAME,
@@ -244,6 +253,11 @@ class AuthController extends Controller
 
     public function logout(Request $request)
     {
+        $admin = Auth::guard('admin')->user();
+        if ($admin) {
+            AdminActivity::record($admin, AdminActivity::LOGOUT);
+        }
+
         Auth::guard('admin')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
