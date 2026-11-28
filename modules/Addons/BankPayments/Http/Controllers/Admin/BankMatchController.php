@@ -27,9 +27,11 @@ class BankMatchController extends BankPaymentsController
             'unmatched', 'manual_currency', 'error',
         ];
 
+        $selectedStatus = $validated['status'] ?? null;
+
         $transactions = BankTransaction::query()
             ->with(['message.mailbox', 'matches.invoice.client'])
-            ->whereIn('matching_status', $validated['status'] ?? $statuses)
+            ->whereIn('matching_status', $selectedStatus ? [$selectedStatus] : $statuses)
             ->latest('transaction_date')
             ->latest('id')
             ->paginate(30)
@@ -38,7 +40,7 @@ class BankMatchController extends BankPaymentsController
         return view('bank-payments::admin.matches.index', [
             'transactions' => $transactions,
             'statuses' => $statuses,
-            'selectedStatus' => $validated['status'] ?? null,
+            'selectedStatus' => $selectedStatus,
             'mode' => BankPaymentsSettings::mode(),
         ]);
     }

@@ -183,3 +183,20 @@ it('uses a learned payer to propose a future invoice for the same client', funct
         ->and($match->criteria['learned_match'])->toBeTrue()
         ->and($match->criteria['client_match'])->toBeTrue();
 });
+
+it('filters the matching queue by status without returning a 500', function () {
+    bankAssignmentBoot();
+    $this->actingAs(Admin::factory()->create(), 'admin');
+
+    $transaction = bankAssignmentTransaction();
+    $transaction->update(['matching_status' => 'review']);
+
+    $this->get(route('admin.bank-payments.matches.index', ['status' => 'review']))
+        ->assertOk()
+        ->assertSee('172,20')
+        ->assertSee('class="matches-filterbar"', false)
+        ->assertSee('fa-user-check', false)
+        ->assertSee(route('admin.bank-payments.payers.index'), false);
+
+    $this->get(route('admin.bank-payments.matches.index', ['status' => '']))->assertOk();
+});
