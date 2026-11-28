@@ -1,7 +1,7 @@
 @extends('admin.layouts.app')
 @section('title', __('admin.auth.enable_2fa_title'))
 @section('content')
-<div class="page-header"><h1>{{ __('admin.auth.enable_2fa_title') }}</h1></div>
+<div class="page-header"><h1><i class="fas fa-shield-alt account-card-icon"></i>{{ __('admin.auth.enable_2fa_title') }}</h1></div>
 
 <div class="card twofa-setup-card">
     <div class="card-body">

@@ -173,6 +173,9 @@ it('shows the security layout and the remembered browser on My Account', functio
 
     $page->assertSee('class="account-layout"', false)
         ->assertSee('class="account-side"', false)
+        ->assertSee('fa-shield-alt', false)
+        ->assertSee('fa-key', false)
+        ->assertSee('fa-user', false)
         ->assertSee('198.51.100.4')
         ->assertSee(route('admin.my-account.trusted-devices.destroy', $device), false);
 });
@@ -186,5 +189,6 @@ it('puts the QR code and the manual code in separate layout cells', function () 
         ->assertOk()
         ->assertSee('class="twofa-setup"', false)
         ->assertSee('class="twofa-qr"', false)
-        ->assertSee('class="twofa-manual"', false);
+        ->assertSee('class="twofa-manual"', false)
+        ->assertSee('fa-shield-alt', false);
 });

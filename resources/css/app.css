@@ -480,6 +480,7 @@ select.form-control { height: 34px !important; }
 .account-layout { display: grid; grid-template-columns: minmax(0, 640px) minmax(300px, 1fr); gap: 16px; align-items: start; max-width: 1100px; }
 .account-layout > * { min-width: 0; }
 .account-primary form > .card { margin-bottom: 16px; }
+.account-card-icon { margin-right: 8px; color: var(--theme-primary, #1a4d80); }
 .account-primary .card { max-width: none; }
 .account-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
 .account-side .card { margin-bottom: 16px; }
@@ -510,7 +511,7 @@ select.form-control { height: 34px !important; }
 /* ── 2FA SETUP ── */
 .twofa-setup-card { max-width: 760px; }
 .twofa-intro { margin-top: 0; }
-.twofa-setup { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 24px; align-items: start; }
+.twofa-setup { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 24px; align-items: start; margin-top: 16px; }
 .twofa-qr { text-align: center; }
 .twofa-qr img { width: 200px; height: 200px; max-width: 100%; border: 4px solid #f0f0f0; border-radius: 8px; }
 .twofa-manual-label { color: #888; font-size: 13px; margin: 0 0 8px; }

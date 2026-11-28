@@ -20,7 +20,7 @@
             @csrf
 
             <div class="card">
-                <div class="card-header">{{ __('admin.settings.profile_information') }}</div>
+                <div class="card-header"><span><i class="fas fa-user account-card-icon"></i>{{ __('admin.settings.profile_information') }}</span></div>
                 <div class="card-body">
                     <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
                         <div class="form-group">
@@ -61,7 +61,7 @@
             </div>
 
             <div class="card">
-                <div class="card-header">{{ __('admin.settings.change_password') }} <small style="font-weight:400;color:#999;">{{ __('admin.settings.change_password_hint') }}</small></div>
+                <div class="card-header"><span><i class="fas fa-key account-card-icon"></i>{{ __('admin.settings.change_password') }} <small style="font-weight:400;color:#999;">{{ __('admin.settings.change_password_hint') }}</small></span></div>
                 <div class="card-body">
                     <div class="form-group">
                         <label class="form-label">{{ __('common.form.new_password') }}</label>
@@ -83,7 +83,7 @@
 
     <aside class="account-side">
         <div class="card">
-            <div class="card-header">{{ __('admin.settings.two_factor') }}</div>
+            <div class="card-header"><span><i class="fas fa-shield-alt account-card-icon"></i>{{ __('admin.settings.two_factor') }}</span></div>
             <div class="card-body">
                 <p class="account-muted">{{ __('admin.settings.two_factor_desc') }}</p>
                 @if($admin->second_factor_type)
