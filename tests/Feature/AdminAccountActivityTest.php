@@ -107,6 +107,10 @@ it('shows only the current admin activity from the last 31 days, newest first', 
         ->assertSee('198.51.100.7')
         ->assertDontSee(__('admin.activity.password_changed'))
         ->assertDontSee('203.0.113.9');
+
+    $html = $page->getContent();
+    expect(strpos($html, 'class="account-side"'))->toBeLessThan(strpos($html, 'account-activity-card'))
+        ->and(strpos($html, 'account-activity-card'))->toBeLessThan(strpos($html, '</aside>'));
 });
 
 it('paginates the activity log', function () {

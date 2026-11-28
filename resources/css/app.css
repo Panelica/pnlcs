@@ -524,7 +524,7 @@ select.form-control { height: 34px !important; }
 }
 
 /* ── ACCOUNT ACTIVITY ── */
-.account-activity-card { max-width: 1100px; margin-top: 16px; }
+.account-activity-card { max-width: none; margin-top: 0; }
 .activity-table-wrap { overflow-x: auto; }
 .activity-table { width: 100%; }
 .activity-table th, .activity-table td { white-space: nowrap; }
