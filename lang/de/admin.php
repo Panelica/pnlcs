@@ -3656,6 +3656,7 @@ return [
     'settings.sms_verification_hint' => 'Kunden sehen auf ihrer Sicherheitsseite die Schaltfläche „Telefon bestätigen“. Code, Versuche und der zehnminütige Ablauf werden vollständig von Twilio verwaltet; das Panel speichert nur den Zeitpunkt der erfolgreichen Bestätigung. Ein leeres Geheimnisfeld behält den gespeicherten Wert bei.',
     'settings.whatsapp_verification' => 'WhatsApp-Verifizierung',
     'settings.whatsapp_enabled' => 'Kunden können ihre Telefonnummer bestätigen, indem sie einen Code per WhatsApp senden',
+    'settings.whatsapp_incomplete' => 'Eingeschaltet, aber Kunden wird es erst angeboten, wenn Geschäftsnummer, App-Secret und Verify-Token ausgefüllt sind.',
     'settings.whatsapp_business_number' => 'WhatsApp-Business-Nummer',
     'settings.whatsapp_app_secret' => 'Meta-App-Geheimnis',
     'settings.whatsapp_verify_token' => 'Webhook-Verifizierungstoken',

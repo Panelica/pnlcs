@@ -3657,6 +3657,7 @@ return [
     'settings.sms_verification_hint' => '客户会在其安全页面看到验证手机按钮。验证码、尝试次数和十分钟有效期完全由 Twilio 保管;面板只记录验证通过的时刻。留空的密钥字段将保留已保存的值。',
     'settings.whatsapp_verification' => 'WhatsApp 验证',
     'settings.whatsapp_enabled' => '允许客户通过 WhatsApp 发送验证码来验证手机号码',
+    'settings.whatsapp_incomplete' => '已开启，但在填写企业号码、应用密钥和验证令牌之前不会向客户提供。',
     'settings.whatsapp_business_number' => 'WhatsApp 企业号码',
     'settings.whatsapp_app_secret' => 'Meta 应用密钥',
     'settings.whatsapp_verify_token' => 'Webhook 验证令牌',

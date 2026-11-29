@@ -3657,6 +3657,7 @@ return [
     'settings.sms_verification_hint' => 'Clients get a Verify Phone button on their Security page. The code, its attempts and its ten-minute expiry all live at Twilio; the panel only records the moment a check comes back approved. A secret field left blank keeps its stored value.',
     'settings.whatsapp_verification' => 'WhatsApp Verification',
     'settings.whatsapp_enabled' => 'Let clients verify their phone number by sending a code on WhatsApp',
+    'settings.whatsapp_incomplete' => 'Switched on, but clients are not offered it until the business number, the app secret and the verify token are all filled in.',
     'settings.whatsapp_business_number' => 'WhatsApp business number',
     'settings.whatsapp_app_secret' => 'Meta app secret',
     'settings.whatsapp_verify_token' => 'Webhook verify token',
