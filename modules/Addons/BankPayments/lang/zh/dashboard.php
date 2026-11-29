@@ -1,6 +1,22 @@
 <?php
 
 return [
+    'title' => '银行付款',
+    'subtitle' => '读取邮箱、识别转账并生成发票匹配建议——不记账。',
+    'sync_all' => '同步启用邮箱',
+    'mailboxes' => '邮箱',
+    'active_mailboxes' => '启用邮箱',
+    'messages' => '消息',
+    'pending_matches' => '待审核匹配',
+    'transactions' => '交易',
+    'last_sync' => '上次同步',
+    'recent_messages' => '最近消息',
+    'no_messages' => '暂无消息。',
+    'mode' => '模式',
+    'manage_mailboxes' => '管理邮箱',
+    'view_transactions' => '查看交易',
+    'view_logs' => '查看日志',
+    'test_mode_notice' => '测试模式：插件不会记账，也不会修改发票。',
     'import_csv' => '导入 CSV',
     'import_bank' => '银行 / 解析器',
     'import_button' => '导入 CSV',

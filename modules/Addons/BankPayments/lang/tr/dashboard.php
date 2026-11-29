@@ -1,6 +1,22 @@
 <?php
 
 return [
+    'title' => 'Banka ödemeleri',
+    'subtitle' => 'Posta kutularını okuma, transferleri tanıma ve fatura eşleştirme önerileri — muhasebeleştirme yok.',
+    'sync_all' => 'Etkin posta kutularını eşitle',
+    'mailboxes' => 'Posta kutuları',
+    'active_mailboxes' => 'Etkin posta kutuları',
+    'messages' => 'Mesajlar',
+    'pending_matches' => 'İncelenecek eşleşmeler',
+    'transactions' => 'İşlemler',
+    'last_sync' => 'Son eşitleme',
+    'recent_messages' => 'Son mesajlar',
+    'no_messages' => 'Mesaj yok.',
+    'mode' => 'Mod',
+    'manage_mailboxes' => 'Posta kutularını yönet',
+    'view_transactions' => 'İşlemleri görüntüle',
+    'view_logs' => 'Günlükleri görüntüle',
+    'test_mode_notice' => 'Test modu: eklenti ödeme kaydetmez ve faturaları değiştirmez.',
     'import_csv' => 'CSV içe aktar',
     'import_bank' => 'Banka / ayrıştırıcı',
     'import_button' => 'CSV içe aktar',

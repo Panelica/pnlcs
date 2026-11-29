@@ -1,6 +1,22 @@
 <?php
 
 return [
+    'title' => 'Bankzahlungen',
+    'subtitle' => 'Postfächer lesen, Überweisungen erkennen und Rechnungsvorschläge — ohne Buchung.',
+    'sync_all' => 'Aktive Postfächer synchronisieren',
+    'mailboxes' => 'Postfächer',
+    'active_mailboxes' => 'Aktive Postfächer',
+    'messages' => 'Nachrichten',
+    'pending_matches' => 'Zu prüfende Zuordnungen',
+    'transactions' => 'Transaktionen',
+    'last_sync' => 'Letzte Synchronisierung',
+    'recent_messages' => 'Letzte Nachrichten',
+    'no_messages' => 'Keine Nachrichten.',
+    'mode' => 'Modus',
+    'manage_mailboxes' => 'Postfächer verwalten',
+    'view_transactions' => 'Transaktionen anzeigen',
+    'view_logs' => 'Protokolle anzeigen',
+    'test_mode_notice' => 'Testmodus: Das Add-on bucht keine Zahlungen und ändert keine Rechnungen.',
     'import_csv' => 'CSV importieren',
     'import_bank' => 'Bank / Parser',
     'import_button' => 'CSV importieren',
