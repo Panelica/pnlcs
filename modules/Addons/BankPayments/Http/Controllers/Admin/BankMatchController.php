@@ -27,9 +27,11 @@ class BankMatchController extends BankPaymentsController
             'unmatched', 'manual_currency', 'error',
         ];
 
+        $selectedStatus = $validated['status'] ?? null;
+
         $transactions = BankTransaction::query()
             ->with(['message.mailbox', 'matches.invoice.client'])
-            ->whereIn('matching_status', $validated['status'] ?? $statuses)
+            ->whereIn('matching_status', $selectedStatus ? [$selectedStatus] : $statuses)
             ->latest('transaction_date')
             ->latest('id')
             ->paginate(30)
@@ -38,7 +40,7 @@ class BankMatchController extends BankPaymentsController
         return view('bank-payments::admin.matches.index', [
             'transactions' => $transactions,
             'statuses' => $statuses,
-            'selectedStatus' => $validated['status'] ?? null,
+            'selectedStatus' => $selectedStatus,
             'mode' => BankPaymentsSettings::mode(),
         ]);
     }
@@ -74,6 +76,31 @@ class BankMatchController extends BankPaymentsController
             $result['status'] === 'unmatched' ? 'info' : 'success',
             __('bank-payments::matches.rematched', ['status' => __('bank-payments::matches.status_'.$result['status'])])
         );
+    }
+
+    public function dismiss(BankTransaction $transaction): RedirectResponse
+    {
+        $this->ensureActive();
+
+        abort_if(in_array((string) $transaction->matching_status, ['imported', 'rejected'], true), 404);
+        abort_if($transaction->import()->where('status', 'imported')->exists(), 404);
+
+        $reason = __('bank-payments::matches.not_service_reason');
+
+        $transaction->update([
+            'matching_status' => 'rejected',
+            'matching_reason' => $reason,
+            'matched_at' => now(),
+        ]);
+
+        $transaction->matches()->update([
+            'status' => 'rejected',
+            'reason' => $reason,
+            'reviewed_by' => auth('admin')->id(),
+            'reviewed_at' => now(),
+        ]);
+
+        return back()->with('success', __('bank-payments::matches.dismissed'));
     }
 
     public function reject(BankMatch $match): RedirectResponse

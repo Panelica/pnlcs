@@ -7,9 +7,13 @@
         <h1 style="margin:0;"><i class="fas fa-link"></i> {{ __('bank-payments::matches.title') }}</h1>
         <p style="margin:4px 0 0;font-size:13px;color:var(--pn-muted);">{{ __('bank-payments::matches.subtitle') }}</p>
     </div>
-    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-        <a href="{{ route('admin.bank-payments.payers.index') }}" class="btn btn-default btn-sm">{{ __('bank-payments::matches.payers_title') }}</a>
-    <form method="GET" action="{{ route('admin.bank-payments.matches.index') }}" style="display:flex;gap:8px;align-items:flex-end;">
+    <div class="matches-page-action">
+        <a href="{{ route('admin.bank-payments.payers.index') }}" class="btn btn-default btn-sm"><i class="fas fa-user-check"></i>{{ __('bank-payments::matches.payers_title') }}</a>
+    </div>
+</div>
+
+<div class="matches-filterbar">
+    <form method="GET" action="{{ route('admin.bank-payments.matches.index') }}">
         <div>
             <label class="form-label" style="font-size:12px;">{{ __('bank-payments::matches.filter_status') }}</label>
             <select name="status" class="form-control">
@@ -21,7 +25,6 @@
         </div>
         <button type="submit" class="btn btn-primary btn-sm">{{ __('bank-payments::matches.filter_status') }}</button>
     </form>
-    </div>
 </div>
 
 @if($mode === 'test')
@@ -59,6 +62,11 @@
                     <form method="POST" action="{{ route('admin.bank-payments.transactions.rematch', $transaction) }}" style="display:inline;">
                         @csrf
                         <button type="submit" class="btn btn-default btn-xs">{{ __('bank-payments::matches.rematch_action') }}</button>
+                    </form>
+                    <form method="POST" action="{{ route('admin.bank-payments.transactions.dismiss', $transaction) }}" style="display:inline;" onsubmit="return pnConfirm(event, @js(__('bank-payments::matches.dismiss_confirm')));">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="btn btn-danger btn-xs"><i class="fas fa-trash"></i> {{ __('bank-payments::matches.dismiss_action') }}</button>
                     </form>
                     @endunless
                 </div>
