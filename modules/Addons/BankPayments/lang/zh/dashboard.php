@@ -2,7 +2,7 @@
 
 return [
     'title' => '银行付款',
-    'subtitle' => '读取邮箱、识别转账并生成发票匹配建议——不记账。',
+    'subtitle' => '读取邮箱、识别转账并匹配发票。',
     'sync_all' => '同步启用邮箱',
     'mailboxes' => '邮箱',
     'active_mailboxes' => '启用邮箱',
@@ -24,6 +24,7 @@ return [
     'import_result' => '已导入：:imported，已确认：:verified，重复：:duplicates，错误：:errors，跳过：:skipped。',
     'import_no_rows' => '文件中没有可导入的操作。',
     'import_bad_file' => '无法读取对账单文件。',
+    'import_invalid_camt' => '该文件不是有效的 ISO 20022 camt.053 对账单。',
     'import_unknown_parser' => '所选银行没有对账单解析器。',
     'import_verify_only' => '仅验证',
     'import_verify_requires_mailbox' => '该银行没有启用的电子邮箱，无法使用仅验证模式。',

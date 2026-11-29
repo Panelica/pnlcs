@@ -20,6 +20,10 @@ it('parses a valid camt.053.001.08 credit and cleans the split-VAT reference', f
 });
 
 it('rejects an XML document that does not match the official schema', function () {
+    app('translator')->addNamespace('bank-payments', base_path('modules/Addons/BankPayments/lang'));
+
     expect(fn () => (new Camt053Parser)->parse('<Document><Bad/></Document>', 'bad.xml'))
-        ->toThrow(InvalidArgumentException::class);
+        ->toThrow(InvalidArgumentException::class, __('bank-payments::dashboard.import_invalid_camt'));
+
+    expect(__('bank-payments::dashboard.import_invalid_camt'))->not->toBe('bank-payments::dashboard.import_invalid_camt');
 });

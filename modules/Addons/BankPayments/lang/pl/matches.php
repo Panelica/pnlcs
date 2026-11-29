@@ -2,7 +2,7 @@
 
 return [
     'title' => 'Kolejka dopasowań',
-    'subtitle' => 'Propozycje dopasowania wpłat do otwartych faktur. Etap 3 nie księguje płatności.',
+    'subtitle' => 'Propozycje dopasowania wpłat do otwartych faktur.',
     'no_matches' => 'Brak transakcji wymagających dopasowania.',
     'transaction' => 'Transakcja',
     'invoice' => 'Faktura',
@@ -23,7 +23,7 @@ return [
     'currency_not_supported' => 'Waluta inna niż PLN — wymagana ręczna weryfikacja.',
     'no_amount' => 'Brak kwoty transakcji.',
     'multiple_candidates' => 'Więcej niż jedna faktura pasuje — wymagana ręczna weryfikacja.',
-    'auto_ready' => 'Pełne dopasowanie — gotowe do późniejszego księgowania.',
+    'auto_ready' => 'Pełne dopasowanie: numer, kwota i klient.',
     'review' => 'Wymagana ręczna weryfikacja.',
     'status_auto_ready' => 'Gotowe',
     'status_review' => 'Do weryfikacji',

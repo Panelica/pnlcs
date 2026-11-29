@@ -2,7 +2,7 @@
 
 return [
     'title' => 'Płatności bankowe',
-    'subtitle' => 'Odczyt skrzynek, rozpoznawanie wpłat i propozycje dopasowania do faktur — bez księgowania.',
+    'subtitle' => 'Odczyt skrzynek, rozpoznawanie wpłat i dopasowanie do faktur.',
     'sync_all' => 'Synchronizuj aktywne skrzynki',
     'mailboxes' => 'Skrzynki',
     'active_mailboxes' => 'Aktywne skrzynki',
@@ -24,6 +24,7 @@ return [
     'import_result' => 'Zaimportowano: :imported, potwierdzone: :verified, duplikaty: :duplicates, błędy: :errors, pominięte: :skipped.',
     'import_no_rows' => 'Plik nie zawiera operacji do importu.',
     'import_bad_file' => 'Nie udało się odczytać pliku wyciągu.',
+    'import_invalid_camt' => 'Plik nie jest prawidłowym wyciągiem ISO 20022 camt.053.',
     'import_unknown_parser' => 'Wybrany bank nie ma parsera wyciągu.',
     'import_verify_only' => 'Tylko weryfikacja',
     'import_verify_requires_mailbox' => 'Ten bank nie ma aktywnej skrzynki e-mail — tryb tylko weryfikacji jest niedostępny.',

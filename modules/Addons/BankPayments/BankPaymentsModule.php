@@ -75,7 +75,7 @@ class BankPaymentsModule implements AddonModuleInterface, AdminMenuProvider
             if (! Schema::hasTable($table)) {
                 return [
                     'success' => false,
-                    'message' => 'Brak tabeli '.$table.'. Uruchom php artisan migrate.',
+                    'message' => $this->text('addon.migrations_missing', ['table' => $table]),
                 ];
             }
         }
@@ -104,7 +104,7 @@ class BankPaymentsModule implements AddonModuleInterface, AdminMenuProvider
 
     public function upgrade(string $fromVersion): array
     {
-        return ['success' => true, 'message' => 'Zaktualizowano z wersji '.$fromVersion.'.'];
+        return ['success' => true, 'message' => $this->text('addon.upgraded', ['version' => $fromVersion])];
     }
 
     public function output(Request $request): string

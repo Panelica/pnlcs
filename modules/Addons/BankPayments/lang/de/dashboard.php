@@ -2,7 +2,7 @@
 
 return [
     'title' => 'Bankzahlungen',
-    'subtitle' => 'Postfächer lesen, Überweisungen erkennen und Rechnungsvorschläge — ohne Buchung.',
+    'subtitle' => 'Postfächer lesen, Überweisungen erkennen und Rechnungen zuordnen.',
     'sync_all' => 'Aktive Postfächer synchronisieren',
     'mailboxes' => 'Postfächer',
     'active_mailboxes' => 'Aktive Postfächer',
@@ -24,6 +24,7 @@ return [
     'import_result' => 'Importiert: :imported, bestätigt: :verified, Duplikate: :duplicates, Fehler: :errors, übersprungen: :skipped.',
     'import_no_rows' => 'Die Datei enthält keine zu importierenden Vorgänge.',
     'import_bad_file' => 'Die Auszugsdatei konnte nicht gelesen werden.',
+    'import_invalid_camt' => 'Die Datei ist kein gültiger ISO-20022-Auszug camt.053.',
     'import_unknown_parser' => 'Für die ausgewählte Bank gibt es keinen Auszugsparser.',
     'import_verify_only' => 'Nur verifizieren',
     'import_verify_requires_mailbox' => 'Für diese Bank gibt es kein aktives E-Mail-Postfach; der Nur-Verifizieren-Modus ist nicht verfügbar.',

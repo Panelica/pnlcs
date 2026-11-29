@@ -2,7 +2,7 @@
 
 return [
     'title' => 'Banka ödemeleri',
-    'subtitle' => 'Posta kutularını okuma, transferleri tanıma ve fatura eşleştirme önerileri — muhasebeleştirme yok.',
+    'subtitle' => 'Posta kutularını okuma, transferleri tanıma ve faturalarla eşleştirme.',
     'sync_all' => 'Etkin posta kutularını eşitle',
     'mailboxes' => 'Posta kutuları',
     'active_mailboxes' => 'Etkin posta kutuları',
@@ -24,6 +24,7 @@ return [
     'import_result' => 'İçe aktarılan: :imported, onaylanan: :verified, yinelenen: :duplicates, hata: :errors, atlanan: :skipped.',
     'import_no_rows' => 'Dosyada içe aktarılacak işlem yok.',
     'import_bad_file' => 'Ekstre dosyası okunamadı.',
+    'import_invalid_camt' => 'Dosya geçerli bir ISO 20022 camt.053 ekstresi değil.',
     'import_unknown_parser' => 'Seçilen bankanın ekstre ayrıştırıcısı yok.',
     'import_verify_only' => 'Yalnızca doğrula',
     'import_verify_requires_mailbox' => 'Bu bankanın etkin e-posta posta kutusu yok; yalnızca doğrulama modu kullanılamaz.',
