@@ -4,6 +4,7 @@ return [
     'executor' => [
         'service_or_addon_missing' => 'Usługa lub dodatek już nie istnieją.',
         'module_not_supported' => 'Moduł usługi nie obsługuje technicznej realizacji dodatków.',
+        'module_mismatch' => 'Dodatek jest skonfigurowany dla modułu :expected, a ta usługa działa na :actual.',
         'configuration_missing' => 'Ten dodatek nie ma kompletnej konfiguracji realizacji.',
         'validation_failed' => 'Moduł odrzucił konfigurację dodatku.',
         'operation_failed' => 'Moduł nie mógł wykonać operacji dodatku.',

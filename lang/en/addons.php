@@ -4,6 +4,7 @@ return [
     'executor' => [
         'service_or_addon_missing' => 'The service or add-on no longer exists.',
         'module_not_supported' => 'The service module does not support technical add-on execution.',
+        'module_mismatch' => 'The add-on is set up for the :expected module, but this service runs on :actual.',
         'configuration_missing' => 'This add-on has no complete fulfillment configuration.',
         'validation_failed' => 'The module rejected the add-on configuration.',
         'operation_failed' => 'The module could not complete the add-on operation.',

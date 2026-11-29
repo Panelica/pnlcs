@@ -4,6 +4,7 @@ return [
     'executor' => [
         'service_or_addon_missing' => 'Hizmet veya eklenti artık mevcut değil.',
         'module_not_supported' => 'Hizmet modülü teknik eklenti uygulamasını desteklemiyor.',
+        'module_mismatch' => 'Eklenti :expected modülü için ayarlanmış, ama bu hizmet :actual üzerinde çalışıyor.',
         'configuration_missing' => 'Bu eklenti için tam bir uygulama yapılandırması yok.',
         'validation_failed' => 'Modül eklenti yapılandırmasını reddetti.',
         'operation_failed' => 'Modül eklenti işlemini tamamlayamadı.',

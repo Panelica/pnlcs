@@ -4,6 +4,7 @@ return [
     'executor' => [
         'service_or_addon_missing' => '服务或附加项已不存在。',
         'module_not_supported' => '服务模块不支持附加项的技术执行。',
+        'module_mismatch' => '该附加项是为 :expected 模块设置的，但此服务运行在 :actual 上。',
         'configuration_missing' => '此附加项缺少完整的执行配置。',
         'validation_failed' => '模块拒绝了附加项配置。',
         'operation_failed' => '模块无法完成附加项操作。',

@@ -155,6 +155,30 @@ it('marks a module without the addon contract as unsupported', function () {
     expect($execution->fresh()->status)->toBe(AddonExecutionStatus::Unsupported);
 });
 
+it('does not run an add-on set up for another module', function () {
+    $service = addonTestService();
+    $addon = addonTestServiceAddon($service, addonTestProductAddon(['fulfillment_module' => 'panelica']));
+    $executor = app(AddonExecutionService::class);
+
+    $execution = $executor->enqueueApply($addon);
+    $executor->execute($execution);
+
+    expect($execution->fresh()->status)->toBe(AddonExecutionStatus::Unsupported)
+        ->and($execution->fresh()->result_message)->toContain('panelica')
+        ->and($service->fresh()->module_data['addon_test']['state']['storage_quota'] ?? null)->toBeNull();
+});
+
+it('runs an add-on set up for the service module, whatever the case', function () {
+    $service = addonTestService();
+    $addon = addonTestServiceAddon($service, addonTestProductAddon(['fulfillment_module' => 'Addon_Test']));
+    $executor = app(AddonExecutionService::class);
+
+    $execution = $executor->enqueueApply($addon);
+    $executor->execute($execution);
+
+    expect($execution->fresh()->status)->toBe(AddonExecutionStatus::Completed);
+});
+
 it('retries a transient module failure with a new attempt record', function () {
     $service = addonTestService();
     $productAddon = addonTestProductAddon(['options' => ['simulate' => 'fail_once']]);
