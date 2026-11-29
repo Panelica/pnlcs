@@ -14,4 +14,6 @@ return [
     'verified_mt940' => 'MT940 已确认',
     'verified' => '已确认',
     'verified_camt053' => 'CAMT.053 已确认',
+    'restore_action' => '恢复',
+    'restored' => '转账已恢复并重新匹配：:status。',
 ];

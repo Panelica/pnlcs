@@ -30,7 +30,7 @@
                 <label class="form-label" style="font-size:12px;">{{ __('bank-payments::matches.matching_status') }}</label>
                 <select name="matching" class="form-control">
                     <option value="">{{ __('bank-payments::transactions.all') }}</option>
-                    @foreach(['pending','review','ambiguous','auto_ready','unmatched','manual_currency','error'] as $matchingStatus)
+                    @foreach(['pending','review','ambiguous','auto_ready','unmatched','manual_currency','error','rejected'] as $matchingStatus)
                         <option value="{{ $matchingStatus }}" @selected(($filters['matching'] ?? '') === $matchingStatus)>{{ __('bank-payments::matches.status_'.$matchingStatus) }}</option>
                     @endforeach
                 </select>

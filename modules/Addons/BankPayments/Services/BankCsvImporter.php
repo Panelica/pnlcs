@@ -51,6 +51,8 @@ class BankCsvImporter
         $duplicates = 0;
         $errors = 0;
         $skipped = 0;
+        $existingCounts = [];
+        $seenCounts = [];
 
         foreach ($rows as $row) {
             try {
@@ -64,16 +66,32 @@ class BankCsvImporter
                     continue;
                 }
 
-                $duplicate = BankTransaction::query()
-                    ->where('bank', $bank)
-                    ->whereDate('transaction_date', $date)
-                    ->where('amount', $amount)
-                    ->where('currency', $currency)
-                    ->when($reference === null || $reference === '',
-                        fn ($query) => $query->where(fn ($inner) => $inner->whereNull('reference')->orWhere('reference', '')),
-                        fn ($query) => $query->where('reference', $reference))
-                    ->latest('id')
-                    ->first();
+                /*
+                 * Identical rows are legitimate: a customer can pay the same
+                 * invoice twice on the same day with the same title. Count the
+                 * matching rows already stored and the occurrences in this
+                 * statement; a row is a duplicate only when the stored rows
+                 * already cover its position in the file.
+                 */
+                $key = implode('|', [
+                    $bank,
+                    (string) $date,
+                    number_format($amount, 2, '.', ''),
+                    $currency,
+                    (string) $reference,
+                ]);
+                $seen = $seenCounts[$key] ?? 0;
+                $seenCounts[$key] = $seen + 1;
+                $existingCounts[$key] ??= $this->matchingTransactions(
+                    $bank, $date, $amount, $currency, $reference
+                )->count();
+
+                $duplicate = null;
+                if ($existingCounts[$key] > $seen) {
+                    $duplicate = $this->matchingTransactions($bank, $date, $amount, $currency, $reference)
+                        ->latest('id')
+                        ->first();
+                }
 
                 if ($duplicate) {
                     if ($emailActive && $duplicate->verified_at === null) {
@@ -136,6 +154,20 @@ class BankCsvImporter
         }
 
         return compact('imported', 'verified', 'duplicates', 'errors', 'skipped');
+    }
+
+    private function matchingTransactions(string $bank, mixed $date, float $amount, string $currency, ?string $reference)
+    {
+        return BankTransaction::query()
+            ->where('bank', $bank)
+            ->whereDate('transaction_date', $date)
+            ->where('amount', $amount)
+            ->where('currency', $currency)
+            ->when(
+                $reference === null || $reference === '',
+                fn ($query) => $query->where(fn ($inner) => $inner->whereNull('reference')->orWhere('reference', '')),
+                fn ($query) => $query->where('reference', $reference)
+            );
     }
 
     private function format(UploadedFile $file, string $contents): string

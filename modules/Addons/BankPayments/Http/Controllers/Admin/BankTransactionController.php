@@ -17,7 +17,7 @@ class BankTransactionController extends BankPaymentsController
             'mailbox' => ['nullable', 'integer', 'exists:bank_mailboxes,id'],
             'currency' => ['nullable', 'string', 'size:3'],
             'q' => ['nullable', 'string', 'max:100'],
-            'matching' => ['nullable', 'string', 'in:pending,review,ambiguous,auto_ready,unmatched,manual_currency,error'],
+            'matching' => ['nullable', 'string', 'in:pending,review,ambiguous,auto_ready,unmatched,manual_currency,error,rejected'],
             'verification' => ['nullable', 'string', 'in:confirmed,unconfirmed'],
         ]);
 

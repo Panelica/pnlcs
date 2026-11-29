@@ -14,4 +14,6 @@ return [
     'verified_mt940' => 'MT940 ile onaylandı',
     'verified' => 'Onaylandı',
     'verified_camt053' => 'CAMT.053 ile onaylandı',
+    'restore_action' => 'Geri yükle',
+    'restored' => 'Transfer geri yüklendi ve yeniden eşleştirildi: :status.',
 ];

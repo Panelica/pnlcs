@@ -405,3 +405,89 @@ it('filters the matching queue by status without returning a 500', function () {
 
     $this->get(route('admin.bank-payments.matches.index', ['status' => '']))->assertOk();
 });
+
+
+it('keeps two genuinely identical statement rows and does not duplicate them on reimport', function () {
+    bankAssignmentBoot();
+    $this->actingAs(Admin::factory()->create(), 'admin');
+
+    $contents = file_get_contents(base_path('tests/Fixtures/BankPayments/duplicate-identical-transfers.csv'));
+
+    $this->post(route('admin.bank-payments.import.csv'), [
+        'bank' => 'standard',
+        'csv' => UploadedFile::fake()->createWithContent('duplicate-transfers.csv', $contents),
+    ])->assertRedirect()->assertSessionHas('success');
+
+    $transactions = BankTransaction::where('bank', 'standard')->where('source', 'csv')->orderBy('id')->get();
+
+    expect($transactions)->toHaveCount(2)
+        ->and($transactions[0]->reference)->toBe('PRO-2026/11-000005')
+        ->and($transactions[1]->reference)->toBe('PRO-2026/11-000005');
+
+    $this->post(route('admin.bank-payments.import.csv'), [
+        'bank' => 'standard',
+        'csv' => UploadedFile::fake()->createWithContent('duplicate-transfers.csv', $contents),
+    ])->assertRedirect()->assertSessionHas('info');
+
+    expect(BankTransaction::where('bank', 'standard')->where('source', 'csv')->count())->toBe(2);
+});
+
+it('adds only the extra row when one identical transfer already exists', function () {
+    bankAssignmentBoot();
+    $this->actingAs(Admin::factory()->create(), 'admin');
+
+    $existing = bankAssignmentTransaction('EXAMPLE BUYER', 1314.87);
+    $existing->update([
+        'bank' => 'standard',
+        'reference' => 'PRO-2026/11-000005',
+        'transaction_date' => '2026-11-27',
+    ]);
+
+    $contents = file_get_contents(base_path('tests/Fixtures/BankPayments/duplicate-identical-transfers.csv'));
+
+    $this->post(route('admin.bank-payments.import.csv'), [
+        'bank' => 'standard',
+        'csv' => UploadedFile::fake()->createWithContent('duplicate-transfers.csv', $contents),
+    ])->assertRedirect()->assertSessionHas('success');
+
+    $transactions = BankTransaction::where('bank', 'standard')->orderBy('id')->get();
+
+    expect($transactions)->toHaveCount(2)
+        ->and($transactions->where('source', 'csv'))->toHaveCount(1);
+});
+
+it('restores a rejected transfer to the matching queue', function () {
+    bankAssignmentBoot();
+    $this->actingAs(Admin::factory()->create(), 'admin');
+    [, $invoice] = bankAssignmentInvoice();
+    $transaction = bankAssignmentTransaction();
+
+    $this->delete(route('admin.bank-payments.transactions.dismiss', $transaction))
+        ->assertRedirect()->assertSessionHas('success');
+
+    expect($transaction->fresh()->matching_status)->toBe('rejected');
+
+    $this->get(route('admin.bank-payments.matches.index'))
+        ->assertOk()
+        ->assertDontSee(route('admin.bank-payments.transactions.restore', $transaction), false);
+
+    $this->get(route('admin.bank-payments.matches.index', ['status' => 'rejected']))
+        ->assertOk()
+        ->assertSee(route('admin.bank-payments.transactions.restore', $transaction), false);
+
+    $this->post(route('admin.bank-payments.transactions.restore', $transaction))
+        ->assertRedirect()->assertSessionHas('success');
+
+    expect($transaction->fresh()->matching_status)->not->toBe('rejected')
+        ->and(BankMatch::where('bank_transaction_id', $transaction->id)->where('invoice_id', $invoice->id)->exists())->toBeTrue();
+});
+
+it('does not restore a booked transfer', function () {
+    bankAssignmentBoot();
+    $this->actingAs(Admin::factory()->create(), 'admin');
+
+    $transaction = bankAssignmentTransaction();
+    $transaction->update(['matching_status' => 'imported']);
+
+    $this->post(route('admin.bank-payments.transactions.restore', $transaction))->assertNotFound();
+});

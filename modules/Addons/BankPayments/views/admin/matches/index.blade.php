@@ -67,7 +67,12 @@
                 @endif
                 <div style="margin-top:6px;display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap;">
                     <a href="{{ route('admin.bank-payments.transactions.assign', $transaction) }}" class="btn btn-default btn-xs">{{ __('bank-payments::matches.assign_action') }}</a>
-                    @unless(in_array($transaction->matching_status, ['imported', 'rejected'], true))
+                    @if($transaction->matching_status === 'rejected')
+                    <form method="POST" action="{{ route('admin.bank-payments.transactions.restore', $transaction) }}" style="display:inline;">
+                        @csrf
+                        <button type="submit" class="btn btn-default btn-xs"><i class="fas fa-undo"></i> {{ __('bank-payments::matches.restore_action') }}</button>
+                    </form>
+                    @elseif(! in_array($transaction->matching_status, ['imported'], true))
                     <form method="POST" action="{{ route('admin.bank-payments.transactions.rematch', $transaction) }}" style="display:inline;">
                         @csrf
                         <button type="submit" class="btn btn-default btn-xs">{{ __('bank-payments::matches.rematch_action') }}</button>
@@ -77,7 +82,7 @@
                         @method('DELETE')
                         <button type="submit" class="btn btn-danger btn-xs"><i class="fas fa-trash"></i> {{ __('bank-payments::matches.dismiss_action') }}</button>
                     </form>
-                    @endunless
+                    @endif
                 </div>
             </div>
         </div>
