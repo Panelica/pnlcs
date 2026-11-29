@@ -5,13 +5,6 @@
 @php
     // Where each type is configured. The switch lives here; the settings
     // (keys, credentials) stay on the screen that already owns them.
-    $moduleIcons = [
-        'server' => 'fa-server',
-        'gateway' => 'fa-credit-card',
-        'registrar' => 'fa-globe',
-        'ssl' => 'fa-lock',
-        'addon' => 'fa-puzzle-piece',
-    ];
     $configure = [
         'server' => route('admin.config.servers'),
         'gateway' => route('admin.config.gateways'),
@@ -46,7 +39,7 @@
         <tbody>
         @foreach($rows as $row)
         <tr data-module="{{ $type }}/{{ $row->key }}">
-            <td><span style="font-weight:600;"><i class="fas {{ $moduleIcons[$type] ?? 'fa-cube' }}" style="color:var(--pn-muted);margin-right:6px;"></i>{{ $row->label }}</span> <span style="font-family:monospace;font-size:11px;color:var(--pn-muted);">{{ $row->key }}</span></td>
+            <td><span style="font-weight:600;">{{ $row->label }}</span> <span style="font-family:monospace;font-size:11px;color:var(--pn-muted);">{{ $row->key }}</span></td>
             <td><span class="badge {{ $row->third_party ? 'badge-pending' : 'badge-draft' }}">{{ $row->third_party ? __('admin.modules.source_third_party') : __('admin.modules.source_core') }}</span></td>
             <td><span class="badge {{ $row->active ? 'badge-active' : 'badge-suspended' }}">{{ $row->active ? __('common.status.active') : __('common.status.disabled') }}</span></td>
             @if(in_array($type, ['server', 'ssl'], true))<td>{{ $row->in_use }}</td>@endif

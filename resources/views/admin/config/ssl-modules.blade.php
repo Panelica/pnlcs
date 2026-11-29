@@ -13,7 +13,7 @@
 <details class="card gw-card" style="overflow:hidden;">
     <summary style="cursor:pointer;display:flex;align-items:center;gap:10px;padding:12px 16px;list-style:none;">
         <span class="gw-chevron" style="display:inline-block;transition:transform .2s;color:#999;">&#9656;</span>
-        <span style="flex:1;font-weight:600;"><i class="fas fa-lock" style="color:var(--pn-muted);margin-right:6px;"></i>{{ ucfirst($name) }}</span>
+        <span style="flex:1;font-weight:600;">{{ ucfirst($name) }}</span>
     </summary>
     <div style="padding:0 16px 16px;border-top:1px solid #e5e7eb;">
         <form method="POST" action="{{ route('admin.config.testSslConnection', $name) }}" style="margin:12px 0;">
