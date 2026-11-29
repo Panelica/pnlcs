@@ -475,19 +475,6 @@ select.form-control { height: 34px !important; }
 .pn-btn-danger:hover { background: #dc2626; color: #fff; }
 .pn-btn-sm { padding: 6px 12px; font-size: 12.5px; }
 
-/* ── BANK MATCHES TOOLBAR ── */
-.matches-page-action { display: flex; align-items: flex-end; }
-.matches-page-action .btn { display: inline-flex; align-items: center; gap: 6px; }
-.matches-filterbar { display: flex; justify-content: flex-end; align-items: flex-end; margin: 0 0 16px; }
-.matches-filterbar form { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }
-@media (max-width: 768px) {
-    .matches-page-action { width: 100%; }
-    .matches-page-action .btn { margin-left: auto; }
-    .matches-filterbar { justify-content: stretch; }
-    .matches-filterbar form { width: 100%; }
-    .matches-filterbar form > div { flex: 1 1 100%; }
-    .matches-filterbar form .form-control { width: 100%; }
-}
 
 /* ── MY ACCOUNT / SECURITY ── */
 .account-layout { display: grid; grid-template-columns: minmax(0, 640px) minmax(300px, 1fr); gap: 16px; align-items: start; max-width: 1100px; }
