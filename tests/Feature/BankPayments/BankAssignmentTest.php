@@ -351,8 +351,7 @@ it('imports an ISO 20022 camt.053 file through the standard auto parser', functi
     $contents = file_get_contents(base_path('tests/Fixtures/BankPayments/nest-bank-operations-camt053.xml'));
 
     $this->post(route('admin.bank-payments.import.csv'), [
-        'bank' => 'nest_bank',
-        'parser' => 'standard',
+        'bank' => 'standard',
         'csv' => UploadedFile::fake()->createWithContent('lista_operacji.xml', $contents),
     ])->assertRedirect()->assertSessionHas('success');
 
@@ -362,4 +361,23 @@ it('imports an ISO 20022 camt.053 file through the standard auto parser', functi
         ->and($transaction->reference)->toBe('R2026/10/NR-157')
         ->and($transaction->verified_at)->not->toBeNull()
         ->and($transaction->verificationLabel())->toBe(__('bank-payments::matches.verified_camt053'));
+});
+
+
+it('imports a CSV through the Standard (auto) option', function () {
+    bankAssignmentBoot();
+    $this->actingAs(Admin::factory()->create(), 'admin');
+
+    $contents = file_get_contents(base_path('tests/Fixtures/BankPayments/nest-bank-operations.csv'));
+
+    $this->post(route('admin.bank-payments.import.csv'), [
+        'bank' => 'standard',
+        'csv' => UploadedFile::fake()->createWithContent('lista_operacji.csv', $contents),
+    ])->assertRedirect()->assertSessionHas('success');
+
+    $transactions = BankTransaction::where('bank', 'standard')->where('source', 'csv')->orderBy('id')->get();
+
+    expect($transactions)->toHaveCount(2)
+        ->and($transactions[0]->reference)->toBe('PRO-2026/11-000005')
+        ->and($transactions[1]->reference)->toBe('R2026/10/NR-157');
 });

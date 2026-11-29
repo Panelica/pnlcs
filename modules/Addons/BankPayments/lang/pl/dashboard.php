@@ -18,7 +18,7 @@ return [
     'view_logs' => 'Zobacz logi',
     'test_mode_notice' => 'Tryb testowy: dodatek nie księguje płatności i nie modyfikuje faktur.',
     'import_csv' => 'Import CSV / MT940 / CAMT.053',
-    'import_bank' => 'Bank',
+    'import_bank' => 'Bank / parser',
     'import_button' => 'Importuj wyciąg',
     'import_csv_hint' => 'Wybierz wyciąg CSV, MT940 lub CAMT.053 i bank, z którego pochodzi. Duplikaty zostaną pominięte.',
     'import_result' => 'Zaimportowano: :imported, potwierdzone: :verified, duplikaty: :duplicates, błędy: :errors, pominięte: :skipped.',

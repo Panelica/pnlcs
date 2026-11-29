@@ -18,7 +18,7 @@ return [
     'view_logs' => 'Günlükleri görüntüle',
     'test_mode_notice' => 'Test modu: eklenti ödeme kaydetmez ve faturaları değiştirmez.',
     'import_csv' => 'CSV / MT940 / CAMT.053 içe aktar',
-    'import_bank' => 'Banka',
+    'import_bank' => 'Banka / ayrıştırıcı',
     'import_button' => 'Ekstreyi içe aktar',
     'import_csv_hint' => 'Bir CSV, MT940 veya CAMT.053 ekstresi ve onu dışa aktaran bankayı seçin. Yinelenenler atlanır.',
     'import_result' => 'İçe aktarılan: :imported, onaylanan: :verified, yinelenen: :duplicates, hata: :errors, atlanan: :skipped.',

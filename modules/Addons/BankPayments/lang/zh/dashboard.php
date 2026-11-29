@@ -18,7 +18,7 @@ return [
     'view_logs' => '查看日志',
     'test_mode_notice' => '测试模式：插件不会记账，也不会修改发票。',
     'import_csv' => '导入 CSV / MT940 / CAMT.053',
-    'import_bank' => '银行',
+    'import_bank' => '银行 / 解析器',
     'import_button' => '导入对账单',
     'import_csv_hint' => '选择 CSV、MT940 或 CAMT.053 对账单及导出该文件的银行。重复项将被跳过。',
     'import_result' => '已导入：:imported，已确认：:verified，重复：:duplicates，错误：:errors，跳过：:skipped。',

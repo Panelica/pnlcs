@@ -26,16 +26,10 @@
             <div>
                 <label class="form-label" style="font-size:12px;">{{ __('bank-payments::dashboard.import_bank') }}</label>
                 <select name="bank" class="form-control" required>
+                    <option value="standard" @selected($defaultBank === 'standard')>{{ __('bank-payments::dashboard.import_parser_standard') }}</option>
                     @foreach($banks as $bankKey => $bank)
                         <option value="{{ $bankKey }}" @selected($bankKey === $defaultBank)>{{ __($bank['label'] ?? $bankKey) }}</option>
                     @endforeach
-                </select>
-            </div>
-            <div>
-                <label class="form-label" style="font-size:12px;">{{ __('bank-payments::dashboard.import_parser') }}</label>
-                <select name="parser" class="form-control" required>
-                    <option value="standard" @selected(old('parser', 'standard') === 'standard')>{{ __('bank-payments::dashboard.import_parser_standard') }}</option>
-                    <option value="bank" @selected(old('parser') === 'bank')>{{ __('bank-payments::dashboard.import_parser_bank') }}</option>
                 </select>
             </div>
             <div class="csv-verify-only">
@@ -135,7 +129,7 @@
     .csv-import-card { margin-bottom: 16px; }
     .csv-import-row {
         display: grid;
-        grid-template-columns: minmax(240px, 1fr) 220px 220px auto auto;
+        grid-template-columns: minmax(240px, 1fr) 260px auto auto;
         gap: 12px;
         align-items: end;
         padding: 14px 16px;

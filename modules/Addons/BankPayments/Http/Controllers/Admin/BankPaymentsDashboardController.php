@@ -41,18 +41,12 @@ class BankPaymentsDashboardController extends BankPaymentsController
 
         $validated = $request->validate([
             'csv' => ['required', 'file', 'extensions:csv,txt,mt940,sta,940,xml', 'max:10240'],
-            'bank' => ['required', Rule::in(array_keys(BankPaymentsSettings::banks()))],
-            'parser' => ['nullable', 'string', 'in:standard,bank'],
+            'bank' => ['required', Rule::in(array_merge(['standard'], array_keys(BankPaymentsSettings::banks())))],
             'verify_only' => ['nullable', 'boolean'],
         ]);
 
         try {
-            $result = $importer->import(
-                $request->file('csv'),
-                $validated['bank'],
-                $request->boolean('verify_only'),
-                $validated['parser'] ?? 'standard'
-            );
+            $result = $importer->import($request->file('csv'), $validated['bank'], $request->boolean('verify_only'));
         } catch (InvalidArgumentException $e) {
             return back()->with('error', $e->getMessage());
         }
@@ -74,7 +68,7 @@ class BankPaymentsDashboardController extends BankPaymentsController
         $stored = (string) AddonSetting::getSetting('bank_payments', 'csv_default_bank', '');
         $fallback = (string) (array_key_first($banks) ?? '');
 
-        return $stored !== '' && array_key_exists($stored, $banks) ? $stored : $fallback;
+        return $stored === 'standard' || ($stored !== '' && array_key_exists($stored, $banks)) ? $stored : $fallback;
     }
 
     public function logs(): View

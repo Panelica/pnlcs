@@ -18,7 +18,7 @@ return [
     'view_logs' => 'Protokolle anzeigen',
     'test_mode_notice' => 'Testmodus: Das Add-on bucht keine Zahlungen und ändert keine Rechnungen.',
     'import_csv' => 'CSV / MT940 / CAMT.053 importieren',
-    'import_bank' => 'Bank',
+    'import_bank' => 'Bank / Parser',
     'import_button' => 'Auszug importieren',
     'import_csv_hint' => 'Wählen Sie einen CSV-, MT940- oder CAMT.053-Auszug und die Bank, die ihn exportiert hat. Duplikate werden übersprungen.',
     'import_result' => 'Importiert: :imported, bestätigt: :verified, Duplikate: :duplicates, Fehler: :errors, übersprungen: :skipped.',

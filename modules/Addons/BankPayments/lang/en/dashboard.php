@@ -18,7 +18,7 @@ return [
     'view_logs' => 'View logs',
     'test_mode_notice' => 'Test mode: the addon does not book payments or modify invoices.',
     'import_csv' => 'Import CSV / MT940 / CAMT.053',
-    'import_bank' => 'Bank',
+    'import_bank' => 'Bank / parser',
     'import_button' => 'Import statement',
     'import_csv_hint' => 'Choose a CSV, MT940 or CAMT.053 statement and the bank that exported it. Duplicates are skipped.',
     'import_result' => 'Imported: :imported, confirmed: :verified, duplicates: :duplicates, errors: :errors, skipped: :skipped.',

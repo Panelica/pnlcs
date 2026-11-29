@@ -17,7 +17,7 @@ class BankCsvImporter
     /**
      * @return array{imported: int, verified: int, duplicates: int, errors: int, skipped: int}
      */
-    public function import(UploadedFile $file, string $bank, bool $verifyOnly = false, string $parser = 'bank'): array
+    public function import(UploadedFile $file, string $bank, bool $verifyOnly = false): array
     {
         $contents = file_get_contents($file->getRealPath());
 
@@ -26,7 +26,7 @@ class BankCsvImporter
         }
 
         $format = $this->format($file, $contents);
-        $class = $parser === 'standard'
+        $class = $bank === 'standard'
             ? config("bank-payments.standard_parsers.{$format}")
             : config("bank-payments.{$format}_parsers.".$bank);
 
