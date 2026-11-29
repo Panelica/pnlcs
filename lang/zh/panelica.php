@@ -104,6 +104,7 @@ return [
     'ip_addon_account_failed' => '无法读取 Panelica 账户的 IP 地址。',
     'ip_addon_already_removed_apply' => '专用 IPv4 地址已被移除，无法重新添加。',
     'ip_addon_selection_failed' => '无法从面板读取可用的 IPv4 地址。',
+    'ip_addon_claimed' => '已记录的 IPv4 地址仍被另一个附加组件占用；需要人工检查。',
     'ip_addon_in_use' => '已记录的 IPv4 地址已分配给其他账户；需要人工检查。',
     'ip_addon_primary' => '拒绝移除主 IPv4 地址。',
     'ip_addon_no_capacity' => '面板上没有可用的专用 IPv4 地址。',

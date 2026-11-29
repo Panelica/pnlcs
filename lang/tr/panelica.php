@@ -104,6 +104,7 @@ return [
     'ip_addon_account_failed' => 'Panelica hesabının IP adresleri okunamadı.',
     'ip_addon_already_removed_apply' => 'Özel IPv4 adresi zaten kaldırılmış; yeniden eklenemez.',
     'ip_addon_selection_failed' => 'Panelden kullanılabilir IPv4 adresleri okunamadı.',
+    'ip_addon_claimed' => 'Kayıtlı IPv4 adresi hâlâ başka bir eklenti tarafından talep ediliyor; elle inceleme gerekli.',
     'ip_addon_in_use' => 'Kayıtlı IPv4 adresi başka bir hesaba atanmış; elle inceleme gerekli.',
     'ip_addon_primary' => 'Birincil IPv4 adresini kaldırma reddedildi.',
     'ip_addon_no_capacity' => 'Panelde kullanılabilir özel IPv4 adresi yok.',

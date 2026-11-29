@@ -104,6 +104,7 @@ return [
     'ip_addon_account_failed' => 'Nie udało się odczytać adresów IP konta Panelica.',
     'ip_addon_already_removed_apply' => 'Dedykowany adres IPv4 został już usunięty i nie można go dodać ponownie.',
     'ip_addon_selection_failed' => 'Nie udało się odczytać dostępnych adresów IPv4 z panelu.',
+    'ip_addon_claimed' => 'Zapisany adres IPv4 jest nadal przypisany do innego dodatku; wymagana jest ręczna weryfikacja.',
     'ip_addon_in_use' => 'Zapisany adres IPv4 jest przypisany do innego konta; wymagana jest ręczna weryfikacja.',
     'ip_addon_primary' => 'Odmowa usunięcia głównego adresu IPv4.',
     'ip_addon_no_capacity' => 'W panelu nie ma dostępnego dedykowanego adresu IPv4.',

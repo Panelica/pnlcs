@@ -4369,9 +4369,14 @@ class PanelicaModule extends AbstractServerModule implements HostsAccountDomains
             return $this->buildResult(false, __('panelica.ip_addon_invalid_parameter'));
         }
 
+        $server = $this->getServer($service);
+        if (! $server) {
+            return $this->buildResult(false, __('panelica.no_server'), ['retryable' => false]);
+        }
+
         try {
-            return Cache::lock('panelica:ip-addon:'.$service->id, 60)
-                ->block(10, fn () => $this->applyDedicatedIpv4($service, $instruction));
+            return Cache::lock('panelica:ip-addon:server:'.$server->id, 60)
+                ->block(10, fn () => $this->applyDedicatedIpv4($service, $instruction, $server));
         } catch (LockTimeoutException) {
             return $this->buildResult(false, __('panelica.ip_addon_locked'), ['retryable' => true]);
         }
@@ -4379,9 +4384,14 @@ class PanelicaModule extends AbstractServerModule implements HostsAccountDomains
 
     public function removeAddon(Service $service, AddonInstruction $instruction): array
     {
+        $server = $this->getServer($service);
+        if (! $server) {
+            return $this->buildResult(false, __('panelica.no_server'), ['retryable' => false]);
+        }
+
         try {
-            return Cache::lock('panelica:ip-addon:'.$service->id, 60)
-                ->block(10, fn () => $this->removeDedicatedIpv4($service, $instruction));
+            return Cache::lock('panelica:ip-addon:server:'.$server->id, 60)
+                ->block(10, fn () => $this->removeDedicatedIpv4($service, $instruction, $server));
         } catch (LockTimeoutException) {
             return $this->buildResult(false, __('panelica.ip_addon_locked'), ['retryable' => true]);
         }
@@ -4405,13 +4415,8 @@ class PanelicaModule extends AbstractServerModule implements HostsAccountDomains
         ]);
     }
 
-    private function applyDedicatedIpv4(Service $service, AddonInstruction $instruction): array
+    private function applyDedicatedIpv4(Service $service, AddonInstruction $instruction, Server $server): array
     {
-        $server = $this->getServer($service);
-        if (! $server) {
-            return $this->buildResult(false, __('panelica.no_server'), ['retryable' => false]);
-        }
-
         $userId = trim((string) ($this->getModuleData($service)['panelica_user_id'] ?? ''));
         if ($userId === '') {
             return $this->buildResult(false, __('panelica.ip_addon_no_user'), ['retryable' => false]);
@@ -4465,7 +4470,7 @@ class PanelicaModule extends AbstractServerModule implements HostsAccountDomains
         }
 
         if ($ip === null) {
-            $available = $this->availableIpv4($server);
+            $available = $this->availableIpv4($server, $this->reservedIpIds($service, $server));
 
             if (! $available['success']) {
                 return $this->buildResult(false, __('panelica.ip_addon_selection_failed'), [
@@ -4523,13 +4528,8 @@ class PanelicaModule extends AbstractServerModule implements HostsAccountDomains
         ]), ['ip_id' => $ipId, 'ip_address' => (string) ($ip['ip_address'] ?? '')]);
     }
 
-    private function removeDedicatedIpv4(Service $service, AddonInstruction $instruction): array
+    private function removeDedicatedIpv4(Service $service, AddonInstruction $instruction, Server $server): array
     {
-        $server = $this->getServer($service);
-        if (! $server) {
-            return $this->buildResult(false, __('panelica.no_server'), ['retryable' => false]);
-        }
-
         $userId = trim((string) ($this->getModuleData($service)['panelica_user_id'] ?? ''));
         if ($userId === '') {
             return $this->buildResult(false, __('panelica.ip_addon_no_user'), ['retryable' => false]);
@@ -4552,6 +4552,10 @@ class PanelicaModule extends AbstractServerModule implements HostsAccountDomains
         $ipId = (string) ($record['ip_id'] ?? '');
         if ($ipId === '') {
             return $this->buildResult(false, __('panelica.ip_addon_missing_record'), ['manual_required' => true]);
+        }
+
+        if ($this->ipClaimedByOtherAddon($service, $server, $ipId, $instruction->serviceAddonId)) {
+            return $this->buildResult(false, __('panelica.ip_addon_claimed'), ['manual_required' => true]);
         }
 
         $account = $this->accountIpIds($server, $userId);
@@ -4735,12 +4739,89 @@ class PanelicaModule extends AbstractServerModule implements HostsAccountDomains
     }
 
     /**
-     * The first free IPv4 address on the panel. IPv6 and the server's primary
-     * address are never handed to a customer as an extra IPv4.
+     * Addresses already promised to an add-on on this server but not yet
+     * confirmed by the panel. Another add-on must not take one while the first
+     * execution is between its local reservation and the account PATCH.
      *
+     * @return array<int, string>
+     */
+    private function reservedIpIds(Service $service, Server $server): array
+    {
+        $ids = [];
+
+        $collect = function (mixed $state) use (&$ids): void {
+            if (! is_array($state) || ! is_array($state['executions'] ?? null)) {
+                return;
+            }
+
+            foreach ($state['executions'] as $record) {
+                if (is_array($record)
+                    && ($record['status'] ?? '') !== 'removed'
+                    && trim((string) ($record['ip_id'] ?? '')) !== '') {
+                    $ids[] = (string) $record['ip_id'];
+                }
+            }
+        };
+
+        foreach ($this->dedicatedIpv4States($service, $server) as $state) {
+            $collect($state);
+        }
+
+        return array_values(array_unique($ids));
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function dedicatedIpv4States(Service $service, Server $server): array
+    {
+        $states = [$this->dedicatedIpv4State($service)];
+
+        $others = Service::query()
+            ->where('server_id', $server->id)
+            ->whereKeyNot($service->id)
+            ->whereNotNull('module_data->dedicated_ipv4')
+            ->get(['id', 'module_data']);
+
+        foreach ($others as $other) {
+            $state = $other->module_data['dedicated_ipv4'] ?? null;
+            if (is_array($state)) {
+                $states[] = $state;
+            }
+        }
+
+        return $states;
+    }
+
+    /** Whether another add-on still records the same address as active. */
+    private function ipClaimedByOtherAddon(Service $service, Server $server, string $ipId, int $serviceAddonId): bool
+    {
+        foreach ($this->dedicatedIpv4States($service, $server) as $state) {
+            foreach (($state['executions'] ?? []) as $record) {
+                if (! is_array($record)
+                    || ($record['status'] ?? '') === 'removed'
+                    || (int) ($record['service_addon_id'] ?? 0) === $serviceAddonId) {
+                    continue;
+                }
+
+                if (trim((string) ($record['ip_id'] ?? '')) === $ipId) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * The first free IPv4 address on the panel. IPv6, the server's primary
+     * address, and addresses promised to another add-on are never handed to a
+     * customer as an extra IPv4.
+     *
+     * @param  array<int, string>  $excludeIds
      * @return array{success: bool, status: int, ip: array<string, mixed>|null, message: string}
      */
-    private function availableIpv4(Server $server): array
+    private function availableIpv4(Server $server, array $excludeIds = []): array
     {
         $response = $this->get($server, '/v1/ip-addresses/available');
 
@@ -4768,6 +4849,7 @@ class PanelicaModule extends AbstractServerModule implements HostsAccountDomains
             $id = trim((string) ($row['id'] ?? ''));
 
             if ($type !== 'ipv4' || $id === ''
+                || in_array($id, $excludeIds, true)
                 || filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) === false
                 || ! empty($row['is_primary'])
                 || trim((string) ($row['assigned_to_user_id'] ?? '')) !== '') {

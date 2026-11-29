@@ -119,6 +119,12 @@ function fakePanelicaIpv4Panel(array &$state): void
             $state['assigned'] = array_values($ids);
             $state['patches'][] = $ids;
 
+            if (! empty($state['ambiguous_patch_once'])) {
+                $state['ambiguous_patch_once'] = false;
+
+                return Http::response(['message' => 'gateway timeout'], 504);
+            }
+
             return Http::response(['data' => ['id' => 'acct-1']], 200);
         }
 
@@ -191,6 +197,134 @@ it('releases only the address recorded for the applied add-on', function () {
         ->and($service->fresh()->module_data['dedicated_ipv4']['executions']['1']['status'])->toBe('removed');
 });
 
+it('keeps one address when PATCH applied but the response was ambiguous', function () {
+    $state = ['ambiguous_patch_once' => true];
+    fakePanelicaIpv4Panel($state);
+
+    $service = panelicaIpv4Service(panelicaIpv4Server());
+    $module = new PanelicaModule;
+
+    $first = $module->applyAddon($service, panelicaIpv4Instruction());
+    expect($first['success'])->toBeFalse()
+        ->and($first['data']['retryable'])->toBeTrue()
+        ->and($state['assigned'])->toBe(['ip-primary', 'ip-new'])
+        ->and($state['patches'])->toHaveCount(1)
+        ->and($service->fresh()->module_data['dedicated_ipv4']['executions']['1']['status'])->toBe('reserved');
+
+    $second = $module->applyAddon($service->fresh(), panelicaIpv4Instruction());
+    expect($second['success'])->toBeTrue()
+        ->and($second['data']['idempotent'])->toBeTrue()
+        ->and($state['patches'])->toHaveCount(1)
+        ->and($state['assigned'])->toBe(['ip-primary', 'ip-new'])
+        ->and($service->fresh()->module_data['dedicated_ipv4']['executions']['1']['status'])->toBe('applied');
+});
+
+it('does not give a reserved address to another add-on on the same service', function () {
+    $state = ['available' => [
+        ['id' => 'ip-new', 'ip_address' => '198.51.100.10', 'ip_type' => 'ipv4'],
+        ['id' => 'ip-alt', 'ip_address' => '198.51.100.11', 'ip_type' => 'ipv4'],
+    ]];
+    fakePanelicaIpv4Panel($state);
+
+    $service = panelicaIpv4Service(panelicaIpv4Server());
+    $service->forceFill(['module_data' => [
+        'panelica_user_id' => 'acct-1',
+        'dedicated_ipv4' => ['executions' => [
+            '99' => [
+                'execution_id' => 99,
+                'service_addon_id' => 99,
+                'ip_id' => 'ip-new',
+                'ip_address' => '198.51.100.10',
+                'status' => 'reserved',
+            ],
+        ]],
+    ]])->save();
+
+    $result = (new PanelicaModule)->applyAddon($service, panelicaIpv4Instruction());
+
+    expect($result['success'])->toBeTrue()
+        ->and($state['patches'])->toBe([['ip-primary', 'ip-alt']])
+        ->and($service->fresh()->module_data['dedicated_ipv4']['executions']['1']['ip_id'])->toBe('ip-alt')
+        ->and($service->fresh()->module_data['dedicated_ipv4']['executions']['99']['status'])->toBe('reserved');
+});
+
+it('does not give a reserved address to another add-on on the same server', function () {
+    $state = ['available' => [
+        ['id' => 'ip-new', 'ip_address' => '198.51.100.10', 'ip_type' => 'ipv4'],
+        ['id' => 'ip-alt', 'ip_address' => '198.51.100.11', 'ip_type' => 'ipv4'],
+    ]];
+    fakePanelicaIpv4Panel($state);
+
+    $server = panelicaIpv4Server();
+    $service = panelicaIpv4Service($server);
+    $other = panelicaIpv4Service($server);
+    $other->forceFill(['module_data' => [
+        'panelica_user_id' => 'acct-2',
+        'dedicated_ipv4' => ['executions' => [
+            '99' => [
+                'execution_id' => 99,
+                'service_addon_id' => 99,
+                'ip_id' => 'ip-new',
+                'ip_address' => '198.51.100.10',
+                'status' => 'reserved',
+            ],
+        ]],
+    ]])->save();
+
+    $result = (new PanelicaModule)->applyAddon($service, panelicaIpv4Instruction());
+
+    expect($result['success'])->toBeTrue()
+        ->and($state['patches'])->toBe([['ip-primary', 'ip-alt']])
+        ->and($service->fresh()->module_data['dedicated_ipv4']['executions']['1']['ip_id'])->toBe('ip-alt');
+});
+
+it('does not release an address when no assignment is recorded', function () {
+    $state = [];
+    fakePanelicaIpv4Panel($state);
+
+    $service = panelicaIpv4Service(panelicaIpv4Server());
+    $result = (new PanelicaModule)->removeAddon($service, panelicaIpv4Instruction(2, 10, 1));
+
+    expect($result['success'])->toBeFalse()
+        ->and($result['data']['manual_required'])->toBeTrue()
+        ->and($state['patches'])->toBe([])
+        ->and($state['assigned'])->toBe(['ip-primary']);
+});
+
+it('refuses to release an address another add-on still claims', function () {
+    $state = [];
+    fakePanelicaIpv4Panel($state);
+
+    $service = panelicaIpv4Service(panelicaIpv4Server());
+    $service->forceFill(['module_data' => [
+        'panelica_user_id' => 'acct-1',
+        'dedicated_ipv4' => ['executions' => [
+            '1' => [
+                'execution_id' => 1,
+                'service_addon_id' => 10,
+                'ip_id' => 'ip-new',
+                'ip_address' => '198.51.100.10',
+                'status' => 'applied',
+            ],
+            '99' => [
+                'execution_id' => 99,
+                'service_addon_id' => 99,
+                'ip_id' => 'ip-new',
+                'ip_address' => '198.51.100.10',
+                'status' => 'reserved',
+            ],
+        ]],
+    ]])->save();
+    $state['assigned'] = ['ip-primary', 'ip-new'];
+
+    $result = (new PanelicaModule)->removeAddon($service, panelicaIpv4Instruction(2, 10, 1));
+
+    expect($result['success'])->toBeFalse()
+        ->and($result['data']['manual_required'])->toBeTrue()
+        ->and($state['patches'])->toBe([])
+        ->and($state['assigned'])->toBe(['ip-primary', 'ip-new']);
+});
+
 it('refuses to release a recorded address that became primary', function () {
     $state = [];
     fakePanelicaIpv4Panel($state);
@@ -257,12 +391,15 @@ it('completes apply and removal through the add-on executor', function () {
     expect($apply)->not->toBeNull()
         ->and($executor->execute($apply))->toBeTrue()
         ->and($apply->fresh()->status)->toBe(AddonExecutionStatus::Completed)
+        ->and($serviceAddon->fresh()->status)->toBe('active')
+        ->and($serviceAddon->fresh()->fulfillment_status)->toBe(AddonExecutionStatus::Completed)
         ->and($state['assigned'])->toBe(['ip-primary', 'ip-new']);
 
     $remove = $executor->enqueueRemoval($serviceAddon->fresh());
     expect($remove)->not->toBeNull()
         ->and($executor->execute($remove))->toBeTrue()
         ->and($remove->fresh()->status)->toBe(AddonExecutionStatus::Completed)
+        ->and($serviceAddon->fresh()->status)->toBe('active')
         ->and($serviceAddon->fresh()->fulfillment_status)->toBe(AddonExecutionStatus::Cancelled)
         ->and($state['assigned'])->toBe(['ip-primary']);
 });

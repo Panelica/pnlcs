@@ -104,6 +104,7 @@ return [
     'ip_addon_account_failed' => 'Could not read the Panelica account IP addresses.',
     'ip_addon_already_removed_apply' => 'The dedicated IPv4 address was already removed and cannot be added again.',
     'ip_addon_selection_failed' => 'Could not read the available IPv4 addresses from the panel.',
+    'ip_addon_claimed' => 'The recorded IPv4 address is still claimed by another add-on; manual review is required.',
     'ip_addon_in_use' => 'The recorded IPv4 address is assigned to another account; manual review is required.',
     'ip_addon_primary' => 'Refusing to remove the primary IPv4 address.',
     'ip_addon_no_capacity' => 'No dedicated IPv4 address is available on the panel.',
