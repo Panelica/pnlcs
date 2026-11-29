@@ -142,11 +142,25 @@ class BankMatchController extends BankPaymentsController
             'reviewed_at' => now(),
         ]);
 
-        $match->transaction?->update([
-            'matching_status' => 'rejected',
-            'matching_reason' => __('bank-payments::imports.rejected'),
-            'matched_at' => now(),
-        ]);
+        // Rejecting a candidate says this invoice is not the one; the money
+        // still arrived. The transfer stays in the queue with the candidates
+        // left, or with none for staff to assign by hand. Removing the
+        // transfer itself is the separate dismiss action.
+        $transaction = $match->transaction;
+
+        if ($transaction) {
+            $remaining = $transaction->matches()->where('status', 'proposed')->count();
+
+            $transaction->update([
+                'matching_status' => match (true) {
+                    $remaining > 1 => 'ambiguous',
+                    $remaining === 1 => 'review',
+                    default => 'unmatched',
+                },
+                'matching_reason' => __('bank-payments::imports.rejected'),
+                'matched_at' => now(),
+            ]);
+        }
 
         return back()->with('success', __('bank-payments::imports.rejected'));
     }
