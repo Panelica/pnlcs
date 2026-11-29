@@ -150,6 +150,7 @@ return [
     'addons.service_pending_follows_service_edit_note' => 'Nieopłacony dodatek: zmiana ceny zaktualizuje pozycję na niezapłaconej fakturze. Cykl i data wynikają z usługi.',
     'addons.service_only_active' => 'Dodatki można dodawać tylko do aktywnych usług.',
     'addons.service_has_invoices' => 'Dodatek ma pozycje na fakturach — anuluj go zamiast usuwać.',
+    'addons.service_has_fulfillment' => 'Przed usunięciem zrealizowanego dodatku anuluj go i zakończ techniczne usunięcie.',
     'addons.service_pending_locked' => 'Nieopłacony dodatek: cena i cykl są już na fakturze. Najpierw zapłać lub anuluj.',
     'addons.service_pending_edit_note' => 'Nieopłacony dodatek: zmiana ceny lub cyklu zaktualizuje również jego pozycję na niezapłaconej fakturze.',
     'addons.service_ended' => 'Zakończonego dodatku nie można edytować.',

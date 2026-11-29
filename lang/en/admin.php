@@ -150,6 +150,7 @@ return [
     'addons.service_pending_follows_service_edit_note' => 'Unpaid addon: changing the price updates its unpaid invoice line. Cycle and date follow the service.',
     'addons.service_only_active' => 'Addons can only be added to active services.',
     'addons.service_has_invoices' => 'This addon has invoice lines — cancel it instead of deleting.',
+    'addons.service_has_fulfillment' => 'Cancel and complete technical removal before deleting this fulfilled add-on.',
     'addons.service_pending_locked' => 'This addon is unpaid: its price and cycle are already on an invoice. Pay or cancel it first.',
     'addons.service_pending_edit_note' => 'Unpaid addon: changing the price or cycle also updates its line on the unpaid invoice.',
     'addons.service_ended' => 'An ended addon cannot be edited.',

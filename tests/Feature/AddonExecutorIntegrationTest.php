@@ -24,6 +24,7 @@ use App\Services\OrderService;
 use App\Services\PaymentService;
 use App\Support\Addons\AddonInstruction;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Validation\ValidationException;
 use Modules\Servers\AddonTest\AddonTestModule;
 
 beforeEach(function () {
@@ -633,4 +634,70 @@ it('does not store a secret technical configuration on a purchased instance', fu
 
     expect($instance->fulfillment_config)->toBeNull()
         ->and($instance->status)->toBe('pending');
+});
+
+it('queues cleanup while the feature flag is off and runs it after re-enabling', function () {
+    $product = aeProduct();
+    $addonDefinition = aeProductAddon($product);
+    $service = aeService($product);
+    $serviceAddon = ServiceAddon::create([
+        'service_id' => $service->id,
+        'addon_id' => $addonDefinition->id,
+        'client_id' => $service->client_id,
+        'qty' => 1,
+        'amount' => 10,
+        'billing_cycle' => 'Monthly',
+        'status' => 'active',
+        'fulfillment_config' => $addonDefinition->fulfillmentConfig(),
+    ]);
+    $executor = app(AddonExecutionService::class);
+    $apply = $executor->enqueueApply($serviceAddon);
+    $executor->execute($apply);
+
+    config()->set('addons.fulfillment.enabled', false);
+    app(AddonService::class)->cancel($serviceAddon);
+
+    $remove = ServiceAddonExecution::where('service_addon_id', $serviceAddon->id)->where('action', 'remove')->firstOrFail();
+
+    expect($remove->status)->toBe(AddonExecutionStatus::Pending)
+        ->and((float) $service->fresh()->module_data['addon_test']['state']['storage_quota'])->toBe(50.0);
+
+    $this->artisan('pnlcs:addon-executions:process')->assertSuccessful();
+    expect($remove->fresh()->status)->toBe(AddonExecutionStatus::Pending);
+
+    config()->set('addons.fulfillment.enabled', true);
+    $this->artisan('pnlcs:addon-executions:process')->assertSuccessful();
+
+    expect($remove->fresh()->status)->toBe(AddonExecutionStatus::Completed)
+        ->and($service->fresh()->module_data['addon_test']['state'])->not->toHaveKey('storage_quota');
+});
+
+it('refuses to delete a fulfilled add-on until its technical removal is complete', function () {
+    $product = aeProduct();
+    $addonDefinition = aeProductAddon($product);
+    $service = aeService($product);
+    $serviceAddon = ServiceAddon::create([
+        'service_id' => $service->id,
+        'addon_id' => $addonDefinition->id,
+        'client_id' => $service->client_id,
+        'qty' => 1,
+        'amount' => 10,
+        'billing_cycle' => 'Monthly',
+        'status' => 'active',
+        'fulfillment_config' => $addonDefinition->fulfillmentConfig(),
+    ]);
+    $executor = app(AddonExecutionService::class);
+    $apply = $executor->enqueueApply($serviceAddon);
+    $executor->execute($apply);
+
+    expect(fn () => app(AddonService::class)->delete($serviceAddon))
+        ->toThrow(ValidationException::class);
+
+    app(AddonService::class)->cancel($serviceAddon);
+    $remove = ServiceAddonExecution::where('service_addon_id', $serviceAddon->id)->where('action', 'remove')->firstOrFail();
+    $executor->execute($remove);
+
+    app(AddonService::class)->delete($serviceAddon->fresh());
+
+    expect(ServiceAddon::whereKey($serviceAddon->id)->exists())->toBeFalse();
 });

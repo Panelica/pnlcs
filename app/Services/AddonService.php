@@ -691,6 +691,22 @@ class AddonService
             ]);
         }
 
+        // Deleting the row removes the only reference the executor has for a
+        // later removeAddon(). A completed or in-flight apply must be cancelled
+        // and removed first.
+        $technicalStatus = $serviceAddon->fulfillment_status ?? AddonExecutionStatus::NotConfigured;
+        $hasTechnicalApply = ServiceAddonExecution::query()
+            ->where('service_addon_id', $serviceAddon->id)
+            ->where('action', 'apply')
+            ->whereIn('status', ['processing', 'retry', 'failed', 'completed', 'manual_required'])
+            ->exists();
+
+        if ($hasTechnicalApply && $technicalStatus !== AddonExecutionStatus::Cancelled) {
+            throw ValidationException::withMessages([
+                'addon' => __('admin.addons.service_has_fulfillment'),
+            ]);
+        }
+
         $order = $serviceAddon->order;
         $standaloneOrder = $order !== null
             && ! $order->services()->exists()

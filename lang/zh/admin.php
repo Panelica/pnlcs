@@ -150,6 +150,7 @@ return [
     'addons.service_pending_follows_service_edit_note' => '未付附加项：更改价格会更新其未付发票项目。周期和日期跟随服务。',
     'addons.service_only_active' => '只能向有效服务添加附加项。',
     'addons.service_has_invoices' => '此附加项已有发票项目——请取消而不是删除。',
+    'addons.service_has_fulfillment' => '删除此已执行的附加项前，请先取消并完成技术移除。',
     'addons.service_pending_locked' => '此附加项未付款：价格和周期已在发票上。请先付款或取消。',
     'addons.service_pending_edit_note' => '未付附加项：更改价格或周期也会更新其未付发票项目。',
     'addons.service_ended' => '已结束的附加项无法编辑。',

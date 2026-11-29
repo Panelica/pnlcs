@@ -89,10 +89,6 @@ class AddonExecutionService
         string $reason = 'cancelled',
         ?ServiceAddonExecution $appliedExecution = null
     ): ?ServiceAddonExecution {
-        if (! $this->enabled()) {
-            return null;
-        }
-
         $applied = $appliedExecution ?? ServiceAddonExecution::query()
             ->where('service_addon_id', $addon->id)
             ->where('action', AddonExecutionAction::Apply->value)
@@ -434,6 +430,10 @@ class AddonExecutionService
 
     private function dispatchIfDue(ServiceAddonExecution $execution): void
     {
+        if (! $this->enabled()) {
+            return;
+        }
+
         if (! in_array($execution->status, [AddonExecutionStatus::Pending, AddonExecutionStatus::Retry], true)) {
             return;
         }

@@ -248,8 +248,11 @@ $executor->execute($removal);
 
 `enqueueApply()` and `enqueueRemoval()` return `null` when fulfilment is
 disabled, the add-on has no snapshot, or a removal has no completed apply.
-When the feature flag is off, existing pending/retry rows are left untouched
-and no job is dispatched; turning it back on lets the scheduler resume them.
+When the feature flag is off, `enqueueApply()` creates nothing and no job is
+dispatched. Existing pending/retry rows are left untouched. A cancellation of
+an already applied add-on still records a pending removal, but that removal is
+not executed until the flag is enabled again. The kill switch therefore stops
+remote work without losing the cleanup request.
 
 ## Not included in Stage 1
 
@@ -276,6 +279,9 @@ changing billing statuses:
   was still pending when the add-on became active.
 - `OrderService::activateOrderAddons()` also calls
   `enqueueAutomatic()` after activation, but only a paid invoice can queue work.
+- `AddonService::delete()` refuses to delete an add-on whose apply completed
+  or is still in flight until cancellation and technical removal finish. This
+  preserves the only link needed for a later `removeAddon()`.
 - `AddonService::cancel()` keeps billing cancellation independent from the
   technical result. A completed apply queues one idempotent `remove`; a cancel
   that arrives while the apply is processing is detected by the executor and

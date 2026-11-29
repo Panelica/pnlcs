@@ -66,6 +66,7 @@ return [
     'addons.service_edit_title' => 'Hizmet ek hizmetini düzenle',
     'addons.service_ended' => 'Sona ermiş bir ek hizmet düzenlenemez.',
     'addons.service_has_invoices' => 'Bu ek hizmetin fatura satırları var — silmek yerine iptal edin.',
+    'addons.service_has_fulfillment' => 'Bu uygulanmış eklentiyi silmeden önce iptal edip teknik kaldırmayı tamamlayın.',
     'addons.service_issue_date' => 'Fatura kesim tarihi',
     'addons.service_not_suspended' => 'Yalnızca askıdaki bir ek hizmet devam ettirilebilir.',
     'addons.service_notes' => 'Notlar',
