@@ -4706,11 +4706,15 @@ class PanelicaModule extends AbstractServerModule implements HostsAccountDomains
         }
 
         $account = $response->json('data') ?? $response->json();
-        if (! is_array($account)) {
-            return ['success' => true, 'status' => $response->status(), 'ids' => [], 'message' => ''];
+        if (! is_array($account)
+            || (! array_key_exists('ip_addresses', $account) && ! array_key_exists('ip_address_ids', $account))) {
+            return ['success' => false, 'status' => 0, 'ids' => [], 'message' => 'Account response has no IP list.'];
         }
 
-        $raw = $account['ip_addresses'] ?? $account['ip_address_ids'] ?? [];
+        $raw = $account['ip_addresses'] ?? $account['ip_address_ids'];
+        if (! is_array($raw)) {
+            return ['success' => false, 'status' => 0, 'ids' => [], 'message' => 'Account IP list is not an array.'];
+        }
 
         return [
             'success' => true,
@@ -4882,10 +4886,14 @@ class PanelicaModule extends AbstractServerModule implements HostsAccountDomains
 
         $ip = $response->json('data') ?? $response->json();
 
+        if (! is_array($ip) || trim((string) ($ip['id'] ?? '')) === '') {
+            return ['success' => false, 'status' => 0, 'ip' => null, 'message' => 'IP response has no address.'];
+        }
+
         return [
             'success' => true,
             'status' => $response->status(),
-            'ip' => is_array($ip) ? $ip : null,
+            'ip' => $ip,
             'message' => '',
         ];
     }

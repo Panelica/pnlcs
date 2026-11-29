@@ -95,6 +95,12 @@ function fakePanelicaIpv4Panel(array &$state): void
         }
 
         if ($method === 'GET' && preg_match('#/v1/ip-addresses/([^/]+)$#', $url, $matches)) {
+            if (! empty($state['omit_ip_lookup_once'])) {
+                $state['omit_ip_lookup_once'] = false;
+
+                return Http::response(['data' => []], 200);
+            }
+
             $id = rawurldecode($matches[1]);
             $row = collect($state['available'])->firstWhere('id', $id) ?? [
                 'id' => $id,
@@ -108,6 +114,12 @@ function fakePanelicaIpv4Panel(array &$state): void
         }
 
         if ($method === 'GET' && str_ends_with($url, '/v1/accounts/acct-1')) {
+            if (! empty($state['omit_account_ip_list_once'])) {
+                $state['omit_account_ip_list_once'] = false;
+
+                return Http::response(['data' => ['id' => 'acct-1']], 200);
+            }
+
             return Http::response(['data' => [
                 'id' => 'acct-1',
                 'ip_addresses' => array_map(fn (string $id) => ['id' => $id], $state['assigned']),
@@ -289,6 +301,47 @@ it('does not release an address when no assignment is recorded', function () {
         ->and($result['data']['manual_required'])->toBeTrue()
         ->and($state['patches'])->toBe([])
         ->and($state['assigned'])->toBe(['ip-primary']);
+});
+
+it('does not patch the account when its IP list is missing', function () {
+    $state = ['omit_account_ip_list_once' => true];
+    fakePanelicaIpv4Panel($state);
+
+    $service = panelicaIpv4Service(panelicaIpv4Server());
+    $result = (new PanelicaModule)->applyAddon($service, panelicaIpv4Instruction());
+
+    expect($result['success'])->toBeFalse()
+        ->and($result['data']['retryable'])->toBeTrue()
+        ->and($state['patches'])->toBe([])
+        ->and($state['assigned'])->toBe(['ip-primary'])
+        ->and($service->fresh()->module_data)->not->toHaveKey('dedicated_ipv4');
+});
+
+it('does not release an address when the IP lookup is unusable', function () {
+    $state = ['omit_ip_lookup_once' => true];
+    fakePanelicaIpv4Panel($state);
+
+    $service = panelicaIpv4Service(panelicaIpv4Server());
+    $service->forceFill(['module_data' => [
+        'panelica_user_id' => 'acct-1',
+        'dedicated_ipv4' => ['executions' => [
+            '1' => [
+                'execution_id' => 1,
+                'service_addon_id' => 10,
+                'ip_id' => 'ip-new',
+                'ip_address' => '198.51.100.10',
+                'status' => 'applied',
+            ],
+        ]],
+    ]])->save();
+    $state['assigned'] = ['ip-primary', 'ip-new'];
+
+    $result = (new PanelicaModule)->removeAddon($service, panelicaIpv4Instruction(2, 10, 1));
+
+    expect($result['success'])->toBeFalse()
+        ->and($result['data']['retryable'])->toBeTrue()
+        ->and($state['patches'])->toBe([])
+        ->and($state['assigned'])->toBe(['ip-primary', 'ip-new']);
 });
 
 it('refuses to release an address another add-on still claims', function () {
