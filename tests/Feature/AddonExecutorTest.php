@@ -610,5 +610,14 @@ it('does not auto-resume a failed execution from enqueueApply', function () {
 
     expect($again->id)->toBe($execution->id)
         ->and($again->status)->toBe(AddonExecutionStatus::Failed);
-    Queue::assertNothingPushed();
+
+    /*
+     * One job, from the first call that created the pending execution. The
+     * assertion used to be assertNothingPushed(), which also forbids that
+     * first, correct dispatch: DB::afterCommit callbacks do run inside the
+     * test transaction here, so the job reaches the fake and the test failed
+     * on the behaviour it is meant to allow. What matters is that the second
+     * call, against an execution that has failed, adds nothing.
+     */
+    Queue::assertPushed(ExecuteServiceAddonJob::class, 1);
 });
