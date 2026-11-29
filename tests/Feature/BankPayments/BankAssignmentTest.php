@@ -209,7 +209,9 @@ it('imports Nest Bank operation CSV and skips duplicates on a second import', fu
         ->and((float) $transactions[0]->amount)->toBe(1314.87)
         ->and($transactions[1]->transaction_date?->toDateString())->toBe('2026-11-02')
         ->and((float) $transactions[1]->amount)->toBe(553.5)
-        ->and($transactions[1]->reference)->toContain('R2026/10/NR-157');
+        ->and($transactions[1]->reference)->toBe('R2026/10/NR-157')
+        ->and($transactions[1]->raw_payload['split_payment'])->toBeTrue()
+        ->and($transactions[1]->raw_payload['vat_amount'])->toBe(103.5);
 
     $this->post(route('admin.bank-payments.import.csv'), [
         'bank' => 'nest_bank',

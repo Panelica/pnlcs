@@ -3,6 +3,7 @@
 namespace Modules\Addons\BankPayments\Services\Csv;
 
 use DateTimeImmutable;
+use Modules\Addons\BankPayments\Support\TransferTitle;
 
 /**
  * Reads the operation-history CSV exported by Nest Bank.
@@ -64,6 +65,7 @@ class NestBankCsvParser implements BankCsvParser
                 ?? $this->date($row['data_operacji'] ?? null);
             $sender = $this->sender($row['dane_kontrahenta'] ?? null);
             $currency = strtoupper(trim((string) ($row['waluta'] ?? 'PLN'))) ?: 'PLN';
+            $title = TransferTitle::parse($this->clean($row['tytul_operacji'] ?? null));
 
             $rows[] = [
                 'amount' => $amount,
@@ -72,14 +74,14 @@ class NestBankCsvParser implements BankCsvParser
                 'sender_name' => $sender,
                 'sender_account' => $this->account($row['numer_rachunku_kontrahenta'] ?? null),
                 'recipient_account' => $recipientAccount,
-                'reference' => $this->clean($row['tytul_operacji'] ?? null),
-                'raw_payload' => [
+                'reference' => $title['reference'],
+                'raw_payload' => array_merge([
                     'parser' => 'nest_bank_csv',
                     'format' => 'csv',
                     'source_file' => $filename,
                     'operation_type' => $this->clean($row['rodzaj_operacji'] ?? null),
                     'balance_after' => $this->clean($row['saldo_po_operacji'] ?? null),
-                ],
+                ], $title['meta']),
             ];
         }
 

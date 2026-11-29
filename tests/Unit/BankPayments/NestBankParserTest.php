@@ -75,3 +75,19 @@ it('does not treat a BLIK payment notice as an incoming transfer', function () {
     expect((new NestBankParser)->parse('', $raw))->toBe([])
         ->and((new NestBankParser)->isRelevant('', $raw))->toBeFalse();
 });
+
+
+it('cleans a split-VAT transfer title while keeping its metadata', function () {
+    $body = 'dnia 02.11.2026 nastąpił wpływ 553,50 PLN na konto BIZnest Konto 11111111111111111111111111, od EXAMPLE BUYER, tytułem R2026/10/NR-157, Nr faktury: R2026/10/NR-157, Kwota VAT: 103,50, Identyfikator: 6482409327';
+
+    $transactions = (new NestBankParser)->parse('', [
+        'body_text' => $body,
+        'subject' => 'Wpływ na konto',
+    ]);
+
+    expect($transactions)->toHaveCount(1)
+        ->and($transactions[0]['reference'])->toBe('R2026/10/NR-157')
+        ->and($transactions[0]['raw_payload']['split_payment'])->toBeTrue()
+        ->and($transactions[0]['raw_payload']['vat_amount'])->toBe(103.5)
+        ->and($transactions[0]['raw_payload']['identifier'])->toBe('6482409327');
+});
