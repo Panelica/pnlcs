@@ -405,3 +405,20 @@ it('filters the matching queue by status without returning a 500', function () {
 
     $this->get(route('admin.bank-payments.matches.index', ['status' => '']))->assertOk();
 });
+
+
+it('shows the import result once on the dashboard', function () {
+    bankAssignmentBoot();
+    $this->actingAs(Admin::factory()->create(), 'admin');
+
+    $contents = file_get_contents(base_path('tests/Fixtures/BankPayments/nest-bank-operations.csv'));
+
+    $this->post(route('admin.bank-payments.import.csv'), [
+        'bank' => 'nest_bank',
+        'csv' => UploadedFile::fake()->createWithContent('lista_operacji.csv', $contents),
+    ])->assertRedirect()->assertSessionHas('success');
+
+    $html = $this->get(route('admin.bank-payments.index'))->assertOk()->getContent();
+
+    expect(substr_count($html, 'alert alert-success'))->toBe(1);
+});
