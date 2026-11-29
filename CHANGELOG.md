@@ -2,6 +2,153 @@
 
 All notable changes to PNLCS are documented here. Newest first.
 
+## 1.34.0 — 2026-11-29
+
+A feature release: eleven reviewed pull requests, all from
+[@hedon77](https://github.com/hedon77), and all of it on the operator's side of
+the panel - nothing in the customer area changed, and no view a theme overrides
+was touched.
+
+An administrator can remember a browser instead of typing the second factor at
+every sign-in, and read a month of their account's own activity. The bank
+payments add-on learns to read statement files - CSV, MT940 and ISO 20022
+camt.053 - alongside the e-mail notifications it already read. The catalogue of
+billable items gets its own page with groups and sorting. And a product add-on
+can now be carried out by the server module that owns the service rather than
+by hand, though that last one ships switched off: the machinery is here, the
+switch is yours.
+
+### Added
+
+- **A browser can be trusted for the second factor.** On the 2FA challenge, an
+  administrator can remember that browser for 1 to 365 days (30 by default) -
+  and only after the code has been accepted. The cookie carries a 64-character
+  random token, the database keeps only its SHA-256 hash scoped to that one
+  administrator, and the cookie is HttpOnly, SameSite=Lax and Secure where the
+  request or the session is. My Account lists the remembered browsers with the
+  address and agent they were last used from, and removes each one. Any change
+  to the password or the second factor, and switching 2FA off, deletes every
+  remembered browser (#510).
+- **An account's own activity, kept 31 days.** Sign-ins - saying whether the
+  second factor was typed or came from a trusted browser - sign-outs, password,
+  profile and two-factor changes, on My Account, for that administrator alone
+  (#510).
+- **Statement files import through the same pipeline as the e-mails.** One Bank
+  / parser selector whose first option, Standard (auto), recognises CSV, MT940
+  or ISO 20022 camt.053 from the file itself; the camt.053 XML is validated
+  against the bundled official schema before a value is read. A row that
+  matches a transfer already known from an e-mail does not become a second
+  transaction: it marks that one as confirmed by the statement, with the source
+  and file recorded, and the queue can be filtered by confirmed or unconfirmed.
+  A verification-only import does nothing else. Polish split-VAT titles are
+  reduced to the invoice number, with the VAT amount and payer identifier kept
+  in `raw_payload` (#514).
+- **The invoice item catalogue has its own page.** Groups and one level of
+  subgroups, sorting by name, price or group, and a page size that is
+  remembered. Deleting a group detaches its items rather than deleting them; a
+  group with subgroups, and a third level, are refused (#515).
+- **A product add-on can be fulfilled by the service's own module.** An add-on
+  marked for automatic fulfilment is applied when its invoice is paid, when the
+  service is activated, or when staff accept the order by hand, and the removal
+  is queued when it is cancelled. Staff get an executions list, a detail page
+  with every attempt and its sanitised payloads, and a retry. **It is off:**
+  `ADDONS_FULFILLMENT_ENABLED` defaults to false and every entry point checks
+  it, so an installation that does not turn it on behaves exactly as before
+  (#520, #521).
+- **Add-ons and Server modules have their own menu entries**, and the add-on
+  and SSL pages use the collapsible card layout the gateway and registrar pages
+  already used - a single SSL module no longer stretches across the width.
+  Extensions becomes Add-ons in English, Polish, Turkish and Chinese; German
+  keeps Erweiterungen, which is the word (#513).
+
+### Changed
+
+- **The bank payments queue can let a transfer go, and take it back.** Not
+  every transfer the bank reports is a service payment; one can be removed from
+  the queue with the reason recorded, and - because a mistake must not need SQL
+  - a removed transfer can be restored, which puts it back in the queue and
+  matches it again. A booked transfer is refused either way (#511, #516).
+- **Learned payers moved into the page header** where it can be seen, and the
+  status filter has a row of its own (#511).
+- **The add-on describes what it reads**: e-mail notifications and CSV, MT940
+  and CAMT.053 statements, in all five languages (#518).
+
+### Fixed
+
+- **Two identical transfers are two transfers.** The duplicate check compared
+  bank, date, amount, currency and title, so a customer paying the same invoice
+  twice on the same day with the same title had the second payment counted as a
+  duplicate and dropped - exactly the overpayment somebody has to refund,
+  invisible. A row is now a duplicate only while the rows already stored cover
+  its position in the statement, so two identical entries import as two and
+  re-importing a file still imports nothing (#516).
+- **A booking cannot exceed the money the transfer brought.** The amount an
+  operator sets may exceed the invoice balance - that is an overpayment and
+  leaves a credit - but not the transfer itself; nothing checked it, and 2,000
+  typed against a 1,234.87 transfer was booked in full. The limit is now what
+  is left of that transfer, so splitting one across invoices still works.
+- **Choosing one matching status answered with a 500.** The status arrived as a
+  string where a list was expected (#511).
+- **An import result is shown once**, not twice: the admin layout already
+  prints it for every page (#519).
+- **The combined modules page is reachable again** from Configuration and the
+  sidebar - 1.33.0's menu change left it URL-only (#517).
+- **The line unit on an untaxed invoice** and the credentials card of a
+  deployed app both carry the real value rather than a default: the card uses
+  the port the deployment actually got, not the template's own.
+
+### Database changes
+
+Eight additive migrations, each with a working `down()`, none of them touching
+data an operator entered:
+
+- `admin_trusted_devices`, `admin_activity_logs` (#510).
+- `invoice_item_groups`, and a nullable `invoice_item_group_id` on
+  `invoice_products` (#515).
+- `product_addons` and `service_addons` gain fulfilment columns;
+  `service_addon_executions` and `service_addon_execution_attempts` are new,
+  with a `claim_token` column on the first (#520).
+
+The bank payments add-on brings four migrations of its own, applied when the
+add-on is active: the statement source and file on `bank_transactions`, the
+verification columns, a clean-up of stored split-VAT titles - the invoice
+number stays, the rest moves into `raw_payload`, and the original combined
+title is not recoverable - and a backfill that marks e-mail transfers confirmed
+where a CSV row already covered them (#514).
+
+### For operators
+
+- **`ADDONS_FULFILLMENT_ENABLED` is the switch for add-on fulfilment.** With it
+  off, nothing in this release acts on a payment, an activation or a
+  cancellation. With it on, only add-ons explicitly marked for automatic
+  fulfilment are carried out, and only on an active service whose invoice is
+  paid and which has not been applied before - a renewal payment never applies
+  the effect twice. `pnlcs:addon-executions:process` runs the queue; the
+  scheduler calls it every five minutes.
+- Trusted browsers are per administrator and can be removed from My Account at
+  any time; changing a password or the second factor removes all of them
+  without being asked.
+
+### For theme and module authors
+
+- **`App\Contracts\ServiceAddonModuleInterface` is new.** A server module that
+  can carry out an add-on implements `validateAddon()`, `applyAddon()` and
+  `removeAddon()`, each taking the service and an `App\Support\Addons\
+  AddonInstruction` (operation, parameter, value, unit, options) and returning
+  the usual `['success' => bool, 'message' => string, 'data' => array]`. A
+  module that does not implement it is reported as unsupported and nothing is
+  attempted. `docs/developer/addon-executor.md` has the worked example.
+- A module's returned `data` may carry `retryable` and `manual_required`; the
+  executor uses them to decide between a retry, a failure and a request for
+  manual work.
+- `AddonExecutionService` never calls `PaymentService` and never writes to an
+  invoice. Fulfilment is technical work beside the money, not part of it.
+
+### Views a theme may override that changed
+
+None. Everything in this release is in the admin area or the bank payments
+add-on's own views.
+
 ## 1.33.0 — 2026-11-28
 
 A feature release: fourteen reviewed pull requests, from three contributors.
