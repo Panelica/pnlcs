@@ -72,4 +72,8 @@ return [
     'verification_unconfirmed' => 'Unconfirmed',
     'verified_csv' => 'Confirmed by CSV',
     'unconfirmed' => 'Unconfirmed',
+    'dismiss_action' => 'Remove',
+    'dismiss_confirm' => 'Remove this transfer from the matching queue? It does not relate to a service payment.',
+    'dismissed' => 'Transfer removed from the queue as not related to a service payment.',
+    'not_service_reason' => 'Not related to a service payment.',
 ];

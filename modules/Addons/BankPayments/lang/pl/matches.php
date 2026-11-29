@@ -72,4 +72,8 @@ return [
     'verification_unconfirmed' => 'Niepotwierdzone',
     'verified_csv' => 'Potwierdzone CSV',
     'unconfirmed' => 'Niepotwierdzone',
+    'dismiss_action' => 'Usuń',
+    'dismiss_confirm' => 'Usunąć tę wpłatę z kolejki dopasowań? Nie dotyczy płatności za usługi.',
+    'dismissed' => 'Wpłata usunięta z kolejki jako nie dotycząca płatności za usługi.',
+    'not_service_reason' => 'Nie dotyczy płatności za usługi.',
 ];

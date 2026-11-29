@@ -291,3 +291,31 @@ it('filters confirming and unconfirmed transfers on both lists', function () {
         ->assertSee('CONFIRMED-CSV')
         ->assertDontSee('ONLY-EMAIL');
 });
+
+it('removes an unrelated transfer from the matching queue', function () {
+    bankAssignmentBoot();
+    $this->actingAs(Admin::factory()->create(), 'admin');
+
+    $transaction = bankAssignmentTransaction();
+
+    $this->get(route('admin.bank-payments.matches.index'))
+        ->assertOk()
+        ->assertSee(route('admin.bank-payments.transactions.dismiss', $transaction), false);
+
+    $this->delete(route('admin.bank-payments.transactions.dismiss', $transaction))
+        ->assertRedirect()
+        ->assertSessionHas('success');
+
+    expect($transaction->fresh()->matching_status)->toBe('rejected')
+        ->and($transaction->fresh()->matching_reason)->toBe(__('bank-payments::matches.not_service_reason'));
+});
+
+it('does not dismiss a booked transfer', function () {
+    bankAssignmentBoot();
+    $this->actingAs(Admin::factory()->create(), 'admin');
+
+    $transaction = bankAssignmentTransaction();
+    $transaction->update(['matching_status' => 'imported']);
+
+    $this->delete(route('admin.bank-payments.transactions.dismiss', $transaction))->assertNotFound();
+});
