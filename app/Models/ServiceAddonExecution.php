@@ -53,7 +53,7 @@ class ServiceAddonExecution extends Model
         return $this->belongsTo(Invoice::class, 'source_invoice_id');
     }
 
-    public function attempts(): HasMany
+    public function attemptHistory(): HasMany
     {
         return $this->hasMany(ServiceAddonExecutionAttempt::class, 'execution_id')->orderBy('attempt_no');
     }

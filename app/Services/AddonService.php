@@ -11,10 +11,14 @@ use App\Models\ProductAddon;
 use App\Models\Service;
 use App\Models\ServiceAddon;
 use App\Models\Setting;
+use App\Services\Addons\AddonExecutionService;
+use App\Support\Addons\AddonPayloadSanitizer;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 /**
  * Product addons: extras sold next to a hosting package, each with its own
@@ -125,6 +129,8 @@ class AddonService
                 continue;
             }
 
+            $productAddon = ProductAddon::find((int) $row['addon_id']);
+
             $created[] = ServiceAddon::create([
                 'order_id' => $order?->id,
                 'service_id' => $service->id,
@@ -136,6 +142,9 @@ class AddonService
                 'billing_cycle' => $service->billing_cycle ?: 'Monthly',
                 'next_due_date' => $service->next_due_date,
                 'status' => 'pending',
+                'fulfillment_config' => $productAddon?->hasFulfillmentConfig()
+                    ? $productAddon->fulfillmentConfig()
+                    : null,
             ]);
         }
 
@@ -261,6 +270,9 @@ class AddonService
                 'next_due_date' => $quote['next_due_date'],
                 'first_invoice_date' => $date->toDateString(),
                 'status' => 'draft',
+                'fulfillment_config' => $addon->hasFulfillmentConfig()
+                    ? $addon->fulfillmentConfig()
+                    : null,
             ]);
         });
     }
@@ -459,7 +471,25 @@ class AddonService
     /** Stop billing an addon without touching the service it belongs to. */
     public function cancel(ServiceAddon $serviceAddon): void
     {
+        $wasFulfilled = $serviceAddon->latestCompletedApply()->exists();
         $serviceAddon->update(['status' => 'cancelled', 'next_due_date' => null]);
+
+        $serviceStatus = strtolower((string) $serviceAddon->service?->status);
+
+        if (! $wasFulfilled || in_array($serviceStatus, ['terminated', 'cancelled', 'fraud'], true)) {
+            return;
+        }
+
+        try {
+            app(AddonExecutionService::class)->enqueueRemoval($serviceAddon->fresh(), 'cancelled');
+        } catch (Throwable $e) {
+            // Billing cancellation must not depend on a technical cleanup.
+            Log::warning('AddonService: could not enqueue addon removal', [
+                'service_addon_id' => $serviceAddon->id,
+                'exception' => $e::class,
+                'error' => app(AddonPayloadSanitizer::class)->sanitizeText($e->getMessage()),
+            ]);
+        }
     }
 
     /**

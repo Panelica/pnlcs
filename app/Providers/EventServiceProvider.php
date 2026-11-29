@@ -15,6 +15,8 @@ use App\Events\TicketReplied;
 use App\Listeners\ApplyEmailTemplate;
 use App\Listeners\BrandEmailSubject;
 use App\Listeners\ApplyUpgradeListener;
+use App\Listeners\FulfillAddonsOnPaymentListener;
+use App\Listeners\FulfillAddonsOnServiceActivatedListener;
 use App\Listeners\AutoAcceptOrderListener;
 use App\Listeners\AddPlainTextPart;
 use App\Listeners\LogActivityListener;
@@ -66,6 +68,7 @@ class EventServiceProvider extends ServiceProvider
             [SendNotificationListener::class, 'handleInvoicePaid'],
             [AutoAcceptOrderListener::class, 'handleInvoicePaid'],
             [RenewOnPaymentListener::class, 'handleInvoicePaid'],
+            [FulfillAddonsOnPaymentListener::class, 'handleInvoicePaid'],
             [ApplyUpgradeListener::class, 'handleInvoicePaid'],
             [\App\Listeners\SettleMassPaymentListener::class, 'handleInvoicePaid'],
             [\App\Listeners\RestoreDomainOnPaymentListener::class, 'handleInvoicePaid'],
@@ -81,6 +84,7 @@ class EventServiceProvider extends ServiceProvider
         ],
         ServiceActivated::class => [
             [SendNotificationListener::class, 'handleServiceActivated'],
+            [FulfillAddonsOnServiceActivatedListener::class, 'handle'],
             LogActivityListener::class,
         ],
         ServiceSuspended::class => [

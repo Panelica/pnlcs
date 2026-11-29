@@ -259,3 +259,34 @@ and no job is dispatched; turning it back on lets the scheduler resume them.
 - admin configuration and execution screens,
 - real Proxmox, Panelica or Mail integrations,
 - fixed-term expiry scheduling.
+
+## Stage 2 integration
+
+Stage 2 connects the executor to the existing product add-on lifecycle without
+changing billing statuses:
+
+- `AddonService::attachToService()` and `draftForService()` copy
+  `ProductAddon::fulfillmentConfig()` into `service_addons.fulfillment_config`.
+  Existing add-on instances are not backfilled.
+- `FulfillAddonsOnPaymentListener` runs after the order and renewal listeners
+  on `InvoicePaid`. It queues fulfilment only for active add-ons on active
+  services, with automatic fulfilment enabled, and skips an add-on whose apply
+  already completed.
+- `FulfillAddonsOnServiceActivatedListener` handles the case where a service
+  was still pending when the add-on became active.
+- `OrderService::activateOrderAddons()` also calls
+  `enqueueAutomatic()` after activation, but only a paid invoice can queue work.
+- `AddonService::cancel()` keeps billing cancellation independent from the
+  technical result. A completed apply queues one idempotent `remove`; a module
+  refusal becomes `manual_required`; a service that is already terminated does
+  not queue per-add-on removal.
+- `suspend()` and `resume()` remain billing-only. They never call
+  `applyAddon()` again.
+- The admin screen is `Configuration → Product Addons → Executions`, with
+  status/module/search filters, attempt history and idempotent retry.
+- The service add-on table shows billing status and technical fulfilment status
+  separately.
+
+Renewal payments extend the billing period. They do not re-run `applyAddon()`
+when the first apply is already completed. A retry remains a deliberate action
+through `retry()` or the execution screen.
