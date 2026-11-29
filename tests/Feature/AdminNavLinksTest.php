@@ -24,10 +24,18 @@ test('the config menu leads to add-ons, server modules and all modules', functio
 
     $html = $this->actingAs($admin, 'admin')->get(route('admin.dashboard'))->assertOk()->getContent();
 
-    expect($html)->toContain(route('admin.config.addons.modules'))
-        ->toContain(route('admin.config.server-modules'))
-        ->toContain(route('admin.config.modules'))
-        ->toContain(e(__('admin.nav.addon_modules')))
-        ->toContain(e(__('admin.modules.type_server')))
-        ->toContain(e(__('admin.nav.modules')));
+    /*
+     * The links are asserted as whole anchors, not as URLs appearing anywhere
+     * in the page: route('admin.config.modules') is /admin/config/modules and
+     * route('admin.config.server-modules') is /admin/config/modules/server, so
+     * a bare toContain() on the first is satisfied by the second and passes
+     * with the entry missing. Measured - that is exactly what it did.
+     */
+    $entry = fn (string $route, string $label): string =>
+        '<a href="'.route($route).'">'.e($label).'</a>';
+
+    expect($html)
+        ->toContain($entry('admin.config.addons.modules', __('admin.nav.addon_modules')))
+        ->toContain($entry('admin.config.server-modules', __('admin.modules.type_server')))
+        ->toContain($entry('admin.config.modules', __('admin.nav.modules')));
 });
