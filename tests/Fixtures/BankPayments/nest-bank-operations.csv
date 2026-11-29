@@ -1,0 +1,9 @@
+Numer rachunku: 11111111111111111111111111
+Właściciel: EXAMPLE OWNER
+Historia operacji za okres od 2026-10-29 do 29.11.2026
+Liczba operacji: 2
+Suma uznań: 1868.37 PLN
+Suma obciążeń: 0 PLN
+Data księgowania,Data operacji,Rodzaj operacji,Kwota,Waluta,Dane kontrahenta,Numer rachunku kontrahenta,Tytuł operacji,Saldo po operacji
+27-11-2026,27-11-2026,Przelewy przychodzące,1314.87,PLN,EXAMPLE BUYER|UL. TEST 1,22222222222222222222222222,PRO-2026/11-000005,4193.28
+02-11-2026,02-11-2026,Przelewy przychodzące,553.5,PLN,EXAMPLE BUYER|UL. TEST 1,22222222222222222222222222,"R2026/10/NR-157, Nr faktury: R2026/10/NR-157, Kwota VAT: 103,50, Identyfikator: 6482409327",4524.55

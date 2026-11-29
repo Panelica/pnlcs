@@ -7,7 +7,10 @@
         <h1 style="margin:0;"><i class="fas fa-envelope"></i> {{ __('bank-payments::mailboxes.title') }}</h1>
         <p style="margin:4px 0 0;font-size:13px;color:var(--pn-muted);">{{ __('bank-payments::mailboxes.subtitle') }}</p>
     </div>
-    <a href="{{ route('admin.bank-payments.mailboxes.create') }}" class="btn btn-primary btn-sm">+ {{ __('bank-payments::mailboxes.add') }}</a>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <a href="{{ route('admin.bank-payments.index') }}" class="btn btn-default btn-sm"><i class="fas fa-arrow-left"></i> {{ __('common.actions.back') }}</a>
+        <a href="{{ route('admin.bank-payments.mailboxes.create') }}" class="btn btn-primary btn-sm">+ {{ __('bank-payments::mailboxes.add') }}</a>
+    </div>
 </div>
 
 @if(session('success'))

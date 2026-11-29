@@ -2,29 +2,35 @@
 @section('title', __('bank-payments::matches.title'))
 @section('content')
 
-<div class="page-header" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+<div class="page-header bp-matches-header" style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;">
     <div>
         <h1 style="margin:0;"><i class="fas fa-link"></i> {{ __('bank-payments::matches.title') }}</h1>
         <p style="margin:4px 0 0;font-size:13px;color:var(--pn-muted);">{{ __('bank-payments::matches.subtitle') }}</p>
     </div>
-    <div class="matches-page-action">
-        <a href="{{ route('admin.bank-payments.payers.index') }}" class="btn btn-default btn-sm"><i class="fas fa-user-check"></i>{{ __('bank-payments::matches.payers_title') }}</a>
+    <div class="bp-match-controls">
+        <a href="{{ route('admin.bank-payments.payers.index') }}" class="btn btn-default btn-sm bp-match-payers">{{ __('bank-payments::matches.payers_title') }}</a>
+        <form method="GET" action="{{ route('admin.bank-payments.matches.index') }}" class="bp-match-filters">
+            <div>
+                <label class="form-label" style="font-size:12px;">{{ __('bank-payments::matches.filter_status') }}</label>
+                <select name="status" class="form-control">
+                    <option value="">{{ __('bank-payments::matches.all') }}</option>
+                    @foreach($statuses as $status)
+                        <option value="{{ $status }}" @selected($selectedStatus === $status)>{{ __('bank-payments::matches.status_'.$status) }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label class="form-label" style="font-size:12px;">{{ __('bank-payments::matches.verification') }}</label>
+                <select name="verification" class="form-control">
+                    <option value="">{{ __('bank-payments::matches.verification_all') }}</option>
+                    <option value="confirmed" @selected($selectedVerification === 'confirmed')>{{ __('bank-payments::matches.verification_confirmed') }}</option>
+                    <option value="unconfirmed" @selected($selectedVerification === 'unconfirmed')>{{ __('bank-payments::matches.verification_unconfirmed') }}</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">{{ __('bank-payments::matches.filter_status') }}</button>
+        </form>
+        <a href="{{ route('admin.bank-payments.index') }}" class="btn btn-default btn-sm bp-match-back"><i class="fas fa-arrow-left"></i> {{ __('common.actions.back') }}</a>
     </div>
-</div>
-
-<div class="matches-filterbar">
-    <form method="GET" action="{{ route('admin.bank-payments.matches.index') }}">
-        <div>
-            <label class="form-label" style="font-size:12px;">{{ __('bank-payments::matches.filter_status') }}</label>
-            <select name="status" class="form-control">
-                <option value="">{{ __('bank-payments::matches.all') }}</option>
-                @foreach($statuses as $status)
-                    <option value="{{ $status }}" @selected($selectedStatus === $status)>{{ __('bank-payments::matches.status_'.$status) }}</option>
-                @endforeach
-            </select>
-        </div>
-        <button type="submit" class="btn btn-primary btn-sm">{{ __('bank-payments::matches.filter_status') }}</button>
-    </form>
 </div>
 
 @if($mode === 'test')
@@ -52,6 +58,9 @@
             <div style="text-align:right;">
                 <span class="badge {{ $transaction->matching_status === 'auto_ready' ? 'badge-active' : 'badge-pending' }}">
                     {{ __('bank-payments::matches.status_'.$transaction->matching_status) }}
+                </span>
+                <span class="badge {{ $transaction->verified_at ? 'badge-active' : 'badge-pending' }}">
+                    {{ $transaction->verificationLabel() }}
                 </span>
                 @if($transaction->matching_score !== null)
                     <div style="font-size:12px;color:var(--pn-muted);margin-top:4px;">{{ __('bank-payments::matches.match_percent', ['score' => $transaction->scorePercent()]) }}</div>
@@ -150,4 +159,22 @@
 
 <div style="margin-top:14px;">{{ $transactions->links() }}</div>
 
+<style>
+    .bp-match-controls {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        align-items: end;
+        gap: 16px;
+        flex: 1;
+        margin-left: 32px;
+    }
+    .bp-match-payers { justify-self: start; }
+    .bp-match-filters { display: flex; gap: 8px; align-items: flex-end; justify-self: center; }
+    .bp-match-back { justify-self: end; }
+    @media (max-width: 1100px) {
+        .bp-match-controls { grid-template-columns: 1fr; margin-left: 0; }
+        .bp-match-payers, .bp-match-filters, .bp-match-back { justify-self: start; }
+        .bp-match-filters { flex-wrap: wrap; }
+    }
+</style>
 @endsection

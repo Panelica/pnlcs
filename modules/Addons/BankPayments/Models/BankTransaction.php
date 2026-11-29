@@ -16,10 +16,11 @@ class BankTransaction extends Model
     protected $table = 'bank_transactions';
 
     protected $fillable = [
-        'bank_message_id', 'bank', 'operation_type', 'transaction_date',
+        'bank_message_id', 'source', 'import_file', 'bank', 'operation_type', 'transaction_date',
         'amount', 'currency', 'sender_name', 'sender_account',
         'recipient_account', 'reference', 'raw_payload', 'fingerprint',
         'matching_status', 'matching_score', 'matching_reason', 'matched_at',
+        'verified_at', 'verification_source', 'verification_file',
     ];
 
     protected function casts(): array
@@ -30,12 +31,27 @@ class BankTransaction extends Model
             'raw_payload' => 'array',
             'matching_score' => 'integer',
             'matched_at' => 'datetime',
+            'verified_at' => 'datetime',
         ];
     }
 
     public function scorePercent(): int
     {
         return (int) round(((int) ($this->matching_score ?? 0)) / InvoiceMatcher::MAX_SCORE * 100);
+    }
+
+    public function verificationLabel(): string
+    {
+        if ($this->verified_at === null) {
+            return __('bank-payments::matches.unconfirmed');
+        }
+
+        return match ($this->verification_source) {
+            'csv' => __('bank-payments::matches.verified_csv'),
+            'mt940' => __('bank-payments::matches.verified_mt940'),
+            'camt053' => __('bank-payments::matches.verified_camt053'),
+            default => __('bank-payments::matches.verified'),
+        };
     }
 
     public function message(): BelongsTo

@@ -35,6 +35,14 @@
                     @endforeach
                 </select>
             </div>
+            <div>
+                <label class="form-label" style="font-size:12px;">{{ __('bank-payments::matches.verification') }}</label>
+                <select name="verification" class="form-control">
+                    <option value="">{{ __('bank-payments::matches.verification_all') }}</option>
+                    <option value="confirmed" @selected(($filters['verification'] ?? '') === 'confirmed')>{{ __('bank-payments::matches.verification_confirmed') }}</option>
+                    <option value="unconfirmed" @selected(($filters['verification'] ?? '') === 'unconfirmed')>{{ __('bank-payments::matches.verification_unconfirmed') }}</option>
+                </select>
+            </div>
             <div style="flex:1;min-width:180px;">
                 <label class="form-label" style="font-size:12px;">{{ __('bank-payments::transactions.reference') }} / {{ __('bank-payments::transactions.sender') }}</label>
                 <input type="text" name="q" class="form-control" value="{{ $filters['q'] ?? '' }}">
@@ -60,6 +68,7 @@
                         <th>{{ __('bank-payments::transactions.mailbox') }}</th>
                         <th>{{ __('bank-payments::transactions.status') }}</th>
                         <th>{{ __('bank-payments::matches.matching_status') }}</th>
+                        <th>{{ __('bank-payments::matches.verification') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -82,6 +91,11 @@
                             @if($transaction->matching_score !== null)
                                 <div style="font-size:11px;color:var(--pn-muted);">{{ $transaction->scorePercent() }}%</div>
                             @endif
+                        </td>
+                        <td>
+                            <span class="badge {{ $transaction->verified_at ? 'badge-active' : 'badge-pending' }}">
+                                {{ $transaction->verificationLabel() }}
+                            </span>
                         </td>
                     </tr>
                 @endforeach

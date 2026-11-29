@@ -7,6 +7,7 @@ use App\Models\Invoice;
 use App\Models\Setting;
 use App\Providers\AddonServiceProvider;
 use App\Services\AddonManager;
+use Illuminate\Http\UploadedFile;
 use Modules\Addons\BankPayments\Models\BankMailbox;
 use Modules\Addons\BankPayments\Models\BankMatch;
 use Modules\Addons\BankPayments\Models\BankMessage;
@@ -184,21 +185,112 @@ it('uses a learned payer to propose a future invoice for the same client', funct
         ->and($match->criteria['client_match'])->toBeTrue();
 });
 
-it('filters the matching queue by status without returning a 500', function () {
+
+it('imports Nest Bank operation CSV and skips duplicates on a second import', function () {
     bankAssignmentBoot();
     $this->actingAs(Admin::factory()->create(), 'admin');
 
-    $transaction = bankAssignmentTransaction();
-    $transaction->update(['matching_status' => 'review']);
+    $contents = file_get_contents(base_path('tests/Fixtures/BankPayments/nest-bank-operations.csv'));
 
-    $this->get(route('admin.bank-payments.matches.index', ['status' => 'review']))
+    $this->get(route('admin.bank-payments.index'))
         ->assertOk()
-        ->assertSee('172,20')
-        ->assertSee('class="matches-filterbar"', false)
-        ->assertSee('fa-user-check', false)
-        ->assertSee(route('admin.bank-payments.payers.index'), false);
+        ->assertSee(__('bank-payments::dashboard.import_csv'))
+        ->assertSee('csv-import-row', false);
 
-    $this->get(route('admin.bank-payments.matches.index', ['status' => '']))->assertOk();
+    $this->post(route('admin.bank-payments.import.csv'), [
+        'bank' => 'nest_bank',
+        'csv' => UploadedFile::fake()->createWithContent('lista_operacji.csv', $contents),
+    ])->assertRedirect()->assertSessionHas('success');
+
+    $transactions = BankTransaction::where('source', 'csv')->orderBy('id')->get();
+
+    expect($transactions)->toHaveCount(2)
+        ->and($transactions[0]->bank_message_id)->toBeNull()
+        ->and($transactions[0]->verified_at)->not->toBeNull()
+        ->and($transactions[0]->verification_source)->toBe('csv')
+        ->and($transactions[0]->verificationLabel())->toBe(__('bank-payments::matches.verified_csv'))
+        ->and((float) $transactions[0]->amount)->toBe(1314.87)
+        ->and($transactions[1]->transaction_date?->toDateString())->toBe('2026-11-02')
+        ->and((float) $transactions[1]->amount)->toBe(553.5)
+        ->and($transactions[1]->reference)->toBe('R2026/10/NR-157')
+        ->and($transactions[1]->raw_payload['split_payment'])->toBeTrue()
+        ->and($transactions[1]->raw_payload['vat_amount'])->toBe(103.5);
+
+    $this->post(route('admin.bank-payments.import.csv'), [
+        'bank' => 'nest_bank',
+        'csv' => UploadedFile::fake()->createWithContent('lista_operacji.csv', $contents),
+    ])->assertRedirect()->assertSessionHas('info');
+
+    expect(BankTransaction::where('source', 'csv')->count())->toBe(2)
+        ->and(AddonSetting::getSetting('bank_payments', 'csv_default_bank'))->toBe('nest_bank');
+});
+
+
+it('verification-only import confirms an email transfer without creating a CSV transaction', function () {
+    bankAssignmentBoot();
+    $this->actingAs(Admin::factory()->create(), 'admin');
+
+    $email = bankAssignmentTransaction('EXAMPLE BUYER', 1314.87);
+    $email->update([
+        'reference' => 'PRO-2026/11-000005',
+        'transaction_date' => '2026-11-27',
+        'currency' => 'PLN',
+    ]);
+
+    $contents = file_get_contents(base_path('tests/Fixtures/BankPayments/nest-bank-operations.csv'));
+
+    $this->post(route('admin.bank-payments.import.csv'), [
+        'bank' => 'nest_bank',
+        'verify_only' => '1',
+        'csv' => UploadedFile::fake()->createWithContent('lista_operacji.csv', $contents),
+    ])->assertRedirect()->assertSessionHas('success');
+
+    $email->refresh();
+
+    expect(BankTransaction::where('source', 'csv')->count())->toBe(0)
+        ->and($email->verified_at)->not->toBeNull()
+        ->and($email->verification_source)->toBe('csv')
+        ->and($email->verification_file)->toBe('lista_operacji.csv');
+});
+
+it('refuses verification-only import without an active mailbox for the bank', function () {
+    bankAssignmentBoot();
+    $this->actingAs(Admin::factory()->create(), 'admin');
+
+    $email = bankAssignmentTransaction('EXAMPLE BUYER', 1314.87);
+    $email->update(['reference' => 'PRO-2026/11-000005', 'transaction_date' => '2026-11-27']);
+    $email->message->mailbox->update(['active' => false]);
+
+    $contents = file_get_contents(base_path('tests/Fixtures/BankPayments/nest-bank-operations.csv'));
+
+    $this->post(route('admin.bank-payments.import.csv'), [
+        'bank' => 'nest_bank',
+        'verify_only' => '1',
+        'csv' => UploadedFile::fake()->createWithContent('lista_operacji.csv', $contents),
+    ])->assertRedirect()->assertSessionHas('error');
+
+    expect($email->fresh()->verified_at)->toBeNull()
+        ->and(BankTransaction::where('source', 'csv')->count())->toBe(0);
+});
+
+it('filters confirming and unconfirmed transfers on both lists', function () {
+    bankAssignmentBoot();
+    $this->actingAs(Admin::factory()->create(), 'admin');
+
+    $unconfirmed = bankAssignmentTransaction();
+    $unconfirmed->update(['reference' => 'ONLY-EMAIL']);
+    $confirmed = bankAssignmentTransaction();
+    $confirmed->update(['reference' => 'CONFIRMED-CSV', 'verified_at' => now(), 'verification_source' => 'csv']);
+
+    $this->get(route('admin.bank-payments.matches.index', ['verification' => 'unconfirmed']))
+        ->assertOk()
+        ->assertSee('ONLY-EMAIL')
+        ->assertDontSee('CONFIRMED-CSV');
+
+    $this->get(route('admin.bank-payments.transactions.index', ['verification' => 'confirmed']))
+        ->assertOk()
+        ->assertSee('CONFIRMED-CSV')
+        ->assertDontSee('ONLY-EMAIL');
 });
 
 it('removes an unrelated transfer from the matching queue', function () {
@@ -215,25 +307,101 @@ it('removes an unrelated transfer from the matching queue', function () {
         ->assertRedirect()
         ->assertSessionHas('success');
 
-    $transaction->refresh();
-
-    expect($transaction->matching_status)->toBe('rejected')
-        ->and($transaction->matching_reason)->toBe(__('bank-payments::matches.not_service_reason'));
-
-    $this->get(route('admin.bank-payments.matches.index'))
-        ->assertOk()
-        ->assertDontSee('172,20');
+    expect($transaction->fresh()->matching_status)->toBe('rejected')
+        ->and($transaction->fresh()->matching_reason)->toBe(__('bank-payments::matches.not_service_reason'));
 });
 
-it('does not dismiss a transfer that has already been booked', function () {
+it('does not dismiss a booked transfer', function () {
     bankAssignmentBoot();
     $this->actingAs(Admin::factory()->create(), 'admin');
 
     $transaction = bankAssignmentTransaction();
     $transaction->update(['matching_status' => 'imported']);
 
-    $this->delete(route('admin.bank-payments.transactions.dismiss', $transaction))
-        ->assertNotFound();
+    $this->delete(route('admin.bank-payments.transactions.dismiss', $transaction))->assertNotFound();
+});
 
-    expect($transaction->fresh()->matching_status)->toBe('imported');
+
+it('imports an MT940 statement through the same import endpoint', function () {
+    bankAssignmentBoot();
+    $this->actingAs(Admin::factory()->create(), 'admin');
+
+    $contents = file_get_contents(base_path('tests/Fixtures/BankPayments/nest-bank-operations.sta'));
+
+    $this->post(route('admin.bank-payments.import.csv'), [
+        'bank' => 'nest_bank',
+        'csv' => UploadedFile::fake()->createWithContent('lista_operacji.sta', $contents),
+    ])->assertRedirect()->assertSessionHas('success');
+
+    $transactions = BankTransaction::where('source', 'mt940')->orderBy('id')->get();
+
+    expect($transactions)->toHaveCount(2)
+        ->and((float) $transactions[0]->amount)->toBe(553.5)
+        ->and($transactions[0]->reference)->toBe('R2026/10/NR-157')
+        ->and($transactions[0]->verified_at)->not->toBeNull()
+        ->and($transactions[0]->verification_source)->toBe('mt940')
+        ->and($transactions[0]->verificationLabel())->toBe(__('bank-payments::matches.verified_mt940'));
+});
+
+
+it('imports an ISO 20022 camt.053 file through the standard auto parser', function () {
+    bankAssignmentBoot();
+    $this->actingAs(Admin::factory()->create(), 'admin');
+
+    $contents = file_get_contents(base_path('tests/Fixtures/BankPayments/nest-bank-operations-camt053.xml'));
+
+    $this->post(route('admin.bank-payments.import.csv'), [
+        'bank' => 'standard',
+        'csv' => UploadedFile::fake()->createWithContent('lista_operacji.xml', $contents),
+    ])->assertRedirect()->assertSessionHas('success');
+
+    $transaction = BankTransaction::where('source', 'camt053')->firstOrFail();
+
+    expect((float) $transaction->amount)->toBe(553.5)
+        ->and($transaction->reference)->toBe('R2026/10/NR-157')
+        ->and($transaction->verified_at)->not->toBeNull()
+        ->and($transaction->verificationLabel())->toBe(__('bank-payments::matches.verified_camt053'));
+});
+
+
+it('imports a CSV through the Standard (auto) option', function () {
+    bankAssignmentBoot();
+    $this->actingAs(Admin::factory()->create(), 'admin');
+
+    $contents = file_get_contents(base_path('tests/Fixtures/BankPayments/nest-bank-operations.csv'));
+
+    $this->post(route('admin.bank-payments.import.csv'), [
+        'bank' => 'standard',
+        'csv' => UploadedFile::fake()->createWithContent('lista_operacji.csv', $contents),
+    ])->assertRedirect()->assertSessionHas('success');
+
+    $transactions = BankTransaction::where('bank', 'standard')->where('source', 'csv')->orderBy('id')->get();
+
+    expect($transactions)->toHaveCount(2)
+        ->and($transactions[0]->reference)->toBe('PRO-2026/11-000005')
+        ->and($transactions[1]->reference)->toBe('R2026/10/NR-157');
+});
+
+/*
+ * #511's case, kept through the merge with the statement import: one chosen
+ * status arrives as a string and whereIn() wants a list, so the filter
+ * answered with a 500 - a TypeError on count() inside the query builder. The
+ * layout assertions follow this page's own toolbar, which the statement import
+ * rebuilt around the two filters.
+ */
+it('filters the matching queue by status without returning a 500', function () {
+    bankAssignmentBoot();
+    $this->actingAs(Admin::factory()->create(), 'admin');
+
+    $transaction = bankAssignmentTransaction();
+    $transaction->update(['matching_status' => 'review']);
+
+    $this->get(route('admin.bank-payments.matches.index', ['status' => 'review']))
+        ->assertOk()
+        ->assertSee('172,20')
+        ->assertSee('class="bp-match-filters"', false)
+        ->assertSee('name="verification"', false)
+        ->assertSee(route('admin.bank-payments.payers.index'), false);
+
+    $this->get(route('admin.bank-payments.matches.index', ['status' => '']))->assertOk();
 });

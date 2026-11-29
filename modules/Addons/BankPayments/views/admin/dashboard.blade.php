@@ -15,6 +15,37 @@
     </form>
 </div>
 
+<div class="card csv-import-card">
+    <form method="POST" action="{{ route('admin.bank-payments.import.csv') }}" enctype="multipart/form-data">
+        @csrf
+        <div class="csv-import-row">
+            <div>
+                <label class="form-label" style="font-size:12px;">{{ __('bank-payments::dashboard.import_csv') }}</label>
+                <input type="file" name="csv" class="form-control" accept=".csv,.mt940,.sta,.940,.xml,.txt,text/csv,text/plain,application/xml,text/xml" required>
+            </div>
+            <div>
+                <label class="form-label" style="font-size:12px;">{{ __('bank-payments::dashboard.import_bank') }}</label>
+                <select name="bank" class="form-control" required>
+                    <option value="standard" @selected($defaultBank === 'standard')>{{ __('bank-payments::dashboard.import_parser_standard') }}</option>
+                    @foreach($banks as $bankKey => $bank)
+                        <option value="{{ $bankKey }}" @selected($bankKey === $defaultBank)>{{ __($bank['label'] ?? $bankKey) }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="csv-verify-only">
+                <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;margin:0;">
+                    <input type="checkbox" name="verify_only" value="1" @checked(old('verify_only'))>
+                    {{ __('bank-payments::dashboard.import_verify_only') }}
+                </label>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">
+                <i class="fas fa-file-import"></i> {{ __('bank-payments::dashboard.import_button') }}
+            </button>
+        </div>
+        <div class="csv-import-hint">{{ __('bank-payments::dashboard.import_csv_hint') }}</div>
+    </form>
+</div>
+
 @if(session('success'))
 <div class="alert alert-success" style="margin-bottom:16px;">{{ session('success') }}</div>
 @endif
@@ -93,5 +124,24 @@
         @endif
     </div>
 </div>
+
+<style>
+    .csv-import-card { margin-bottom: 16px; }
+    .csv-import-row {
+        display: grid;
+        grid-template-columns: minmax(240px, 1fr) 260px auto auto;
+        gap: 12px;
+        align-items: end;
+        padding: 14px 16px;
+    }
+    .csv-import-row .btn { white-space: nowrap; }
+    .csv-verify-only { white-space: nowrap; }
+    .csv-import-hint { padding: 0 16px 14px; font-size: 12px; color: var(--pn-muted); }
+    @media (max-width: 900px) {
+        .csv-import-row { grid-template-columns: 1fr; }
+        .csv-import-row .btn { width: 100%; }
+        .csv-verify-only { white-space: normal; }
+    }
+</style>
 
 @endsection

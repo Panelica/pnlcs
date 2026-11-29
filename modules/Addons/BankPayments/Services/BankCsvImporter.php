@@ -1,0 +1,158 @@
+<?php
+
+namespace Modules\Addons\BankPayments\Services;
+
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Log;
+use InvalidArgumentException;
+use Modules\Addons\BankPayments\Models\BankMailbox;
+use Modules\Addons\BankPayments\Models\BankTransaction;
+use Modules\Addons\BankPayments\Services\Statements\BankStatementParser;
+use Throwable;
+
+class BankCsvImporter
+{
+    public function __construct(private readonly InvoiceMatcher $matcher) {}
+
+    /**
+     * @return array{imported: int, verified: int, duplicates: int, errors: int, skipped: int}
+     */
+    public function import(UploadedFile $file, string $bank, bool $verifyOnly = false): array
+    {
+        $contents = file_get_contents($file->getRealPath());
+
+        if ($contents === false) {
+            throw new InvalidArgumentException(__('bank-payments::dashboard.import_bad_file'));
+        }
+
+        $format = $this->format($file, $contents);
+        $class = $bank === 'standard'
+            ? config("bank-payments.standard_parsers.{$format}")
+            : config("bank-payments.{$format}_parsers.".$bank);
+
+        if (! is_string($class) || ! class_exists($class)) {
+            throw new InvalidArgumentException(__('bank-payments::dashboard.import_unknown_parser'));
+        }
+
+        $emailActive = BankMailbox::query()
+            ->where('bank', $bank)
+            ->where('active', true)
+            ->exists();
+
+        if ($verifyOnly && ! $emailActive) {
+            throw new InvalidArgumentException(__('bank-payments::dashboard.import_verify_requires_mailbox'));
+        }
+
+        /** @var BankStatementParser $parser */
+        $parser = app($class);
+        $rows = $parser->parse($contents, $file->getClientOriginalName());
+        $imported = 0;
+        $verified = 0;
+        $duplicates = 0;
+        $errors = 0;
+        $skipped = 0;
+
+        foreach ($rows as $row) {
+            try {
+                $amount = round((float) ($row['amount'] ?? 0), 2);
+                $currency = strtoupper((string) ($row['currency'] ?? 'PLN'));
+                $date = $row['transaction_date'] ?? null;
+                $reference = $row['reference'] ?? null;
+
+                if ($amount <= 0 || $date === null) {
+                    $skipped++;
+                    continue;
+                }
+
+                $duplicate = BankTransaction::query()
+                    ->where('bank', $bank)
+                    ->whereDate('transaction_date', $date)
+                    ->where('amount', $amount)
+                    ->where('currency', $currency)
+                    ->when($reference === null || $reference === '',
+                        fn ($query) => $query->where(fn ($inner) => $inner->whereNull('reference')->orWhere('reference', '')),
+                        fn ($query) => $query->where('reference', $reference))
+                    ->latest('id')
+                    ->first();
+
+                if ($duplicate) {
+                    if ($emailActive && $duplicate->verified_at === null) {
+                        $duplicate->update([
+                            'verified_at' => now(),
+                            'verification_source' => $format,
+                            'verification_file' => $file->getClientOriginalName(),
+                        ]);
+                        $verified++;
+                    } else {
+                        $duplicates++;
+                    }
+
+                    continue;
+                }
+
+                if ($verifyOnly) {
+                    $skipped++;
+                    continue;
+                }
+
+                $fingerprint = hash('sha256', implode('|', [
+                    $date,
+                    number_format($amount, 2, '.', ''),
+                    $currency,
+                    (string) ($row['sender_account'] ?? ''),
+                    (string) $reference,
+                ]));
+
+                $transaction = BankTransaction::create([
+                    'bank_message_id' => null,
+                    'source' => $format,
+                    'import_file' => $file->getClientOriginalName(),
+                    'verified_at' => now(),
+                    'verification_source' => $format,
+                    'verification_file' => $file->getClientOriginalName(),
+                    'bank' => $bank,
+                    'operation_type' => data_get($row, 'raw_payload.operation_type'),
+                    'transaction_date' => $date,
+                    'amount' => $amount,
+                    'currency' => $currency,
+                    'sender_name' => $row['sender_name'] ?? null,
+                    'sender_account' => $row['sender_account'] ?? null,
+                    'recipient_account' => $row['recipient_account'] ?? null,
+                    'reference' => $reference,
+                    'raw_payload' => $row['raw_payload'] ?? null,
+                    'fingerprint' => $fingerprint,
+                ]);
+
+                $this->matcher->match($transaction);
+                $imported++;
+            } catch (Throwable $e) {
+                $errors++;
+                Log::warning('BankPayments: CSV row import failed', [
+                    'bank' => $bank,
+                    'file' => $file->getClientOriginalName(),
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
+
+        return compact('imported', 'verified', 'duplicates', 'errors', 'skipped');
+    }
+
+    private function format(UploadedFile $file, string $contents): string
+    {
+        $extension = strtolower($file->getClientOriginalExtension());
+
+        if (str_contains($contents, 'BkToCstmrStmt')
+            || str_contains($contents, 'camt.053')) {
+            return 'camt053';
+        }
+
+        if (preg_match('/^\s*:20:/m', $contents)
+            || in_array($extension, ['mt940', 'sta', '940'], true)) {
+            return 'mt940';
+        }
+
+        return 'csv';
+    }
+
+}

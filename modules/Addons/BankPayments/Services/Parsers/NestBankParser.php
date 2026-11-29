@@ -3,6 +3,7 @@
 namespace Modules\Addons\BankPayments\Services\Parsers;
 
 use Modules\Addons\BankPayments\Services\BankMessageParser;
+use Modules\Addons\BankPayments\Support\TransferTitle;
 
 /**
  * Parser for Nest Bank notification mail.
@@ -63,9 +64,9 @@ class NestBankParser implements BankMessageParser
             'Rachunek odbiorcy', 'Numer rachunku odbiorcy', 'Recipient account',
         ]));
 
-        $reference = $this->field($text, [
+        $title = TransferTitle::parse($this->field($text, [
             'Tytuł', 'Tytuł przelewu', 'Tytuł operacji', 'Opis', 'Reference', 'Title',
-        ]);
+        ]));
 
         return [[
             'operation_type' => $this->field($text, ['Typ operacji', 'Operation type']),
@@ -75,13 +76,13 @@ class NestBankParser implements BankMessageParser
             'sender_name' => $sender,
             'sender_account' => $senderAccount,
             'recipient_account' => $recipientAccount,
-            'reference' => $reference,
-            'raw_payload' => [
+            'reference' => $title['reference'],
+            'raw_payload' => array_merge([
                 'parser' => 'nest_bank',
                 'amount_text' => $amountText,
                 'subject' => $message['subject'] ?? null,
                 'from_email' => $message['from_email'] ?? null,
-            ],
+            ], $title['meta']),
         ]];
     }
 
@@ -107,6 +108,8 @@ class NestBankParser implements BankMessageParser
             return null;
         }
 
+        $title = TransferTitle::parse($this->clean($match[6]));
+
         return [
             'operation_type' => 'Wpływ na konto',
             'transaction_date' => $this->date($match[1]),
@@ -115,15 +118,15 @@ class NestBankParser implements BankMessageParser
             'sender_name' => $this->clean($match[5]),
             'sender_account' => null,
             'recipient_account' => $this->account($match[4]),
-            'reference' => $this->clean($match[6]),
-            'raw_payload' => [
+            'reference' => $title['reference'],
+            'raw_payload' => array_merge([
                 'parser' => 'nest_bank',
                 'format' => 'incoming_transfer',
                 'amount_text' => $match[2],
                 'recipient_account_text' => $this->clean($match[4]),
                 'subject' => $message['subject'] ?? null,
                 'from_email' => $message['from_email'] ?? null,
-            ],
+            ], $title['meta']),
         ];
     }
 
