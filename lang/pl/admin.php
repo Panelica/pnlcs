@@ -3600,6 +3600,7 @@ return [
     'live_servers.error_unreachable' => 'Nie można połączyć się z serwerem.',
     'modules.title' => 'Moduły',
     'modules.description' => 'Wszystkie zainstalowane moduły. Wyłączony moduł nie jest oferowany do nowego użycia; to, co już z niego korzysta, działa dalej. Używanych modułów serwerów i SSL nie można wyłączyć.',
+    'modules.server_description' => 'Moduły serwerów dostępne dla produktów i serwerów. Modułu używanego nie można wyłączyć.',
     'modules.type_server' => 'Moduły serwerów',
     'modules.type_gateway' => 'Bramki płatności',
     'modules.type_registrar' => 'Rejestratorzy domen',

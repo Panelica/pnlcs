@@ -23,6 +23,17 @@ class ModuleController extends Controller
         ]);
     }
 
+    public function serverModules()
+    {
+        $groups = $this->switchboard->rows();
+
+        return view('admin.config.modules', [
+            'groups' => ['server' => $groups['server']],
+            'pageTitle' => __('admin.modules.type_server'),
+            'pageDescription' => __('admin.modules.server_description'),
+        ]);
+    }
+
     public function toggle(Request $request, string $type, string $key)
     {
         $request->validate(['active' => ['required', Rule::in(['0', '1'])]]);
@@ -39,7 +50,6 @@ class ModuleController extends Controller
             );
         }
 
-        return redirect()->route('admin.config.modules')
-            ->with($result['success'] ? 'success' : 'error', $result['message']);
+        return back()->with($result['success'] ? 'success' : 'error', $result['message']);
     }
 }

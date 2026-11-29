@@ -438,6 +438,7 @@ Route::middleware(['admin.auth', 'admin.2fa'])->prefix('admin')->name('admin.')-
         // Every installed module and its on/off switch — manage_settings
         Route::middleware('admin.permission:manage_settings')->group(function () {
             Route::get('modules', [ModuleController::class, 'index'])->name('modules');
+            Route::get('modules/server', [ModuleController::class, 'serverModules'])->name('server-modules');
             Route::post('modules/{type}/{key}/toggle', [ModuleController::class, 'toggle'])->name('modules.toggle');
         });
 

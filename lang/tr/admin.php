@@ -3600,6 +3600,7 @@ return [
     'live_servers.error_unreachable' => 'Sunucuya ulaşılamadı.',
     'modules.title' => 'Modüller',
     'modules.description' => 'Kurulu tüm modüller. Kapatılan modül yeni kullanım için sunulmaz; onu zaten kullananlar çalışmaya devam eder. Kullanımdaki sunucu ve SSL modülleri kapatılamaz.',
+    'modules.server_description' => 'Ürünler ve sunucular için kullanılabilen sunucu modülleri. Kullanımda olan bir modül kapatılamaz.',
     'modules.type_server' => 'Sunucu modülleri',
     'modules.type_gateway' => 'Ödeme yöntemleri',
     'modules.type_registrar' => 'Alan adı kayıt kuruluşları',

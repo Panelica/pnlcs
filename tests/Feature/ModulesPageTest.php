@@ -127,3 +127,13 @@ test('an admin without settings permission cannot reach it', function () {
     $this->actingAs($admin, 'admin')->get(route('admin.config.modules'))->assertForbidden();
     toggleModule($this, $admin, 'gateway', 'banktransfer', true)->assertForbidden();
 });
+
+test('the server modules page lists only server modules', function () {
+    $this->actingAs(modulesAdmin(), 'admin')
+        ->get(route('admin.config.server-modules'))
+        ->assertOk()
+        ->assertSee('data-module="server/panelica"', false)
+        ->assertDontSee('data-module="gateway/stripe"', false)
+        ->assertDontSee('data-module="ssl/gogetssl"', false)
+        ->assertSee(e(__('admin.modules.type_server')));
+});

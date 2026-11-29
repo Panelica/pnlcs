@@ -3602,6 +3602,7 @@ return [
     'live_servers.error_unreachable' => 'The server could not be reached.',
     'modules.title' => 'Modules',
     'modules.description' => 'Every installed module. A module that is switched off is no longer offered for new use; what already uses it keeps working. Server and SSL modules in use cannot be switched off.',
+    'modules.server_description' => 'Server modules available to products and servers. A module in use cannot be switched off.',
     'modules.type_server' => 'Server modules',
     'modules.type_gateway' => 'Payment gateways',
     'modules.type_registrar' => 'Domain registrars',

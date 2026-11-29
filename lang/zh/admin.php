@@ -3600,6 +3600,7 @@ return [
     'live_servers.error_unreachable' => '无法连接到服务器。',
     'modules.title' => '模块',
     'modules.description' => '所有已安装的模块。关闭的模块不再用于新的用途；已在使用它的内容将继续正常工作。正在使用的服务器和 SSL 模块无法关闭。',
+    'modules.server_description' => '可供产品和服务器使用的服务器模块。正在使用的模块无法关闭。',
     'modules.type_server' => '服务器模块',
     'modules.type_gateway' => '支付网关',
     'modules.type_registrar' => '域名注册商',

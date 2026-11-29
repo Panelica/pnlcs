@@ -25,7 +25,7 @@ test('the config menu leads to add-ons and server modules', function () {
     $html = $this->actingAs($admin, 'admin')->get(route('admin.dashboard'))->assertOk()->getContent();
 
     expect($html)->toContain(route('admin.config.addons.modules'))
-        ->toContain(route('admin.config.modules').'#modules-server')
+        ->toContain(route('admin.config.server-modules'))
         ->toContain(e(__('admin.nav.addon_modules')))
         ->toContain(e(__('admin.modules.type_server')));
 });

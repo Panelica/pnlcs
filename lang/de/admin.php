@@ -3596,6 +3596,7 @@ return [
     'live_servers.error_unreachable' => 'Der Server ist nicht erreichbar.',
     'modules.title' => 'Module',
     'modules.description' => 'Alle installierten Module. Ein deaktiviertes Modul wird nicht mehr für neue Nutzung angeboten; was es bereits verwendet, funktioniert weiter. Server- und SSL-Module, die in Gebrauch sind, können nicht deaktiviert werden.',
+    'modules.server_description' => 'Server-Module, die Produkten und Servern zur Verfügung stehen. Ein verwendetes Modul kann nicht deaktiviert werden.',
     'modules.type_server' => 'Server-Module',
     'modules.type_gateway' => 'Zahlungs-Gateways',
     'modules.type_registrar' => 'Domain-Registrare',

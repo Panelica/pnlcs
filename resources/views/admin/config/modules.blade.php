@@ -15,8 +15,8 @@
 @endphp
 
 <div class="page-header">
-    <h1>{{ __('admin.modules.title') }}</h1>
-    <p style="font-size:13px;color:var(--pn-muted);margin:4px 0 0;">{{ __('admin.modules.description') }}</p>
+    <h1>{{ $pageTitle ?? __('admin.modules.title') }}</h1>
+    <p style="font-size:13px;color:var(--pn-muted);margin:4px 0 0;">{{ $pageDescription ?? __('admin.modules.description') }}</p>
 </div>
 
 @foreach($groups as $type => $rows)
