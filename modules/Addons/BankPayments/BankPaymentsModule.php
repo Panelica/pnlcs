@@ -14,9 +14,9 @@ use Modules\Addons\BankPayments\Services\BankPaymentsSettings;
 /**
  * BankPayments addon.
  *
- * The first version only reads a mailbox and stores recognised bank messages
- * and transactions in the addon's own tables. It deliberately has no path to
- * Invoice or PaymentService; matching and booking arrive in later stages.
+ * Reads bank e-mail notifications and imported CSV, MT940 and CAMT.053
+ * statements, stores recognised transfers, matches them to invoices and books
+ * approved payments through PaymentService.
  */
 class BankPaymentsModule implements AddonModuleInterface, AdminMenuProvider
 {

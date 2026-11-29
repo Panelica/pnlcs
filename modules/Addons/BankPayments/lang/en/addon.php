@@ -2,7 +2,7 @@
 
 return [
     'title' => 'Bank payments',
-    'description' => 'Automatic bank transfer reconciliation from mailbox notifications.',
+    'description' => 'Automatic bank transfer reconciliation from e-mail notifications and CSV, MT940 and CAMT.053 statements.',
     'menu' => 'Bank payments',
     'menu_dashboard' => 'Dashboard',
     'menu_transactions' => 'Transactions',

@@ -2,7 +2,7 @@
 
 return [
     'title' => 'Płatności bankowe',
-    'description' => 'Automatyczne rozliczanie wpłat bankowych na podstawie wiadomości e-mail.',
+    'description' => 'Automatyczne rozliczanie wpłat bankowych na podstawie wiadomości e-mail oraz wyciągów CSV, MT940 i CAMT.053.',
     'menu' => 'Płatności bankowe',
     'menu_dashboard' => 'Pulpit',
     'menu_transactions' => 'Transakcje',

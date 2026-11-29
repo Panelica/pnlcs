@@ -54,3 +54,30 @@ it('provides its admin page and billing link while active', function () {
         ->and($items)->not->toHaveKey('extensions')
         ->and($items['billing'][0]['url'])->toBe(route('admin.bank-payments.index'));
 });
+
+
+it('describes e-mail and statement formats in the add-on description', function () {
+    bootBankPaymentsAddon();
+
+    app()->setLocale('pl');
+    expect(__('bank-payments::addon.description'))
+        ->toContain('e-mail')
+        ->toContain('CSV')
+        ->toContain('MT940')
+        ->toContain('CAMT.053');
+
+    app()->setLocale('en');
+    expect(__('bank-payments::addon.description'))
+        ->toContain('e-mail')
+        ->toContain('CSV')
+        ->toContain('MT940')
+        ->toContain('CAMT.053');
+
+    foreach (['de', 'tr', 'zh'] as $locale) {
+        app()->setLocale($locale);
+        expect(__('bank-payments::addon.description'))
+            ->toContain('CSV')
+            ->toContain('MT940')
+            ->toContain('CAMT.053');
+    }
+});
