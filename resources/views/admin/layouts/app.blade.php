@@ -236,6 +236,7 @@
                     <li><a href="{{ route('admin.api-docs') }}">{{ __('admin.nav.api_documentation') }}</a></li>
                     <li class="divider"></li>
                     <li><a href="{{ route('admin.products.index') }}">{{ __('admin.nav.products_services') }}</a></li>
+                    <li><a href="{{ route('admin.products.invoice-items') }}">{{ __('admin.nav.invoice_items') }}</a></li>
                     <li><a href="{{ route('admin.config.config-options') }}">{{ __('admin.config_options.title') }}</a></li>
                     <li><a href="{{ route('admin.config.servers') }}">{{ __('admin.nav.servers') }}</a></li>
                     <li><a href="{{ route('admin.config.server-groups') }}">{{ __('admin.nav.server_groups') }}</a></li>
@@ -473,6 +474,7 @@
         <div class="sidebar-header"><i class="fas fa-cube"></i> {{ __('admin.sidebar.products') }}</div>
         <ul class="menu">
             <li><a href="{{ route('admin.products.index') }}" @if($routeName === 'admin.products.index') class="active" @endif>{{ __('admin.nav.products_services') }}</a></li>
+            <li><a href="{{ route('admin.products.invoice-items') }}" @if($routeName === 'admin.products.invoice-items') class="active" @endif>{{ __('admin.nav.invoice_items') }}</a></li>
             <li><a href="{{ route('admin.config.config-options') }}" @if($routeName === 'admin.config.config-options') class="active" @endif>{{ __('admin.config_options.title') }}</a></li>
             <li><a href="{{ route('admin.products.create') }}" @if($routeName === 'admin.products.create') class="active" @endif>{{ __('admin.sidebar.create_product') }}</a></li>
             <li><a href="{{ route('admin.products.groups.create') }}" @if(in_array($routeName, ['admin.products.groups.create', 'admin.products.groups.edit'], true)) class="active" @endif>{{ __('admin.sidebar.product_groups') }}</a></li>

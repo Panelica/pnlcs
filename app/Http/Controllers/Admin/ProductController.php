@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Currency;
+use App\Models\InvoiceItemGroup;
 use App\Models\InvoiceProduct;
 use App\Models\Pricing;
 use App\Models\Product;
@@ -17,7 +18,9 @@ use App\Services\Module\ModuleRegistry;
 use App\Support\ContentTranslations;
 use App\Support\UniqueSlug;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class ProductController extends Controller
 {
@@ -25,11 +28,78 @@ class ProductController extends Controller
     {
         $groups = ProductGroup::with('products')->orderBy('sort_order')->get();
 
-        $invoiceProducts = InvoiceProduct::orderBy('name')->get();
+        return view('admin.products.index', compact('groups'));
+    }
+
+    /**
+     * Invoice items are separate from sellable products: they are ready-made
+     * lines for invoices written by hand. They get their own page, groups and
+     * pagination so the product catalogue stays about products.
+     */
+    public function invoiceItems(Request $request)
+    {
+        $validated = $request->validate([
+            'sort' => ['nullable', Rule::in(['name', 'group', 'price'])],
+            'direction' => ['nullable', Rule::in(['asc', 'desc'])],
+            'per_page' => ['nullable', 'integer', Rule::in([25, 50, 100])],
+            'group' => ['nullable', 'integer', 'exists:invoice_item_groups,id'],
+            'subgroup' => ['nullable', 'integer', 'exists:invoice_item_groups,id'],
+        ]);
+
+        $sort = $validated['sort'] ?? 'group';
+        $direction = $validated['direction'] ?? 'asc';
+        $perPage = (int) ($validated['per_page'] ?? 25);
+
+        $query = InvoiceProduct::query()
+            ->select('invoice_products.*')
+            ->with(['group.parent']);
+
+        if (! empty($validated['group'])) {
+            $groupId = (int) $validated['group'];
+            $query->whereHas('group', fn ($groupQuery) => $groupQuery
+                ->where('id', $groupId)
+                ->orWhere('parent_id', $groupId));
+        }
+
+        if (! empty($validated['subgroup'])) {
+            $query->where('invoice_item_group_id', (int) $validated['subgroup']);
+        }
+
+        if ($sort === 'group') {
+            $query->leftJoin('invoice_item_groups as item_groups', 'item_groups.id', '=', 'invoice_products.invoice_item_group_id')
+                ->leftJoin('invoice_item_groups as parent_groups', 'parent_groups.id', '=', 'item_groups.parent_id')
+                ->orderByRaw('CASE WHEN item_groups.id IS NULL THEN 1 ELSE 0 END')
+                ->orderByRaw('COALESCE(parent_groups.name, item_groups.name) '.$direction)
+                ->orderByRaw('CASE WHEN item_groups.parent_id IS NULL THEN 0 ELSE 1 END')
+                ->orderBy('item_groups.name', $direction)
+                ->orderBy('invoice_products.name');
+        } elseif ($sort === 'price') {
+            $query->orderBy('invoice_products.price', $direction)
+                ->orderBy('invoice_products.name');
+        } else {
+            $query->orderBy('invoice_products.name', $direction);
+        }
+
+        $invoiceProducts = $query->paginate($perPage)->withQueryString();
+
+        $groups = InvoiceItemGroup::whereNull('parent_id')
+            ->with(['children' => fn ($children) => $children->withCount('items')])
+            ->withCount('items')
+            ->orderBy('name')
+            ->get();
+
         $taxRateOptions = $this->taxRateOptions();
         $defaultTaxLabel = $taxRateOptions->first()?->name ?? '';
 
-        return view('admin.products.index', compact('groups', 'invoiceProducts', 'taxRateOptions', 'defaultTaxLabel'));
+        return view('admin.products.invoice-items', compact(
+            'invoiceProducts',
+            'groups',
+            'taxRateOptions',
+            'defaultTaxLabel',
+            'sort',
+            'direction',
+            'perPage'
+        ));
     }
 
     /**
@@ -108,7 +178,7 @@ class ProductController extends Controller
             return back()->with('error', __('admin.messages.product_group_has_history'));
         }
 
-        \Illuminate\Support\Facades\DB::transaction(function () use ($group, $deleted) {
+        DB::transaction(function () use ($group, $deleted) {
             $deleted->each->forceDelete();
             $group->delete();
         });
@@ -685,6 +755,101 @@ class ProductController extends Controller
             ->with('success', __('admin.messages.product_copied', ['name' => $copy->name]));
     }
 
+    public function storeInvoiceItemGroup(Request $request)
+    {
+        InvoiceItemGroup::create($this->validateInvoiceItemGroup($request));
+
+        return back()->with('success', __('admin.products.invoice_item_group_created'));
+    }
+
+    public function updateInvoiceItemGroup(Request $request, InvoiceItemGroup $invoiceItemGroup)
+    {
+        $invoiceItemGroup->update($this->validateInvoiceItemGroup($request, $invoiceItemGroup));
+
+        return back()->with('success', __('admin.products.invoice_item_group_updated'));
+    }
+
+    public function destroyInvoiceItemGroup(InvoiceItemGroup $invoiceItemGroup)
+    {
+        if ($invoiceItemGroup->children()->exists()) {
+            return back()->with('error', __('admin.products.invoice_item_group_has_children'));
+        }
+
+        DB::transaction(function () use ($invoiceItemGroup) {
+            InvoiceProduct::where('invoice_item_group_id', $invoiceItemGroup->id)
+                ->update(['invoice_item_group_id' => null]);
+            $invoiceItemGroup->delete();
+        });
+
+        return back()->with('success', __('admin.products.invoice_item_group_deleted'));
+    }
+
+    /**
+     * A group has no parent; a subgroup points at a group. There is no third
+     * level, and names are unique inside the chosen parent.
+     */
+    private function validateInvoiceItemGroup(Request $request, ?InvoiceItemGroup $group = null): array
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'parent_id' => ['nullable', 'integer', 'exists:invoice_item_groups,id'],
+            'type' => ['nullable', Rule::in(['group', 'subgroup'])],
+        ]);
+
+        $name = trim($validated['name']);
+        $parentId = empty($validated['parent_id']) ? null : (int) $validated['parent_id'];
+        $type = $validated['type'] ?? ($parentId === null ? 'group' : 'subgroup');
+
+        if ($type === 'subgroup' && $parentId === null) {
+            throw ValidationException::withMessages([
+                'parent_id' => __('admin.products.invoice_item_group_parent_invalid'),
+            ]);
+        }
+
+        if ($type === 'group') {
+            $parentId = null;
+        }
+
+        if ($parentId !== null) {
+            if ($group && $parentId === $group->id) {
+                throw ValidationException::withMessages([
+                    'parent_id' => __('admin.products.invoice_item_group_parent_invalid'),
+                ]);
+            }
+
+            $parent = InvoiceItemGroup::findOrFail($parentId);
+            if ($parent->parent_id !== null) {
+                throw ValidationException::withMessages([
+                    'parent_id' => __('admin.products.invoice_item_group_parent_invalid'),
+                ]);
+            }
+
+            if ($group && $group->children()->exists()) {
+                throw ValidationException::withMessages([
+                    'parent_id' => __('admin.products.invoice_item_group_has_children'),
+                ]);
+            }
+        }
+
+        $duplicate = InvoiceItemGroup::query()
+            ->where('name', $name)
+            ->when(
+                $parentId === null,
+                fn ($query) => $query->whereNull('parent_id'),
+                fn ($query) => $query->where('parent_id', $parentId)
+            )
+            ->when($group, fn ($query) => $query->whereKeyNot($group->id))
+            ->exists();
+
+        if ($duplicate) {
+            throw ValidationException::withMessages([
+                'name' => __('admin.products.invoice_item_group_name_taken'),
+            ]);
+        }
+
+        return ['name' => $name, 'parent_id' => $parentId];
+    }
+
     /**
      * Store a catalog product/service (goods or services for invoicing).
      */
@@ -712,7 +877,7 @@ class ProductController extends Controller
     }
 
     /**
-     * @return array{name: string, price: string, unit: ?string, tax_rate: float, tax_label: ?string}
+     * @return array{name: string, price: string, unit: ?string, tax_rate: float, tax_label: ?string, invoice_item_group_id: ?int}
      */
     private function validateInvoiceProduct(Request $request): array
     {
@@ -721,9 +886,10 @@ class ProductController extends Controller
             'price' => 'required|numeric|min:0',
             'unit' => 'nullable|string|max:50',
             'tax_label' => 'nullable|string|max:255',
+            'invoice_item_group_id' => ['nullable', 'integer', 'exists:invoice_item_groups,id'],
         ]);
 
-        $taxLabel = $v['tax_label'] ?: null;
+        $taxLabel = $v['tax_label'] ?? null;
         $rule = $taxLabel ? TaxRule::where('name', $taxLabel)->orderBy('id')->first() : null;
         $taxRate = $rule ? (float) $rule->tax_rate : 0.0;
 
@@ -734,6 +900,7 @@ class ProductController extends Controller
             'tax_rate' => $taxRate,
             'tax_label' => $taxLabel,
             'tax_rule_id' => $rule?->id,
+            'invoice_item_group_id' => $v['invoice_item_group_id'] ?? null,
         ];
     }
 }

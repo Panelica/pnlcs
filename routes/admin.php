@@ -119,6 +119,7 @@ Route::middleware(['admin.auth', 'admin.2fa'])->prefix('admin')->name('admin.')-
         // The product form asks the server which plans it offers.
         Route::get('products/packages', [ProductController::class, 'packages'])->name('products.packages');
         Route::get('products/proxmox-catalog', [ProductController::class, 'proxmoxCatalog'])->name('products.proxmox-catalog');
+        Route::get('products/invoice-items', [ProductController::class, 'invoiceItems'])->name('products.invoice-items');
         Route::get('products', [ProductController::class, 'index'])->name('products.index');
     });
     // The app catalogue lives on the panel; what we own is how it looks to a
@@ -147,6 +148,9 @@ Route::middleware(['admin.auth', 'admin.2fa'])->prefix('admin')->name('admin.')-
         Route::get('products/groups/{group}/edit', [ProductController::class, 'editGroup'])->name('products.groups.edit');
         Route::put('products/groups/{group}', [ProductController::class, 'updateGroup'])->name('products.groups.update');
         Route::delete('products/groups/{group}', [ProductController::class, 'destroyGroup'])->name('products.groups.destroy');
+        Route::post('products/invoice-item-groups', [ProductController::class, 'storeInvoiceItemGroup'])->name('products.invoice-item-groups.store');
+        Route::put('products/invoice-item-groups/{invoiceItemGroup}', [ProductController::class, 'updateInvoiceItemGroup'])->name('products.invoice-item-groups.update');
+        Route::delete('products/invoice-item-groups/{invoiceItemGroup}', [ProductController::class, 'destroyInvoiceItemGroup'])->name('products.invoice-item-groups.destroy');
         Route::post('products/catalog', [ProductController::class, 'storeInvoiceProduct'])->name('products.catalog.store');
         Route::put('products/catalog/{invoiceProduct}', [ProductController::class, 'updateInvoiceProduct'])->name('products.catalog.update');
         Route::delete('products/catalog/{invoiceProduct}', [ProductController::class, 'destroyInvoiceProduct'])->name('products.catalog.destroy');
