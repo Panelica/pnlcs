@@ -197,3 +197,32 @@ it('puts the QR code and the manual code in separate layout cells', function () 
         ->assertSee('class="twofa-manual"', false)
         ->assertSee('fa-shield-alt', false);
 });
+
+/*
+ * One administrator's remembered browser is not another's. findValid() scopes
+ * the lookup by admin_id, and that clause is the whole of it: without it a
+ * cookie issued to one account would satisfy the second factor of any other
+ * account on the installation, which is the one way a feature like this turns
+ * into a way in. Measured by removing the clause - this test goes red and the
+ * sign-in goes straight to the dashboard.
+ */
+it('does not accept a remembered browser belonging to another administrator', function () {
+    $mine = trustedAdmin();
+    $other = trustedAdmin();
+
+    loginTrustedAdmin($mine)->assertRedirect(route('admin.2fa.verify'));
+    $token = answerTrustedAdmin(['trust_device' => '1', 'trust_days' => '30'])
+        ->getCookie(AdminTrustedDevice::COOKIE_NAME)?->getValue();
+
+    expect($token)->not->toBeNull()
+        ->and(AdminTrustedDevice::where('admin_id', $mine->id)->count())->toBe(1);
+
+    test()->post(route('admin.logout'));
+
+    // The same browser, the same cookie, a different account.
+    test()->withCookie(AdminTrustedDevice::COOKIE_NAME, $token)
+        ->post(route('admin.login.submit'), ['username' => $other->username, 'password' => 'the-admin-password'])
+        ->assertRedirect(route('admin.2fa.verify'));
+
+    expect(AdminActivity::where('admin_id', $other->id)->where('event', AdminActivity::LOGIN)->count())->toBe(0);
+});
