@@ -3487,7 +3487,6 @@ return [
     'invoices.charge_now_refused' => 'Non addebitata (:reason).',
     'invoices.charge_now_log' => 'Addebita la carta ora: :outcome',
     'dashboard.live_servers' => 'Server attivi',
-    'nav.modules' => 'Moduli',
     'live_servers.title' => 'Server attivi',
     'live_servers.description' => 'I tuoi server Panelica. Accedi apre il pannello di controllo del server in una nuova scheda, autenticato come il proprietario della chiave API del server.',
     'live_servers.none' => 'Nessun server Panelica finora.',

@@ -9,27 +9,17 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 /**
- * Every installed module on one screen, each with its on/off switch.
+ * Server modules on one screen, each with its on/off switch.
  * The rules about what a switch means live in ModuleSwitchboard.
  */
 class ModuleController extends Controller
 {
     public function __construct(private ModuleSwitchboard $switchboard) {}
 
-    public function index()
-    {
-        return view('admin.config.modules', [
-            'groups' => $this->switchboard->rows(),
-            'pageIcon' => 'fa-cubes',
-        ]);
-    }
-
     public function serverModules()
     {
-        $groups = $this->switchboard->rows();
-
         return view('admin.config.modules', [
-            'groups' => ['server' => $groups['server']],
+            'groups' => ['server' => $this->switchboard->rowsFor('server')],
             'pageTitle' => __('admin.modules.type_server'),
             'pageDescription' => __('admin.modules.server_description'),
             'pageIcon' => 'fa-server',

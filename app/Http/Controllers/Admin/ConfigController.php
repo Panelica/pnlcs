@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Constants\Permissions;
 use App\Contracts\TokenizableGatewayInterface;
+use App\Enums\AddonOperation;
 use App\Http\Controllers\Api\ClientApiController;
 use App\Http\Controllers\Api\DomainApiController;
 use App\Http\Controllers\Api\InvoiceApiController;
@@ -13,7 +14,6 @@ use App\Http\Controllers\Api\SystemApiController;
 use App\Http\Controllers\Api\TicketApiController;
 use App\Http\Controllers\Controller;
 use App\Http\Traits\CsvExportable;
-use App\Enums\AddonOperation;
 use App\Models\ActivityLog;
 use App\Models\Admin;
 use App\Models\AdminActivity;
@@ -62,9 +62,10 @@ use App\Models\TicketEscalation;
 use App\Models\TicketSpamFilter;
 use App\Models\TicketStatus;
 use App\Models\TodoItem;
-use App\Services\Addons\AddonExecutionService;
 use App\Models\Transaction;
+use App\Rules\EmailList;
 use App\Services\Module\ModuleRegistry;
+use App\Services\Module\ModuleSwitchboard;
 use App\Services\NotificationService;
 use App\Services\ServerAccountSync;
 use App\Support\Addons\AddonPayloadSanitizer;
@@ -75,6 +76,7 @@ use App\Support\CustomerCurrency;
 use App\Support\IpAllowList;
 use App\Support\ModuleSettings;
 use App\Support\ServerAddress;
+use App\Support\TaxNotice;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
@@ -662,7 +664,7 @@ class ConfigController extends Controller
             ])
             ->values();
 
-        return view('admin.config.tax', ['groups' => $groups, 'taxEnabled' => $taxEnabled, 'taxInclusive' => $taxInclusive, 'taxNotice' => \App\Support\TaxNotice::text()]);
+        return view('admin.config.tax', ['groups' => $groups, 'taxEnabled' => $taxEnabled, 'taxInclusive' => $taxInclusive, 'taxNotice' => TaxNotice::text()]);
     }
 
     public function storeTax(Request $request)
@@ -1549,7 +1551,7 @@ class ConfigController extends Controller
     // Email Templates
     public function updateEmailTemplate(Request $request, EmailTemplate $template)
     {
-        $validated = $request->validate(['type' => 'nullable|string', 'name' => 'nullable|string', 'subject' => 'nullable|string', 'message' => 'nullable|string', 'from_name' => 'nullable|string', 'from_email' => 'nullable|email', 'copy_to' => ['nullable', 'string', 'max:255', new \App\Rules\EmailList], 'disabled' => 'boolean']);
+        $validated = $request->validate(['type' => 'nullable|string', 'name' => 'nullable|string', 'subject' => 'nullable|string', 'message' => 'nullable|string', 'from_name' => 'nullable|string', 'from_email' => 'nullable|email', 'copy_to' => ['nullable', 'string', 'max:255', new EmailList], 'disabled' => 'boolean']);
 
         // Only a changed body makes the template the operator's own, which is
         // what lets their wording replace the built-in email. The form always
@@ -2519,21 +2521,46 @@ class ConfigController extends Controller
     }
 
     // ===== SSL MODULES =====
-    public function sslModules()
+    public function sslModules(ModuleSwitchboard $switchboard)
     {
         $registry = app(ModuleRegistry::class);
         $modules = [];
         $settings = [];
+        $active = [];
+        $usage = [];
 
         foreach ($registry->getSslModules() as $name) {
             $module = $registry->getSslModule($name);
             if ($module) {
                 $modules[$name] = $module;
                 $settings[$name] = SslModuleSettings::getForModule($name);
+                $active[$name] = $switchboard->isActive('ssl', $name);
+                $usage[$name] = $switchboard->usage('ssl', $name);
             }
         }
 
-        return view('admin.config.ssl-modules', compact('modules', 'settings'));
+        return view('admin.config.ssl-modules', compact('modules', 'settings', 'active', 'usage'));
+    }
+
+    public function toggleSslModule(Request $request, string $module, ModuleSwitchboard $switchboard)
+    {
+        $request->validate(['active' => ['required', Rule::in(['0', '1'])]]);
+
+        if (! $switchboard->exists('ssl', $module)) {
+            abort(404);
+        }
+
+        $on = $request->input('active') === '1';
+        $result = $switchboard->setActive('ssl', $module, $on);
+
+        if ($result['success']) {
+            ActivityLog::log(
+                'Module ssl/'.$module.' switched '.($on ? 'on' : 'off'),
+                auth('admin')->user()?->username
+            );
+        }
+
+        return back()->with($result['success'] ? 'success' : 'error', $result['message']);
     }
 
     /**

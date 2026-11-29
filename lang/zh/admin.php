@@ -3721,7 +3721,6 @@ return [
     'invoices.charge_now_refused' => '未扣款（:reason）。',
     'invoices.charge_now_log' => '立即扣款：:outcome',
     'dashboard.live_servers' => '在线服务器',
-    'nav.modules' => '模块',
     'live_servers.title' => '在线服务器',
     'live_servers.description' => '您的 Panelica 服务器。点击登录将在新标签页中打开服务器控制面板，并以该服务器 API 密钥所有者的身份登录。',
     'live_servers.none' => '尚无 Panelica 服务器。',

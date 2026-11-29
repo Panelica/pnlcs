@@ -441,9 +441,8 @@ Route::middleware(['admin.auth', 'admin.2fa'])->prefix('admin')->name('admin.')-
             Route::post('updates/bar', [UpdateController::class, 'bar'])->name('updates.bar');
         });
 
-        // Every installed module and its on/off switch — manage_settings
+        // Server modules and their on/off switch — manage_settings
         Route::middleware('admin.permission:manage_settings')->group(function () {
-            Route::get('modules', [ModuleController::class, 'index'])->name('modules');
             Route::get('modules/server', [ModuleController::class, 'serverModules'])->name('server-modules');
             Route::post('modules/{type}/{key}/toggle', [ModuleController::class, 'toggle'])->name('modules.toggle');
         });
@@ -661,6 +660,7 @@ Route::middleware(['admin.auth', 'admin.2fa'])->prefix('admin')->name('admin.')-
         // SSL Modules — manage_servers
         Route::middleware('admin.permission:manage_servers')->group(function () {
             Route::get('ssl-modules', [ConfigController::class, 'sslModules'])->name('sslModules');
+            Route::post('ssl-modules/{module}/toggle', [ConfigController::class, 'toggleSslModule'])->name('sslModules.toggle');
             Route::post('ssl-modules/{module}', [ConfigController::class, 'updateSslModuleSettings'])->name('updateSslModuleSettings');
             Route::post('ssl-modules/{module}/test', [ConfigController::class, 'testSslConnection'])->name('testSslConnection');
         });

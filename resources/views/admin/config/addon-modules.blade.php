@@ -24,7 +24,7 @@
                 <span style="font-size:11px;color:var(--pn-muted);font-weight:400;">v{{ $addon->getVersion() }}</span>
             </span>
             <span class="badge {{ ($statuses[$name] ?? false) ? 'badge-active' : 'badge-cancelled' }}">
-                {{ ($statuses[$name] ?? false) ? __('admin.addon_modules.status_active') : __('admin.addon_modules.status_inactive') }}
+                {{ ($statuses[$name] ?? false) ? __('common.status.active') : __('common.status.inactive') }}
             </span>
         </summary>
         <div style="padding:0 16px 16px;border-top:1px solid #e5e7eb;">

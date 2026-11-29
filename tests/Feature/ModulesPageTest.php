@@ -7,14 +7,15 @@ use App\Models\Product;
 use App\Models\RegistrarSettings;
 use App\Models\Server;
 use App\Services\Module\ModuleRegistry;
+use App\Services\Module\ModuleSwitchboard;
 
 /*
- * The Modules screen: every installed module with its on/off switch.
+ * Module switches on the server and SSL pages.
  *
- * Gateways, registrars and addons already had switches; the screen must flip
- * THOSE, so the checkout and domain search see the same thing it shows.
- * Server and SSL modules get their first switch here, and it may not be
- * turned off while anything uses the module.
+ * Gateways, registrars and addons already had switches; those pages must flip
+ * THOSE, so the checkout and domain search see the same thing they show.
+ * Server and SSL modules have switches on their own pages, and may not be
+ * turned off while anything uses them.
  */
 
 function modulesAdmin(): Admin
@@ -32,16 +33,10 @@ function toggleModule($test, Admin $admin, string $type, string $key, bool $on)
     );
 }
 
-test('the page lists every module type with the built-in modules', function () {
+test('the all-modules page is gone', function () {
     $this->actingAs(modulesAdmin(), 'admin')
-        ->get(route('admin.config.modules'))
-        ->assertOk()
-        ->assertSee('data-module="server/panelica"', false)
-        ->assertSee('data-module="gateway/stripe"', false)
-        ->assertSee('data-module="gateway/iyzico"', false)
-        ->assertSee('data-module="registrar/namecheap"', false)
-        ->assertSee('data-module="ssl/gogetssl"', false)
-        ->assertSee('data-module="addon/', false);
+        ->get('/admin/config/modules')
+        ->assertNotFound();
 });
 
 test('switching a gateway writes the same setting the checkout reads', function () {
@@ -119,21 +114,56 @@ test('an unknown module is a 404 and changes nothing', function () {
     expect(GatewaySettings::where('gateway', 'nosuchgateway')->exists())->toBeFalse();
 });
 
-test('an admin without settings permission cannot reach it', function () {
+test('an admin without settings permission cannot reach the server module page or toggles', function () {
     $admin = Admin::factory()->create([
         'role_id' => AdminRole::factory()->create(['name' => 'Tickets', 'permissions' => ['list_tickets']])->id,
     ]);
 
-    $this->actingAs($admin, 'admin')->get(route('admin.config.modules'))->assertForbidden();
+    $this->actingAs($admin, 'admin')->get(route('admin.config.server-modules'))->assertForbidden();
     toggleModule($this, $admin, 'gateway', 'banktransfer', true)->assertForbidden();
 });
 
+test('the ssl page switches an unused ssl module off and on', function () {
+    $admin = modulesAdmin();
+    Product::whereRaw('LOWER(ssl_module) = ?', ['gogetssl'])->update(['ssl_module' => null]);
+
+    $this->actingAs($admin, 'admin')->post(route('admin.config.sslModules.toggle', ['module' => 'gogetssl']), ['active' => '0'])
+        ->assertRedirect()->assertSessionHas('success');
+
+    expect(app(ModuleRegistry::class)->sslModuleNames())->not->toHaveKey('gogetssl');
+
+    $this->actingAs($admin, 'admin')->post(route('admin.config.sslModules.toggle', ['module' => 'gogetssl']), ['active' => '1'])
+        ->assertRedirect()->assertSessionHas('success');
+
+    expect(app(ModuleRegistry::class)->sslModuleNames())->toHaveKey('gogetssl');
+});
+
+test('an ssl module in use cannot be switched off from its page', function () {
+    Product::factory()->create(['ssl_module' => 'gogetssl']);
+
+    $usage = app(ModuleSwitchboard::class)->usage('ssl', 'gogetssl');
+
+    $this->actingAs(modulesAdmin(), 'admin')
+        ->get(route('admin.config.sslModules'))
+        ->assertOk()
+        ->assertSee(route('admin.config.sslModules.toggle', ['module' => 'gogetssl']), false)
+        ->assertSee('disabled title="'.e(__('admin.modules.in_use_cannot_disable', ['count' => $usage])).'"', false);
+
+    $this->actingAs(modulesAdmin(), 'admin')
+        ->post(route('admin.config.sslModules.toggle', ['module' => 'gogetssl']), ['active' => '0'])
+        ->assertRedirect()->assertSessionHas('error');
+
+    expect(app(ModuleRegistry::class)->sslModuleNames())->toHaveKey('gogetssl');
+});
 test('the server modules page lists only server modules', function () {
     $this->actingAs(modulesAdmin(), 'admin')
         ->get(route('admin.config.server-modules'))
         ->assertOk()
         ->assertSee('data-module="server/panelica"', false)
         ->assertSee('fa-server', false)
+        ->assertSee('gw-card', false)
+        ->assertSee('<details', false)
+        ->assertSee(e(__('common.status.active')), false)
         ->assertDontSee('data-module="gateway/stripe"', false)
         ->assertDontSee('data-module="ssl/gogetssl"', false)
         ->assertSee(e(__('admin.modules.type_server')));
