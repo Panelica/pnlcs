@@ -194,7 +194,8 @@ it('imports Nest Bank operation CSV and skips duplicates on a second import', fu
 
     $this->get(route('admin.bank-payments.index'))
         ->assertOk()
-        ->assertSee(__('bank-payments::dashboard.import_csv'));
+        ->assertSee(__('bank-payments::dashboard.import_csv'))
+        ->assertSee('csv-import-row', false);
 
     $this->post(route('admin.bank-payments.import.csv'), [
         'bank' => 'nest_bank',
