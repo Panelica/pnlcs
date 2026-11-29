@@ -21,7 +21,10 @@ class ProductAddon extends Model
 
     protected $table = 'product_addons';
 
-    protected $fillable = ['name', 'description', 'packages', 'hidden', 'retired', 'sort_order', 'tax'];
+    protected $fillable = [
+        'name', 'description', 'packages', 'hidden', 'retired', 'sort_order', 'tax',
+        'fulfillment_module', 'operation', 'parameter', 'value', 'unit', 'options', 'auto_fulfill',
+    ];
 
     protected function casts(): array
     {
@@ -29,6 +32,29 @@ class ProductAddon extends Model
             'hidden' => 'boolean',
             'retired' => 'boolean',
             'tax' => 'boolean',
+            'options' => 'array',
+            'auto_fulfill' => 'boolean',
+        ];
+    }
+
+    /** Whether this addon carries anything the executor can perform. */
+    public function hasFulfillmentConfig(): bool
+    {
+        return trim((string) $this->operation) !== ''
+            && trim((string) $this->parameter) !== '';
+    }
+
+    /** The snapshot copied to a ServiceAddon at purchase time. */
+    public function fulfillmentConfig(): array
+    {
+        return [
+            'module' => $this->fulfillment_module,
+            'operation' => $this->operation,
+            'parameter' => $this->parameter,
+            'value' => $this->value,
+            'unit' => $this->unit,
+            'options' => $this->options ?? [],
+            'auto_fulfill' => (bool) $this->auto_fulfill,
         ];
     }
 

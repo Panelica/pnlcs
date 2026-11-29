@@ -23,6 +23,7 @@ use Modules\Registrars\OpenProvider\OpenProviderRegistrar;
 use Modules\Registrars\OVH\OvhRegistrar;
 use Modules\Registrars\ResellerClub\ResellerClubRegistrar;
 use Modules\Servers\AaPanel\AaPanelModule;
+use Modules\Servers\AddonTest\AddonTestModule;
 use Modules\Servers\CPanel\CPanelModule;
 use Modules\Servers\Custom\CustomModule;
 use Modules\Servers\DirectAdmin\DirectAdminModule;
@@ -67,6 +68,12 @@ class ModuleServiceProvider extends ServiceProvider
 
             // Built-in server modules
             $registry->registerServer('custom', CustomModule::class);
+
+            // Addon Executor test module — never registered in production.
+            if (app()->environment(['local', 'testing'])
+                && config('addons.fulfillment.test_module_enabled', false)) {
+                $registry->registerServer('addon_test', AddonTestModule::class);
+            }
 
             // Built-in gateway modules
             $registry->registerGateway('banktransfer', BankTransferModule::class);

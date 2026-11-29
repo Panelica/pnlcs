@@ -25,6 +25,10 @@ function registeredServerModules(): array
 test('every module folder is registered', function () {
     $onDisk = collect(glob(base_path('modules/Servers/*'), GLOB_ONLYDIR))
         ->map(fn ($dir) => strtolower(basename($dir)))
+        // AddonTest is a deliberately manifest-less, local/testing-only module
+        // for the Addon Executor foundation. It must not be discovered in
+        // production; see docs/developer/addon-executor.md.
+        ->reject(fn (string $name) => $name === 'addontest')
         ->values()
         ->all();
 

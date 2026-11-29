@@ -2,14 +2,17 @@
 
 namespace App\Models;
 
+use App\Enums\AddonExecutionStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class ServiceAddon extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['order_id', 'service_id', 'addon_id', 'client_id', 'server_id', 'qty', 'amount', 'prorated', 'proration_days', 'proration_cycle_days', 'billing_cycle', 'next_due_date', 'first_invoice_date', 'status', 'notes'];
+    protected $fillable = ['order_id', 'service_id', 'addon_id', 'client_id', 'server_id', 'qty', 'amount', 'prorated', 'proration_days', 'proration_cycle_days', 'billing_cycle', 'next_due_date', 'first_invoice_date', 'status', 'notes', 'fulfillment_config', 'fulfillment_status', 'fulfilled_at', 'fulfillment_error'];
 
     protected function casts(): array
     {
@@ -20,6 +23,9 @@ class ServiceAddon extends Model
             'prorated' => 'boolean',
             'proration_days' => 'integer',
             'proration_cycle_days' => 'integer',
+            'fulfillment_config' => 'array',
+            'fulfillment_status' => AddonExecutionStatus::class,
+            'fulfilled_at' => 'datetime',
         ];
     }
 
@@ -41,6 +47,24 @@ class ServiceAddon extends Model
     public function addon()
     {
         return $this->belongsTo(ProductAddon::class, 'addon_id');
+    }
+
+    public function executions(): HasMany
+    {
+        return $this->hasMany(ServiceAddonExecution::class);
+    }
+
+    public function latestExecution(): HasOne
+    {
+        return $this->hasOne(ServiceAddonExecution::class)->latestOfMany();
+    }
+
+    public function latestCompletedApply(): HasOne
+    {
+        return $this->hasOne(ServiceAddonExecution::class)
+            ->where('action', 'apply')
+            ->where('status', 'completed')
+            ->latestOfMany();
     }
 
     /** What to call this on an invoice or in the customer's service page. */
