@@ -75,6 +75,8 @@ return [
     'dismiss_action' => 'Remove',
     'dismiss_confirm' => 'Remove this transfer from the matching queue? It does not relate to a service payment.',
     'dismissed' => 'Transfer removed from the queue as not related to a service payment.',
+    'restore_action' => 'Restore',
+    'restored' => 'Transfer restored and matched again: :status.',
     'not_service_reason' => 'Not related to a service payment.',
     'verified_mt940' => 'Confirmed by MT940',
     'verified' => 'Confirmed',

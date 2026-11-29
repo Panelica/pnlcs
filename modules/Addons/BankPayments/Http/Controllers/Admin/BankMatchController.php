@@ -19,14 +19,15 @@ class BankMatchController extends BankPaymentsController
         $this->ensureActive();
 
         $validated = $request->validate([
-            'status' => ['nullable', 'string', 'in:pending,review,ambiguous,auto_ready,unmatched,manual_currency,error'],
+            'status' => ['nullable', 'string', 'in:pending,review,ambiguous,auto_ready,unmatched,manual_currency,error,rejected'],
             'verification' => ['nullable', 'string', 'in:confirmed,unconfirmed'],
         ]);
 
-        $statuses = [
+        $queueStatuses = [
             'pending', 'review', 'ambiguous', 'auto_ready',
             'unmatched', 'manual_currency', 'error',
         ];
+        $filterStatuses = [...$queueStatuses, 'rejected'];
 
         // One status arrives as a string, and whereIn() wants a list: handed
         // the string it answered with a 500 (#511).
@@ -35,7 +36,7 @@ class BankMatchController extends BankPaymentsController
 
         $transactions = BankTransaction::query()
             ->with(['message.mailbox', 'matches.invoice.client'])
-            ->whereIn('matching_status', $selectedStatus ? [$selectedStatus] : $statuses)
+            ->whereIn('matching_status', $selectedStatus ? [$selectedStatus] : $queueStatuses)
             ->when($selectedVerification === 'confirmed', fn ($query) => $query->whereNotNull('verified_at'))
             ->when($selectedVerification === 'unconfirmed', fn ($query) => $query->whereNull('verified_at'))
             ->latest('transaction_date')
@@ -45,7 +46,7 @@ class BankMatchController extends BankPaymentsController
 
         return view('bank-payments::admin.matches.index', [
             'transactions' => $transactions,
-            'statuses' => $statuses,
+            'statuses' => $filterStatuses,
             'selectedStatus' => $selectedStatus,
             'selectedVerification' => $selectedVerification,
             'mode' => BankPaymentsSettings::mode(),
@@ -83,6 +84,27 @@ class BankMatchController extends BankPaymentsController
             $result['status'] === 'unmatched' ? 'info' : 'success',
             __('bank-payments::matches.rematched', ['status' => __('bank-payments::matches.status_'.$result['status'])])
         );
+    }
+
+    public function restore(BankTransaction $transaction, InvoiceMatcher $matcher): RedirectResponse
+    {
+        $this->ensureActive();
+
+        abort_unless((string) $transaction->matching_status === 'rejected', 404);
+        abort_if($transaction->import()->where('status', 'imported')->exists(), 404);
+
+        $transaction->update([
+            'matching_status' => 'pending',
+            'matching_score' => null,
+            'matching_reason' => null,
+            'matched_at' => null,
+        ]);
+
+        $result = $matcher->match($transaction);
+
+        return back()->with('success', __('bank-payments::matches.restored', [
+            'status' => __('bank-payments::matches.status_'.$result['status']),
+        ]));
     }
 
     public function dismiss(BankTransaction $transaction): RedirectResponse

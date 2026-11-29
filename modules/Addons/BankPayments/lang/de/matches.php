@@ -14,4 +14,6 @@ return [
     'verified_mt940' => 'Durch MT940 bestätigt',
     'verified' => 'Bestätigt',
     'verified_camt053' => 'Durch CAMT.053 bestätigt',
+    'restore_action' => 'Wiederherstellen',
+    'restored' => 'Überweisung wiederhergestellt und erneut zugeordnet: :status.',
 ];

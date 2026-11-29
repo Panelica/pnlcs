@@ -40,7 +40,7 @@ class BankPaymentsModule implements AddonModuleInterface, AdminMenuProvider
 
     public function getVersion(): string
     {
-        return '0.4.0';
+        return '0.4.1';
     }
 
     public function getAuthor(): string
