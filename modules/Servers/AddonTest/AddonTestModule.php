@@ -7,6 +7,8 @@ use App\Contracts\ServiceAddonModuleInterface;
 use App\Exceptions\AddonModuleUnavailableException;
 use App\Models\Server;
 use App\Models\Service;
+use App\Models\ServiceAddon;
+use App\Services\AddonService;
 use App\Support\Addons\AddonInstruction;
 use Illuminate\Support\Facades\Cache;
 use RuntimeException;
@@ -98,6 +100,13 @@ class AddonTestModule implements ServerModuleInterface, ServiceAddonModuleInterf
                 'token' => 'super-secret-token',
                 'nested' => ['password' => 'nested-secret'],
             ]);
+        }
+
+        if ($simulate === 'cancel_during_apply') {
+            $serviceAddon = ServiceAddon::where('service_id', $service->id)->where('status', 'active')->first();
+            if ($serviceAddon) {
+                app(AddonService::class)->cancel($serviceAddon);
+            }
         }
 
         if ($simulate === 'manual_required') {

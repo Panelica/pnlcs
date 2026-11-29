@@ -84,13 +84,16 @@ class AddonExecutionService
         return $this->enqueueApply($addon, $reason, $invoice);
     }
 
-    public function enqueueRemoval(ServiceAddon $addon, string $reason = 'cancelled'): ?ServiceAddonExecution
-    {
+    public function enqueueRemoval(
+        ServiceAddon $addon,
+        string $reason = 'cancelled',
+        ?ServiceAddonExecution $appliedExecution = null
+    ): ?ServiceAddonExecution {
         if (! $this->enabled()) {
             return null;
         }
 
-        $applied = ServiceAddonExecution::query()
+        $applied = $appliedExecution ?? ServiceAddonExecution::query()
             ->where('service_addon_id', $addon->id)
             ->where('action', AddonExecutionAction::Apply->value)
             ->where('status', AddonExecutionStatus::Completed->value)
@@ -240,7 +243,25 @@ class AddonExecutionService
                 );
             }
 
-            return $this->finish($execution, AddonExecutionStatus::Completed, $result, (string) ($result['message'] ?? ''), null, $attempt, $claimToken);
+            $completed = $this->finish($execution, AddonExecutionStatus::Completed, $result, (string) ($result['message'] ?? ''), null, $attempt, $claimToken);
+
+            if ($completed && $execution->action === AddonExecutionAction::Apply) {
+                $addon->refresh();
+                if (in_array(strtolower((string) $addon->status), ['cancelled', 'terminated', 'fraud'], true)) {
+                    try {
+                        $this->enqueueRemoval($addon, 'cancelled_after_apply');
+                    } catch (Throwable $e) {
+                        Log::warning('AddonExecutionService: could not queue removal after cancellation', [
+                            'execution_id' => $execution->id,
+                            'service_addon_id' => $addon->id,
+                            'exception' => $e::class,
+                            'error' => $this->sanitizer->sanitizeText($e->getMessage()),
+                        ]);
+                    }
+                }
+            }
+
+            return $completed;
         } catch (AddonModuleUnavailableException $e) {
             return $this->finish(
                 $execution,
@@ -345,6 +366,23 @@ class AddonExecutionService
                     'error' => __('addons.executor.lease_expired'),
                     'finished_at' => now(),
                 ]);
+
+            if ($execution->action === AddonExecutionAction::Apply) {
+                $addon = $execution->serviceAddon;
+
+                if ($addon && in_array(strtolower((string) $addon->status), ['cancelled', 'terminated', 'fraud'], true)) {
+                    try {
+                        $this->enqueueRemoval($addon, 'cancelled_after_stale', $execution->fresh());
+                    } catch (Throwable $e) {
+                        Log::warning('AddonExecutionService: could not queue removal after stale cancellation', [
+                            'execution_id' => $execution->id,
+                            'service_addon_id' => $addon->id,
+                            'exception' => $e::class,
+                            'error' => $this->sanitizer->sanitizeText($e->getMessage()),
+                        ]);
+                    }
+                }
+            }
 
             $reclaimed++;
         }

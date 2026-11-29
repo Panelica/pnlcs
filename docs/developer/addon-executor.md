@@ -277,9 +277,11 @@ changing billing statuses:
 - `OrderService::activateOrderAddons()` also calls
   `enqueueAutomatic()` after activation, but only a paid invoice can queue work.
 - `AddonService::cancel()` keeps billing cancellation independent from the
-  technical result. A completed apply queues one idempotent `remove`; a module
-  refusal becomes `manual_required`; a service that is already terminated does
-  not queue per-add-on removal.
+  technical result. A completed apply queues one idempotent `remove`; a cancel
+  that arrives while the apply is processing is detected by the executor and
+  queues removal after the apply, and stale recovery does the same if the
+  worker died. A module refusal becomes `manual_required`; a service that is
+  already terminated does not queue per-add-on removal.
 - `suspend()` and `resume()` remain billing-only. They never call
   `applyAddon()` again.
 - The admin screen is `Configuration → Product Addons → Executions`, with

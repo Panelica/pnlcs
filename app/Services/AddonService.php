@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\AddonExecutionStatus;
 use App\Enums\InvoiceStatus;
 use App\Enums\OrderStatus;
 use App\Models\Invoice;
@@ -10,6 +11,7 @@ use App\Models\Product;
 use App\Models\ProductAddon;
 use App\Models\Service;
 use App\Models\ServiceAddon;
+use App\Models\ServiceAddonExecution;
 use App\Models\Setting;
 use App\Services\Addons\AddonExecutionService;
 use App\Support\Addons\AddonPayloadSanitizer;
@@ -142,9 +144,7 @@ class AddonService
                 'billing_cycle' => $service->billing_cycle ?: 'Monthly',
                 'next_due_date' => $service->next_due_date,
                 'status' => 'pending',
-                'fulfillment_config' => $productAddon?->hasFulfillmentConfig()
-                    ? $productAddon->fulfillmentConfig()
-                    : null,
+                'fulfillment_config' => $productAddon ? $this->fulfillmentSnapshot($productAddon) : null,
             ]);
         }
 
@@ -270,9 +270,7 @@ class AddonService
                 'next_due_date' => $quote['next_due_date'],
                 'first_invoice_date' => $date->toDateString(),
                 'status' => 'draft',
-                'fulfillment_config' => $addon->hasFulfillmentConfig()
-                    ? $addon->fulfillmentConfig()
-                    : null,
+                'fulfillment_config' => $this->fulfillmentSnapshot($addon),
             ]);
         });
     }
@@ -468,20 +466,55 @@ class AddonService
             ->update(['next_due_date' => $due]);
     }
 
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function fulfillmentSnapshot(ProductAddon $addon): ?array
+    {
+        if (! $addon->hasFulfillmentConfig()) {
+            return null;
+        }
+
+        $config = $addon->fulfillmentConfig();
+
+        if (app(AddonPayloadSanitizer::class)->containsSensitiveKeys($config)) {
+            Log::warning('AddonService: technical configuration contains a secret and was not snapshotted', [
+                'addon_id' => $addon->id,
+            ]);
+
+            return null;
+        }
+
+        return $config;
+    }
+
     /** Stop billing an addon without touching the service it belongs to. */
     public function cancel(ServiceAddon $serviceAddon): void
     {
-        $wasFulfilled = $serviceAddon->latestCompletedApply()->exists();
+        $apply = ServiceAddonExecution::query()
+            ->where('service_addon_id', $serviceAddon->id)
+            ->where('action', 'apply')
+            ->latest('id')
+            ->first();
+
+        $wasFulfilled = $apply?->status === AddonExecutionStatus::Completed;
+        $needsRemoval = $wasFulfilled
+            || ($apply && in_array($apply->status, [AddonExecutionStatus::Retry, AddonExecutionStatus::Failed], true) && $apply->attempts > 0);
+
         $serviceAddon->update(['status' => 'cancelled', 'next_due_date' => null]);
 
         $serviceStatus = strtolower((string) $serviceAddon->service?->status);
 
-        if (! $wasFulfilled || in_array($serviceStatus, ['terminated', 'cancelled', 'fraud'], true)) {
+        if (! $needsRemoval || in_array($serviceStatus, ['terminated', 'cancelled', 'fraud'], true)) {
             return;
         }
 
         try {
-            app(AddonExecutionService::class)->enqueueRemoval($serviceAddon->fresh(), 'cancelled');
+            app(AddonExecutionService::class)->enqueueRemoval(
+                $serviceAddon->fresh(),
+                'cancelled',
+                $wasFulfilled ? null : $apply
+            );
         } catch (Throwable $e) {
             // Billing cancellation must not depend on a technical cleanup.
             Log::warning('AddonService: could not enqueue addon removal', [

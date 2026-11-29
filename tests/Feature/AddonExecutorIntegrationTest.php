@@ -22,6 +22,7 @@ use App\Services\AddonService;
 use App\Services\Module\ModuleRegistry;
 use App\Services\OrderService;
 use App\Services\PaymentService;
+use App\Support\Addons\AddonInstruction;
 use Illuminate\Support\Facades\Queue;
 use Modules\Servers\AddonTest\AddonTestModule;
 
@@ -492,4 +493,144 @@ it('does not queue removal for an add-on that was never fulfilled', function () 
 
     expect($serviceAddon->fresh()->status)->toBe('cancelled')
         ->and(ServiceAddonExecution::where('service_addon_id', $serviceAddon->id)->count())->toBe(0);
+});
+
+it('queues removal when cancellation happens during the technical apply', function () {
+    $product = aeProduct();
+    $addonDefinition = aeProductAddon($product, ['options' => ['simulate' => 'cancel_during_apply']]);
+    $service = aeService($product);
+    $serviceAddon = ServiceAddon::create([
+        'service_id' => $service->id,
+        'addon_id' => $addonDefinition->id,
+        'client_id' => $service->client_id,
+        'qty' => 1,
+        'amount' => 10,
+        'billing_cycle' => 'Monthly',
+        'status' => 'active',
+        'fulfillment_config' => $addonDefinition->fulfillmentConfig(),
+    ]);
+    $executor = app(AddonExecutionService::class);
+
+    $apply = $executor->enqueueApply($serviceAddon);
+    $executor->execute($apply);
+
+    $remove = ServiceAddonExecution::where('service_addon_id', $serviceAddon->id)
+        ->where('action', 'remove')
+        ->firstOrFail();
+
+    expect($serviceAddon->fresh()->status)->toBe('cancelled')
+        ->and($remove->status)->toBe(AddonExecutionStatus::Pending);
+
+    $executor->execute($remove);
+
+    expect($service->fresh()->module_data['addon_test']['state'])->not->toHaveKey('storage_quota')
+        ->and($serviceAddon->fresh()->fulfillment_status)->toBe(AddonExecutionStatus::Cancelled);
+});
+
+it('queues removal when cancellation happens while an apply is waiting for retry', function () {
+    $product = aeProduct();
+    $addonDefinition = aeProductAddon($product, ['options' => ['simulate' => 'fail_once']]);
+    $service = aeService($product);
+    $serviceAddon = ServiceAddon::create([
+        'service_id' => $service->id,
+        'addon_id' => $addonDefinition->id,
+        'client_id' => $service->client_id,
+        'qty' => 1,
+        'amount' => 10,
+        'billing_cycle' => 'Monthly',
+        'status' => 'active',
+        'fulfillment_config' => $addonDefinition->fulfillmentConfig(),
+    ]);
+    $executor = app(AddonExecutionService::class);
+    $apply = $executor->enqueueApply($serviceAddon);
+    $executor->execute($apply);
+
+    expect($apply->fresh()->status)->toBe(AddonExecutionStatus::Retry);
+
+    app(AddonService::class)->cancel($serviceAddon->fresh());
+
+    $remove = ServiceAddonExecution::where('service_addon_id', $serviceAddon->id)
+        ->where('action', 'remove')
+        ->firstOrFail();
+
+    $executor->execute($remove);
+
+    expect($serviceAddon->fresh()->status)->toBe('cancelled')
+        ->and($remove->fresh()->status)->toBe(AddonExecutionStatus::Completed);
+});
+
+it('recovers a cancelled add-on left in stale processing and removes the applied effect', function () {
+    $product = aeProduct();
+    $addonDefinition = aeProductAddon($product);
+    $service = aeService($product);
+    $serviceAddon = ServiceAddon::create([
+        'service_id' => $service->id,
+        'addon_id' => $addonDefinition->id,
+        'client_id' => $service->client_id,
+        'qty' => 1,
+        'amount' => 10,
+        'billing_cycle' => 'Monthly',
+        'status' => 'active',
+        'fulfillment_config' => $addonDefinition->fulfillmentConfig(),
+    ]);
+    $executor = app(AddonExecutionService::class);
+    $execution = $executor->enqueueApply($serviceAddon);
+
+    $execution->update([
+        'status' => AddonExecutionStatus::Processing,
+        'claim_token' => 'stale-cancel-token',
+        'started_at' => now()->subMinutes(20),
+        'attempts' => 1,
+    ]);
+
+    $instruction = new AddonInstruction(
+        executionId: $execution->id,
+        serviceAddonId: $serviceAddon->id,
+        operation: 'increment',
+        parameter: 'storage_quota',
+        value: '50',
+        unit: 'GB',
+        options: [],
+        configurationHash: data_get($execution->request_payload, 'configuration_hash', ''),
+    );
+    app(AddonTestModule::class)->applyAddon($service, $instruction);
+
+    app(AddonService::class)->cancel($serviceAddon->fresh());
+    $this->artisan('pnlcs:addon-executions:process')->assertSuccessful();
+
+    expect($serviceAddon->fresh()->status)->toBe('cancelled')
+        ->and($service->fresh()->module_data['addon_test']['state'])->not->toHaveKey('storage_quota');
+});
+
+it('does not let a secret configuration failure block payment or billing', function () {
+    $product = aeProduct();
+    $addonDefinition = aeProductAddon($product);
+    $service = aeService($product);
+
+    ['addon' => $serviceAddon, 'invoice' => $invoice] = app(AddonService::class)->purchaseForService($service, $addonDefinition);
+    $serviceAddon->update([
+        'fulfillment_config' => array_merge($serviceAddon->fulfillment_config, [
+            'options' => ['password' => 'must-not-block-billing'],
+        ]),
+    ]);
+
+    app(PaymentService::class)->applyPayment($invoice, 'banktransfer', 'AE-SECRET-PAY', (float) $invoice->total);
+
+    expect($invoice->fresh()->status)->toBe('paid')
+        ->and($serviceAddon->fresh()->status)->toBe('active')
+        ->and(ServiceAddonExecution::where('service_addon_id', $serviceAddon->id)->count())->toBe(0);
+});
+
+it('does not store a secret technical configuration on a purchased instance', function () {
+    $product = aeProduct();
+    $addonDefinition = aeProductAddon($product, ['options' => ['password' => 'secret']]);
+    $service = aeService($product);
+
+    $instance = app(AddonService::class)->attachToService($service, [[
+        'addon_id' => $addonDefinition->id,
+        'price' => 10,
+    ]])[0];
+
+    expect($instance->fulfillment_config)->toBeNull()
+        ->and($instance->status)->toBe('pending');
 });
