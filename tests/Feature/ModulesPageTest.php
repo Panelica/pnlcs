@@ -133,6 +133,7 @@ test('the server modules page lists only server modules', function () {
         ->get(route('admin.config.server-modules'))
         ->assertOk()
         ->assertSee('data-module="server/panelica"', false)
+        ->assertSee('fa-server', false)
         ->assertDontSee('data-module="gateway/stripe"', false)
         ->assertDontSee('data-module="ssl/gogetssl"', false)
         ->assertSee(e(__('admin.modules.type_server')));

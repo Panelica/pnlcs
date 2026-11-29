@@ -20,7 +20,7 @@
         <summary style="cursor:pointer;display:flex;align-items:center;gap:10px;padding:12px 16px;list-style:none;">
             <span class="gw-chevron" style="display:inline-block;transition:transform .2s;color:#999;">&#9656;</span>
             <span style="flex:1;font-weight:600;min-width:0;">
-                {{ $addon->getDisplayName() }}
+                <i class="fas fa-puzzle-piece" style="color:var(--pn-muted);margin-right:6px;"></i>{{ $addon->getDisplayName() }}
                 <span style="font-size:11px;color:var(--pn-muted);font-weight:400;">v{{ $addon->getVersion() }}</span>
             </span>
             <span class="badge {{ ($statuses[$name] ?? false) ? 'badge-active' : 'badge-cancelled' }}">

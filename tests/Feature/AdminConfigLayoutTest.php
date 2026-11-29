@@ -17,6 +17,7 @@ test('the add-ons page uses the same collapsible card layout as payment gateways
         ->assertSee(e(__('admin.addon_modules.title')))
         ->assertSee('gw-card', false)
         ->assertSee('<details', false)
+        ->assertSee('fa-puzzle-piece', false)
         ->assertSee('grid-template-columns:repeat(auto-fill,minmax(320px,1fr))', false);
 });
 
