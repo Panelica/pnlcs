@@ -21,6 +21,7 @@
         </div>
         <button type="submit" class="btn btn-primary btn-sm">{{ __('bank-payments::matches.filter_status') }}</button>
     </form>
+    <a href="{{ route('admin.bank-payments.index') }}" class="btn btn-default btn-sm"><i class="fas fa-arrow-left"></i> {{ __('common.actions.back') }}</a>
     </div>
 </div>
 

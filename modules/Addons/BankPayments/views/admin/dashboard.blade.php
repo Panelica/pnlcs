@@ -127,8 +127,7 @@
         align-items: end;
         padding: 14px 16px;
     }
-    .csv-import-row .form-control { height: 38px; }
-    .csv-import-row .btn { height: 38px; white-space: nowrap; }
+    .csv-import-row .btn { white-space: nowrap; }
     .csv-import-hint { padding: 0 16px 14px; font-size: 12px; color: var(--pn-muted); }
     @media (max-width: 900px) {
         .csv-import-row { grid-template-columns: 1fr; }
