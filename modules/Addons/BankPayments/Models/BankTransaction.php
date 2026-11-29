@@ -40,6 +40,19 @@ class BankTransaction extends Model
         return (int) round(((int) ($this->matching_score ?? 0)) / InvoiceMatcher::MAX_SCORE * 100);
     }
 
+    public function verificationLabel(): string
+    {
+        if ($this->verified_at === null) {
+            return __('bank-payments::matches.unconfirmed');
+        }
+
+        return match ($this->verification_source) {
+            'csv' => __('bank-payments::matches.verified_csv'),
+            'mt940' => __('bank-payments::matches.verified_mt940'),
+            default => __('bank-payments::matches.verified'),
+        };
+    }
+
     public function message(): BelongsTo
     {
         return $this->belongsTo(BankMessage::class, 'bank_message_id');

@@ -208,6 +208,7 @@ it('imports Nest Bank operation CSV and skips duplicates on a second import', fu
         ->and($transactions[0]->bank_message_id)->toBeNull()
         ->and($transactions[0]->verified_at)->not->toBeNull()
         ->and($transactions[0]->verification_source)->toBe('csv')
+        ->and($transactions[0]->verificationLabel())->toBe(__('bank-payments::matches.verified_csv'))
         ->and((float) $transactions[0]->amount)->toBe(1314.87)
         ->and($transactions[1]->transaction_date?->toDateString())->toBe('2026-11-02')
         ->and((float) $transactions[1]->amount)->toBe(553.5)
@@ -338,5 +339,6 @@ it('imports an MT940 statement through the same import endpoint', function () {
         ->and((float) $transactions[0]->amount)->toBe(553.5)
         ->and($transactions[0]->reference)->toBe('R2026/10/NR-157')
         ->and($transactions[0]->verified_at)->not->toBeNull()
-        ->and($transactions[0]->verification_source)->toBe('mt940');
+        ->and($transactions[0]->verification_source)->toBe('mt940')
+        ->and($transactions[0]->verificationLabel())->toBe(__('bank-payments::matches.verified_mt940'));
 });

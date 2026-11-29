@@ -60,7 +60,7 @@
                     {{ __('bank-payments::matches.status_'.$transaction->matching_status) }}
                 </span>
                 <span class="badge {{ $transaction->verified_at ? 'badge-active' : 'badge-pending' }}">
-                    {{ $transaction->verified_at ? __('bank-payments::matches.verified_csv') : __('bank-payments::matches.unconfirmed') }}
+                    {{ $transaction->verificationLabel() }}
                 </span>
                 @if($transaction->matching_score !== null)
                     <div style="font-size:12px;color:var(--pn-muted);margin-top:4px;">{{ __('bank-payments::matches.match_percent', ['score' => $transaction->scorePercent()]) }}</div>

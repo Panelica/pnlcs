@@ -11,4 +11,6 @@ return [
     'dismiss_confirm' => 'Bu transfer eşleştirme kuyruğundan kaldırılsın mı? Hizmet ödemesiyle ilgili değil.',
     'dismissed' => 'Transfer, hizmet ödemesiyle ilgili olmadığı için kuyruktan kaldırıldı.',
     'not_service_reason' => 'Hizmet ödemesiyle ilgili değil.',
+    'verified_mt940' => 'MT940 ile onaylandı',
+    'verified' => 'Onaylandı',
 ];

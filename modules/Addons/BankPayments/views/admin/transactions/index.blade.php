@@ -94,7 +94,7 @@
                         </td>
                         <td>
                             <span class="badge {{ $transaction->verified_at ? 'badge-active' : 'badge-pending' }}">
-                                {{ $transaction->verified_at ? __('bank-payments::matches.verified_csv') : __('bank-payments::matches.unconfirmed') }}
+                                {{ $transaction->verificationLabel() }}
                             </span>
                         </td>
                     </tr>
