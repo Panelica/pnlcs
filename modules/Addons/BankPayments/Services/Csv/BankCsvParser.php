@@ -2,7 +2,9 @@
 
 namespace Modules\Addons\BankPayments\Services\Csv;
 
-interface BankCsvParser
+use Modules\Addons\BankPayments\Services\Statements\BankStatementParser;
+
+interface BankCsvParser extends BankStatementParser
 {
     /**
      * @return array<int, array{

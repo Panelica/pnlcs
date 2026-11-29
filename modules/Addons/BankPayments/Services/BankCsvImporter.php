@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 use Modules\Addons\BankPayments\Models\BankMailbox;
 use Modules\Addons\BankPayments\Models\BankTransaction;
-use Modules\Addons\BankPayments\Services\Csv\BankCsvParser;
+use Modules\Addons\BankPayments\Services\Statements\BankStatementParser;
 use Throwable;
 
 class BankCsvImporter
@@ -19,7 +19,14 @@ class BankCsvImporter
      */
     public function import(UploadedFile $file, string $bank, bool $verifyOnly = false): array
     {
-        $class = config('bank-payments.csv_parsers.'.$bank);
+        $contents = file_get_contents($file->getRealPath());
+
+        if ($contents === false) {
+            throw new InvalidArgumentException(__('bank-payments::dashboard.import_bad_file'));
+        }
+
+        $format = $this->format($file, $contents);
+        $class = config("bank-payments.{$format}_parsers.".$bank);
 
         if (! is_string($class) || ! class_exists($class)) {
             throw new InvalidArgumentException(__('bank-payments::dashboard.import_unknown_parser'));
@@ -34,14 +41,8 @@ class BankCsvImporter
             throw new InvalidArgumentException(__('bank-payments::dashboard.import_verify_requires_mailbox'));
         }
 
-        /** @var BankCsvParser $parser */
+        /** @var BankStatementParser $parser */
         $parser = app($class);
-        $contents = file_get_contents($file->getRealPath());
-
-        if ($contents === false) {
-            throw new InvalidArgumentException(__('bank-payments::dashboard.import_bad_file'));
-        }
-
         $rows = $parser->parse($contents, $file->getClientOriginalName());
         $imported = 0;
         $verified = 0;
@@ -76,7 +77,7 @@ class BankCsvImporter
                     if ($emailActive && $duplicate->verified_at === null) {
                         $duplicate->update([
                             'verified_at' => now(),
-                            'verification_source' => 'csv',
+                            'verification_source' => $format,
                             'verification_file' => $file->getClientOriginalName(),
                         ]);
                         $verified++;
@@ -102,10 +103,10 @@ class BankCsvImporter
 
                 $transaction = BankTransaction::create([
                     'bank_message_id' => null,
-                    'source' => 'csv',
+                    'source' => $format,
                     'import_file' => $file->getClientOriginalName(),
                     'verified_at' => now(),
-                    'verification_source' => 'csv',
+                    'verification_source' => $format,
                     'verification_file' => $file->getClientOriginalName(),
                     'bank' => $bank,
                     'operation_type' => data_get($row, 'raw_payload.operation_type'),
@@ -134,4 +135,17 @@ class BankCsvImporter
 
         return compact('imported', 'verified', 'duplicates', 'errors', 'skipped');
     }
+
+    private function format(UploadedFile $file, string $contents): string
+    {
+        $extension = strtolower($file->getClientOriginalExtension());
+
+        if (preg_match('/^\s*:20:/m', $contents)
+            || in_array($extension, ['mt940', 'sta', '940'], true)) {
+            return 'mt940';
+        }
+
+        return 'csv';
+    }
+
 }

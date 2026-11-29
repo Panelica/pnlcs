@@ -319,3 +319,24 @@ it('does not dismiss a booked transfer', function () {
 
     $this->delete(route('admin.bank-payments.transactions.dismiss', $transaction))->assertNotFound();
 });
+
+
+it('imports an MT940 statement through the same import endpoint', function () {
+    bankAssignmentBoot();
+    $this->actingAs(Admin::factory()->create(), 'admin');
+
+    $contents = file_get_contents(base_path('tests/Fixtures/BankPayments/nest-bank-operations.sta'));
+
+    $this->post(route('admin.bank-payments.import.csv'), [
+        'bank' => 'nest_bank',
+        'csv' => UploadedFile::fake()->createWithContent('lista_operacji.sta', $contents),
+    ])->assertRedirect()->assertSessionHas('success');
+
+    $transactions = BankTransaction::where('source', 'mt940')->orderBy('id')->get();
+
+    expect($transactions)->toHaveCount(2)
+        ->and((float) $transactions[0]->amount)->toBe(553.5)
+        ->and($transactions[0]->reference)->toBe('R2026/10/NR-157')
+        ->and($transactions[0]->verified_at)->not->toBeNull()
+        ->and($transactions[0]->verification_source)->toBe('mt940');
+});

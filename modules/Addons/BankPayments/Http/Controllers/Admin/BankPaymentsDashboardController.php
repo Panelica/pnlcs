@@ -40,7 +40,7 @@ class BankPaymentsDashboardController extends BankPaymentsController
         $this->ensureActive();
 
         $validated = $request->validate([
-            'csv' => ['required', 'file', 'mimes:csv,txt', 'max:10240'],
+            'csv' => ['required', 'file', 'extensions:csv,txt,mt940,sta,940', 'max:10240'],
             'bank' => ['required', Rule::in(array_keys(BankPaymentsSettings::banks()))],
             'verify_only' => ['nullable', 'boolean'],
         ]);

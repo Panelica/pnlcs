@@ -21,7 +21,7 @@
         <div class="csv-import-row">
             <div>
                 <label class="form-label" style="font-size:12px;">{{ __('bank-payments::dashboard.import_csv') }}</label>
-                <input type="file" name="csv" class="form-control" accept=".csv,text/csv,text/plain" required>
+                <input type="file" name="csv" class="form-control" accept=".csv,.mt940,.sta,.940,.txt,text/csv,text/plain" required>
             </div>
             <div>
                 <label class="form-label" style="font-size:12px;">{{ __('bank-payments::dashboard.import_bank') }}</label>

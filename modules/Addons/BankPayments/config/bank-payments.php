@@ -1,6 +1,7 @@
 <?php
 
 use Modules\Addons\BankPayments\Services\Csv\NestBankCsvParser;
+use Modules\Addons\BankPayments\Services\Statements\Mt940Parser;
 use Modules\Addons\BankPayments\Services\Parsers\NestBankParser;
 
 return [
@@ -60,6 +61,10 @@ return [
 
     'csv_parsers' => [
         'nest_bank' => NestBankCsvParser::class,
+    ],
+
+    'mt940_parsers' => [
+        'nest_bank' => Mt940Parser::class,
     ],
 
     'scheduler' => [
