@@ -28,6 +28,11 @@ test('products index is accessible', function () {
     $this->actingAs($admin, 'admin')->get(route('admin.products.index'))->assertStatus(200);
 });
 
+test('invoice items page is accessible', function () {
+    $admin = Admin::factory()->create();
+    $this->actingAs($admin, 'admin')->get(route('admin.products.invoice-items'))->assertStatus(200);
+});
+
 test('services index is accessible', function () {
     $admin = Admin::factory()->create();
     $this->actingAs($admin, 'admin')->get(route('admin.services.index'))->assertStatus(200);

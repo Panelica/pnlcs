@@ -197,13 +197,17 @@ test('a page that prints its own errors does not get them twice', function () {
 // --- #248 what each button makes ----------------------------------------------------------
 
 test('the buttons say what they make, and the invoice items say what they are for', function () {
-    $page = $this->actingAs(pgAdmin(), 'admin')->get(route('admin.products.index'))->assertOk()->getContent();
+    $admin = pgAdmin();
+    $products = $this->actingAs($admin, 'admin')->get(route('admin.products.index'))->assertOk()->getContent();
+    $items = $this->actingAs($admin, 'admin')->get(route('admin.products.invoice-items'))->assertOk()->getContent();
 
-    expect($page)->toContain(e(__('admin.products.new_product')))
+    expect($products)->toContain(e(__('admin.products.new_product')))
         ->and(__('admin.products.new_product'))->toBe('New Product')
-        ->and($page)->toContain(e(__('admin.products.add_product_service')))
+        ->and($products)->not->toContain(e(__('admin.products.add_product_service')))
+        ->and($products)->not->toContain(e(__('admin.products.invoice_items_hint')))
+        ->and($items)->toContain(e(__('admin.products.add_product_service')))
         ->and(__('admin.products.add_product_service'))->toBe('Add Invoice Item')
-        ->and($page)->toContain(e(__('admin.products.invoice_items_hint')));
+        ->and($items)->toContain(e(__('admin.products.invoice_items_hint')));
 });
 
 test('a service that is not hosting is a product of type Other, offered when staff add a service to a client', function () {

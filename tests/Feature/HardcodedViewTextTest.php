@@ -202,7 +202,7 @@ const HARDCODED_VIEW_TEXT_BUDGET = [
     'resources/views/admin/layouts/app.blade.php' => 1,
     'resources/views/admin/orders/show.blade.php' => 1,
     'resources/views/admin/products/edit.blade.php' => 2,
-    'resources/views/admin/products/index.blade.php' => 3,
+    'resources/views/admin/products/index.blade.php' => 0,
     'resources/views/admin/services/show.blade.php' => 2,
     'resources/views/admin/settings/appearance.blade.php' => 5,
     // 16: the example addresses, the currency code and the number formats in
