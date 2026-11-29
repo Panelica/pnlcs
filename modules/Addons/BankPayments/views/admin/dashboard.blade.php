@@ -27,7 +27,7 @@
                 <label class="form-label" style="font-size:12px;">{{ __('bank-payments::dashboard.import_bank') }}</label>
                 <select name="bank" class="form-control" required>
                     @foreach($banks as $bankKey => $bank)
-                        <option value="{{ $bankKey }}">{{ __($bank['label'] ?? $bankKey) }}</option>
+                        <option value="{{ $bankKey }}" @selected($bankKey === $defaultBank)>{{ __($bank['label'] ?? $bankKey) }}</option>
                     @endforeach
                 </select>
             </div>

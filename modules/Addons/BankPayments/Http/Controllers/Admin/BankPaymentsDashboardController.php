@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use InvalidArgumentException;
+use App\Models\AddonSetting;
 use Modules\Addons\BankPayments\Models\BankMailbox;
 use Modules\Addons\BankPayments\Models\BankMessage;
 use Modules\Addons\BankPayments\Models\BankSyncLog;
@@ -29,7 +30,8 @@ class BankPaymentsDashboardController extends BankPaymentsController
             'pendingMatchCount' => BankTransaction::whereIn('matching_status', ['pending', 'unmatched', 'review', 'ambiguous', 'auto_ready', 'manual_currency', 'error'])->count(),
             'lastSync' => BankSyncLog::with('mailbox')->latest('started_at')->first(),
             'recentMessages' => BankMessage::with('mailbox')->latest('id')->limit(8)->get(),
-            'banks' => BankPaymentsSettings::banks(),
+            'banks' => $banks = BankPaymentsSettings::banks(),
+            'defaultBank' => $this->defaultBank($banks),
         ]);
     }
 
@@ -48,6 +50,8 @@ class BankPaymentsDashboardController extends BankPaymentsController
             return back()->with('error', $e->getMessage());
         }
 
+        AddonSetting::setSetting('bank_payments', 'csv_default_bank', $validated['bank']);
+
         if ($result['imported'] === 0 && $result['duplicates'] === 0 && $result['skipped'] === 0) {
             return back()->with('info', __('bank-payments::dashboard.import_no_rows'));
         }
@@ -56,6 +60,14 @@ class BankPaymentsDashboardController extends BankPaymentsController
             $result['imported'] > 0 ? 'success' : 'info',
             __('bank-payments::dashboard.import_result', $result)
         );
+    }
+
+    private function defaultBank(array $banks): string
+    {
+        $stored = (string) AddonSetting::getSetting('bank_payments', 'csv_default_bank', '');
+        $fallback = (string) (array_key_first($banks) ?? '');
+
+        return $stored !== '' && array_key_exists($stored, $banks) ? $stored : $fallback;
     }
 
     public function logs(): View

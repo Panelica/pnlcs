@@ -218,5 +218,6 @@ it('imports Nest Bank operation CSV and skips duplicates on a second import', fu
         'csv' => UploadedFile::fake()->createWithContent('lista_operacji.csv', $contents),
     ])->assertRedirect()->assertSessionHas('info');
 
-    expect(BankTransaction::where('source', 'csv')->count())->toBe(2);
+    expect(BankTransaction::where('source', 'csv')->count())->toBe(2)
+        ->and(AddonSetting::getSetting('bank_payments', 'csv_default_bank'))->toBe('nest_bank');
 });
