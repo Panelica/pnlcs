@@ -154,8 +154,13 @@ class InvoiceMatcher
         $referenceTokens = $this->referenceTokens($transaction->reference);
         $balance = round((float) $invoice->amountDue(), 2);
 
+        // The bank transfer instructions ask the customer to write the payment
+        // reference (payment_ref(): prefix and invoice ID, e.g. INV34), not
+        // the invoice number, so either one in the title identifies the invoice.
         $invoiceNumber = $this->normalizeNumber((string) $invoice->invoice_num);
-        $numberMatch = $invoiceNumber !== '' && in_array($invoiceNumber, $referenceTokens, true);
+        $paymentReference = $this->normalizeNumber(payment_ref($invoice));
+        $numberMatch = ($invoiceNumber !== '' && in_array($invoiceNumber, $referenceTokens, true))
+            || ($paymentReference !== '' && in_array($paymentReference, $referenceTokens, true));
         $amountMatch = $balance > 0.009 && abs($balance - $amount) <= 0.01;
         $learnedMatch = $profile !== null && (int) $profile->client_id === (int) $invoice->client_id;
         $clientMatch = $learnedMatch || $this->clientMatches($sender, $invoice->client);

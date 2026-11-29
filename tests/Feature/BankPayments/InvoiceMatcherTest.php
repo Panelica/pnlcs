@@ -83,6 +83,42 @@ it('scores a full number, amount and client match as auto_ready', function () {
         ->and(Transaction::count())->toBe(0);
 });
 
+it('recognises the payment reference the bank transfer instructions print', function () {
+    $client = Client::factory()->create(['company_name' => 'Acme Sp. z o.o.']);
+    $invoice = matcherInvoice($client, ['invoice_num' => 'FV/2026/11/0042']);
+    $transaction = matcherTransaction(['reference' => 'Payment '.payment_ref($invoice)]);
+
+    $result = app(InvoiceMatcher::class)->match($transaction);
+
+    expect(payment_ref($invoice))->toBe('INV'.$invoice->id)
+        ->and($result['status'])->toBe('auto_ready')
+        ->and($result['score'])->toBe(90)
+        ->and(BankMatch::first()->invoice_id)->toBe($invoice->id)
+        ->and(BankMatch::first()->criteria['number_match'])->toBeTrue();
+});
+
+it('recognises a payment reference with a custom prefix', function () {
+    Setting::set('PaymentReferencePrefix', 'PAY');
+    $client = Client::factory()->create(['company_name' => 'Acme Sp. z o.o.']);
+    $invoice = matcherInvoice($client, ['invoice_num' => 'FV/2026/11/0043']);
+    $transaction = matcherTransaction(['reference' => 'pay-'.$invoice->id]);
+
+    $result = app(InvoiceMatcher::class)->match($transaction);
+
+    expect($result['status'])->toBe('auto_ready')
+        ->and(BankMatch::first()->criteria['number_match'])->toBeTrue();
+});
+
+it('does not take a longer payment reference for a shorter one', function () {
+    $client = Client::factory()->create(['company_name' => 'Acme Sp. z o.o.']);
+    $invoice = matcherInvoice($client, ['invoice_num' => 'FV/2026/11/0044']);
+    $transaction = matcherTransaction(['reference' => 'INV'.$invoice->id.'9']);
+
+    app(InvoiceMatcher::class)->match($transaction);
+
+    expect(BankMatch::where('invoice_id', $invoice->id)->first()?->criteria['number_match'])->toBeFalse();
+});
+
 it('shows an amount and payer match as a 56 percent review candidate', function () {
     $client = Client::factory()->create(['company_name' => 'MOONSTONE MAGDALENA NOWARA']);
     $invoice = matcherInvoice($client, [
