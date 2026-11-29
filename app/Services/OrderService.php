@@ -27,6 +27,7 @@ use App\Models\ServiceAddon;
 use App\Models\Setting;
 use App\Models\SslOrder;
 use App\Services\Addons\AddonExecutionService;
+use App\Support\Addons\AddonPayloadSanitizer;
 use App\Services\Module\ModuleRegistry;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -621,11 +622,20 @@ class OrderService
 
             // The InvoicePaid listener covers the normal path. This second
             // call covers manual acceptance after payment; both are idempotent.
-            app(AddonExecutionService::class)->enqueueAutomatic(
-                $serviceAddon->fresh(),
-                'activation',
-                $order->invoice
-            );
+            try {
+                app(AddonExecutionService::class)->enqueueAutomatic(
+                    $serviceAddon->fresh(),
+                    'activation',
+                    $order->invoice
+                );
+            } catch (\Throwable $e) {
+                // A technical fulfilment problem must never block order acceptance.
+                Log::warning('OrderService: could not queue addon fulfilment', [
+                    'service_addon_id' => $serviceAddon->id,
+                    'exception' => $e::class,
+                    'error' => app(AddonPayloadSanitizer::class)->sanitizeText($e->getMessage()),
+                ]);
+            }
         }
     }
 

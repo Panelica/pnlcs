@@ -69,6 +69,7 @@ return [
     'addons.service_edit_title' => 'Dienst-Add-on bearbeiten',
     'addons.service_ended' => 'Ein beendetes Add-on lässt sich nicht bearbeiten.',
     'addons.service_has_invoices' => 'Dieses Add-on hat Rechnungspositionen — kündigen Sie es, statt es zu löschen.',
+    'addons.service_has_fulfillment' => 'Stornieren und technisch entfernen Sie dieses ausgeführte Add-on vor dem Löschen.',
     'addons.service_issue_date' => 'Rechnungsdatum',
     'addons.service_not_suspended' => 'Nur ein gesperrtes Add-on kann fortgesetzt werden.',
     'addons.service_notes' => 'Notizen',
