@@ -20,6 +20,7 @@ class ModuleController extends Controller
     {
         return view('admin.config.modules', [
             'groups' => $this->switchboard->rows(),
+            'pageIcon' => 'fa-cubes',
         ]);
     }
 
@@ -31,6 +32,7 @@ class ModuleController extends Controller
             'groups' => ['server' => $groups['server']],
             'pageTitle' => __('admin.modules.type_server'),
             'pageDescription' => __('admin.modules.server_description'),
+            'pageIcon' => 'fa-server',
         ]);
     }
 
