@@ -6,6 +6,7 @@ use App\Contracts\ChecksAvailabilityInBulk;
 use App\Models\DomainPricing;
 use App\Models\Setting;
 use App\Services\Module\ModuleRegistry;
+use App\Services\Module\ModuleSwitchboard;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 
@@ -198,6 +199,13 @@ class DomainAvailability
     {
         $name = $this->registrarName($domain);
         if ($name === '' || $name === 'manual') {
+            return null;
+        }
+
+        // A registrar switched off on the registrars screen is not asked: its
+        // credentials may be gone, and the operator chose not to use it. The
+        // lookup falls back to RDAP and WHOIS as for a TLD without one.
+        if (! app(ModuleSwitchboard::class)->isActive('registrar', $name)) {
             return null;
         }
 
