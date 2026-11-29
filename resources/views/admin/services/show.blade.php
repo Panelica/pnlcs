@@ -348,6 +348,9 @@
                 <th>{{ __('common.table.billing_cycle') }}</th>
                 <th>{{ __('client.services.next_due_date') }}</th>
                 <th>{{ __('common.table.status') }}</th>
+                <th>{{ __('admin.addons.fulfillment_status') }}</th>
+                <th>{{ __('admin.addons.fulfillment_date') }}</th>
+                <th>{{ __('admin.addons.fulfillment_last_error') }}</th>
                 <th style="text-align:right;">{{ __('common.table.actions') }}</th>
             </tr></thead>
             <tbody>
@@ -358,10 +361,24 @@
                 <td>{{ cycle_label($addon->billing_cycle) }}</td>
                 <td>{{ $addon->next_due_date?->format(date_fmt()) ?? '-' }}</td>
                 <td><span class="badge badge-{{ strtolower($addon->status) }}">{{ status_label($addon->status) }}</span></td>
+                @php($fulfillmentStatus = $addon->fulfillment_status ?? \App\Enums\AddonExecutionStatus::NotConfigured)
+                <td><span class="badge badge-pending">{{ __('admin.addons.execution_status_'.$fulfillmentStatus->value) }}</span></td>
+                <td>{{ $addon->fulfilled_at?->format('Y-m-d H:i') ?? '-' }}</td>
+                <td style="max-width:220px;word-break:break-word;font-size:12px;">{{ $addon->fulfillment_error ?: '-' }}</td>
                 <td style="text-align:right;white-space:nowrap;">
+                    @if($addon->latestExecution && auth('admin')->user()?->hasPermission('manage_products'))
+                    <a class="btn btn-default btn-xs" href="{{ route('admin.config.addons.executions.show', $addon->latestExecution) }}">{{ __('admin.addons.fulfillment_history') }}</a>
+                    @endif
                     @unless($addon->isEnded())
                     <a class="btn btn-default btn-xs" href="{{ route('admin.services.addons.edit', [$service, $addon]) }}">{{ __('admin.addons.service_edit') }}</a>
                     @endunless
+
+                    @if($addon->latestExecution && auth('admin')->user()?->hasPermission('manage_products') && in_array($addon->latestExecution->status->value, ['failed', 'retry', 'manual_required'], true))
+                    <form method="POST" action="{{ route('admin.config.addons.executions.retry', $addon->latestExecution) }}" style="display:inline;">
+                        @csrf
+                        <button type="submit" class="btn btn-primary btn-xs">{{ __('admin.addons.fulfillment_retry') }}</button>
+                    </form>
+                    @endif
 
                     @if($addon->isDraft())
                     <form method="POST" action="{{ route('admin.services.addons.accept', [$service, $addon]) }}" style="display:inline;">

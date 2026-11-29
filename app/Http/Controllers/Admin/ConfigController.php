@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\SystemApiController;
 use App\Http\Controllers\Api\TicketApiController;
 use App\Http\Controllers\Controller;
 use App\Http\Traits\CsvExportable;
+use App\Enums\AddonOperation;
 use App\Models\ActivityLog;
 use App\Models\Admin;
 use App\Models\AdminActivity;
@@ -61,10 +62,12 @@ use App\Models\TicketEscalation;
 use App\Models\TicketSpamFilter;
 use App\Models\TicketStatus;
 use App\Models\TodoItem;
+use App\Services\Addons\AddonExecutionService;
 use App\Models\Transaction;
 use App\Services\Module\ModuleRegistry;
 use App\Services\NotificationService;
 use App\Services\ServerAccountSync;
+use App\Support\Addons\AddonPayloadSanitizer;
 use App\Support\ApiReference;
 use App\Support\AutoCharge;
 use App\Support\ContentTranslations;
@@ -3029,6 +3032,7 @@ class ConfigController extends Controller
         $v['hidden'] = $request->boolean('hidden');
         $v['tax'] = $request->boolean('tax');
         $v['sort_order'] = $v['sort_order'] ?? 0;
+        $v = array_merge($v, $this->addonFulfillmentFields($request));
 
         // Store applicable products as comma-separated IDs
         $packages = $request->input('packages', []);
@@ -3054,6 +3058,9 @@ class ConfigController extends Controller
         $v['hidden'] = $request->boolean('hidden');
         $v['retired'] = $request->boolean('retired');
         $v['tax'] = $request->boolean('tax');
+        if ($request->hasAny(['fulfillment_module', 'operation', 'parameter', 'value', 'unit', 'options', 'auto_fulfill'])) {
+            $v = array_merge($v, $this->addonFulfillmentFields($request));
+        }
 
         // Only the create form used to send this, so saving an edit wiped the
         // addon's product list.
@@ -3066,6 +3073,80 @@ class ConfigController extends Controller
         $this->saveAddonPricing($addon, $request);
 
         return back()->with('success', __('admin.messages.addon_updated'));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function addonFulfillmentFields(Request $request): array
+    {
+        $operation = trim((string) $request->input('operation', ''));
+        $parameter = trim((string) $request->input('parameter', ''));
+
+        if ($operation === '') {
+            return [
+                'fulfillment_module' => null,
+                'operation' => null,
+                'parameter' => null,
+                'value' => null,
+                'unit' => null,
+                'options' => null,
+                'auto_fulfill' => false,
+            ];
+        }
+
+        $validated = $request->validate([
+            'fulfillment_module' => ['nullable', 'string', 'max:100'],
+            'operation' => ['required', Rule::in(array_column(AddonOperation::cases(), 'value'))],
+            'parameter' => ['required', 'string', 'max:100'],
+            'value' => ['nullable', 'string', 'max:255'],
+            'unit' => ['nullable', 'string', 'max:30'],
+            'options' => ['nullable', 'string'],
+            'auto_fulfill' => ['nullable', 'boolean'],
+        ]);
+
+        $numeric = in_array($operation, [
+            AddonOperation::Increment->value,
+            AddonOperation::Decrement->value,
+            AddonOperation::Set->value,
+        ], true);
+
+        if ($numeric && ! is_numeric((string) ($validated['value'] ?? ''))) {
+            throw ValidationException::withMessages([
+                'value' => __('admin.addons.fulfillment_value_numeric'),
+            ]);
+        }
+
+        $options = trim((string) ($validated['options'] ?? ''));
+
+        if ($options !== '') {
+            $decoded = json_decode($options, true);
+            if (! is_array($decoded) || json_last_error() !== JSON_ERROR_NONE) {
+                throw ValidationException::withMessages([
+                    'options' => __('admin.addons.fulfillment_options_invalid'),
+                ]);
+            }
+
+            if (app(AddonPayloadSanitizer::class)->containsSensitiveKeys($decoded)) {
+                throw ValidationException::withMessages([
+                    'options' => __('admin.addons.fulfillment_options_secret'),
+                ]);
+            }
+
+            $options = $decoded;
+        } else {
+            $options = null;
+        }
+
+        return [
+            'fulfillment_module' => $validated['fulfillment_module'] ?: null,
+            'operation' => $operation,
+            'parameter' => $parameter,
+            'value' => $validated['value'] ?: null,
+            'unit' => $validated['unit'] ?: null,
+            'options' => $options,
+            'auto_fulfill' => $request->boolean('auto_fulfill'),
+        ];
     }
 
     /**

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AddonController;
+use App\Http\Controllers\Admin\AddonExecutionController;
 use App\Http\Controllers\Admin\AffiliateController;
 use App\Http\Controllers\Admin\AuthController;
 use App\Http\Controllers\Admin\BulkActionController;
@@ -593,6 +594,9 @@ Route::middleware(['admin.auth', 'admin.2fa'])->prefix('admin')->name('admin.')-
         // Product Addons — manage_products
         Route::middleware('admin.permission:manage_products')->group(function () {
             Route::get('addons', [ConfigController::class, 'addons'])->name('addons');
+            Route::get('addons/executions', [AddonExecutionController::class, 'index'])->name('addons.executions');
+            Route::get('addons/executions/{execution}', [AddonExecutionController::class, 'show'])->name('addons.executions.show');
+            Route::post('addons/executions/{execution}/retry', [AddonExecutionController::class, 'retry'])->name('addons.executions.retry');
             Route::post('addons', [ConfigController::class, 'storeAddon'])->name('addons.store');
             Route::put('addons/{id}', [ConfigController::class, 'updateAddon'])->name('addons.update');
             Route::delete('addons/{id}', [ConfigController::class, 'destroyAddon'])->name('addons.destroy');

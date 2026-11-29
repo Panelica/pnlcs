@@ -4,7 +4,10 @@
 
 <div class="page-header" style="display:flex;align-items:center;justify-content:space-between;">
     <h1><i class="fas fa-puzzle-piece"></i> {{ __('admin.addons.title') }}</h1>
-    <button type="button" onclick="document.getElementById('modal-add-addon').style.display='flex'" class="btn btn-primary btn-sm">+ {{ __('admin.addons.add_addon') }}</button>
+    <div style="display:flex;gap:8px;">
+        <a href="{{ route('admin.config.addons.executions') }}" class="btn btn-default btn-sm"><i class="fas fa-list-check"></i> {{ __('admin.addons.executions') }}</a>
+        <button type="button" onclick="document.getElementById('modal-add-addon').style.display='flex'" class="btn btn-primary btn-sm">+ {{ __('admin.addons.add_addon') }}</button>
+    </div>
 </div>
 
 <div class="card">
@@ -94,6 +97,28 @@
                     <p style="font-size:12px;color:#666;background:#f7f7f7;border:1px solid #eee;border-radius:4px;padding:8px 10px;margin-top:6px;">{{ __('admin.addons.pricing_hint') }}</p>
                 </div>
 
+
+                <div style="border:1px solid #e5e5e5;border-radius:6px;padding:12px 14px;margin-bottom:14px;background:#fafafa;">
+                    <h5 style="margin:0 0 10px;font-size:15px;"><i class="fas fa-bolt"></i> {{ __('admin.addons.fulfillment_title') }}</h5>
+                    <p style="font-size:12px;color:#666;margin:0 0 10px;">{{ __('admin.addons.fulfillment_hint') }}</p>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                        <div class="form-group" style="margin:0;"><label class="form-label">{{ __('admin.addons.fulfillment_module') }}</label><input type="text" name="fulfillment_module" class="form-control" placeholder="{{ __('admin.addons.fulfillment_module_placeholder') }}"></div>
+                        <div class="form-group" style="margin:0;"><label class="form-label">{{ __('admin.addons.fulfillment_operation') }}</label>
+                            <select name="operation" class="form-control">
+                                <option value="">{{ __('admin.addons.fulfillment_none') }}</option>
+                                @foreach(\App\Enums\AddonOperation::cases() as $operation)
+                                    <option value="{{ $operation->value }}">{{ __('admin.addons.operation_'.$operation->value) }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="form-group" style="margin:0;"><label class="form-label">{{ __('admin.addons.fulfillment_parameter') }}</label><input type="text" name="parameter" class="form-control" placeholder="{{ __('admin.addons.fulfillment_parameter_placeholder') }}"></div>
+                        <div class="form-group" style="margin:0;"><label class="form-label">{{ __('admin.addons.fulfillment_value') }}</label><input type="text" name="value" class="form-control" placeholder="{{ __('admin.addons.fulfillment_value_placeholder') }}"></div>
+                        <div class="form-group" style="margin:0;"><label class="form-label">{{ __('admin.addons.fulfillment_unit') }}</label><input type="text" name="unit" class="form-control" placeholder="{{ __('admin.addons.fulfillment_unit_placeholder') }}"></div>
+                        <div class="form-group" style="margin:0;display:flex;align-items:flex-end;"><label style="display:flex;align-items:center;gap:8px;font-weight:400;font-size:13px;cursor:pointer;"><input type="checkbox" name="auto_fulfill" value="1"> {{ __('admin.addons.fulfillment_auto') }}</label></div>
+                    </div>
+                    <div class="form-group" style="margin:10px 0 0;"><label class="form-label">{{ __('admin.addons.fulfillment_options') }}</label><textarea name="options" rows="2" class="form-control" placeholder="{{ __('admin.addons.fulfillment_options_placeholder') }}"></textarea><small style="color:#777;">{{ __('admin.addons.fulfillment_options_hint') }}</small></div>
+                </div>
+
                 <div class="form-group" style="display:flex;gap:20px;align-items:center;">
                     <label class="form-label"><input type="checkbox" name="hidden" value="1"> {{ __('admin.addons.hidden') }}</label>
                     <label class="form-label"><input type="checkbox" name="tax" value="1" checked> {{ __('admin.addons.apply_tax') }}</label>
@@ -145,6 +170,28 @@
                     <p style="font-size:12px;color:#666;background:#f7f7f7;border:1px solid #eee;border-radius:4px;padding:8px 10px;margin-top:6px;">{{ __('admin.addons.pricing_hint') }}</p>
                 </div>
 
+
+                <div style="border:1px solid #e5e5e5;border-radius:6px;padding:12px 14px;margin-bottom:14px;background:#fafafa;">
+                    <h5 style="margin:0 0 10px;font-size:15px;"><i class="fas fa-bolt"></i> {{ __('admin.addons.fulfillment_title') }}</h5>
+                    <p style="font-size:12px;color:#666;margin:0 0 10px;">{{ __('admin.addons.fulfillment_hint') }}</p>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                        <div class="form-group" style="margin:0;"><label class="form-label">{{ __('admin.addons.fulfillment_module') }}</label><input type="text" name="fulfillment_module" id="edit-addon-module" class="form-control" placeholder="{{ __('admin.addons.fulfillment_module_placeholder') }}"></div>
+                        <div class="form-group" style="margin:0;"><label class="form-label">{{ __('admin.addons.fulfillment_operation') }}</label>
+                            <select name="operation" id="edit-addon-operation" class="form-control">
+                                <option value="">{{ __('admin.addons.fulfillment_none') }}</option>
+                                @foreach(\App\Enums\AddonOperation::cases() as $operation)
+                                    <option value="{{ $operation->value }}">{{ __('admin.addons.operation_'.$operation->value) }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="form-group" style="margin:0;"><label class="form-label">{{ __('admin.addons.fulfillment_parameter') }}</label><input type="text" name="parameter" id="edit-addon-parameter" class="form-control" placeholder="{{ __('admin.addons.fulfillment_parameter_placeholder') }}"></div>
+                        <div class="form-group" style="margin:0;"><label class="form-label">{{ __('admin.addons.fulfillment_value') }}</label><input type="text" name="value" id="edit-addon-value" class="form-control" placeholder="{{ __('admin.addons.fulfillment_value_placeholder') }}"></div>
+                        <div class="form-group" style="margin:0;"><label class="form-label">{{ __('admin.addons.fulfillment_unit') }}</label><input type="text" name="unit" id="edit-addon-unit" class="form-control" placeholder="{{ __('admin.addons.fulfillment_unit_placeholder') }}"></div>
+                        <div class="form-group" style="margin:0;display:flex;align-items:flex-end;"><label style="display:flex;align-items:center;gap:8px;font-weight:400;font-size:13px;cursor:pointer;"><input type="checkbox" name="auto_fulfill" value="1" id="edit-addon-auto"> {{ __('admin.addons.fulfillment_auto') }}</label></div>
+                    </div>
+                    <div class="form-group" style="margin:10px 0 0;"><label class="form-label">{{ __('admin.addons.fulfillment_options') }}</label><textarea name="options" id="edit-addon-options" rows="2" class="form-control" placeholder="{{ __('admin.addons.fulfillment_options_placeholder') }}"></textarea><small style="color:#777;">{{ __('admin.addons.fulfillment_options_hint') }}</small></div>
+                </div>
+
                 <div class="form-group" style="display:flex;gap:20px;align-items:center;">
                     <label class="form-label"><input type="checkbox" name="hidden" value="1" id="edit-addon-hidden"> {{ __('admin.addons.hidden') }}</label>
                     <label class="form-label"><input type="checkbox" name="retired" value="1" id="edit-addon-retired"> {{ __('admin.addons.retired') }}</label>
@@ -171,6 +218,13 @@ function editAddon(id, data) {
     ['monthly', 'quarterly', 'semiannually', 'annually', 'biennially', 'triennially'].forEach(function (cycle) {
         document.getElementById('edit-addon-price-' + cycle).value = pricing[cycle] || 0;
     });
+    document.getElementById('edit-addon-module').value = data.fulfillment_module || '';
+    document.getElementById('edit-addon-operation').value = data.operation || '';
+    document.getElementById('edit-addon-parameter').value = data.parameter || '';
+    document.getElementById('edit-addon-value').value = data.value || '';
+    document.getElementById('edit-addon-unit').value = data.unit || '';
+    document.getElementById('edit-addon-options').value = data.options ? JSON.stringify(data.options) : '';
+    document.getElementById('edit-addon-auto').checked = !!data.auto_fulfill;
     document.getElementById('edit-addon-name').value = data.name || '';
     document.getElementById('edit-addon-desc').value = data.description || '';
     document.getElementById('edit-addon-sort').value = data.sort_order || 0;

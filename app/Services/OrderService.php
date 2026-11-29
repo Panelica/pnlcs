@@ -26,6 +26,7 @@ use App\Models\Service;
 use App\Models\ServiceAddon;
 use App\Models\Setting;
 use App\Models\SslOrder;
+use App\Services\Addons\AddonExecutionService;
 use App\Services\Module\ModuleRegistry;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -617,6 +618,14 @@ class OrderService
                 'status' => 'active',
                 'next_due_date' => $next,
             ]);
+
+            // The InvoicePaid listener covers the normal path. This second
+            // call covers manual acceptance after payment; both are idempotent.
+            app(AddonExecutionService::class)->enqueueAutomatic(
+                $serviceAddon->fresh(),
+                'activation',
+                $order->invoice
+            );
         }
     }
 

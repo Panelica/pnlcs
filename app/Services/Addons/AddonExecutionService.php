@@ -52,6 +52,38 @@ class AddonExecutionService
         return $this->enqueue($addon, AddonExecutionAction::Apply, $config, $reason, $invoice);
     }
 
+    /**
+     * Queue the first technical application only when the add-on is active on
+     * an active service, opted into automatic fulfilment and has not already
+     * been applied. Renewal payments therefore never re-apply the effect.
+     */
+    public function enqueueAutomatic(ServiceAddon $addon, string $reason = 'payment', ?Invoice $invoice = null): ?ServiceAddonExecution
+    {
+        if (! $this->enabled() || ! $addon->isActive()) {
+            return null;
+        }
+
+        $config = $this->configuration($addon);
+        if ($config === null || ! ($config['auto_fulfill'] ?? false)) {
+            return null;
+        }
+
+        if ($addon->latestCompletedApply()->exists()) {
+            return null;
+        }
+
+        $service = $addon->service;
+        if (! $service || strtolower((string) $service->status) !== 'active') {
+            return null;
+        }
+
+        if (! $invoice || strtolower((string) $invoice->status) !== 'paid') {
+            return null;
+        }
+
+        return $this->enqueueApply($addon, $reason, $invoice);
+    }
+
     public function enqueueRemoval(ServiceAddon $addon, string $reason = 'cancelled'): ?ServiceAddonExecution
     {
         if (! $this->enabled()) {
