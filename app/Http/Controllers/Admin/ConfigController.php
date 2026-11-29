@@ -15,6 +15,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Traits\CsvExportable;
 use App\Models\ActivityLog;
 use App\Models\Admin;
+use App\Models\AdminActivity;
 use App\Models\AdminRole;
 use App\Models\Announcement;
 use App\Models\ApiCredential;
@@ -194,12 +195,19 @@ class ConfigController extends Controller
             'role_id' => ['required', 'exists:admin_roles,id', $this->grantableRole()],
             'password' => 'nullable|min:6',
         ]);
-        if (empty($v['password'])) {
-            unset($v['password']);
-        } else {
+        $passwordChanged = ! empty($v['password']);
+        if ($passwordChanged) {
             $v['password'] = Hash::make($v['password']);
+        } else {
+            unset($v['password']);
         }
         $admin->update($v + $this->ticketAlertSettings($request));
+
+        if ($passwordChanged) {
+            AdminActivity::record($admin, AdminActivity::PASSWORD_CHANGED, [
+                'by_admin_id' => auth('admin')->id(),
+            ]);
+        }
 
         return back()->with('success', __('messages.success.admin_updated_successfully'));
     }
