@@ -27,6 +27,7 @@ admin screens and real server modules are deliberately not part of Stage 1.
 ```php
 'fulfillment' => [
     'enabled' => env('ADDONS_FULFILLMENT_ENABLED', false),
+    'processing_timeout_minutes' => env('ADDONS_FULFILLMENT_PROCESSING_TIMEOUT', 15),
     'test_module_enabled' => env('ADDONS_TEST_MODULE_ENABLED', false),
 ],
 ```
@@ -65,6 +66,7 @@ One row per idempotent instruction. Important fields:
 - `status`: `pending`, `processing`, `completed`, `failed`, `retry`,
   `cancelled`, `manual_required`, `unsupported`,
 - `idempotency_key` (unique),
+- `claim_token` — protects writes from a worker whose lease was reclaimed,
 - snapshot fields (`module`, `operation`, `parameter`, `value`, `unit`),
 - `request_payload`, `response_payload`, `result_message`,
 - `attempts`, `max_attempts`, `available_at`, timestamps.
@@ -124,6 +126,17 @@ class MyModule implements ServerModuleInterface, ServiceAddonModuleInterface
 parameter, value, unit, options and configuration hash. A remove instruction
 also carries `appliedExecutionId`.
 
+### Secrets
+
+Secrets must not be stored in `ProductAddon.options` or `ServiceAddon` snapshots.
+The executor recursively rejects these keys, including nested JSON:
+
+`password`, `token`, `secret`, `api_key`, `authorization`, `access_key`,
+`private_key`, `credentials`, `client_secret`.
+
+Request payloads, response payloads, result messages and exception logs are
+sanitized before storage or logging. Raw exception traces are never stored.
+
 The executor validates the operation and parameter against
 `addonCapabilities()` before calling the module.
 
@@ -148,6 +161,45 @@ pending/retry -> processing
 Only one worker can claim a row. Module calls are not wrapped in a database
 transaction; only the claim and result writes are transactional.
 
+### Claims, leases and stale processing
+
+The claim also writes a random `claim_token`. Every result write must match
+that token and `status = processing`; a worker whose lease was taken over
+cannot change the execution or its current attempt history.
+
+A `processing` execution older than
+`ADDONS_FULFILLMENT_PROCESSING_TIMEOUT` minutes (default 15) is reclaimed by
+the scheduler command:
+
+```text
+processing -> retry
+```
+
+The reclaim clears the token, sets `available_at`, marks the abandoned attempt
+as cancelled, and keeps the same execution and idempotency key. The module is
+called again with the same `executionId`, so it must return the previous result
+instead of applying a second effect.
+
+### Enqueue behaviour
+
+`enqueueApply()` reuses the existing execution for the same idempotency key:
+
+| Existing status | Behaviour |
+|---|---|
+| `completed` | returned, no dispatch |
+| `processing` | returned, no dispatch |
+| `pending` | returned, dispatched |
+| `retry` | dispatched only when `available_at` is due |
+| `failed` | returned, no automatic revival; use `retry()` |
+| `cancelled` / `unsupported` / `manual_required` | returned, no dispatch |
+
+### Retry
+
+Retry is managed by `status` and `available_at` in the database and by
+`pnlcs:addon-executions:process`, not by Laravel Queue retries alone. The job's
+`tries` and `backoff` protect transport failures; module failures use the
+stored execution status. The backoff is exponential: 5, 10, 20, 40 minutes.
+
 ## Queue
 
 `ExecuteServiceAddonJob` runs after the execution is committed. The scheduler
@@ -168,12 +220,18 @@ discoverable by manifest. It simulates effects in
 `service.module_data['addon_test']` and supports:
 
 - `simulate=fail_once` — transient failure, then success,
+- `simulate=fail_attempts` — configurable number of transient failures,
 - `simulate=fail_permanent` — permanent failure,
+- `simulate=manual_required` — safe manual-review result,
 - `simulate=refuse_remove` — safe removal refusal,
+- `simulate=throw_exception` — sanitized exception/log path,
+- `simulate=secret_response` — redaction of response payloads,
 - normal `increment`, `set`, `decrement`, `attach`, `detach`.
 
 It never calls a remote server. It is safe only for local/testing and is
-guarded by both the environment and `ADDONS_TEST_MODULE_ENABLED`.
+guarded by both the environment and `ADDONS_TEST_MODULE_ENABLED`. Outside that
+guard it throws `AddonModuleUnavailableException`, which the executor records
+as `unsupported` rather than retrying.
 
 ## Example executor use
 
@@ -190,6 +248,8 @@ $executor->execute($removal);
 
 `enqueueApply()` and `enqueueRemoval()` return `null` when fulfilment is
 disabled, the add-on has no snapshot, or a removal has no completed apply.
+When the feature flag is off, existing pending/retry rows are left untouched
+and no job is dispatched; turning it back on lets the scheduler resume them.
 
 ## Not included in Stage 1
 

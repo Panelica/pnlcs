@@ -18,5 +18,8 @@ return [
         'invalid_value' => 'Eklenti değeri bu işlem için geçersiz.',
         'value_below_minimum' => 'Eklenti değeri modül minimumunun altında.',
         'value_above_maximum' => 'Eklenti değeri modül maksimumunun üzerinde.',
+        'secret_not_allowed' => 'Eklenti yapılandırması gizli bir değer içeriyor ve kaydedilemez.',
+        'lease_expired' => 'Yürütme kirasi doldu; görev yeniden kuyruğa alındı.',
+        'claim_superseded' => 'Bu deneme daha yeni bir görev sahiplenmesiyle değiştirildi.',
     ],
 ];

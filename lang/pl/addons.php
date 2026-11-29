@@ -18,5 +18,8 @@ return [
         'invalid_value' => 'Wartość dodatku jest nieprawidłowa dla tej operacji.',
         'value_below_minimum' => 'Wartość dodatku jest poniżej minimum modułu.',
         'value_above_maximum' => 'Wartość dodatku jest powyżej maksimum modułu.',
+        'secret_not_allowed' => 'Konfiguracja dodatku zawiera sekret i nie może zostać zapisana.',
+        'lease_expired' => 'Lease realizacji wygasł; zlecenie wróciło do kolejki.',
+        'claim_superseded' => 'Ta próba została zastąpiona przez nowsze przejęcie zlecenia.',
     ],
 ];

@@ -6,6 +6,7 @@ use App\Contracts\ServiceAddonModuleInterface;
 use App\Enums\AddonExecutionAction;
 use App\Enums\AddonExecutionStatus;
 use App\Enums\AddonOperation;
+use App\Exceptions\AddonModuleUnavailableException;
 use App\Jobs\ExecuteServiceAddonJob;
 use App\Models\Invoice;
 use App\Models\Service;
@@ -14,15 +15,21 @@ use App\Models\ServiceAddonExecution;
 use App\Models\ServiceAddonExecutionAttempt;
 use App\Services\ProvisioningService;
 use App\Support\Addons\AddonInstruction;
+use App\Support\Addons\AddonPayloadSanitizer;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+use InvalidArgumentException;
 use Throwable;
 
 class AddonExecutionService
 {
     private const MAX_ATTEMPTS = 5;
 
-    public function __construct(private readonly ProvisioningService $provisioning) {}
+    public function __construct(
+        private readonly ProvisioningService $provisioning,
+        private readonly AddonPayloadSanitizer $sanitizer,
+    ) {}
 
     public function enabled(): bool
     {
@@ -39,6 +46,8 @@ class AddonExecutionService
         if ($config === null) {
             return null;
         }
+
+        $this->assertNoSecrets($config);
 
         return $this->enqueue($addon, AddonExecutionAction::Apply, $config, $reason, $invoice);
     }
@@ -69,14 +78,9 @@ class AddonExecutionService
             return null;
         }
 
-        return $this->enqueue(
-            $addon,
-            AddonExecutionAction::Remove,
-            $config,
-            $reason,
-            null,
-            $applied->id
-        );
+        $this->assertNoSecrets($config);
+
+        return $this->enqueue($addon, AddonExecutionAction::Remove, $config, $reason, null, $applied->id);
     }
 
     public function execute(ServiceAddonExecution $execution): bool
@@ -85,11 +89,14 @@ class AddonExecutionService
             return false;
         }
 
+        $claimToken = Str::random(64);
+
         $claimed = ServiceAddonExecution::query()
             ->whereKey($execution->id)
             ->whereIn('status', [AddonExecutionStatus::Pending->value, AddonExecutionStatus::Retry->value])
             ->update([
                 'status' => AddonExecutionStatus::Processing->value,
+                'claim_token' => $claimToken,
                 'started_at' => now(),
                 'finished_at' => null,
                 'attempts' => DB::raw('attempts + 1'),
@@ -113,12 +120,12 @@ class AddonExecutionService
             $service = $execution->service;
 
             if (! $addon || ! $service) {
-                return $this->finish($execution, AddonExecutionStatus::Failed, null, __('addons.executor.service_or_addon_missing'), null, $attempt);
+                return $this->finish($execution, AddonExecutionStatus::Failed, null, __('addons.executor.service_or_addon_missing'), null, $attempt, $claimToken);
             }
 
             $problem = $this->validateExecution($execution, $addon, $service);
             if ($problem !== null) {
-                return $this->finish($execution, $problem['status'], null, $problem['message'], null, $attempt);
+                return $this->finish($execution, $problem['status'], null, $problem['message'], null, $attempt, $claimToken);
             }
 
             $module = $this->provisioning->resolveModule($service);
@@ -130,7 +137,8 @@ class AddonExecutionService
                     null,
                     __('addons.executor.module_not_supported'),
                     null,
-                    $attempt
+                    $attempt,
+                    $claimToken
                 );
             }
 
@@ -140,12 +148,14 @@ class AddonExecutionService
             }
 
             if ($config === null || ! is_array($config)) {
-                return $this->finish($execution, AddonExecutionStatus::Failed, null, __('addons.executor.configuration_missing'), null, $attempt);
+                return $this->finish($execution, AddonExecutionStatus::Failed, null, __('addons.executor.configuration_missing'), null, $attempt, $claimToken);
             }
+
+            $this->assertNoSecrets($config);
 
             $problem = $this->validateCapabilities($module, $config);
             if ($problem !== null) {
-                return $this->finish($execution, $problem['status'], null, $problem['message'], null, $attempt);
+                return $this->finish($execution, $problem['status'], null, $problem['message'], null, $attempt, $claimToken);
             }
 
             $instruction = $this->instruction($execution, $addon, $config);
@@ -158,7 +168,8 @@ class AddonExecutionService
                     $validation,
                     (string) ($validation['message'] ?? __('addons.executor.validation_failed')),
                     null,
-                    $attempt
+                    $attempt,
+                    $claimToken
                 );
             }
 
@@ -177,7 +188,8 @@ class AddonExecutionService
                         $result,
                         (string) ($result['message'] ?? __('addons.executor.manual_required')),
                         null,
-                        $attempt
+                        $attempt,
+                        $claimToken
                     );
                 }
 
@@ -190,27 +202,44 @@ class AddonExecutionService
                     $status,
                     $result,
                     (string) ($result['message'] ?? __('addons.executor.operation_failed')),
-                    $status === AddonExecutionStatus::Retry ? now()->addMinutes(5 * (2 ** max(0, $execution->attempts - 1))) : null,
-                    $attempt
+                    $status === AddonExecutionStatus::Retry ? $this->nextAttemptAt($execution) : null,
+                    $attempt,
+                    $claimToken
                 );
             }
 
-            return $this->finish($execution, AddonExecutionStatus::Completed, $result, (string) ($result['message'] ?? ''), null, $attempt);
+            return $this->finish($execution, AddonExecutionStatus::Completed, $result, (string) ($result['message'] ?? ''), null, $attempt, $claimToken);
+        } catch (AddonModuleUnavailableException $e) {
+            return $this->finish(
+                $execution,
+                AddonExecutionStatus::Unsupported,
+                null,
+                $this->sanitizer->sanitizeText($e->getMessage()),
+                null,
+                $attempt,
+                $claimToken
+            );
         } catch (Throwable $e) {
             Log::error('AddonExecutionService::execute failed', [
                 'execution_id' => $execution->id,
                 'service_addon_id' => $execution->service_addon_id,
-                'error' => $e->getMessage(),
+                'exception' => $e::class,
+                'error' => $this->sanitizer->sanitizeText($e->getMessage()),
             ]);
 
             $status = $execution->attempts < $execution->max_attempts
                 ? AddonExecutionStatus::Retry
                 : AddonExecutionStatus::Failed;
-            $availableAt = $status === AddonExecutionStatus::Retry
-                ? now()->addMinutes(5 * (2 ** max(0, $execution->attempts - 1)))
-                : null;
 
-            return $this->finish($execution, $status, null, $e->getMessage(), $availableAt, $attempt);
+            return $this->finish(
+                $execution,
+                $status,
+                null,
+                $this->sanitizer->sanitizeText($e->getMessage()),
+                $status === AddonExecutionStatus::Retry ? $this->nextAttemptAt($execution) : null,
+                $attempt,
+                $claimToken
+            );
         }
     }
 
@@ -226,12 +255,69 @@ class AddonExecutionService
 
         $execution->forceFill([
             'status' => AddonExecutionStatus::Retry,
+            'claim_token' => null,
             'available_at' => now(),
             'finished_at' => null,
             'result_message' => null,
         ])->save();
 
         return $this->execute($execution->fresh());
+    }
+
+    /**
+     * Reclaim executions whose worker died after claiming them. The old
+     * worker cannot write its result because every finish is tied to the
+     * claim token it received.
+     */
+    public function reclaimStale(int $limit = 25): int
+    {
+        if (! $this->enabled()) {
+            return 0;
+        }
+
+        $timeout = max(1, (int) config('addons.fulfillment.processing_timeout_minutes', 15));
+        $cutoff = now()->subMinutes($timeout);
+        $reclaimed = 0;
+
+        $executions = ServiceAddonExecution::query()
+            ->where('status', AddonExecutionStatus::Processing->value)
+            ->where('started_at', '<=', $cutoff)
+            ->limit(max(1, $limit))
+            ->get();
+
+        foreach ($executions as $execution) {
+            $token = $execution->claim_token;
+
+            $updated = ServiceAddonExecution::query()
+                ->whereKey($execution->id)
+                ->where('status', AddonExecutionStatus::Processing->value)
+                ->where('started_at', '<=', $cutoff)
+                ->where('claim_token', $token)
+                ->update([
+                    'status' => AddonExecutionStatus::Retry->value,
+                    'claim_token' => null,
+                    'available_at' => now(),
+                    'finished_at' => null,
+                    'result_message' => __('addons.executor.lease_expired'),
+                ]);
+
+            if ($updated === 0) {
+                continue;
+            }
+
+            ServiceAddonExecutionAttempt::query()
+                ->where('execution_id', $execution->id)
+                ->where('status', AddonExecutionStatus::Processing->value)
+                ->update([
+                    'status' => AddonExecutionStatus::Cancelled->value,
+                    'error' => __('addons.executor.lease_expired'),
+                    'finished_at' => now(),
+                ]);
+
+            $reclaimed++;
+        }
+
+        return $reclaimed;
     }
 
     private function enqueue(
@@ -261,21 +347,34 @@ class AddonExecutionService
                 'parameter' => $config['parameter'] ?? null,
                 'value' => isset($config['value']) ? (string) $config['value'] : null,
                 'unit' => $config['unit'] ?? null,
-                'request_payload' => [
+                'request_payload' => $this->sanitizer->sanitize([
                     'reason' => $reason,
                     'configuration' => $config,
                     'configuration_hash' => $hash,
                     'applied_execution_id' => $appliedExecutionId,
-                ],
+                ]),
                 'max_attempts' => self::MAX_ATTEMPTS,
             ]
         );
 
-        if (in_array($execution->status, [AddonExecutionStatus::Pending, AddonExecutionStatus::Retry], true)) {
-            DB::afterCommit(fn () => ExecuteServiceAddonJob::dispatch($execution->id));
-        }
+        $this->dispatchIfDue($execution);
 
         return $execution;
+    }
+
+    private function dispatchIfDue(ServiceAddonExecution $execution): void
+    {
+        if (! in_array($execution->status, [AddonExecutionStatus::Pending, AddonExecutionStatus::Retry], true)) {
+            return;
+        }
+
+        if ($execution->status === AddonExecutionStatus::Retry
+            && $execution->available_at !== null
+            && $execution->available_at->isFuture()) {
+            return;
+        }
+
+        DB::afterCommit(fn () => ExecuteServiceAddonJob::dispatch($execution->id));
     }
 
     /**
@@ -295,6 +394,13 @@ class AddonExecutionService
         }
 
         return $config;
+    }
+
+    private function assertNoSecrets(array $config): void
+    {
+        if ($this->sanitizer->containsSensitiveKeys($config)) {
+            throw new InvalidArgumentException(__('addons.executor.secret_not_allowed'));
+        }
     }
 
     /**
@@ -393,41 +499,72 @@ class AddonExecutionService
         ?array $result,
         string $message,
         ?\DateTimeInterface $availableAt = null,
-        ?ServiceAddonExecutionAttempt $attempt = null
+        ?ServiceAddonExecutionAttempt $attempt = null,
+        ?string $claimToken = null
     ): bool {
         $terminal = $status->isFinished();
-        $error = $status === AddonExecutionStatus::Completed ? null : $message;
+        $cleanMessage = $this->sanitizer->sanitizeText($message);
+        $cleanData = $this->sanitizer->sanitize($result['data'] ?? []);
+        $error = $status === AddonExecutionStatus::Completed ? null : $cleanMessage;
 
-        DB::transaction(function () use ($execution, $status, $result, $message, $availableAt, $attempt, $terminal, $error): void {
-            $execution->forceFill([
-                'status' => $status,
-                'response_payload' => $result['data'] ?? [],
-                'result_message' => $message,
-                'available_at' => $availableAt,
-                'finished_at' => $terminal ? now() : null,
-            ])->save();
+        $written = DB::transaction(function () use ($execution, $status, $cleanData, $cleanMessage, $availableAt, $attempt, $claimToken, $terminal, $error): bool {
+            $updated = ServiceAddonExecution::query()
+                ->whereKey($execution->id)
+                ->where('status', AddonExecutionStatus::Processing->value)
+                ->where('claim_token', $claimToken)
+                ->update([
+                    'status' => $status->value,
+                    'claim_token' => $status === AddonExecutionStatus::Processing ? $claimToken : null,
+                    'response_payload' => $cleanData,
+                    'result_message' => $cleanMessage,
+                    'available_at' => $availableAt,
+                    'finished_at' => $terminal ? now() : null,
+                ]);
+
+            if ($updated === 0) {
+                if ($attempt) {
+                    $attempt->forceFill([
+                        'status' => AddonExecutionStatus::Cancelled,
+                        'error' => __('addons.executor.claim_superseded'),
+                        'finished_at' => now(),
+                    ])->save();
+                }
+
+                return false;
+            }
+
+            $execution->refresh();
 
             if ($attempt) {
                 $attempt->forceFill([
                     'status' => $status,
-                    'response_payload' => $result['data'] ?? [],
+                    'response_payload' => $cleanData,
                     'error' => $error,
                     'finished_at' => now(),
                 ])->save();
             }
 
-            if ($execution->serviceAddon) {
-                $execution->serviceAddon->forceFill([
+            $addon = $execution->serviceAddon;
+
+            if ($addon) {
+                $addon->forceFill([
                     'fulfillment_status' => $status === AddonExecutionStatus::Completed && $execution->action === AddonExecutionAction::Remove
                         ? AddonExecutionStatus::Cancelled
                         : $status,
-                    'fulfilled_at' => $status === AddonExecutionStatus::Completed ? now() : $execution->serviceAddon->fulfilled_at,
+                    'fulfilled_at' => $status === AddonExecutionStatus::Completed ? now() : $addon->fulfilled_at,
                     'fulfillment_error' => $error,
                 ])->save();
             }
+
+            return true;
         });
 
-        return $status === AddonExecutionStatus::Completed;
+        return $written && $status === AddonExecutionStatus::Completed;
+    }
+
+    private function nextAttemptAt(ServiceAddonExecution $execution): \DateTimeInterface
+    {
+        return now()->addMinutes(5 * (2 ** max(0, $execution->attempts - 1)));
     }
 
     /**

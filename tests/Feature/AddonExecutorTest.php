@@ -2,6 +2,8 @@
 
 use App\Enums\AddonExecutionAction;
 use App\Enums\AddonExecutionStatus;
+use App\Exceptions\AddonModuleUnavailableException;
+use App\Jobs\ExecuteServiceAddonJob;
 use App\Models\Client;
 use App\Models\Product;
 use App\Models\ProductAddon;
@@ -11,6 +13,8 @@ use App\Models\ServiceAddonExecution;
 use App\Models\ServiceAddonExecutionAttempt;
 use App\Services\Addons\AddonExecutionService;
 use App\Services\Module\ModuleRegistry;
+use App\Support\Addons\AddonInstruction;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Modules\Servers\AddonTest\AddonTestModule;
 
@@ -75,6 +79,7 @@ it('does nothing when the fulfillment feature flag is off', function () {
 
     expect(app(AddonExecutionService::class)->enqueueApply($addon))->toBeNull()
         ->and(ServiceAddonExecution::count())->toBe(0);
+    Queue::assertNothingPushed();
 });
 
 it('applies an addon through the test module and records the attempt', function () {
@@ -297,9 +302,242 @@ it('refuses the test module when its configuration is disabled', function () {
     config()->set('addons.fulfillment.test_module_enabled', false);
 
     expect(fn () => (new AddonTestModule)->addonCapabilities())
-        ->toThrow(RuntimeException::class);
+        ->toThrow(AddonModuleUnavailableException::class);
 });
 
+it('marks an unavailable test module as unsupported instead of retrying', function () {
+    config()->set('addons.fulfillment.test_module_enabled', false);
+    $service = addonTestService();
+    $addon = addonTestServiceAddon($service);
+    $executor = app(AddonExecutionService::class);
+
+    $execution = $executor->enqueueApply($addon);
+    $executor->execute($execution);
+
+    expect($execution->fresh()->status)->toBe(AddonExecutionStatus::Unsupported)
+        ->and($execution->fresh()->attempts)->toBe(1);
+});
+
+it('rejects a configuration containing a secret before creating an execution', function () {
+    $service = addonTestService();
+    $productAddon = addonTestProductAddon(['options' => ['nested' => ['password' => 'very-secret']]]);
+    $addon = addonTestServiceAddon($service, $productAddon);
+
+    expect(fn () => app(AddonExecutionService::class)->enqueueApply($addon))
+        ->toThrow(InvalidArgumentException::class);
+
+    expect(ServiceAddonExecution::count())->toBe(0);
+});
+
+it('redacts secrets from response payloads and messages', function () {
+    $service = addonTestService();
+    $productAddon = addonTestProductAddon(['options' => ['simulate' => 'secret_response']]);
+    $addon = addonTestServiceAddon($service, $productAddon);
+    $executor = app(AddonExecutionService::class);
+
+    $execution = $executor->enqueueApply($addon);
+    $executor->execute($execution);
+
+    $execution->refresh();
+
+    expect($execution->status)->toBe(AddonExecutionStatus::Completed)
+        ->and($execution->response_payload['token'])->toBe('[redacted]')
+        ->and($execution->response_payload['nested']['password'])->toBe('[redacted]')
+        ->and($execution->result_message)->not->toContain('super-secret-token');
+});
+
+it('keeps previous attempts and records retry results separately', function () {
+    $service = addonTestService();
+    $productAddon = addonTestProductAddon(['options' => ['simulate' => 'fail_once']]);
+    $addon = addonTestServiceAddon($service, $productAddon);
+    $executor = app(AddonExecutionService::class);
+
+    $execution = $executor->enqueueApply($addon);
+    $executor->execute($execution);
+    $executor->retry($execution->fresh());
+
+    $attempts = ServiceAddonExecutionAttempt::where('execution_id', $execution->id)->orderBy('attempt_no')->get();
+
+    expect($attempts)->toHaveCount(2)
+        ->and($attempts[0]->attempt_no)->toBe(1)
+        ->and($attempts[0]->status)->toBe(AddonExecutionStatus::Retry)
+        ->and($attempts[0]->error)->not->toBeNull()
+        ->and($attempts[1]->attempt_no)->toBe(2)
+        ->and($attempts[1]->status)->toBe(AddonExecutionStatus::Completed)
+        ->and($attempts[1]->error)->toBeNull()
+        ->and($attempts[0]->request_payload)->not->toBeNull()
+        ->and($attempts[1]->request_payload)->not->toBeNull();
+});
+
+it('uses 5, 10 and 20 minute backoff for transient failures', function () {
+    $service = addonTestService();
+    $productAddon = addonTestProductAddon([
+        'options' => ['simulate' => 'fail_attempts', 'fail_attempts' => 3],
+    ]);
+    $addon = addonTestServiceAddon($service, $productAddon);
+    $executor = app(AddonExecutionService::class);
+    $execution = $executor->enqueueApply($addon);
+
+    foreach ([5, 10, 20] as $minutes) {
+        $executor->execute($execution->fresh());
+        $available = $execution->fresh()->available_at;
+
+        expect(abs(now()->diffInMinutes($available)) >= $minutes - 1)->toBeTrue()
+            ->and(abs(now()->diffInMinutes($available)) <= $minutes + 1)->toBeTrue();
+
+        $execution->fresh()->update([
+            'status' => AddonExecutionStatus::Retry,
+            'available_at' => now(),
+        ]);
+    }
+
+    $executor->execute($execution->fresh());
+
+    expect($execution->fresh()->status)->toBe(AddonExecutionStatus::Completed);
+});
+
+it('can retry a failed execution without creating another execution', function () {
+    $service = addonTestService();
+    $productAddon = addonTestProductAddon(['options' => ['simulate' => 'fail_once']]);
+    $addon = addonTestServiceAddon($service, $productAddon);
+    $executor = app(AddonExecutionService::class);
+
+    $execution = $executor->enqueueApply($addon);
+    $executor->execute($execution);
+    $execution->update(['status' => AddonExecutionStatus::Failed]);
+
+    expect($executor->retry($execution->fresh()))->toBeTrue()
+        ->and(ServiceAddonExecution::count())->toBe(1)
+        ->and($execution->fresh()->status)->toBe(AddonExecutionStatus::Completed);
+});
+
+it('reclaims stale processing and replays it idempotently', function () {
+    $service = addonTestService();
+    $addon = addonTestServiceAddon($service);
+    $executor = app(AddonExecutionService::class);
+    $execution = $executor->enqueueApply($addon);
+
+    $execution->update([
+        'status' => AddonExecutionStatus::Processing,
+        'claim_token' => 'old-claim-token',
+        'started_at' => now()->subMinutes(20),
+        'attempts' => 1,
+    ]);
+
+    $oldAttempt = ServiceAddonExecutionAttempt::create([
+        'execution_id' => $execution->id,
+        'attempt_no' => 1,
+        'status' => AddonExecutionStatus::Processing,
+        'request_payload' => $execution->request_payload,
+        'started_at' => now()->subMinutes(20),
+    ]);
+
+    $instruction = new AddonInstruction(
+        executionId: $execution->id,
+        serviceAddonId: $addon->id,
+        operation: 'increment',
+        parameter: 'storage_quota',
+        value: '50',
+        unit: 'GB',
+        options: [],
+        configurationHash: data_get($execution->request_payload, 'configuration_hash', ''),
+    );
+
+    app(AddonTestModule::class)->applyAddon($service, $instruction);
+
+    $this->artisan('pnlcs:addon-executions:process', ['--id' => $execution->id])
+        ->assertSuccessful();
+
+    $execution->refresh();
+
+    expect($execution->status)->toBe(AddonExecutionStatus::Completed)
+        ->and($execution->attempts)->toBe(2)
+        ->and((float) $service->fresh()->module_data['addon_test']['state']['storage_quota'])->toBe(50.0)
+        ->and(ServiceAddonExecutionAttempt::where('execution_id', $execution->id)->count())->toBe(2)
+        ->and($oldAttempt->fresh()->status)->toBe(AddonExecutionStatus::Cancelled);
+});
+
+it('does not let an old worker overwrite a newer result', function () {
+    $service = addonTestService();
+    $addon = addonTestServiceAddon($service);
+    $executor = app(AddonExecutionService::class);
+    $execution = $executor->enqueueApply($addon);
+    $executor->execute($execution);
+    $execution->refresh();
+
+    $finish = new ReflectionMethod($executor, 'finish');
+    $finish->setAccessible(true);
+
+    $written = $finish->invoke(
+        $executor,
+        $execution,
+        AddonExecutionStatus::Failed,
+        null,
+        'old worker result',
+        null,
+        null,
+        'old-claim-token'
+    );
+
+    expect($written)->toBeFalse()
+        ->and($execution->fresh()->status)->toBe(AddonExecutionStatus::Completed)
+        ->and($execution->fresh()->attempts)->toBe(1);
+});
+
+it('does not execute completed from job or scheduler', function () {
+    $service = addonTestService();
+    $addon = addonTestServiceAddon($service);
+    $executor = app(AddonExecutionService::class);
+    $execution = $executor->enqueueApply($addon);
+    $executor->execute($execution);
+
+    (new ExecuteServiceAddonJob($execution->id))->handle($executor);
+    $this->artisan('pnlcs:addon-executions:process', ['--id' => $execution->id])
+        ->assertSuccessful();
+
+    expect($execution->fresh()->attempts)->toBe(1)
+        ->and($executor->retry($execution->fresh()))->toBeFalse();
+});
+
+it('keeps execution and attempt history when the addon or service is removed', function () {
+    $service = addonTestService();
+    $addon = addonTestServiceAddon($service);
+    $executor = app(AddonExecutionService::class);
+    $execution = $executor->enqueueApply($addon);
+    $executor->execute($execution);
+
+    $addon->delete();
+
+    expect($execution->fresh()->service_addon_id)->toBeNull()
+        ->and(ServiceAddonExecutionAttempt::where('execution_id', $execution->id)->exists())->toBeTrue();
+
+    $service->delete();
+
+    expect($execution->fresh()->service_id)->toBeNull()
+        ->and(ServiceAddonExecutionAttempt::where('execution_id', $execution->id)->exists())->toBeTrue();
+
+    $execution->delete();
+
+    expect(ServiceAddonExecutionAttempt::where('execution_id', $execution->id)->exists())->toBeFalse();
+});
+
+it('keeps pending executions while the feature flag is off and resumes them', function () {
+    $service = addonTestService();
+    $addon = addonTestServiceAddon($service);
+    $executor = app(AddonExecutionService::class);
+    $execution = $executor->enqueueApply($addon);
+
+    config()->set('addons.fulfillment.enabled', false);
+    expect($executor->execute($execution))->toBeFalse()
+        ->and($execution->fresh()->status)->toBe(AddonExecutionStatus::Pending)
+        ->and($addon->fresh()->fulfillment_status)->toBe(AddonExecutionStatus::NotConfigured);
+
+    config()->set('addons.fulfillment.enabled', true);
+    $this->artisan('pnlcs:addon-executions:process', ['--id' => $execution->id])
+        ->assertSuccessful();
+
+    expect($execution->fresh()->status)->toBe(AddonExecutionStatus::Completed);
+});
 
 it('removes using the applied configuration snapshot, not a later edit', function () {
     $service = addonTestService();
@@ -326,4 +564,51 @@ it('removes using the applied configuration snapshot, not a later edit', functio
     expect($remove->fresh()->status)->toBe(AddonExecutionStatus::Completed)
         ->and(data_get($remove->fresh()->request_payload, 'configuration.value'))->toBe('50')
         ->and($service->fresh()->module_data['addon_test']['state'])->not->toHaveKey('storage_quota');
+});
+
+it('redacts secrets from exception logs', function () {
+    Log::spy();
+    $service = addonTestService();
+    $productAddon = addonTestProductAddon(['options' => ['simulate' => 'throw_exception']]);
+    $addon = addonTestServiceAddon($service, $productAddon);
+    $executor = app(AddonExecutionService::class);
+
+    $execution = $executor->enqueueApply($addon);
+    $executor->execute($execution);
+
+    expect($execution->fresh()->status)->toBe(AddonExecutionStatus::Retry)
+        ->and($execution->fresh()->result_message)->not->toContain('super-secret-token');
+
+    Log::shouldHaveReceived('error')->once()->withArgs(
+        fn (string $message, array $context): bool => ! str_contains(json_encode($context), 'super-secret-token')
+    );
+});
+
+it('allows only one of two workers to claim the same pending execution', function () {
+    $service = addonTestService();
+    $addon = addonTestServiceAddon($service);
+    $executor = app(AddonExecutionService::class);
+    $execution = $executor->enqueueApply($addon);
+
+    $first = app(AddonExecutionService::class)->execute($execution->fresh());
+    $second = app(AddonExecutionService::class)->execute($execution->fresh());
+
+    expect([$first, $second])->toContain(true)
+        ->and([$first, $second])->toContain(false)
+        ->and($execution->fresh()->attempts)->toBe(1)
+        ->and(ServiceAddonExecutionAttempt::where('execution_id', $execution->id)->count())->toBe(1);
+});
+
+it('does not auto-resume a failed execution from enqueueApply', function () {
+    $service = addonTestService();
+    $addon = addonTestServiceAddon($service);
+    $executor = app(AddonExecutionService::class);
+    $execution = $executor->enqueueApply($addon);
+    $execution->update(['status' => AddonExecutionStatus::Failed]);
+
+    $again = $executor->enqueueApply($addon);
+
+    expect($again->id)->toBe($execution->id)
+        ->and($again->status)->toBe(AddonExecutionStatus::Failed);
+    Queue::assertNothingPushed();
 });

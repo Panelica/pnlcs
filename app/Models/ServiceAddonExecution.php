@@ -14,7 +14,7 @@ class ServiceAddonExecution extends Model
         'service_addon_id', 'service_id', 'client_id', 'source_invoice_id',
         'action', 'status', 'module', 'operation', 'parameter', 'value', 'unit',
         'request_payload', 'response_payload', 'result_message',
-        'idempotency_key', 'attempts', 'max_attempts',
+        'idempotency_key', 'claim_token', 'attempts', 'max_attempts',
         'available_at', 'started_at', 'finished_at',
     ];
 

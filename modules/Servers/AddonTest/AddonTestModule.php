@@ -4,6 +4,7 @@ namespace Modules\Servers\AddonTest;
 
 use App\Contracts\ServerModuleInterface;
 use App\Contracts\ServiceAddonModuleInterface;
+use App\Exceptions\AddonModuleUnavailableException;
 use App\Models\Server;
 use App\Models\Service;
 use App\Support\Addons\AddonInstruction;
@@ -76,6 +77,27 @@ class AddonTestModule implements ServerModuleInterface, ServiceAddonModuleInterf
 
                 return $this->result(false, 'Simulated transient failure', ['retryable' => true]);
             }
+        }
+
+        if ($simulate === 'fail_attempts') {
+            $key = 'addon_test:fail_attempts:'.$instruction->executionId;
+            $attempt = (int) Cache::get($key, 0) + 1;
+            Cache::put($key, $attempt, 3600);
+
+            if ($attempt <= (int) ($instruction->options['fail_attempts'] ?? 1)) {
+                return $this->result(false, 'Simulated transient failure '.$attempt, ['retryable' => true]);
+            }
+        }
+
+        if ($simulate === 'throw_exception') {
+            throw new RuntimeException('token=super-secret-token');
+        }
+
+        if ($simulate === 'secret_response') {
+            return $this->result(true, 'Completed with token=super-secret-token', [
+                'token' => 'super-secret-token',
+                'nested' => ['password' => 'nested-secret'],
+            ]);
         }
 
         if ($simulate === 'manual_required') {
@@ -210,7 +232,7 @@ class AddonTestModule implements ServerModuleInterface, ServiceAddonModuleInterf
     {
         if (! app()->environment(['local', 'testing'])
             || ! config('addons.fulfillment.test_module_enabled', false)) {
-            throw new RuntimeException('The AddonTest module is only available in local/testing.');
+            throw new AddonModuleUnavailableException('The AddonTest module is only available in local/testing.');
         }
     }
 

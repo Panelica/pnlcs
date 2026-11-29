@@ -18,5 +18,8 @@ return [
         'invalid_value' => 'The add-on value is not valid for this operation.',
         'value_below_minimum' => 'The add-on value is below the module minimum.',
         'value_above_maximum' => 'The add-on value is above the module maximum.',
+        'secret_not_allowed' => 'Add-on configuration contains a secret value and cannot be stored.',
+        'lease_expired' => 'Processing lease expired; the execution was queued for another attempt.',
+        'claim_superseded' => 'This attempt was superseded by a newer execution claim.',
     ],
 ];

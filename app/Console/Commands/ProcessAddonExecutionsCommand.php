@@ -21,6 +21,11 @@ class ProcessAddonExecutionsCommand extends Command
             return self::SUCCESS;
         }
 
+        $reclaimed = $executor->reclaimStale(max(1, (int) $this->option('limit')));
+        if ($reclaimed > 0) {
+            $this->info('Reclaimed '.$reclaimed.' stale execution(s).');
+        }
+
         $query = ServiceAddonExecution::query()
             ->whereIn('status', [
                 AddonExecutionStatus::Pending->value,

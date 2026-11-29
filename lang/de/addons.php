@@ -18,5 +18,8 @@ return [
         'invalid_value' => 'Der Add-on-Wert ist für diese Operation ungültig.',
         'value_below_minimum' => 'Der Add-on-Wert liegt unter dem Modulminimum.',
         'value_above_maximum' => 'Der Add-on-Wert liegt über dem Modulmaximum.',
+        'secret_not_allowed' => 'Die Add-on-Konfiguration enthält einen geheimen Wert und kann nicht gespeichert werden.',
+        'lease_expired' => 'Die Ausführungslease ist abgelaufen; der Auftrag wurde erneut eingereiht.',
+        'claim_superseded' => 'Dieser Versuch wurde durch eine neuere Auftragsübernahme ersetzt.',
     ],
 ];

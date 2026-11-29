@@ -18,5 +18,8 @@ return [
         'invalid_value' => '此操作中的附加项值无效。',
         'value_below_minimum' => '附加项值低于模块最小值。',
         'value_above_maximum' => '附加项值高于模块最大值。',
+        'secret_not_allowed' => '附加项配置包含机密值，无法保存。',
+        'lease_expired' => '执行租约已过期；任务已重新排队。',
+        'claim_superseded' => '此尝试已被更新的任务认领取代。',
     ],
 ];
