@@ -21,8 +21,10 @@ return [
     'import_bank' => 'Bank / parser',
     'import_button' => 'Importuj CSV',
     'import_csv_hint' => 'Wybierz plik operacji CSV i bank, z którego pochodzi. Duplikaty zostaną pominięte.',
-    'import_result' => 'Zaimportowano: :imported, duplikaty: :duplicates, błędy: :errors, pominięte: :skipped.',
+    'import_result' => 'Zaimportowano: :imported, potwierdzone: :verified, duplikaty: :duplicates, błędy: :errors, pominięte: :skipped.',
     'import_no_rows' => 'Plik nie zawiera operacji do importu.',
     'import_bad_file' => 'Nie udało się odczytać pliku CSV.',
     'import_unknown_parser' => 'Wybrany bank nie ma parsera CSV.',
+    'import_verify_only' => 'Tylko weryfikacja',
+    'import_verify_requires_mailbox' => 'Ten bank nie ma aktywnej skrzynki e-mail — tryb tylko weryfikacji jest niedostępny.',
 ];

@@ -66,4 +66,10 @@ return [
     'payer_forget' => 'Forget',
     'payer_forget_confirm' => 'Forget this payer mapping?',
     'payer_forgotten' => 'Payer mapping removed.',
+    'verification' => 'Verification',
+    'verification_all' => 'All',
+    'verification_confirmed' => 'Confirmed',
+    'verification_unconfirmed' => 'Unconfirmed',
+    'verified_csv' => 'Confirmed by CSV',
+    'unconfirmed' => 'Unconfirmed',
 ];

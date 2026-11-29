@@ -21,8 +21,10 @@ return [
     'import_bank' => 'Banka / ayrıştırıcı',
     'import_button' => 'CSV içe aktar',
     'import_csv_hint' => 'CSV işlem dosyasını ve dosyayı dışa aktaran bankayı seçin. Yinelenenler atlanır.',
-    'import_result' => 'İçe aktarılan: :imported, yinelenen: :duplicates, hata: :errors, atlanan: :skipped.',
+    'import_result' => 'İçe aktarılan: :imported, onaylanan: :verified, yinelenen: :duplicates, hata: :errors, atlanan: :skipped.',
     'import_no_rows' => 'Dosyada içe aktarılacak işlem yok.',
     'import_bad_file' => 'CSV dosyası okunamadı.',
     'import_unknown_parser' => 'Seçilen bankanın CSV ayrıştırıcısı yok.',
+    'import_verify_only' => 'Yalnızca doğrula',
+    'import_verify_requires_mailbox' => 'Bu bankanın etkin e-posta posta kutusu yok; yalnızca doğrulama modu kullanılamaz.',
 ];

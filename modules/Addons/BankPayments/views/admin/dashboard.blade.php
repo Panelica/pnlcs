@@ -31,6 +31,12 @@
                     @endforeach
                 </select>
             </div>
+            <div class="csv-verify-only">
+                <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;margin:0;">
+                    <input type="checkbox" name="verify_only" value="1" @checked(old('verify_only'))>
+                    {{ __('bank-payments::dashboard.import_verify_only') }}
+                </label>
+            </div>
             <button type="submit" class="btn btn-primary btn-sm">
                 <i class="fas fa-file-import"></i> {{ __('bank-payments::dashboard.import_button') }}
             </button>
@@ -122,16 +128,18 @@
     .csv-import-card { margin-bottom: 16px; }
     .csv-import-row {
         display: grid;
-        grid-template-columns: minmax(260px, 1fr) 240px auto;
+        grid-template-columns: minmax(260px, 1fr) 240px auto auto;
         gap: 12px;
         align-items: end;
         padding: 14px 16px;
     }
     .csv-import-row .btn { white-space: nowrap; }
+    .csv-verify-only { white-space: nowrap; }
     .csv-import-hint { padding: 0 16px 14px; font-size: 12px; color: var(--pn-muted); }
     @media (max-width: 900px) {
         .csv-import-row { grid-template-columns: 1fr; }
         .csv-import-row .btn { width: 100%; }
+        .csv-verify-only { white-space: normal; }
     }
 </style>
 

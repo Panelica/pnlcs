@@ -20,6 +20,7 @@ class BankTransaction extends Model
         'amount', 'currency', 'sender_name', 'sender_account',
         'recipient_account', 'reference', 'raw_payload', 'fingerprint',
         'matching_status', 'matching_score', 'matching_reason', 'matched_at',
+        'verified_at', 'verification_source', 'verification_file',
     ];
 
     protected function casts(): array
@@ -30,6 +31,7 @@ class BankTransaction extends Model
             'raw_payload' => 'array',
             'matching_score' => 'integer',
             'matched_at' => 'datetime',
+            'verified_at' => 'datetime',
         ];
     }
 

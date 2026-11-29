@@ -206,6 +206,8 @@ it('imports Nest Bank operation CSV and skips duplicates on a second import', fu
 
     expect($transactions)->toHaveCount(2)
         ->and($transactions[0]->bank_message_id)->toBeNull()
+        ->and($transactions[0]->verified_at)->not->toBeNull()
+        ->and($transactions[0]->verification_source)->toBe('csv')
         ->and((float) $transactions[0]->amount)->toBe(1314.87)
         ->and($transactions[1]->transaction_date?->toDateString())->toBe('2026-11-02')
         ->and((float) $transactions[1]->amount)->toBe(553.5)
@@ -220,4 +222,72 @@ it('imports Nest Bank operation CSV and skips duplicates on a second import', fu
 
     expect(BankTransaction::where('source', 'csv')->count())->toBe(2)
         ->and(AddonSetting::getSetting('bank_payments', 'csv_default_bank'))->toBe('nest_bank');
+});
+
+
+it('verification-only import confirms an email transfer without creating a CSV transaction', function () {
+    bankAssignmentBoot();
+    $this->actingAs(Admin::factory()->create(), 'admin');
+
+    $email = bankAssignmentTransaction('EXAMPLE BUYER', 1314.87);
+    $email->update([
+        'reference' => 'PRO-2026/11-000005',
+        'transaction_date' => '2026-11-27',
+        'currency' => 'PLN',
+    ]);
+
+    $contents = file_get_contents(base_path('tests/Fixtures/BankPayments/nest-bank-operations.csv'));
+
+    $this->post(route('admin.bank-payments.import.csv'), [
+        'bank' => 'nest_bank',
+        'verify_only' => '1',
+        'csv' => UploadedFile::fake()->createWithContent('lista_operacji.csv', $contents),
+    ])->assertRedirect()->assertSessionHas('success');
+
+    $email->refresh();
+
+    expect(BankTransaction::where('source', 'csv')->count())->toBe(0)
+        ->and($email->verified_at)->not->toBeNull()
+        ->and($email->verification_source)->toBe('csv')
+        ->and($email->verification_file)->toBe('lista_operacji.csv');
+});
+
+it('refuses verification-only import without an active mailbox for the bank', function () {
+    bankAssignmentBoot();
+    $this->actingAs(Admin::factory()->create(), 'admin');
+
+    $email = bankAssignmentTransaction('EXAMPLE BUYER', 1314.87);
+    $email->update(['reference' => 'PRO-2026/11-000005', 'transaction_date' => '2026-11-27']);
+    $email->message->mailbox->update(['active' => false]);
+
+    $contents = file_get_contents(base_path('tests/Fixtures/BankPayments/nest-bank-operations.csv'));
+
+    $this->post(route('admin.bank-payments.import.csv'), [
+        'bank' => 'nest_bank',
+        'verify_only' => '1',
+        'csv' => UploadedFile::fake()->createWithContent('lista_operacji.csv', $contents),
+    ])->assertRedirect()->assertSessionHas('error');
+
+    expect($email->fresh()->verified_at)->toBeNull()
+        ->and(BankTransaction::where('source', 'csv')->count())->toBe(0);
+});
+
+it('filters confirming and unconfirmed transfers on both lists', function () {
+    bankAssignmentBoot();
+    $this->actingAs(Admin::factory()->create(), 'admin');
+
+    $unconfirmed = bankAssignmentTransaction();
+    $unconfirmed->update(['reference' => 'ONLY-EMAIL']);
+    $confirmed = bankAssignmentTransaction();
+    $confirmed->update(['reference' => 'CONFIRMED-CSV', 'verified_at' => now(), 'verification_source' => 'csv']);
+
+    $this->get(route('admin.bank-payments.matches.index', ['verification' => 'unconfirmed']))
+        ->assertOk()
+        ->assertSee('ONLY-EMAIL')
+        ->assertDontSee('CONFIRMED-CSV');
+
+    $this->get(route('admin.bank-payments.transactions.index', ['verification' => 'confirmed']))
+        ->assertOk()
+        ->assertSee('CONFIRMED-CSV')
+        ->assertDontSee('ONLY-EMAIL');
 });

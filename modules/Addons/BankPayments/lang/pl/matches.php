@@ -66,4 +66,10 @@ return [
     'payer_forget' => 'Zapomnij',
     'payer_forget_confirm' => 'Usunąć skojarzenie tego płatnika?',
     'payer_forgotten' => 'Skojarzenie płatnika usunięte.',
+    'verification' => 'Weryfikacja',
+    'verification_all' => 'Wszystkie',
+    'verification_confirmed' => 'Potwierdzone',
+    'verification_unconfirmed' => 'Niepotwierdzone',
+    'verified_csv' => 'Potwierdzone CSV',
+    'unconfirmed' => 'Niepotwierdzone',
 ];

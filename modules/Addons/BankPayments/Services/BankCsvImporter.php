@@ -5,6 +5,7 @@ namespace Modules\Addons\BankPayments\Services;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
+use Modules\Addons\BankPayments\Models\BankMailbox;
 use Modules\Addons\BankPayments\Models\BankTransaction;
 use Modules\Addons\BankPayments\Services\Csv\BankCsvParser;
 use Throwable;
@@ -14,14 +15,23 @@ class BankCsvImporter
     public function __construct(private readonly InvoiceMatcher $matcher) {}
 
     /**
-     * @return array{imported: int, duplicates: int, errors: int, skipped: int}
+     * @return array{imported: int, verified: int, duplicates: int, errors: int, skipped: int}
      */
-    public function import(UploadedFile $file, string $bank): array
+    public function import(UploadedFile $file, string $bank, bool $verifyOnly = false): array
     {
         $class = config('bank-payments.csv_parsers.'.$bank);
 
         if (! is_string($class) || ! class_exists($class)) {
             throw new InvalidArgumentException(__('bank-payments::dashboard.import_unknown_parser'));
+        }
+
+        $emailActive = BankMailbox::query()
+            ->where('bank', $bank)
+            ->where('active', true)
+            ->exists();
+
+        if ($verifyOnly && ! $emailActive) {
+            throw new InvalidArgumentException(__('bank-payments::dashboard.import_verify_requires_mailbox'));
         }
 
         /** @var BankCsvParser $parser */
@@ -34,6 +44,7 @@ class BankCsvImporter
 
         $rows = $parser->parse($contents, $file->getClientOriginalName());
         $imported = 0;
+        $verified = 0;
         $duplicates = 0;
         $errors = 0;
         $skipped = 0;
@@ -54,13 +65,30 @@ class BankCsvImporter
                     ->where('bank', $bank)
                     ->whereDate('transaction_date', $date)
                     ->where('amount', $amount)
+                    ->where('currency', $currency)
                     ->when($reference === null || $reference === '',
                         fn ($query) => $query->where(fn ($inner) => $inner->whereNull('reference')->orWhere('reference', '')),
                         fn ($query) => $query->where('reference', $reference))
-                    ->exists();
+                    ->latest('id')
+                    ->first();
 
                 if ($duplicate) {
-                    $duplicates++;
+                    if ($emailActive && $duplicate->verified_at === null) {
+                        $duplicate->update([
+                            'verified_at' => now(),
+                            'verification_source' => 'csv',
+                            'verification_file' => $file->getClientOriginalName(),
+                        ]);
+                        $verified++;
+                    } else {
+                        $duplicates++;
+                    }
+
+                    continue;
+                }
+
+                if ($verifyOnly) {
+                    $skipped++;
                     continue;
                 }
 
@@ -76,6 +104,9 @@ class BankCsvImporter
                     'bank_message_id' => null,
                     'source' => 'csv',
                     'import_file' => $file->getClientOriginalName(),
+                    'verified_at' => now(),
+                    'verification_source' => 'csv',
+                    'verification_file' => $file->getClientOriginalName(),
                     'bank' => $bank,
                     'operation_type' => data_get($row, 'raw_payload.operation_type'),
                     'transaction_date' => $date,
@@ -101,6 +132,6 @@ class BankCsvImporter
             }
         }
 
-        return compact('imported', 'duplicates', 'errors', 'skipped');
+        return compact('imported', 'verified', 'duplicates', 'errors', 'skipped');
     }
 }

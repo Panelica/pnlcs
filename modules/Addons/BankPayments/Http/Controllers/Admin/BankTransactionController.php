@@ -18,6 +18,7 @@ class BankTransactionController extends BankPaymentsController
             'currency' => ['nullable', 'string', 'size:3'],
             'q' => ['nullable', 'string', 'max:100'],
             'matching' => ['nullable', 'string', 'in:pending,review,ambiguous,auto_ready,unmatched,manual_currency,error'],
+            'verification' => ['nullable', 'string', 'in:confirmed,unconfirmed'],
         ]);
 
         $transactions = BankTransaction::with('message.mailbox')
@@ -33,6 +34,8 @@ class BankTransactionController extends BankPaymentsController
                 });
             })
             ->when($filters['matching'] ?? null, fn ($query, string $status) => $query->where('matching_status', $status))
+            ->when(($filters['verification'] ?? null) === 'confirmed', fn ($query) => $query->whereNotNull('verified_at'))
+            ->when(($filters['verification'] ?? null) === 'unconfirmed', fn ($query) => $query->whereNull('verified_at'))
             ->latest('transaction_date')
             ->latest('id')
             ->paginate(30)

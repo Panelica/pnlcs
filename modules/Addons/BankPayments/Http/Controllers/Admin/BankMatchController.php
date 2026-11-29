@@ -20,6 +20,7 @@ class BankMatchController extends BankPaymentsController
 
         $validated = $request->validate([
             'status' => ['nullable', 'string', 'in:pending,review,ambiguous,auto_ready,unmatched,manual_currency,error'],
+            'verification' => ['nullable', 'string', 'in:confirmed,unconfirmed'],
         ]);
 
         $statuses = [
@@ -27,9 +28,13 @@ class BankMatchController extends BankPaymentsController
             'unmatched', 'manual_currency', 'error',
         ];
 
+        $selectedVerification = $validated['verification'] ?? null;
+
         $transactions = BankTransaction::query()
             ->with(['message.mailbox', 'matches.invoice.client'])
             ->whereIn('matching_status', $validated['status'] ?? $statuses)
+            ->when($selectedVerification === 'confirmed', fn ($query) => $query->whereNotNull('verified_at'))
+            ->when($selectedVerification === 'unconfirmed', fn ($query) => $query->whereNull('verified_at'))
             ->latest('transaction_date')
             ->latest('id')
             ->paginate(30)
@@ -39,6 +44,7 @@ class BankMatchController extends BankPaymentsController
             'transactions' => $transactions,
             'statuses' => $statuses,
             'selectedStatus' => $validated['status'] ?? null,
+            'selectedVerification' => $selectedVerification,
             'mode' => BankPaymentsSettings::mode(),
         ]);
     }

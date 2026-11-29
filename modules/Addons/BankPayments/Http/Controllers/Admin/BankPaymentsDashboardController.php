@@ -42,22 +42,23 @@ class BankPaymentsDashboardController extends BankPaymentsController
         $validated = $request->validate([
             'csv' => ['required', 'file', 'mimes:csv,txt', 'max:10240'],
             'bank' => ['required', Rule::in(array_keys(BankPaymentsSettings::banks()))],
+            'verify_only' => ['nullable', 'boolean'],
         ]);
 
         try {
-            $result = $importer->import($request->file('csv'), $validated['bank']);
+            $result = $importer->import($request->file('csv'), $validated['bank'], $request->boolean('verify_only'));
         } catch (InvalidArgumentException $e) {
             return back()->with('error', $e->getMessage());
         }
 
         AddonSetting::setSetting('bank_payments', 'csv_default_bank', $validated['bank']);
 
-        if ($result['imported'] === 0 && $result['duplicates'] === 0 && $result['skipped'] === 0) {
+        if ($result['imported'] === 0 && $result['verified'] === 0 && $result['duplicates'] === 0 && $result['skipped'] === 0) {
             return back()->with('info', __('bank-payments::dashboard.import_no_rows'));
         }
 
         return back()->with(
-            $result['imported'] > 0 ? 'success' : 'info',
+            ($result['imported'] > 0 || $result['verified'] > 0) ? 'success' : 'info',
             __('bank-payments::dashboard.import_result', $result)
         );
     }

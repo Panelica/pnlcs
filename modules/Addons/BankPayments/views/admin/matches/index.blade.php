@@ -19,6 +19,14 @@
                 @endforeach
             </select>
         </div>
+        <div>
+            <label class="form-label" style="font-size:12px;">{{ __('bank-payments::matches.verification') }}</label>
+            <select name="verification" class="form-control">
+                <option value="">{{ __('bank-payments::matches.verification_all') }}</option>
+                <option value="confirmed" @selected($selectedVerification === 'confirmed')>{{ __('bank-payments::matches.verification_confirmed') }}</option>
+                <option value="unconfirmed" @selected($selectedVerification === 'unconfirmed')>{{ __('bank-payments::matches.verification_unconfirmed') }}</option>
+            </select>
+        </div>
         <button type="submit" class="btn btn-primary btn-sm">{{ __('bank-payments::matches.filter_status') }}</button>
     </form>
     <a href="{{ route('admin.bank-payments.index') }}" class="btn btn-default btn-sm"><i class="fas fa-arrow-left"></i> {{ __('common.actions.back') }}</a>
@@ -50,6 +58,9 @@
             <div style="text-align:right;">
                 <span class="badge {{ $transaction->matching_status === 'auto_ready' ? 'badge-active' : 'badge-pending' }}">
                     {{ __('bank-payments::matches.status_'.$transaction->matching_status) }}
+                </span>
+                <span class="badge {{ $transaction->verified_at ? 'badge-active' : 'badge-pending' }}">
+                    {{ $transaction->verified_at ? __('bank-payments::matches.verified_csv') : __('bank-payments::matches.unconfirmed') }}
                 </span>
                 @if($transaction->matching_score !== null)
                     <div style="font-size:12px;color:var(--pn-muted);margin-top:4px;">{{ __('bank-payments::matches.match_percent', ['score' => $transaction->scorePercent()]) }}</div>
