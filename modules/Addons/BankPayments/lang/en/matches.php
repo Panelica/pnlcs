@@ -78,4 +78,5 @@ return [
     'not_service_reason' => 'Not related to a service payment.',
     'verified_mt940' => 'Confirmed by MT940',
     'verified' => 'Confirmed',
+    'verified_camt053' => 'Confirmed by CAMT.053',
 ];

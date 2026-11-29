@@ -78,4 +78,5 @@ return [
     'not_service_reason' => 'Nie dotyczy płatności za usługi.',
     'verified_mt940' => 'Potwierdzone MT940',
     'verified' => 'Potwierdzone',
+    'verified_camt053' => 'Potwierdzone CAMT.053',
 ];

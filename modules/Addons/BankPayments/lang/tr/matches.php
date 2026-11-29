@@ -13,4 +13,5 @@ return [
     'not_service_reason' => 'Hizmet ödemesiyle ilgili değil.',
     'verified_mt940' => 'MT940 ile onaylandı',
     'verified' => 'Onaylandı',
+    'verified_camt053' => 'CAMT.053 ile onaylandı',
 ];

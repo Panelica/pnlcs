@@ -13,4 +13,5 @@ return [
     'not_service_reason' => '与服务付款无关。',
     'verified_mt940' => 'MT940 已确认',
     'verified' => '已确认',
+    'verified_camt053' => 'CAMT.053 已确认',
 ];

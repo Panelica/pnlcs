@@ -13,4 +13,5 @@ return [
     'not_service_reason' => 'Gehört nicht zu einer Dienstleistungszahlung.',
     'verified_mt940' => 'Durch MT940 bestätigt',
     'verified' => 'Bestätigt',
+    'verified_camt053' => 'Durch CAMT.053 bestätigt',
 ];

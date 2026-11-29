@@ -342,3 +342,24 @@ it('imports an MT940 statement through the same import endpoint', function () {
         ->and($transactions[0]->verification_source)->toBe('mt940')
         ->and($transactions[0]->verificationLabel())->toBe(__('bank-payments::matches.verified_mt940'));
 });
+
+
+it('imports an ISO 20022 camt.053 file through the standard auto parser', function () {
+    bankAssignmentBoot();
+    $this->actingAs(Admin::factory()->create(), 'admin');
+
+    $contents = file_get_contents(base_path('tests/Fixtures/BankPayments/nest-bank-operations-camt053.xml'));
+
+    $this->post(route('admin.bank-payments.import.csv'), [
+        'bank' => 'nest_bank',
+        'parser' => 'standard',
+        'csv' => UploadedFile::fake()->createWithContent('lista_operacji.xml', $contents),
+    ])->assertRedirect()->assertSessionHas('success');
+
+    $transaction = BankTransaction::where('source', 'camt053')->firstOrFail();
+
+    expect((float) $transaction->amount)->toBe(553.5)
+        ->and($transaction->reference)->toBe('R2026/10/NR-157')
+        ->and($transaction->verified_at)->not->toBeNull()
+        ->and($transaction->verificationLabel())->toBe(__('bank-payments::matches.verified_camt053'));
+});

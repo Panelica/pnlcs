@@ -17,7 +17,7 @@ class BankCsvImporter
     /**
      * @return array{imported: int, verified: int, duplicates: int, errors: int, skipped: int}
      */
-    public function import(UploadedFile $file, string $bank, bool $verifyOnly = false): array
+    public function import(UploadedFile $file, string $bank, bool $verifyOnly = false, string $parser = 'bank'): array
     {
         $contents = file_get_contents($file->getRealPath());
 
@@ -26,7 +26,9 @@ class BankCsvImporter
         }
 
         $format = $this->format($file, $contents);
-        $class = config("bank-payments.{$format}_parsers.".$bank);
+        $class = $parser === 'standard'
+            ? config("bank-payments.standard_parsers.{$format}")
+            : config("bank-payments.{$format}_parsers.".$bank);
 
         if (! is_string($class) || ! class_exists($class)) {
             throw new InvalidArgumentException(__('bank-payments::dashboard.import_unknown_parser'));
@@ -139,6 +141,11 @@ class BankCsvImporter
     private function format(UploadedFile $file, string $contents): string
     {
         $extension = strtolower($file->getClientOriginalExtension());
+
+        if (str_contains($contents, 'BkToCstmrStmt')
+            || str_contains($contents, 'camt.053')) {
+            return 'camt053';
+        }
 
         if (preg_match('/^\s*:20:/m', $contents)
             || in_array($extension, ['mt940', 'sta', '940'], true)) {

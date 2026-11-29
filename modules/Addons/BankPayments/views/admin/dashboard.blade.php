@@ -21,7 +21,7 @@
         <div class="csv-import-row">
             <div>
                 <label class="form-label" style="font-size:12px;">{{ __('bank-payments::dashboard.import_csv') }}</label>
-                <input type="file" name="csv" class="form-control" accept=".csv,.mt940,.sta,.940,.txt,text/csv,text/plain" required>
+                <input type="file" name="csv" class="form-control" accept=".csv,.mt940,.sta,.940,.xml,.txt,text/csv,text/plain,application/xml,text/xml" required>
             </div>
             <div>
                 <label class="form-label" style="font-size:12px;">{{ __('bank-payments::dashboard.import_bank') }}</label>
@@ -29,6 +29,13 @@
                     @foreach($banks as $bankKey => $bank)
                         <option value="{{ $bankKey }}" @selected($bankKey === $defaultBank)>{{ __($bank['label'] ?? $bankKey) }}</option>
                     @endforeach
+                </select>
+            </div>
+            <div>
+                <label class="form-label" style="font-size:12px;">{{ __('bank-payments::dashboard.import_parser') }}</label>
+                <select name="parser" class="form-control" required>
+                    <option value="standard" @selected(old('parser', 'standard') === 'standard')>{{ __('bank-payments::dashboard.import_parser_standard') }}</option>
+                    <option value="bank" @selected(old('parser') === 'bank')>{{ __('bank-payments::dashboard.import_parser_bank') }}</option>
                 </select>
             </div>
             <div class="csv-verify-only">
@@ -128,7 +135,7 @@
     .csv-import-card { margin-bottom: 16px; }
     .csv-import-row {
         display: grid;
-        grid-template-columns: minmax(260px, 1fr) 240px auto auto;
+        grid-template-columns: minmax(240px, 1fr) 220px 220px auto auto;
         gap: 12px;
         align-items: end;
         padding: 14px 16px;

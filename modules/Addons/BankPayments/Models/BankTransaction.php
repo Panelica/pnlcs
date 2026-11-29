@@ -49,6 +49,7 @@ class BankTransaction extends Model
         return match ($this->verification_source) {
             'csv' => __('bank-payments::matches.verified_csv'),
             'mt940' => __('bank-payments::matches.verified_mt940'),
+            'camt053' => __('bank-payments::matches.verified_camt053'),
             default => __('bank-payments::matches.verified'),
         };
     }
