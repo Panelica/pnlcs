@@ -13,13 +13,6 @@
     </div>
 </div>
 
-@if(session('success'))
-<div class="alert alert-success" style="margin-bottom:16px;">{{ session('success') }}</div>
-@endif
-@if(session('error'))
-<div class="alert alert-danger" style="margin-bottom:16px;">{{ session('error') }}</div>
-@endif
-
 <div class="card">
     <div class="card-body" style="padding:0;">
         @if($mailboxes->isEmpty())

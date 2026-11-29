@@ -46,13 +46,6 @@
     </form>
 </div>
 
-@if(session('success'))
-<div class="alert alert-success" style="margin-bottom:16px;">{{ session('success') }}</div>
-@endif
-@if(session('error'))
-<div class="alert alert-danger" style="margin-bottom:16px;">{{ session('error') }}</div>
-@endif
-
 <div class="alert" style="margin-bottom:16px;background:#fff8e5;border:1px solid #f1d58b;color:#6b5200;font-size:13px;">
     {{ __('bank-payments::dashboard.test_mode_notice') }}
 </div>
