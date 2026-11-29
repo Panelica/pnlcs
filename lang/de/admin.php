@@ -13,7 +13,7 @@ return [
     'addon_modules.author' => 'Autor',
     'addon_modules.changelog' => 'Änderungsprotokoll',
     'addon_modules.deactivate' => 'Deaktivieren',
-    'addon_modules.description' => 'Erweitern Sie PNLCS mit Erweiterungen. Aktivieren, konfigurieren und verwalten.',
+    'addon_modules.description' => 'Erweitern Sie PNLCS mit Erweiterungen. Aktivieren, konfigurieren und verwalten Sie sie.',
     'addon_modules.no_modules' => 'Im Verzeichnis „modules/Addons/“ wurden keine Erweiterungen gefunden.',
     'addon_modules.open' => 'Offen',
     'addon_modules.manage' => 'Erweiterungen verwalten',

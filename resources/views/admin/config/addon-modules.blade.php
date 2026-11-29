@@ -2,9 +2,9 @@
 @section("title", __("admin.addon_modules.title"))
 @section("content")
 
-<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;">
+<div class="page-header" style="display:flex;align-items:center;justify-content:space-between;">
     <div>
-        <h4 style="margin:0;">{{ __('admin.addon_modules.title') }}</h4>
+        <h1 style="margin:0;"><i class="fas fa-puzzle-piece"></i> {{ __('admin.addon_modules.title') }}</h1>
         <p style="font-size:13px;color:var(--pn-muted);margin:4px 0 0;">{{ __('admin.addon_modules.description') }}</p>
     </div>
 </div>
@@ -14,22 +14,28 @@
     <p style="color:var(--pn-muted);">{{ __('admin.addon_modules.no_modules') }}</p>
 </div></div>
 @else
-<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:16px;">
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:15px;align-items:start;">
     @foreach($addons as $name => $addon)
-    <div class="card">
-        <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;">
-            <span style="font-weight:600;">{{ $addon->getDisplayName() }}</span>
-            <span style="font-size:11px;color:var(--pn-muted);">v{{ $addon->getVersion() }}</span>
-        </div>
-        <div class="card-body" style="padding:16px;">
-            <p style="font-size:13px;color:var(--pn-muted);margin:0 0 12px;">{{ $addon->getDescription() }}</p>
+    <details class="card gw-card" style="overflow:hidden;">
+        <summary style="cursor:pointer;display:flex;align-items:center;gap:10px;padding:12px 16px;list-style:none;">
+            <span class="gw-chevron" style="display:inline-block;transition:transform .2s;color:#999;">&#9656;</span>
+            <span style="flex:1;font-weight:600;min-width:0;">
+                {{ $addon->getDisplayName() }}
+                <span style="font-size:11px;color:var(--pn-muted);font-weight:400;">v{{ $addon->getVersion() }}</span>
+            </span>
+            <span class="badge {{ ($statuses[$name] ?? false) ? 'badge-active' : 'badge-cancelled' }}">
+                {{ ($statuses[$name] ?? false) ? __('admin.addon_modules.status_active') : __('admin.addon_modules.status_inactive') }}
+            </span>
+        </summary>
+        <div style="padding:0 16px 16px;border-top:1px solid #e5e7eb;">
+            <p style="font-size:13px;color:var(--pn-muted);margin:12px 0;">{{ $addon->getDescription() }}</p>
             @if(isset($pending[$name]))
             <div class="alert alert-warning" style="font-size:12px;margin:0 0 12px;">{{ __('admin.addon_modules.upgrade_pending', ['from' => $pending[$name]['from'], 'to' => $pending[$name]['to']]) }} <code>php artisan pnlcs:addons-upgrade</code></div>
             @endif
             <div style="font-size:12px;margin-bottom:12px;">
                 <span>{{ __('admin.addon_modules.author') }}: <b>{{ $addon->getAuthor() }}</b></span>
             </div>
-            <div style="display:flex;gap:8px;align-items:center;">
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
                 <form method="POST" action="{{ route('admin.config.addons.modules.toggle', $name) }}" style="display:inline;">
                     @csrf
                     @if($statuses[$name] ?? false)
@@ -39,14 +45,15 @@
                         <button type="submit" class="btn btn-sm" style="background:#46a546;color:#fff;">{{ __('admin.addon_modules.activate') }}</button>
                     @endif
                 </form>
-                <span style="font-size:11px;font-weight:600;color:{{ ($statuses[$name] ?? false) ? '#46a546' : '#999' }};">
-                    {{ ($statuses[$name] ?? false) ? __('admin.addon_modules.status_active') : __('admin.addon_modules.status_inactive') }}
-                </span>
             </div>
         </div>
-    </div>
+    </details>
     @endforeach
 </div>
 @endif
 
+<style>
+    .gw-card summary::-webkit-details-marker { display: none; }
+    .gw-card[open] .gw-chevron { transform: rotate(90deg); }
+</style>
 @endsection
