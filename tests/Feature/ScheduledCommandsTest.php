@@ -79,7 +79,7 @@ test('every scheduled command runs without crashing', function () {
 
     $commands = [];
     foreach (Schedule::events() as $event) {
-        if (preg_match('/artisan[\'"]? (pnlcs:[a-z\-]+)/', $event->command ?? '', $m)) {
+        if (preg_match('/artisan[\'"]? (pnlcs:[a-z\-:]+)/', $event->command ?? '', $m)) {
             $commands[] = $m[1];
         }
     }

@@ -100,6 +100,9 @@ Schedule::command('pnlcs:proxmox-capacity')->hourly()->withoutOverlapping();
 // Module queue — retry failed provisioning actions every 5 minutes
 Schedule::command('pnlcs:module-queue')->everyFiveMinutes()->withoutOverlapping();
 
+// Add-on fulfilment — retry pending/failed technical executions every 5 minutes
+Schedule::command('pnlcs:addon-executions:process')->everyFiveMinutes()->withoutOverlapping();
+
 // Panelica licenses: find the servers customers installed with their link and
 // buy the license (nothing to do, one query, while no service is waiting).
 Schedule::command('pnlcs:panelica-licenses')->everyFiveMinutes()->withoutOverlapping(10);

@@ -130,6 +130,7 @@ nav:
       - Setup: mcp/index.md
       - Tools: mcp/tools.md
   - Developer:
+    - Add-on executor: developer/addon-executor.md
       - Overview: developer/index.md
       - Writing a Module: developer/modules.md
       - Hooks: developer/hooks.md
