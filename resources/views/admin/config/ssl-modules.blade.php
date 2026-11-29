@@ -3,25 +3,28 @@
 @section("title", __("admin.ssl_module_configuration"))
 
 @section("content")
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h3 mb-0">{{ __('admin.ssl_modules.title') }}</h1>
-    <a href="{{ route('admin.config.servers') }}" class="btn btn-secondary">{{ __('common.actions.back') }}</a>
+<div class="page-header" style="display:flex;align-items:center;justify-content:space-between;">
+    <h1 style="margin:0;"><i class="fas fa-lock"></i> {{ __('admin.ssl_modules.title') }}</h1>
+    <a href="{{ route('admin.config.servers') }}" class="btn btn-default btn-sm">{{ __('common.actions.back') }}</a>
 </div>
 
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:15px;align-items:start;">
 @foreach($modules as $name => $module)
-<div class="card mb-4">
-    <div class="card-header d-flex justify-content-between align-items-center">
-        <h5 class="mb-0">{{ ucfirst($name) }}</h5>
-        <form method="POST" action="{{ route('admin.config.testSslConnection', $name) }}" class="d-inline">
+<details class="card gw-card" style="overflow:hidden;">
+    <summary style="cursor:pointer;display:flex;align-items:center;gap:10px;padding:12px 16px;list-style:none;">
+        <span class="gw-chevron" style="display:inline-block;transition:transform .2s;color:#999;">&#9656;</span>
+        <span style="flex:1;font-weight:600;">{{ ucfirst($name) }}</span>
+    </summary>
+    <div style="padding:0 16px 16px;border-top:1px solid #e5e7eb;">
+        <form method="POST" action="{{ route('admin.config.testSslConnection', $name) }}" style="margin:12px 0;">
             @csrf
-            <button type="submit" class="btn btn-sm btn-outline-primary">{{ __('common.actions.test_connection') }}</button>
+            <button type="submit" class="btn btn-default btn-sm">{{ __('common.actions.test_connection') }}</button>
         </form>
-    </div>
-    <div class="card-body">
+
         <form method="POST" action="{{ route('admin.config.updateSslModuleSettings', $name) }}">
             @csrf
             @foreach($module->getConfigFields() as $key => $field)
-                <div class="mb-3">
+                <div class="form-group">
                     <label class="form-label">{{ $field['label'] }}</label>
                     @if(($field['type'] ?? 'text') === 'checkbox')
                         <div class="form-check">
@@ -42,9 +45,15 @@
                     @endif
                 </div>
             @endforeach
-            <button type="submit" class="btn btn-primary">{{ __('admin.ssl_modules.save_settings') }}</button>
+            <button type="submit" class="btn btn-primary btn-sm">{{ __('admin.ssl_modules.save_settings') }}</button>
         </form>
     </div>
-</div>
+</details>
 @endforeach
+</div>
+
+<style>
+    .gw-card summary::-webkit-details-marker { display: none; }
+    .gw-card[open] .gw-chevron { transform: rotate(90deg); }
+</style>
 @endsection

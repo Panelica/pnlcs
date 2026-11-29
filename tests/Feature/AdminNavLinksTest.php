@@ -18,3 +18,14 @@ test('the menu leads to the dashboard and to opening a ticket', function () {
     expect(substr_count($nav, 'href="'.route('admin.tickets.create').'"'))->toBe(2)
         ->and($nav)->toContain('href="'.route('admin.dashboard').'"><i class="fas fa-home"></i> '.e(__('admin.sidebar.dashboard')));
 });
+
+test('the config menu leads to add-ons and server modules', function () {
+    $admin = Admin::factory()->create(['role_id' => AdminRole::factory()->fullAdmin()->create()->id]);
+
+    $html = $this->actingAs($admin, 'admin')->get(route('admin.dashboard'))->assertOk()->getContent();
+
+    expect($html)->toContain(route('admin.config.addons.modules'))
+        ->toContain(route('admin.config.server-modules'))
+        ->toContain(e(__('admin.nav.addon_modules')))
+        ->toContain(e(__('admin.modules.type_server')));
+});

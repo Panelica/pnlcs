@@ -3,7 +3,7 @@
 @section('content')
 
 <div class="page-header" style="display:flex;align-items:center;justify-content:space-between;">
-    <h1>{{ __('admin.registrars.title') }}</h1>
+    <h1><i class="fas fa-globe"></i> {{ __('admin.registrars.title') }}</h1>
 </div>
 
 @if(($registrars ?? collect())->isEmpty())

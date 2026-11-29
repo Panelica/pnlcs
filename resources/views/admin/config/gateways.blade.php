@@ -3,7 +3,7 @@
 @section('content')
 
 <div class="page-header" style="display:flex;align-items:center;justify-content:space-between;">
-    <h1>{{ __('admin.gateways.title') }}</h1>
+    <h1><i class="fas fa-credit-card"></i> {{ __('admin.gateways.title') }}</h1>
 </div>
 
 <p style="color:#666;font-size:13px;margin-bottom:15px;">{{ __('admin.gateways.description') }}</p>

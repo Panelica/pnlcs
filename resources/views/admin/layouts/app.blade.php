@@ -241,7 +241,8 @@
                     <li><a href="{{ route('admin.config.server-groups') }}">{{ __('admin.nav.server_groups') }}</a></li>
                     <li><a href="{{ route('admin.config.domain-pricing') }}">{{ __('admin.nav.domain_pricing') }}</a></li>
                     <li class="divider"></li>
-                    <li><a href="{{ route('admin.config.modules') }}">{{ __('admin.nav.modules') }}</a></li>
+                    <li><a href="{{ route('admin.config.addons.modules') }}">{{ __('admin.nav.addon_modules') }}</a></li>
+                    <li><a href="{{ route('admin.config.server-modules') }}">{{ __('admin.modules.type_server') }}</a></li>
                     <li><a href="{{ route('admin.config.gateways') }}">{{ __('admin.nav.payment_gateways') }}</a></li>
                     <li><a href="{{ route('admin.config.registrars') }}">{{ __('admin.nav.domain_registrars') }}</a></li>
                     <li><a href="{{ route('admin.config.sslModules') }}">{{ __('admin.nav.ssl_modules') }}</a></li>
@@ -457,7 +458,6 @@
             <li><a href="{{ route('admin.config.api-credentials') }}" @if($routeName === 'admin.config.api-credentials') class="active" @endif>{{ __('admin.nav.api_credentials') }}</a></li>
             <li><a href="https://docs.pnlcs.com/" target="_blank" rel="noopener">{{ __('admin.nav.user_guide') }}</a></li>
             <li><a href="{{ route('admin.api-docs') }}" @if($routeName === 'admin.api-docs') class="active" @endif>{{ __('admin.nav.api_documentation') }}</a></li>
-            <li><a href="{{ route('admin.config.modules') }}" @if($routeName === 'admin.config.modules') class="active" @endif>{{ __('admin.nav.modules') }}</a></li>
         </ul>
 
         <div class="sidebar-header"><i class="fas fa-credit-card"></i> {{ __('admin.sidebar.payments') }}</div>
@@ -505,7 +505,8 @@
             <li><a href="{{ route('admin.config.notifications') }}" @if($routeName === 'admin.config.notifications') class="active" @endif>{{ __('admin.nav.notification_channels') }}</a></li>
             <li><a href="{{ route('admin.config.ticket-spam') }}" @if($routeName === 'admin.config.ticket-spam') class="active" @endif>{{ __('admin.nav.ticket_spam_filter') }}</a></li>
             <li><a href="{{ route('admin.config.addons') }}" @if($routeName === 'admin.config.addons') class="active" @endif>{{ __('admin.nav.product_addons') }}</a></li>
-                    <li><a href="/admin/config/addons/modules">{{ __('admin.nav.addon_modules') }}</a></li>
+                    <li><a href="{{ route('admin.config.addons.modules') }}">{{ __('admin.nav.addon_modules') }}</a></li>
+                    <li><a href="{{ route('admin.config.server-modules') }}">{{ __('admin.modules.type_server') }}</a></li>
             <li><a href="{{ route('admin.config.bundles') }}" @if($routeName === 'admin.config.bundles') class="active" @endif>{{ __('admin.nav.product_bundles') }}</a></li>
             @if(auth('admin')->user()?->hasPermission('manage_updates'))
             <li><a href="{{ route('admin.config.updates') }}" @if($routeName === 'admin.config.updates') class="active" @endif><i class="fas fa-cloud-download-alt"></i> {{ __('admin.nav.updates') }}</a></li>
