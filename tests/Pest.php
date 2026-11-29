@@ -53,7 +53,8 @@ function ensureBankPaymentsTables(): void
 {
     if (Illuminate\Support\Facades\Schema::hasTable('bank_imports')
         && Illuminate\Support\Facades\Schema::hasTable('bank_payer_profiles')
-        && Illuminate\Support\Facades\Schema::hasColumn('bank_transactions', 'matching_status')) {
+        && Illuminate\Support\Facades\Schema::hasColumn('bank_transactions', 'matching_status')
+        && Illuminate\Support\Facades\Schema::hasColumn('bank_transactions', 'source')) {
         return;
     }
 

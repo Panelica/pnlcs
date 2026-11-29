@@ -13,6 +13,7 @@ Route::middleware(['web', 'admin.auth', 'admin.2fa', 'admin.permission:manage_in
     ->name('admin.bank-payments.')
     ->group(function () {
         Route::get('/', [BankPaymentsDashboardController::class, 'index'])->name('index');
+        Route::post('import-csv', [BankPaymentsDashboardController::class, 'importCsv'])->name('import.csv');
         Route::get('transactions', [BankTransactionController::class, 'index'])->name('transactions.index');
         Route::get('transactions/{transaction}', [BankTransactionController::class, 'show'])->name('transactions.show');
         Route::get('transactions/{transaction}/assign', [BankAssignmentController::class, 'show'])->name('transactions.assign');

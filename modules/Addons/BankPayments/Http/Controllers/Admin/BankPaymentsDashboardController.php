@@ -2,11 +2,16 @@
 
 namespace Modules\Addons\BankPayments\Http\Controllers\Admin;
 
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use InvalidArgumentException;
 use Modules\Addons\BankPayments\Models\BankMailbox;
 use Modules\Addons\BankPayments\Models\BankMessage;
 use Modules\Addons\BankPayments\Models\BankSyncLog;
 use Modules\Addons\BankPayments\Models\BankTransaction;
+use Modules\Addons\BankPayments\Services\BankCsvImporter;
 use Modules\Addons\BankPayments\Services\BankPaymentsSettings;
 
 class BankPaymentsDashboardController extends BankPaymentsController
@@ -24,7 +29,33 @@ class BankPaymentsDashboardController extends BankPaymentsController
             'pendingMatchCount' => BankTransaction::whereIn('matching_status', ['pending', 'unmatched', 'review', 'ambiguous', 'auto_ready', 'manual_currency', 'error'])->count(),
             'lastSync' => BankSyncLog::with('mailbox')->latest('started_at')->first(),
             'recentMessages' => BankMessage::with('mailbox')->latest('id')->limit(8)->get(),
+            'banks' => BankPaymentsSettings::banks(),
         ]);
+    }
+
+    public function importCsv(Request $request, BankCsvImporter $importer): RedirectResponse
+    {
+        $this->ensureActive();
+
+        $validated = $request->validate([
+            'csv' => ['required', 'file', 'mimes:csv,txt', 'max:10240'],
+            'bank' => ['required', Rule::in(array_keys(BankPaymentsSettings::banks()))],
+        ]);
+
+        try {
+            $result = $importer->import($request->file('csv'), $validated['bank']);
+        } catch (InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        if ($result['imported'] === 0 && $result['duplicates'] === 0 && $result['skipped'] === 0) {
+            return back()->with('info', __('bank-payments::dashboard.import_no_rows'));
+        }
+
+        return back()->with(
+            $result['imported'] > 0 ? 'success' : 'info',
+            __('bank-payments::dashboard.import_result', $result)
+        );
     }
 
     public function logs(): View

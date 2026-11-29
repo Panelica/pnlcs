@@ -15,6 +15,30 @@
     </form>
 </div>
 
+<div class="card" style="margin-bottom:16px;">
+    <form method="POST" action="{{ route('admin.bank-payments.import.csv') }}" enctype="multipart/form-data">
+        @csrf
+        <div class="card-body" style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;padding:14px 16px;">
+            <div style="flex:1 1 280px;min-width:220px;">
+                <label class="form-label" style="font-size:12px;">{{ __('bank-payments::dashboard.import_csv') }}</label>
+                <input type="file" name="csv" class="form-control" accept=".csv,text/csv,text/plain" required>
+            </div>
+            <div style="flex:0 1 260px;min-width:200px;">
+                <label class="form-label" style="font-size:12px;">{{ __('bank-payments::dashboard.import_bank') }}</label>
+                <select name="bank" class="form-control" required>
+                    @foreach($banks as $bankKey => $bank)
+                        <option value="{{ $bankKey }}">{{ __($bank['label'] ?? $bankKey) }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">
+                <i class="fas fa-file-import"></i> {{ __('bank-payments::dashboard.import_button') }}
+            </button>
+        </div>
+        <div style="padding:0 16px 14px;font-size:12px;color:var(--pn-muted);">{{ __('bank-payments::dashboard.import_csv_hint') }}</div>
+    </form>
+</div>
+
 @if(session('success'))
 <div class="alert alert-success" style="margin-bottom:16px;">{{ session('success') }}</div>
 @endif

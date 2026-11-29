@@ -17,4 +17,12 @@ return [
     'view_transactions' => 'Zobacz transakcje',
     'view_logs' => 'Zobacz logi',
     'test_mode_notice' => 'Tryb testowy: dodatek nie księguje płatności i nie modyfikuje faktur.',
+    'import_csv' => 'Import CSV',
+    'import_bank' => 'Bank / parser',
+    'import_button' => 'Importuj CSV',
+    'import_csv_hint' => 'Wybierz plik operacji CSV i bank, z którego pochodzi. Duplikaty zostaną pominięte.',
+    'import_result' => 'Zaimportowano: :imported, duplikaty: :duplicates, błędy: :errors, pominięte: :skipped.',
+    'import_no_rows' => 'Plik nie zawiera operacji do importu.',
+    'import_bad_file' => 'Nie udało się odczytać pliku CSV.',
+    'import_unknown_parser' => 'Wybrany bank nie ma parsera CSV.',
 ];

@@ -16,7 +16,7 @@ class BankTransaction extends Model
     protected $table = 'bank_transactions';
 
     protected $fillable = [
-        'bank_message_id', 'bank', 'operation_type', 'transaction_date',
+        'bank_message_id', 'source', 'import_file', 'bank', 'operation_type', 'transaction_date',
         'amount', 'currency', 'sender_name', 'sender_account',
         'recipient_account', 'reference', 'raw_payload', 'fingerprint',
         'matching_status', 'matching_score', 'matching_reason', 'matched_at',

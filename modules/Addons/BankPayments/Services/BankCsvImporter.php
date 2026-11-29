@@ -1,0 +1,106 @@
+<?php
+
+namespace Modules\Addons\BankPayments\Services;
+
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Log;
+use InvalidArgumentException;
+use Modules\Addons\BankPayments\Models\BankTransaction;
+use Modules\Addons\BankPayments\Services\Csv\BankCsvParser;
+use Throwable;
+
+class BankCsvImporter
+{
+    public function __construct(private readonly InvoiceMatcher $matcher) {}
+
+    /**
+     * @return array{imported: int, duplicates: int, errors: int, skipped: int}
+     */
+    public function import(UploadedFile $file, string $bank): array
+    {
+        $class = config('bank-payments.csv_parsers.'.$bank);
+
+        if (! is_string($class) || ! class_exists($class)) {
+            throw new InvalidArgumentException(__('bank-payments::dashboard.import_unknown_parser'));
+        }
+
+        /** @var BankCsvParser $parser */
+        $parser = app($class);
+        $contents = file_get_contents($file->getRealPath());
+
+        if ($contents === false) {
+            throw new InvalidArgumentException(__('bank-payments::dashboard.import_bad_file'));
+        }
+
+        $rows = $parser->parse($contents, $file->getClientOriginalName());
+        $imported = 0;
+        $duplicates = 0;
+        $errors = 0;
+        $skipped = 0;
+
+        foreach ($rows as $row) {
+            try {
+                $amount = round((float) ($row['amount'] ?? 0), 2);
+                $currency = strtoupper((string) ($row['currency'] ?? 'PLN'));
+                $date = $row['transaction_date'] ?? null;
+                $reference = $row['reference'] ?? null;
+
+                if ($amount <= 0 || $date === null) {
+                    $skipped++;
+                    continue;
+                }
+
+                $duplicate = BankTransaction::query()
+                    ->where('bank', $bank)
+                    ->whereDate('transaction_date', $date)
+                    ->where('amount', $amount)
+                    ->when($reference === null || $reference === '',
+                        fn ($query) => $query->where(fn ($inner) => $inner->whereNull('reference')->orWhere('reference', '')),
+                        fn ($query) => $query->where('reference', $reference))
+                    ->exists();
+
+                if ($duplicate) {
+                    $duplicates++;
+                    continue;
+                }
+
+                $fingerprint = hash('sha256', implode('|', [
+                    $date,
+                    number_format($amount, 2, '.', ''),
+                    $currency,
+                    (string) ($row['sender_account'] ?? ''),
+                    (string) $reference,
+                ]));
+
+                $transaction = BankTransaction::create([
+                    'bank_message_id' => null,
+                    'source' => 'csv',
+                    'import_file' => $file->getClientOriginalName(),
+                    'bank' => $bank,
+                    'operation_type' => data_get($row, 'raw_payload.operation_type'),
+                    'transaction_date' => $date,
+                    'amount' => $amount,
+                    'currency' => $currency,
+                    'sender_name' => $row['sender_name'] ?? null,
+                    'sender_account' => $row['sender_account'] ?? null,
+                    'recipient_account' => $row['recipient_account'] ?? null,
+                    'reference' => $reference,
+                    'raw_payload' => $row['raw_payload'] ?? null,
+                    'fingerprint' => $fingerprint,
+                ]);
+
+                $this->matcher->match($transaction);
+                $imported++;
+            } catch (Throwable $e) {
+                $errors++;
+                Log::warning('BankPayments: CSV row import failed', [
+                    'bank' => $bank,
+                    'file' => $file->getClientOriginalName(),
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
+
+        return compact('imported', 'duplicates', 'errors', 'skipped');
+    }
+}

@@ -7,6 +7,7 @@ use App\Models\Invoice;
 use App\Models\Setting;
 use App\Providers\AddonServiceProvider;
 use App\Services\AddonManager;
+use Illuminate\Http\UploadedFile;
 use Modules\Addons\BankPayments\Models\BankMailbox;
 use Modules\Addons\BankPayments\Models\BankMatch;
 use Modules\Addons\BankPayments\Models\BankMessage;
@@ -182,4 +183,37 @@ it('uses a learned payer to propose a future invoice for the same client', funct
         ->and($match->invoice_id)->toBe($next->id)
         ->and($match->criteria['learned_match'])->toBeTrue()
         ->and($match->criteria['client_match'])->toBeTrue();
+});
+
+
+it('imports Nest Bank operation CSV and skips duplicates on a second import', function () {
+    bankAssignmentBoot();
+    $this->actingAs(Admin::factory()->create(), 'admin');
+
+    $contents = file_get_contents(base_path('tests/Fixtures/BankPayments/nest-bank-operations.csv'));
+
+    $this->get(route('admin.bank-payments.index'))
+        ->assertOk()
+        ->assertSee(__('bank-payments::dashboard.import_csv'));
+
+    $this->post(route('admin.bank-payments.import.csv'), [
+        'bank' => 'nest_bank',
+        'csv' => UploadedFile::fake()->createWithContent('lista_operacji.csv', $contents),
+    ])->assertRedirect()->assertSessionHas('success');
+
+    $transactions = BankTransaction::where('source', 'csv')->orderBy('id')->get();
+
+    expect($transactions)->toHaveCount(2)
+        ->and($transactions[0]->bank_message_id)->toBeNull()
+        ->and((float) $transactions[0]->amount)->toBe(1314.87)
+        ->and($transactions[1]->transaction_date?->toDateString())->toBe('2026-11-02')
+        ->and((float) $transactions[1]->amount)->toBe(553.5)
+        ->and($transactions[1]->reference)->toContain('R2026/10/NR-157');
+
+    $this->post(route('admin.bank-payments.import.csv'), [
+        'bank' => 'nest_bank',
+        'csv' => UploadedFile::fake()->createWithContent('lista_operacji.csv', $contents),
+    ])->assertRedirect()->assertSessionHas('info');
+
+    expect(BankTransaction::where('source', 'csv')->count())->toBe(2);
 });

@@ -17,4 +17,12 @@ return [
     'view_transactions' => 'View transactions',
     'view_logs' => 'View logs',
     'test_mode_notice' => 'Test mode: the addon does not book payments or modify invoices.',
+    'import_csv' => 'Import CSV',
+    'import_bank' => 'Bank / parser',
+    'import_button' => 'Import CSV',
+    'import_csv_hint' => 'Choose the CSV operation file and the bank that exported it. Duplicates are skipped.',
+    'import_result' => 'Imported: :imported, duplicates: :duplicates, errors: :errors, skipped: :skipped.',
+    'import_no_rows' => 'The file contains no operations to import.',
+    'import_bad_file' => 'The CSV file could not be read.',
+    'import_unknown_parser' => 'The selected bank has no CSV parser.',
 ];
