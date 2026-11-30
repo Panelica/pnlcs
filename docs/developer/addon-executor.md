@@ -233,6 +233,32 @@ guarded by both the environment and `ADDONS_TEST_MODULE_ENABLED`. Outside that
 guard it throws `AddonModuleUnavailableException`, which the executor records
 as `unsupported` rather than retrying.
 
+## Panelica dedicated IPv4
+
+The Panelica hosting module implements `ServiceAddonModuleInterface` for one
+add-on: a single dedicated IPv4 address. Configure the product add-on as:
+
+```text
+fulfillment_module = panelica
+operation          = increment
+parameter          = dedicated_ipv4
+value              = 1
+unit               = (empty)
+auto_fulfill       = on
+```
+
+On apply the module reads `GET /v1/ip-addresses/available`, skips IPv6, primary
+and already assigned addresses, and patches the service account with
+`PATCH /v1/accounts/{id}` and `ip_address_ids` (the existing ids plus the new
+one). It records the chosen id under
+`service.module_data['dedicated_ipv4']['executions'][execution_id]` before the
+remote write, so a retry reuses the same address instead of allocating another.
+
+On removal the module only unassigns the address recorded for the applied
+execution. It refuses to remove the primary address or an address assigned to
+another account, leaving those for manual review. It never deletes the IP
+resource itself.
+
 ## Example executor use
 
 ```php

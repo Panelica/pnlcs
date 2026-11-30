@@ -2,15 +2,22 @@
 
 namespace Modules\Servers\Panelica;
 
+use App\Contracts\HostsAccountDomains;
+use App\Contracts\ServiceAddonModuleInterface;
 use App\Enums\ServiceStatus;
+use App\Models\DockerAppCredential;
+use App\Models\Product;
 use App\Models\Server;
 use App\Models\Service;
+use App\Support\Addons\AddonInstruction;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Modules\Servers\AbstractServerModule;
 
-class PanelicaModule extends AbstractServerModule implements \App\Contracts\HostsAccountDomains
+class PanelicaModule extends AbstractServerModule implements HostsAccountDomains, ServiceAddonModuleInterface
 {
     /**
      * Seconds to wait for the panel to accept a connection. A customer's page
@@ -403,7 +410,6 @@ class PanelicaModule extends AbstractServerModule implements \App\Contracts\Host
 
         return is_array($config) ? $config : [];
     }
-
 
     /**
      * A per-service address for a customer who already has an account here.
@@ -1913,7 +1919,7 @@ class PanelicaModule extends AbstractServerModule implements \App\Contracts\Host
         // the panel carried on building it.
         try {
             $resp = $this->post($server, '/v1/docker/templates/'.rawurlencode($slug).'/deploy', $payload, timeout: self::DEPLOY_TIMEOUT);
-        } catch (\Illuminate\Http\Client\ConnectionException $e) {
+        } catch (ConnectionException $e) {
             return $this->buildResult(false, __('panelica.install_still_running'));
         }
         if ($resp->status() === 403) {
@@ -2028,7 +2034,6 @@ class PanelicaModule extends AbstractServerModule implements \App\Contracts\Host
         return $domainId !== '' && array_key_exists($domainId, $this->accountDomains($service));
     }
 
-
     /**
      * Keep what the panel said about reaching a freshly installed app.
      *
@@ -2055,7 +2060,7 @@ class PanelicaModule extends AbstractServerModule implements \App\Contracts\Host
         }
 
         try {
-            \App\Models\DockerAppCredential::updateOrCreate(
+            DockerAppCredential::updateOrCreate(
                 ['service_id' => $service->id, 'container_id' => $containerId],
                 [
                     'container_name' => (string) ($data['container_name'] ?? $slug),
@@ -2073,11 +2078,11 @@ class PanelicaModule extends AbstractServerModule implements \App\Contracts\Host
     /**
      * Access details for the apps on this service, keyed by container id.
      *
-     * @return array<string, \App\Models\DockerAppCredential>
+     * @return array<string, DockerAppCredential>
      */
     public function containerAccessDetails(Service $service): array
     {
-        return \App\Models\DockerAppCredential::forService((int) $service->id);
+        return DockerAppCredential::forService((int) $service->id);
     }
 
     /**
@@ -2307,7 +2312,7 @@ class PanelicaModule extends AbstractServerModule implements \App\Contracts\Host
         // Measured after removing a container: the row stayed behind, so every
         // install-and-remove left an encrypted credential for something that no
         // longer exists.
-        \App\Models\DockerAppCredential::where('service_id', $service->id)
+        DockerAppCredential::where('service_id', $service->id)
             ->whereIn('container_id', $removed)->delete();
 
         return $this->buildResult(true, __('panelica.app_removed'));
@@ -2841,7 +2846,7 @@ class PanelicaModule extends AbstractServerModule implements \App\Contracts\Host
      *
      * @return array{problems: list<string>, warnings: list<string>}
      */
-    public function packageChangeProblems(Service $service, \App\Models\Product $newProduct): array
+    public function packageChangeProblems(Service $service, Product $newProduct): array
     {
         $out = ['problems' => [], 'warnings' => []];
         // The account first: getServer() picks and records a server for a
@@ -4317,6 +4322,585 @@ class PanelicaModule extends AbstractServerModule implements \App\Contracts\Host
         $accountId = $this->linkedAccountId($service);
 
         return ($server && $accountId) ? [$server, $accountId] : [null, null];
+    }
+
+    // -------------------------------------------------------------------------
+    // Dedicated IPv4 add-on
+    // -------------------------------------------------------------------------
+
+    /**
+     * The only technical add-on Panelica fulfils itself is one extra IPv4
+     * address. The executor validates these capabilities before it calls the
+     * module, so a misconfigured product add-on is refused instead of being
+     * sent to the panel as an unknown instruction.
+     */
+    public function addonCapabilities(): array
+    {
+        return [
+            'operations' => ['increment'],
+            'parameters' => [
+                'dedicated_ipv4' => ['unit' => null, 'min' => 1, 'max' => 1],
+            ],
+        ];
+    }
+
+    public function validateAddon(Service $service, AddonInstruction $instruction): array
+    {
+        if ($instruction->operation !== 'increment'
+            || $instruction->parameter !== 'dedicated_ipv4'
+            || (float) $instruction->value !== 1.0) {
+            return $this->buildResult(false, __('panelica.ip_addon_invalid_parameter'));
+        }
+
+        if (! $this->getServer($service)) {
+            return $this->buildResult(false, __('panelica.no_server'));
+        }
+
+        if (trim((string) ($this->getModuleData($service)['panelica_user_id'] ?? '')) === '') {
+            return $this->buildResult(false, __('panelica.ip_addon_no_user'));
+        }
+
+        return $this->buildResult(true, __('panelica.ip_addon_valid'));
+    }
+
+    public function applyAddon(Service $service, AddonInstruction $instruction): array
+    {
+        if ($instruction->operation !== 'increment' || $instruction->parameter !== 'dedicated_ipv4') {
+            return $this->buildResult(false, __('panelica.ip_addon_invalid_parameter'));
+        }
+
+        $server = $this->getServer($service);
+        if (! $server) {
+            return $this->buildResult(false, __('panelica.no_server'), ['retryable' => false]);
+        }
+
+        try {
+            return Cache::lock('panelica:ip-addon:server:'.$server->id, 60)
+                ->block(10, fn () => $this->applyDedicatedIpv4($service, $instruction, $server));
+        } catch (LockTimeoutException) {
+            return $this->buildResult(false, __('panelica.ip_addon_locked'), ['retryable' => true]);
+        }
+    }
+
+    public function removeAddon(Service $service, AddonInstruction $instruction): array
+    {
+        $server = $this->getServer($service);
+        if (! $server) {
+            return $this->buildResult(false, __('panelica.no_server'), ['retryable' => false]);
+        }
+
+        try {
+            return Cache::lock('panelica:ip-addon:server:'.$server->id, 60)
+                ->block(10, fn () => $this->removeDedicatedIpv4($service, $instruction, $server));
+        } catch (LockTimeoutException) {
+            return $this->buildResult(false, __('panelica.ip_addon_locked'), ['retryable' => true]);
+        }
+    }
+
+    public function getAddonStatus(Service $service, AddonInstruction $instruction): array
+    {
+        $state = $this->dedicatedIpv4State($service);
+        $key = $this->ipRecordKey($state, $instruction);
+
+        if ($key === null) {
+            return $this->buildResult(true, __('panelica.ip_addon_absent'), ['applied' => false]);
+        }
+
+        $record = $state['executions'][$key];
+
+        return $this->buildResult(true, __('panelica.ip_addon_status'), [
+            'applied' => ($record['status'] ?? '') === 'applied',
+            'ip_id' => $record['ip_id'] ?? null,
+            'ip_address' => $record['ip_address'] ?? null,
+        ]);
+    }
+
+    private function applyDedicatedIpv4(Service $service, AddonInstruction $instruction, Server $server): array
+    {
+        $userId = trim((string) ($this->getModuleData($service)['panelica_user_id'] ?? ''));
+        if ($userId === '') {
+            return $this->buildResult(false, __('panelica.ip_addon_no_user'), ['retryable' => false]);
+        }
+
+        $account = $this->accountIpIds($server, $userId);
+        if (! $account['success']) {
+            return $this->buildResult(false, __('panelica.ip_addon_account_failed'), [
+                'retryable' => $this->panelRetryable($account['status']),
+            ]);
+        }
+
+        $state = $this->dedicatedIpv4State($service);
+        $key = $this->ipRecordKey($state, $instruction);
+        $record = $key !== null ? $state['executions'][$key] : null;
+
+        if ($record !== null && ($record['status'] ?? '') === 'removed') {
+            return $this->buildResult(false, __('panelica.ip_addon_already_removed_apply'), ['retryable' => false]);
+        }
+
+        if ($record !== null && ! empty($record['ip_id']) && in_array((string) $record['ip_id'], $account['ids'], true)) {
+            $this->markIpRecord($service, $state, $key, 'applied', []);
+
+            return $this->buildResult(true, __('panelica.ip_addon_already_applied', [
+                'ip' => (string) ($record['ip_address'] ?? $record['ip_id']),
+            ]), ['idempotent' => true]);
+        }
+
+        $ipId = $record !== null ? (string) ($record['ip_id'] ?? '') : '';
+        $ip = null;
+
+        if ($ipId !== '') {
+            $lookup = $this->ipAddress($server, $ipId);
+
+            if (! $lookup['success']) {
+                return $this->buildResult(false, __('panelica.ip_addon_selection_failed'), [
+                    'retryable' => $this->panelRetryable($lookup['status']),
+                ]);
+            }
+
+            if ($lookup['ip'] !== null) {
+                $ip = $lookup['ip'];
+                $assigned = trim((string) ($ip['assigned_to_user_id'] ?? ''));
+                if ($assigned !== '' && $assigned !== $userId) {
+                    return $this->buildResult(false, __('panelica.ip_addon_in_use'), ['retryable' => false]);
+                }
+                if (! empty($ip['is_primary'])) {
+                    return $this->buildResult(false, __('panelica.ip_addon_primary'), ['retryable' => false]);
+                }
+            }
+        }
+
+        if ($ip === null) {
+            $available = $this->availableIpv4($server, $this->reservedIpIds($service, $server));
+
+            if (! $available['success']) {
+                return $this->buildResult(false, __('panelica.ip_addon_selection_failed'), [
+                    'retryable' => $this->panelRetryable($available['status']),
+                ]);
+            }
+
+            if ($available['ip'] === null) {
+                return $this->buildResult(false, __('panelica.ip_addon_no_capacity'), ['retryable' => true]);
+            }
+
+            $ip = $available['ip'];
+            $ipId = (string) $ip['id'];
+            $key = (string) $instruction->executionId;
+            $record = [
+                'execution_id' => $instruction->executionId,
+                'service_addon_id' => $instruction->serviceAddonId,
+                'ip_id' => $ipId,
+                'ip_address' => (string) ($ip['ip_address'] ?? ''),
+                'status' => 'reserved',
+                'reserved_at' => now()->toIso8601String(),
+            ];
+            $state['executions'][$key] = $record;
+            $this->saveDedicatedIpv4State($service, $state);
+        } elseif (in_array($ipId, $account['ids'], true)) {
+            $this->markIpRecord($service, $state, $key, 'applied', []);
+
+            return $this->buildResult(true, __('panelica.ip_addon_already_applied', [
+                'ip' => (string) ($record['ip_address'] ?? $ipId),
+            ]), ['idempotent' => true]);
+        }
+
+        $ids = array_values(array_unique(array_merge($account['ids'], [$ipId])));
+        $response = $this->patch($server, '/v1/accounts/'.rawurlencode($userId), ['ip_address_ids' => $ids]);
+
+        if (! $response->successful()) {
+            $reason = (string) ($response->json('message') ?? $response->json('error') ?? $response->body());
+
+            return $this->buildResult(false, __('panelica.ip_addon_assign_failed', ['error' => $reason]), [
+                'retryable' => $this->panelRetryable($response->status()),
+            ]);
+        }
+
+        $verified = $this->accountIpIds($server, $userId);
+        if (! $verified['success'] || ! in_array($ipId, $verified['ids'], true)) {
+            return $this->buildResult(false, __('panelica.ip_addon_verify_failed'), [
+                'retryable' => $verified['success'] ? true : $this->panelRetryable($verified['status']),
+            ]);
+        }
+
+        $this->markIpRecord($service, $state, $key, 'applied', ['assigned_at' => now()->toIso8601String()]);
+
+        return $this->buildResult(true, __('panelica.ip_addon_applied', [
+            'ip' => (string) ($ip['ip_address'] ?? $ipId),
+        ]), ['ip_id' => $ipId, 'ip_address' => (string) ($ip['ip_address'] ?? '')]);
+    }
+
+    private function removeDedicatedIpv4(Service $service, AddonInstruction $instruction, Server $server): array
+    {
+        $userId = trim((string) ($this->getModuleData($service)['panelica_user_id'] ?? ''));
+        if ($userId === '') {
+            return $this->buildResult(false, __('panelica.ip_addon_no_user'), ['retryable' => false]);
+        }
+
+        $state = $this->dedicatedIpv4State($service);
+        $key = $this->ipRecordKey($state, $instruction);
+
+        if ($key === null) {
+            return $this->buildResult(false, __('panelica.ip_addon_missing_record'), ['manual_required' => true]);
+        }
+
+        $record = $state['executions'][$key];
+        if (($record['status'] ?? '') === 'removed') {
+            return $this->buildResult(true, __('panelica.ip_addon_already_removed', [
+                'ip' => (string) ($record['ip_address'] ?? $record['ip_id'] ?? ''),
+            ]), ['idempotent' => true]);
+        }
+
+        $ipId = (string) ($record['ip_id'] ?? '');
+        if ($ipId === '') {
+            return $this->buildResult(false, __('panelica.ip_addon_missing_record'), ['manual_required' => true]);
+        }
+
+        if ($this->ipClaimedByOtherAddon($service, $server, $ipId, $instruction->serviceAddonId)) {
+            return $this->buildResult(false, __('panelica.ip_addon_claimed'), ['manual_required' => true]);
+        }
+
+        $account = $this->accountIpIds($server, $userId);
+        if (! $account['success']) {
+            return $this->buildResult(false, __('panelica.ip_addon_account_failed'), [
+                'retryable' => $this->panelRetryable($account['status']),
+            ]);
+        }
+
+        if (! in_array($ipId, $account['ids'], true)) {
+            $this->markIpRecord($service, $state, $key, 'removed', ['removed_at' => now()->toIso8601String()]);
+
+            return $this->buildResult(true, __('panelica.ip_addon_already_removed', [
+                'ip' => (string) ($record['ip_address'] ?? $ipId),
+            ]), ['idempotent' => true]);
+        }
+
+        $lookup = $this->ipAddress($server, $ipId);
+        if (! $lookup['success']) {
+            return $this->buildResult(false, __('panelica.ip_addon_release_failed', ['error' => $lookup['message']]), [
+                'retryable' => $this->panelRetryable($lookup['status']),
+            ]);
+        }
+
+        if ($lookup['ip'] !== null) {
+            if (! empty($lookup['ip']['is_primary'])) {
+                return $this->buildResult(false, __('panelica.ip_addon_primary'), ['manual_required' => true]);
+            }
+
+            $assigned = trim((string) ($lookup['ip']['assigned_to_user_id'] ?? ''));
+            if ($assigned !== '' && $assigned !== $userId) {
+                return $this->buildResult(false, __('panelica.ip_addon_in_use'), ['manual_required' => true]);
+            }
+        }
+
+        $ids = array_values(array_filter($account['ids'], fn (string $id) => $id !== $ipId));
+        $response = $this->patch($server, '/v1/accounts/'.rawurlencode($userId), ['ip_address_ids' => $ids]);
+
+        if (! $response->successful()) {
+            $reason = (string) ($response->json('message') ?? $response->json('error') ?? $response->body());
+
+            return $this->buildResult(false, __('panelica.ip_addon_release_failed', ['error' => $reason]), [
+                'retryable' => $this->panelRetryable($response->status()),
+            ]);
+        }
+
+        $verified = $this->accountIpIds($server, $userId);
+        if (! $verified['success'] || in_array($ipId, $verified['ids'], true)) {
+            return $this->buildResult(false, __('panelica.ip_addon_release_verify_failed'), [
+                'retryable' => $verified['success'] ? true : $this->panelRetryable($verified['status']),
+            ]);
+        }
+
+        $this->markIpRecord($service, $state, $key, 'removed', ['removed_at' => now()->toIso8601String()]);
+
+        return $this->buildResult(true, __('panelica.ip_addon_removed', [
+            'ip' => (string) ($record['ip_address'] ?? $ipId),
+        ]), ['ip_id' => $ipId]);
+    }
+
+    /** @return array<string, mixed> */
+    private function dedicatedIpv4State(Service $service): array
+    {
+        $state = $this->getModuleData($service)['dedicated_ipv4'] ?? [];
+        if (! is_array($state)) {
+            return ['executions' => []];
+        }
+
+        if (! is_array($state['executions'] ?? null)) {
+            $state['executions'] = [];
+        }
+
+        return $state;
+    }
+
+    /** @param array<string, mixed> $state */
+    private function saveDedicatedIpv4State(Service $service, array $state): void
+    {
+        $this->setModuleData($service, ['dedicated_ipv4' => $state]);
+    }
+
+    /**
+     * Find the record for this instruction, preferring the apply that a removal
+     * points at. The service-add-on id lets a retry of the same purchase find
+     * its reservation instead of allocating a second address.
+     *
+     * @param  array<string, mixed>  $state
+     */
+    private function ipRecordKey(array $state, AddonInstruction $instruction): ?string
+    {
+        $executions = $state['executions'] ?? [];
+        $candidates = array_filter([
+            $instruction->appliedExecutionId !== null ? (string) $instruction->appliedExecutionId : null,
+            (string) $instruction->executionId,
+        ]);
+
+        foreach ($candidates as $candidate) {
+            if (isset($executions[$candidate]) && is_array($executions[$candidate])) {
+                return $candidate;
+            }
+        }
+
+        foreach ($executions as $key => $record) {
+            if (! is_array($record)) {
+                continue;
+            }
+            if ((int) ($record['service_addon_id'] ?? 0) === $instruction->serviceAddonId
+                && ($record['status'] ?? '') !== 'removed') {
+                return (string) $key;
+            }
+        }
+
+        return null;
+    }
+
+    /** @param array<string, mixed> $state */
+    private function markIpRecord(Service $service, array $state, string $key, string $status, array $extra): void
+    {
+        if (! isset($state['executions'][$key]) || ! is_array($state['executions'][$key])) {
+            return;
+        }
+
+        $state['executions'][$key] = array_merge($state['executions'][$key], $extra, [
+            'status' => $status,
+            'updated_at' => now()->toIso8601String(),
+        ]);
+        $this->saveDedicatedIpv4State($service, $state);
+    }
+
+    /**
+     * The account's currently assigned address ids. A failed lookup is told
+     * apart from an account with no addresses, because only the first may be
+     * retried.
+     *
+     * @return array{success: bool, status: int, ids: array<int, string>, message: string}
+     */
+    private function accountIpIds(Server $server, string $userId): array
+    {
+        $response = $this->get($server, '/v1/accounts/'.rawurlencode($userId));
+
+        if (! $response->successful()) {
+            return [
+                'success' => false,
+                'status' => $response->status(),
+                'ids' => [],
+                'message' => (string) ($response->json('message') ?? $response->json('error') ?? $response->body()),
+            ];
+        }
+
+        $account = $response->json('data') ?? $response->json();
+        if (! is_array($account)
+            || (! array_key_exists('ip_addresses', $account) && ! array_key_exists('ip_address_ids', $account))) {
+            return ['success' => false, 'status' => 0, 'ids' => [], 'message' => 'Account response has no IP list.'];
+        }
+
+        $raw = $account['ip_addresses'] ?? $account['ip_address_ids'];
+        if (! is_array($raw)) {
+            return ['success' => false, 'status' => 0, 'ids' => [], 'message' => 'Account IP list is not an array.'];
+        }
+
+        return [
+            'success' => true,
+            'status' => $response->status(),
+            'ids' => $this->normaliseIpIds($raw),
+            'message' => '',
+        ];
+    }
+
+    private function normaliseIpIds(mixed $raw): array
+    {
+        if (! is_array($raw)) {
+            return [];
+        }
+
+        $ids = [];
+        foreach ($raw as $entry) {
+            $id = is_array($entry) ? ($entry['id'] ?? null) : (is_string($entry) ? $entry : null);
+            $id = trim((string) $id);
+            if ($id !== '') {
+                $ids[] = $id;
+            }
+        }
+
+        return array_values(array_unique($ids));
+    }
+
+    /**
+     * Addresses already promised to an add-on on this server but not yet
+     * confirmed by the panel. Another add-on must not take one while the first
+     * execution is between its local reservation and the account PATCH.
+     *
+     * @return array<int, string>
+     */
+    private function reservedIpIds(Service $service, Server $server): array
+    {
+        $ids = [];
+
+        $collect = function (mixed $state) use (&$ids): void {
+            if (! is_array($state) || ! is_array($state['executions'] ?? null)) {
+                return;
+            }
+
+            foreach ($state['executions'] as $record) {
+                if (is_array($record)
+                    && ($record['status'] ?? '') !== 'removed'
+                    && trim((string) ($record['ip_id'] ?? '')) !== '') {
+                    $ids[] = (string) $record['ip_id'];
+                }
+            }
+        };
+
+        foreach ($this->dedicatedIpv4States($service, $server) as $state) {
+            $collect($state);
+        }
+
+        return array_values(array_unique($ids));
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function dedicatedIpv4States(Service $service, Server $server): array
+    {
+        $states = [$this->dedicatedIpv4State($service)];
+
+        $others = Service::query()
+            ->where('server_id', $server->id)
+            ->whereKeyNot($service->id)
+            ->whereNotNull('module_data->dedicated_ipv4')
+            ->get(['id', 'module_data']);
+
+        foreach ($others as $other) {
+            $state = $other->module_data['dedicated_ipv4'] ?? null;
+            if (is_array($state)) {
+                $states[] = $state;
+            }
+        }
+
+        return $states;
+    }
+
+    /** Whether another add-on still records the same address as active. */
+    private function ipClaimedByOtherAddon(Service $service, Server $server, string $ipId, int $serviceAddonId): bool
+    {
+        foreach ($this->dedicatedIpv4States($service, $server) as $state) {
+            foreach (($state['executions'] ?? []) as $record) {
+                if (! is_array($record)
+                    || ($record['status'] ?? '') === 'removed'
+                    || (int) ($record['service_addon_id'] ?? 0) === $serviceAddonId) {
+                    continue;
+                }
+
+                if (trim((string) ($record['ip_id'] ?? '')) === $ipId) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * The first free IPv4 address on the panel. IPv6, the server's primary
+     * address, and addresses promised to another add-on are never handed to a
+     * customer as an extra IPv4.
+     *
+     * @param  array<int, string>  $excludeIds
+     * @return array{success: bool, status: int, ip: array<string, mixed>|null, message: string}
+     */
+    private function availableIpv4(Server $server, array $excludeIds = []): array
+    {
+        $response = $this->get($server, '/v1/ip-addresses/available');
+
+        if (! $response->successful()) {
+            return [
+                'success' => false,
+                'status' => $response->status(),
+                'ip' => null,
+                'message' => (string) ($response->json('message') ?? $response->json('error') ?? $response->body()),
+            ];
+        }
+
+        $rows = $response->json('data') ?? $response->json() ?? [];
+        if (! is_array($rows)) {
+            $rows = [];
+        }
+
+        foreach ($rows as $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+
+            $type = strtolower(trim((string) ($row['ip_type'] ?? $row['type'] ?? 'ipv4')));
+            $address = trim((string) ($row['ip_address'] ?? ''));
+            $id = trim((string) ($row['id'] ?? ''));
+
+            if ($type !== 'ipv4' || $id === ''
+                || in_array($id, $excludeIds, true)
+                || filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) === false
+                || ! empty($row['is_primary'])
+                || trim((string) ($row['assigned_to_user_id'] ?? '')) !== '') {
+                continue;
+            }
+
+            return ['success' => true, 'status' => $response->status(), 'ip' => $row, 'message' => ''];
+        }
+
+        return ['success' => true, 'status' => $response->status(), 'ip' => null, 'message' => ''];
+    }
+
+    /** @return array{success: bool, status: int, ip: array<string, mixed>|null, message: string} */
+    private function ipAddress(Server $server, string $ipId): array
+    {
+        $response = $this->get($server, '/v1/ip-addresses/'.rawurlencode($ipId));
+
+        if ($response->status() === 404) {
+            return ['success' => true, 'status' => 404, 'ip' => null, 'message' => ''];
+        }
+
+        if (! $response->successful()) {
+            return [
+                'success' => false,
+                'status' => $response->status(),
+                'ip' => null,
+                'message' => (string) ($response->json('message') ?? $response->json('error') ?? $response->body()),
+            ];
+        }
+
+        $ip = $response->json('data') ?? $response->json();
+
+        if (! is_array($ip) || trim((string) ($ip['id'] ?? '')) === '') {
+            return ['success' => false, 'status' => 0, 'ip' => null, 'message' => 'IP response has no address.'];
+        }
+
+        return [
+            'success' => true,
+            'status' => $response->status(),
+            'ip' => $ip,
+            'message' => '',
+        ];
+    }
+
+    private function panelRetryable(int $status): bool
+    {
+        return $status === 0 || $status === 429 || $status >= 500;
     }
 
     public function testConnection(Server $server): bool
