@@ -366,6 +366,16 @@ class SystemApiController extends BaseApiController
             $query->whereRaw('LOWER(server_type) = ?', [strtolower((string) $request->module)]);
         }
 
+        // visible=1 asks for what the store shows: neither hidden nor retired.
+        // Opt-in, not the default, because this endpoint is a staff tool behind
+        // an API credential and an integration that lists everything - a
+        // migration tool, a stock report - is entitled to the hidden ones.
+        // Raised in issue #525, where the request was a catalogue a public
+        // website could read.
+        if ($request->boolean('visible')) {
+            $query->active();
+        }
+
         return $this->success(['products' => $query->get()->toArray()]);
     }
 

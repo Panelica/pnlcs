@@ -508,6 +508,28 @@ test('getproducts honours the documented pid filter, and addannouncement its pub
     expect((bool) \App\Models\Announcement::find($id)->published)->toBeFalse();
 });
 
+/*
+ * visible=1 asks getproducts for what the store shows (issue #525, where a
+ * provider wanted the catalogue for their marketing site and got the hidden
+ * products too). Opt-in: without it the endpoint still lists everything,
+ * because it is a staff tool behind a credential and a migration or stock
+ * report is entitled to the hidden ones.
+ */
+test('getproducts can be asked for the visible catalogue only', function () {
+    $h = auditHeaders(auditFullAdmin());
+    $shown = Product::factory()->create(['hidden' => false, 'retired' => false]);
+    $hidden = Product::factory()->create(['hidden' => true, 'retired' => false]);
+    $retired = Product::factory()->create(['hidden' => false, 'retired' => true]);
+
+    $all = collect($this->withHeaders($h)->get('/api/v1/getproducts')->json('products'))->pluck('id');
+    expect($all)->toContain($shown->id, $hidden->id, $retired->id);
+
+    $visible = collect($this->withHeaders($h)->get('/api/v1/getproducts?visible=1')->json('products'))->pluck('id');
+    expect($visible)->toContain($shown->id)
+        ->and($visible)->not->toContain($hidden->id)
+        ->and($visible)->not->toContain($retired->id);
+});
+
 test('updateticket changes the subject it documents', function () {
     $h = auditHeaders(auditFullAdmin());
     $ticket = Ticket::factory()->create(['title' => 'Old subject']);
