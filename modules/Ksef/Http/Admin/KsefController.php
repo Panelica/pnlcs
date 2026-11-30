@@ -40,10 +40,21 @@ class KsefController extends Controller
         }
 
         if ($tab === 'sent') {
+            // A submission still pending, or one that failed on its first try,
+            // has no sent_at yet. It is listed in the month it was queued, so
+            // it stays visible and its Resend button reachable.
             $records = KsefInvoice::with(['invoice.client', 'correction'])
-                ->whereYear('sent_at', $year)
-                ->whereMonth('sent_at', $month)
-                ->orderByDesc('sent_at')
+                ->where(function ($query) use ($year, $month): void {
+                    $query->where(function ($sent) use ($year, $month): void {
+                        $sent->whereYear('sent_at', $year)->whereMonth('sent_at', $month);
+                    })->orWhere(function ($queued) use ($year, $month): void {
+                        $queued->whereNull('sent_at')
+                            ->whereYear('created_at', $year)
+                            ->whereMonth('created_at', $month);
+                    });
+                })
+                ->orderByRaw('COALESCE(sent_at, created_at) DESC')
+                ->orderByDesc('id')
                 ->paginate(20);
         } else {
             $records = KsefImportedInvoice::query()

@@ -184,3 +184,24 @@ it('opens an imported invoice and downloads its XML', function () {
         ->assertHeader('Content-Type', 'application/xml')
         ->assertSee('<Faktura>', false);
 });
+
+it('lists a pending or failed submission on the sent tab so it can be resent', function () {
+    $admin = Admin::factory()->create();
+    $client = Client::factory()->create();
+    $pending = Invoice::factory()->create(['client_id' => $client->id, 'total' => 10, 'invoice_num' => 'KSEF-PENDING-1']);
+    $failed = Invoice::factory()->create(['client_id' => $client->id, 'total' => 10, 'invoice_num' => 'KSEF-FAILED-1']);
+    $old = Invoice::factory()->create(['client_id' => $client->id, 'total' => 10, 'invoice_num' => 'KSEF-OLD-1']);
+
+    KsefInvoice::create(['invoice_id' => $pending->id, 'status' => 'pending']);
+    $error = KsefInvoice::create(['invoice_id' => $failed->id, 'status' => 'error', 'error_message' => 'timeout']);
+    $previous = KsefInvoice::create(['invoice_id' => $old->id, 'status' => 'error']);
+    $previous->forceFill(['created_at' => now()->subMonthsNoOverflow(2)])->save();
+
+    $this->actingAs($admin, 'admin')
+        ->get(route('admin.ksef.index'))
+        ->assertOk()
+        ->assertSee('KSEF-PENDING-1')
+        ->assertSee('KSEF-FAILED-1')
+        ->assertSee(route('admin.ksef.resend', $error), false)
+        ->assertDontSee('KSEF-OLD-1');
+});
