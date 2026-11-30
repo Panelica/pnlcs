@@ -182,6 +182,24 @@ class AddonExecutionService
                 return $this->finish($execution, AddonExecutionStatus::Failed, null, __('addons.executor.configuration_missing'), null, $attempt, $claimToken);
             }
 
+            // The add-on names the module it was written for. On a service
+            // run by another module the same operation and parameter can mean
+            // something else, so it is not sent there.
+            $expected = strtolower(trim((string) ($config['module'] ?? '')));
+            $actual = strtolower(trim((string) ($service->server?->type ?? $service->product?->server_type ?? '')));
+
+            if ($expected !== '' && $expected !== $actual) {
+                return $this->finish(
+                    $execution,
+                    AddonExecutionStatus::Unsupported,
+                    null,
+                    __('addons.executor.module_mismatch', ['expected' => $expected, 'actual' => $actual !== '' ? $actual : '-']),
+                    null,
+                    $attempt,
+                    $claimToken
+                );
+            }
+
             $this->assertNoSecrets($config);
 
             $problem = $this->validateCapabilities($module, $config);
