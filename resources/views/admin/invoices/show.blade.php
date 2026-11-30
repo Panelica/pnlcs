@@ -18,6 +18,23 @@
             <button type="submit" class="btn btn-danger btn-sm">{{ __('common.actions.cancel') }}</button>
         </form>
         @endif
+        @if($invoice->isProforma())
+        @php
+            $canDeleteProforma = $proformaDeletion['can_delete'] ?? false;
+            $detachedOrders = ($proformaDeletion['orders'] ?? collect())
+                ->map(fn ($order) => $order->order_num ?: '#'.$order->id)
+                ->implode(', ');
+            $deleteProformaNum = $invoice->invoice_num ?: '#'.$invoice->id;
+            $confirmDeleteProforma = $detachedOrders !== ''
+                ? __('admin.invoices.confirm_delete_proforma_orders', ['num' => $deleteProformaNum, 'orders' => $detachedOrders])
+                : __('admin.invoices.confirm_delete_proforma', ['num' => $deleteProformaNum]);
+        @endphp
+        <form method="POST" action="{{ route('admin.invoices.destroy', $invoice) }}" style="display:inline;" @if($canDeleteProforma) onsubmit="return pnConfirm(event, @js($confirmDeleteProforma))" @endif>
+            @csrf
+            @method('DELETE')
+            <button type="submit" class="btn btn-danger btn-sm" @if(!$canDeleteProforma) disabled title="{{ __('admin.invoices.delete_proforma_blocked') }}" @endif>{{ __('admin.invoices.delete_proforma') }}</button>
+        </form>
+        @endif
         <form method="POST" action="{{ route('admin.invoices.send', $invoice) }}" style="display:inline;">
             @csrf
             <button type="submit" class="btn btn-default btn-sm">{{ __('admin.invoices.send') }}</button>

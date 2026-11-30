@@ -8,15 +8,20 @@ use App\Http\Traits\CsvExportable;
 use App\Mail\InvoiceCreatedMail;
 use App\Mail\PaymentReminderMail;
 use App\Models\ActivityLog;
+use App\Models\BillableItem;
 use App\Models\Client;
 use App\Models\Currency;
 use App\Models\Invoice;
 use App\Models\InvoiceChargeAttempt;
 use App\Models\InvoiceItem;
 use App\Models\InvoiceProduct;
+use App\Models\Order;
+use App\Models\PaymentMethod;
+use App\Models\PaymentNotification;
 use App\Models\Product;
 use App\Models\Setting;
 use App\Models\TaxRule;
+use App\Services\AutoChargeService;
 use App\Services\InvoicePdfService;
 use App\Services\InvoiceService;
 use App\Services\Module\ModuleRegistry;
@@ -24,6 +29,9 @@ use App\Services\PaymentService;
 use App\Support\AutoCharge;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -119,13 +127,15 @@ class InvoiceController extends Controller
         // gateway can charge. chargeNow() asks the rest again, under its claim.
         $canChargeNow = AutoCharge::enabled()
             && in_array(strtolower((string) $invoice->status), [InvoiceStatus::Unpaid->value, InvoiceStatus::Overdue->value, InvoiceStatus::PartiallyPaid->value], true)
-            && \App\Models\PaymentMethod::query()
+            && PaymentMethod::query()
                 ->where('client_id', $invoice->client_id)
-                ->where('status', \App\Models\PaymentMethod::STATUS_ACTIVE)
+                ->where('status', PaymentMethod::STATUS_ACTIVE)
                 ->whereIn('gateway_name', array_keys(app(ModuleRegistry::class)->tokenisedGateways()))
                 ->exists();
 
-        return view('admin.invoices.show', compact('invoice', 'taxRules', 'activityLog', 'chargeReview', 'canChargeNow'));
+        $proformaDeletion = $this->proformaDeletionState($invoice);
+
+        return view('admin.invoices.show', compact('invoice', 'taxRules', 'activityLog', 'chargeReview', 'canChargeNow', 'proformaDeletion'));
     }
 
     /**
@@ -157,7 +167,7 @@ class InvoiceController extends Controller
      * scheduled run: pressing the button twice, or while the 06:45 run has the
      * invoice, charges once.
      */
-    public function chargeNow(Invoice $invoice, \App\Services\AutoChargeService $charger): RedirectResponse
+    public function chargeNow(Invoice $invoice, AutoChargeService $charger): RedirectResponse
     {
         $outcome = $charger->chargeNow($invoice);
 
@@ -169,7 +179,7 @@ class InvoiceController extends Controller
         );
 
         $key = 'admin.invoices.charge_now_'.$outcome;
-        $message = \Illuminate\Support\Facades\Lang::has($key) ? __($key) : __('admin.invoices.charge_now_refused', ['reason' => $outcome]);
+        $message = Lang::has($key) ? __($key) : __('admin.invoices.charge_now_refused', ['reason' => $outcome]);
 
         return back()->with($outcome === 'charged' ? 'success' : 'error', $message);
     }
@@ -620,6 +630,106 @@ class InvoiceController extends Controller
         $this->invoiceService->cancelInvoice($invoice);
 
         return back()->with('success', __('admin.messages.invoice_cancelled', ['num' => $invoice->invoice_num]));
+    }
+
+    /**
+     * Delete an unused proforma. Unlike cancellation this removes the document
+     * itself, so it is limited to a proforma that has no money or legal trail.
+     * Orders pointing at it are detached rather than left with a dead invoice.
+     */
+    public function destroy(Invoice $invoice): RedirectResponse
+    {
+        $admin = $this->adminName();
+
+        $result = DB::transaction(function () use ($invoice, $admin): array {
+            $locked = Invoice::whereKey($invoice->id)->lockForUpdate()->first();
+
+            if (! $locked) {
+                return ['deleted' => false, 'orders' => ''];
+            }
+
+            $state = $this->proformaDeletionState($locked);
+            if (! $state['can_delete']) {
+                return ['deleted' => false, 'orders' => ''];
+            }
+
+            $orders = $state['orders']
+                ->map(fn (Order $order) => $order->order_num ?: '#'.$order->id)
+                ->implode(', ');
+
+            foreach ($state['orders'] as $order) {
+                $order->update(['invoice_id' => null]);
+
+                ActivityLog::log(
+                    __('admin.invoices.proforma_order_detached_log', [
+                        'order' => $order->order_num ?: '#'.$order->id,
+                        'num' => $locked->invoice_num ?: '#'.$locked->id,
+                    ]),
+                    $admin,
+                    $order->client_id
+                );
+            }
+
+            ActivityLog::log(
+                __('admin.invoices.proforma_deleted_log', ['num' => $locked->invoice_num ?: '#'.$locked->id]),
+                $admin,
+                $locked->client_id,
+                $locked->id
+            );
+
+            $locked->delete();
+
+            return ['deleted' => true, 'orders' => $orders];
+        });
+
+        if (! $result['deleted']) {
+            return back()->with('error', __('admin.invoices.delete_proforma_blocked'));
+        }
+
+        $num = $invoice->invoice_num ?: '#'.$invoice->id;
+
+        return redirect()->route('admin.invoices.index')->with('success', $result['orders'] !== ''
+            ? __('admin.invoices.proforma_deleted_orders', ['num' => $num, 'orders' => $result['orders']])
+            : __('admin.invoices.proforma_deleted', ['num' => $num]));
+    }
+
+    /**
+     * Whether a proforma can be hard-deleted, and which orders point at it.
+     *
+     * Cancellation keeps the document and returns money. Deletion removes the
+     * row, so it must never be used on something that has become evidence of a
+     * payment or a legal document.
+     *
+     * @return array{can_delete: bool, orders: Collection<int, Order>}
+     */
+    private function proformaDeletionState(Invoice $invoice): array
+    {
+        $orders = Order::where('invoice_id', $invoice->id)->orderBy('id')->get();
+
+        if (! $invoice->isProforma()) {
+            return ['can_delete' => false, 'orders' => $orders];
+        }
+
+        if (! in_array(strtolower((string) $invoice->status), [
+            InvoiceStatus::Draft->value,
+            InvoiceStatus::Unpaid->value,
+            InvoiceStatus::Overdue->value,
+            InvoiceStatus::Cancelled->value,
+        ], true)) {
+            return ['can_delete' => false, 'orders' => $orders];
+        }
+
+        if (round((float) $invoice->credit, 2) > 0
+            || $invoice->replacementInvoice()->exists()
+            || $invoice->transactions()->exists()
+            || $invoice->chargeAttempt()->exists()
+            || $invoice->ksefInvoice()->exists()
+            || PaymentNotification::where('invoice_id', $invoice->id)->exists()
+            || BillableItem::where('invoice_id', $invoice->id)->exists()) {
+            return ['can_delete' => false, 'orders' => $orders];
+        }
+
+        return ['can_delete' => true, 'orders' => $orders];
     }
 
     /**
