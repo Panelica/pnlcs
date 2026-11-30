@@ -79,10 +79,21 @@ function ensureBankPaymentsTables(): void
         $connection->rollBack();
     }
 
-    Illuminate\Support\Facades\Artisan::call('migrate', [
-        '--path' => 'modules/Addons/BankPayments/Database/Migrations',
-        '--force' => true,
-    ]);
+    /*
+     * The migrator directly, not Artisan::call('migrate'): calling an Artisan
+     * command builds the console application for this process, and a service
+     * provider that registers a command AFTERWARDS - which is what booting an
+     * addon in a test does - pushes its registration into
+     * Illuminate\Console\Application::starting(), where only an application
+     * built later will see it. So in a worker whose database had no addon
+     * tables yet, this line used to leave the addon's own commands missing for
+     * the rest of that test, and BankSyncEndpointTest failed with
+     * "The command pnlcs:bank-payments:sync does not exist" - but only in
+     * whichever worker happened to run the first bank-payments test, which is
+     * why it looked random. Reproduced on purpose against a worker database
+     * with no bank tables; green with the migrator.
+     */
+    app('migrator')->run([base_path('modules/Addons/BankPayments/Database/Migrations')]);
 
     if ($wasInTransaction) {
         $connection->beginTransaction();
