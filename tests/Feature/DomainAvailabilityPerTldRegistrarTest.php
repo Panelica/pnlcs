@@ -36,6 +36,8 @@ function perTldSetup(array $pricing): void
     Setting::set('default_registrar', 'domainnameapi', 'general');
     RegistrarSettings::updateOrCreate(['registrar' => 'domainnameapi', 'setting' => 'reseller_id'], ['value' => 'reseller-1']);
     RegistrarSettings::updateOrCreate(['registrar' => 'domainnameapi', 'setting' => 'api_key'], ['value' => 'key-1']);
+    RegistrarSettings::updateOrCreate(['registrar' => 'domainnameapi', 'setting' => 'visible'], ['value' => '1']);
+    RegistrarSettings::updateOrCreate(['registrar' => 'fakeepp', 'setting' => 'visible'], ['value' => '1']);
     foreach ($pricing as $i => [$extension, $registrar]) {
         DomainPricing::updateOrCreate(['extension' => $extension], [
             'register_price' => 9.99, 'transfer_price' => 9.99, 'renew_price' => 9.99,
@@ -122,4 +124,15 @@ it('check() for one name follows the TLD registrar too', function () {
     Http::assertNothingSent();
     expect(PerTldFakeRegistrar::$asked)->toBe(['free-one.test'])
         ->and($result)->toMatchArray(['available' => true, 'checked' => true]);
+});
+
+it('does not ask a registrar that was switched off', function () {
+    perTldSetup([['.test', 'fakeepp']]);
+    RegistrarSettings::updateOrCreate(['registrar' => 'fakeepp', 'setting' => 'visible'], ['value' => '0']);
+
+    $results = app(DomainAvailability::class)->checkMany(['free-name.test']);
+
+    expect(PerTldFakeRegistrar::$asked)->toBe([])
+        ->and(app(WhoisLookup::class)->asked)->toBe(['free-name.test'])
+        ->and($results['free-name.test']['checked'])->toBeFalse();
 });

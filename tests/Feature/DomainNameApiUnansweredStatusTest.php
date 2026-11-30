@@ -18,6 +18,7 @@ function dnaUsSettings(): void
 {
     RegistrarSettings::updateOrCreate(['registrar' => 'domainnameapi', 'setting' => 'reseller_id'], ['value' => 'reseller-1']);
     RegistrarSettings::updateOrCreate(['registrar' => 'domainnameapi', 'setting' => 'api_key'], ['value' => 'key-1']);
+    RegistrarSettings::updateOrCreate(['registrar' => 'domainnameapi', 'setting' => 'visible'], ['value' => '1']);
 }
 
 function dnaUsWhois(bool $checked, bool $available = false): object
