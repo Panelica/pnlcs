@@ -16,7 +16,7 @@ class SyncAddonDueDatesCommand extends Command
 {
     protected $signature = 'pnlcs:sync-addon-due-dates {--dry-run : Report changes without saving them}';
 
-    protected $description = 'Set active, pending and draft addon due dates to their service date';
+    protected $description = 'Set the due date of every addon that has not ended to its service date';
 
     public function handle(): int
     {

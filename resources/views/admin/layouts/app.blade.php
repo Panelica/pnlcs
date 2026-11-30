@@ -507,8 +507,8 @@
             <li><a href="{{ route('admin.config.notifications') }}" @if($routeName === 'admin.config.notifications') class="active" @endif>{{ __('admin.nav.notification_channels') }}</a></li>
             <li><a href="{{ route('admin.config.ticket-spam') }}" @if($routeName === 'admin.config.ticket-spam') class="active" @endif>{{ __('admin.nav.ticket_spam_filter') }}</a></li>
             <li><a href="{{ route('admin.config.addons') }}" @if($routeName === 'admin.config.addons') class="active" @endif>{{ __('admin.nav.product_addons') }}</a></li>
-                    <li><a href="{{ route('admin.config.addons.modules') }}">{{ __('admin.nav.addon_modules') }}</a></li>
-                    <li><a href="{{ route('admin.config.server-modules') }}">{{ __('admin.modules.type_server') }}</a></li>
+            <li><a href="{{ route('admin.config.addons.modules') }}" @if($routeName === 'admin.config.addons.modules') class="active" @endif>{{ __('admin.nav.addon_modules') }}</a></li>
+            <li><a href="{{ route('admin.config.server-modules') }}" @if($routeName === 'admin.config.server-modules') class="active" @endif>{{ __('admin.modules.type_server') }}</a></li>
             <li><a href="{{ route('admin.config.bundles') }}" @if($routeName === 'admin.config.bundles') class="active" @endif>{{ __('admin.nav.product_bundles') }}</a></li>
             @if(auth('admin')->user()?->hasPermission('manage_updates'))
             <li><a href="{{ route('admin.config.updates') }}" @if($routeName === 'admin.config.updates') class="active" @endif><i class="fas fa-cloud-download-alt"></i> {{ __('admin.nav.updates') }}</a></li>

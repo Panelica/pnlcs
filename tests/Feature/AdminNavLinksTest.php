@@ -30,3 +30,13 @@ test('the config menu leads to add-ons and server modules', function () {
         ->toContain($entry('admin.config.addons.modules', __('admin.nav.addon_modules')))
         ->toContain($entry('admin.config.server-modules', __('admin.modules.type_server')));
 });
+
+test('the config menu marks the add-on and server module pages as the current page', function () {
+    $admin = Admin::factory()->create(['role_id' => AdminRole::factory()->fullAdmin()->create()->id]);
+
+    foreach (['admin.config.addons.modules', 'admin.config.server-modules'] as $route) {
+        $html = $this->actingAs($admin, 'admin')->get(route($route))->assertOk()->getContent();
+
+        expect($html)->toMatch('#<a href="'.preg_quote(route($route), '#').'"\s+class="active"\s*>#');
+    }
+});
