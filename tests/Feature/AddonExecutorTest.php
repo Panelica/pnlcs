@@ -606,16 +606,20 @@ it('does not auto-resume a failed execution from enqueueApply', function () {
     $execution = $executor->enqueueApply($addon);
     $execution->update(['status' => AddonExecutionStatus::Failed]);
 
+    /*
+     * The fake is reset first, so this asserts what the name says - the second
+     * call enqueues nothing - without depending on what the first call's
+     * DB::afterCommit did. Measured here: that callback DOES run inside the
+     * test transaction, the first job reaches the fake, and asserting nothing
+     * was ever pushed therefore failed on behaviour that is correct. Resetting
+     * passes whether the callback defers or not.
+     */
+    Queue::fake();
+
     $again = $executor->enqueueApply($addon);
 
     expect($again->id)->toBe($execution->id)
         ->and($again->status)->toBe(AddonExecutionStatus::Failed);
 
-    /*
-     * The first call defers its job with DB::afterCommit, and this test's
-     * transaction ends only after the assertions, so no job reaches the fake
-     * yet. What matters is that the second call, against an execution that
-     * has failed, enqueues nothing.
-     */
     Queue::assertNothingPushed();
 });
