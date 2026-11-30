@@ -34,8 +34,11 @@ class BankCsvImporter
             throw new InvalidArgumentException(__('bank-payments::dashboard.import_unknown_parser'));
         }
 
+        // A Standard (auto) statement names no bank, while the transfers read
+        // from the bank's e-mails carry the mailbox's bank. Confirming against
+        // the e-mails therefore looks across every bank for a standard file.
         $emailActive = BankMailbox::query()
-            ->where('bank', $bank)
+            ->when($bank !== 'standard', fn ($query) => $query->where('bank', $bank))
             ->where('active', true)
             ->exists();
 
@@ -156,10 +159,18 @@ class BankCsvImporter
         return compact('imported', 'verified', 'duplicates', 'errors', 'skipped');
     }
 
+    /**
+     * Transfers already known for this statement row. A named bank also sees
+     * rows an earlier Standard (auto) import stored, and a standard file sees
+     * every bank's rows, so neither path books one transfer twice.
+     */
     private function matchingTransactions(string $bank, mixed $date, float $amount, string $currency, ?string $reference)
     {
         return BankTransaction::query()
-            ->where('bank', $bank)
+            ->when(
+                $bank !== 'standard',
+                fn ($query) => $query->whereIn('bank', [$bank, 'standard'])
+            )
             ->whereDate('transaction_date', $date)
             ->where('amount', $amount)
             ->where('currency', $currency)

@@ -382,6 +382,66 @@ it('imports a CSV through the Standard (auto) option', function () {
         ->and($transactions[1]->reference)->toBe('R2026/10/NR-157');
 });
 
+it('confirms an e-mail transfer from a Standard (auto) statement instead of storing it again', function () {
+    bankAssignmentBoot();
+    $this->actingAs(Admin::factory()->create(), 'admin');
+
+    $email = bankAssignmentTransaction('EXAMPLE BUYER', 1314.87);
+    $email->update(['reference' => 'PRO-2026/11-000005', 'transaction_date' => '2026-11-27']);
+
+    $contents = file_get_contents(base_path('tests/Fixtures/BankPayments/nest-bank-operations.csv'));
+
+    $this->post(route('admin.bank-payments.import.csv'), [
+        'bank' => 'standard',
+        'csv' => UploadedFile::fake()->createWithContent('lista_operacji.csv', $contents),
+    ])->assertRedirect()->assertSessionHas('success');
+
+    $email->refresh();
+
+    expect($email->verified_at)->not->toBeNull()
+        ->and($email->verification_source)->toBe('csv')
+        ->and(BankTransaction::where('amount', 1314.87)->count())->toBe(1)
+        ->and(BankTransaction::where('source', 'csv')->count())->toBe(1);
+});
+
+it('runs a verification-only import with the Standard (auto) option', function () {
+    bankAssignmentBoot();
+    $this->actingAs(Admin::factory()->create(), 'admin');
+
+    $email = bankAssignmentTransaction('EXAMPLE BUYER', 1314.87);
+    $email->update(['reference' => 'PRO-2026/11-000005', 'transaction_date' => '2026-11-27']);
+
+    $contents = file_get_contents(base_path('tests/Fixtures/BankPayments/nest-bank-operations.csv'));
+
+    $this->post(route('admin.bank-payments.import.csv'), [
+        'bank' => 'standard',
+        'verify_only' => '1',
+        'csv' => UploadedFile::fake()->createWithContent('lista_operacji.csv', $contents),
+    ])->assertRedirect()->assertSessionHas('success');
+
+    expect($email->fresh()->verified_at)->not->toBeNull()
+        ->and(BankTransaction::where('source', 'csv')->count())->toBe(0);
+});
+
+it('does not store a bank statement row again that a Standard (auto) import already stored', function () {
+    bankAssignmentBoot();
+    $this->actingAs(Admin::factory()->create(), 'admin');
+
+    $contents = file_get_contents(base_path('tests/Fixtures/BankPayments/nest-bank-operations.csv'));
+
+    $this->post(route('admin.bank-payments.import.csv'), [
+        'bank' => 'standard',
+        'csv' => UploadedFile::fake()->createWithContent('lista_operacji.csv', $contents),
+    ])->assertRedirect()->assertSessionHas('success');
+
+    $this->post(route('admin.bank-payments.import.csv'), [
+        'bank' => 'nest_bank',
+        'csv' => UploadedFile::fake()->createWithContent('lista_operacji.csv', $contents),
+    ])->assertRedirect()->assertSessionHas('info');
+
+    expect(BankTransaction::where('source', 'csv')->count())->toBe(2);
+});
+
 /*
  * #511's case, kept through the merge with the statement import: one chosen
  * status arrives as a string and whereIn() wants a list, so the filter
