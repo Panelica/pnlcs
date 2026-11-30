@@ -2821,7 +2821,7 @@ return [
     'settings.invoice_days_before_due' => 'Emetti le fatture di rinnovo (giorni prima della scadenza)',
     'settings.consolidated_billing_day' => 'Giorno di fatturazione consolidata',
     'settings.consolidated_billing_off' => 'Disattivato: ogni rinnovo viene fatturato separatamente',
-    'settings.consolidated_billing_hint' => 'In questo giorno del mese ogni cliente riceve una sola fattura per tutto ciò che si rinnova prima dello stesso giorno del mese successivo (più i giorni indicati sopra). Nel frattempo vengono emessi solo i rinnovi che altrimenti sarebbero fatturati in ritardo.',
+    'settings.consolidated_billing_hint' => 'In questo giorno del mese ogni cliente riceve una sola fattura per tutto ciò che si rinnova prima dello stesso giorno del mese successivo (più i giorni indicati sopra). Nel frattempo vengono emessi solo i rinnovi che altrimenti sarebbero fatturati in ritardo. Le date di rinnovo non vengono spostate al giorno di fatturazione; arriva prima solo la fattura.',
     'settings.invoice_renewals_separately' => 'Fattura ogni rinnovo separatamente, così un cliente può rinnovare un servizio e lasciarne scadere un altro',
     'settings.default_nameservers' => 'Nameserver predefiniti',
     'settings.default_nameservers_hint' => 'Usati nella registrazione o nel trasferimento di domini quando non vengono forniti altri nameserver.',
