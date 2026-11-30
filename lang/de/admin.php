@@ -1523,6 +1523,8 @@ return [
     'gateways.desc_stripe' => 'Akzeptieren Sie Kredit-/Debitkartenzahlungen über Stripe.',
     'gateways.description' => 'Konfigurieren Sie Zahlungs-Gateway-Module für die Annahme von Zahlungen von Kunden.',
     'gateways.enable_gateway' => 'Aktivieren Sie dieses Gateway',
+    'gateways.display_name' => 'Anzeigename',
+    'gateways.display_name_hint' => 'Was der Kunde an der Kasse und auf Rechnungen sieht. Leer lassen, um den übersetzten Namen zu verwenden.',
     'gateways.gateway' => 'Tor',
     'gateways.mode_live' => 'Lebe',
     'gateways.mode_sandbox' => 'Sandkasten',

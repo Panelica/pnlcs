@@ -39,6 +39,17 @@
                     </label>
                 </div>
 
+                {{-- What the customer sees, independent of the module's key.
+                     Left empty the translated name is used, which is what an
+                     installation that never touches this keeps. --}}
+                <div class="form-group">
+                    <label style="font-size:13px;">{{ __('admin.gateways.display_name') }}</label>
+                    <input type="text" name="settings[display_name]" maxlength="{{ PNLCS_MAX_GATEWAY_DISPLAY_NAME }}"
+                           value="{{ $gw->values['display_name'] ?? '' }}"
+                           placeholder="{{ $gw->default_label }}" class="form-control">
+                    <p style="font-size:12px;color:#888;margin:6px 0 0;">{{ __('admin.gateways.display_name_hint') }}</p>
+                </div>
+
                 @forelse($gw->fields as $field)
                     @php
                         $key = $field['name'];

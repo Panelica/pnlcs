@@ -1523,6 +1523,8 @@ return [
     'gateways.desc_stripe' => 'Przyjmuj płatności kartą kredytową/debetową przez Stripe.',
     'gateways.description' => 'Skonfiguruj moduły bramek płatności, aby przyjmować płatności od klientów.',
     'gateways.enable_gateway' => 'Włącz tę bramkę',
+    'gateways.display_name' => 'Nazwa wyświetlana',
+    'gateways.display_name_hint' => 'To, co klient widzi przy płatności i na fakturach. Puste pole oznacza nazwę z tłumaczenia.',
     'gateways.gateway' => 'Bramka',
     'gateways.mode_live' => 'Produkcyjny',
     'gateways.mode_sandbox' => 'Testowy',

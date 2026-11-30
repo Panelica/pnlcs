@@ -54,6 +54,54 @@ if (! function_exists('initial')) {
         return mb_strtoupper($first);
     }
 }
+if (! defined('PNLCS_MAX_GATEWAY_DISPLAY_NAME')) {
+    /** As long a gateway name as an invoice line has room for. */
+    define('PNLCS_MAX_GATEWAY_DISPLAY_NAME', 60);
+}
+if (! function_exists('gateway_display_names')) {
+    /**
+     * The display names operators have given their gateways, read once.
+     *
+     * One query for every name on the first call of the request, because
+     * payment_method_label() is called from invoice lists, exports, the PDF and
+     * the checkout - a lookup per call would be a query per row.
+     *
+     * Wrapped: this helper runs during install and inside migrations, where
+     * gateway_settings need not exist yet, and a label is never worth an
+     * exception.
+     *
+     * @return array<string, string>
+     */
+    function gateway_display_names(): array
+    {
+        // Memoised in the container rather than in a static: the container is
+        // rebuilt per request and per test, so a name written during a test is
+        // not carried into the next one.
+        if (app()->bound('pnlcs.gateway_display_names')) {
+            return app('pnlcs.gateway_display_names');
+        }
+
+        try {
+            $names = App\Models\GatewaySettings::query()
+                ->where('setting', 'display_name')
+                ->pluck('value', 'gateway')
+                // Bounded on the way out, not on the way in: gateway_settings
+                // holds TEXT and the generic settings sanitiser does not limit
+                // a value's length, so the API's updatemoduleconfiguration or
+                // a hand-edited row could otherwise put a kilobyte of text on
+                // an invoice. MAX_DISPLAY_NAME matches the form's maxlength.
+                ->map(fn ($value) => mb_substr(trim((string) $value), 0, PNLCS_MAX_GATEWAY_DISPLAY_NAME))
+                ->filter(fn (string $value) => $value !== '')
+                ->all();
+        } catch (Throwable) {
+            $names = [];
+        }
+
+        app()->instance('pnlcs.gateway_display_names', $names);
+
+        return $names;
+    }
+}
 if (! function_exists('payment_method_label')) {
     /**
      * A payment method key as the customer-facing label.
@@ -61,11 +109,24 @@ if (! function_exists('payment_method_label')) {
      * The panel stores keys like 'banktransfer' or 'stripe' and a couple of
      * views printed ucfirst($method), which showed "Banktransfer" whatever
      * language the customer was in. The label comes from the translations now.
+     *
+     * An operator can override it per gateway on the gateway's own settings
+     * card (issue #522): what the customer sees at checkout and on the invoice
+     * should not be tied to the module's key. The override is one name for
+     * every language - it is a brand, not a translation - and an empty value
+     * falls back to the translation, which is what every installation that
+     * never touches this keeps.
      */
     function payment_method_label(string $method): string
     {
         if ($method === '' || $method === 'none') {
             return $method;
+        }
+
+        $custom = gateway_display_names()[$method] ?? null;
+
+        if ($custom !== null && $custom !== '') {
+            return $custom;
         }
 
         $key = 'messages.payment_method.'.$method;

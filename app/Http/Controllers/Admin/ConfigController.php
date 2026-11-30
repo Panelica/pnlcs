@@ -1170,6 +1170,9 @@ class ConfigController extends Controller
                 return (object) [
                     'name' => $name,
                     'label' => payment_method_label($name) ?: ($module?->getModuleName() ?? ucfirst($name)),
+                    // The label WITHOUT the operator's override, so the field's
+                    // placeholder shows what clearing it would go back to.
+                    'default_label' => $module?->getModuleName() ?: ucwords(str_replace('_', ' ', $name)),
                     'fields' => $module?->getConfigFields() ?? [],
                     'values' => $values->toArray(),
                     'active' => (string) ($values['active'] ?? '0') === '1',

@@ -1523,6 +1523,8 @@ return [
     'gateways.desc_stripe' => '通过 Stripe 接受信用卡或借记卡付款。',
     'gateways.description' => '配置用于接收客户付款的支付网关模块。',
     'gateways.enable_gateway' => '启用此支付网关',
+    'gateways.display_name' => '显示名称',
+    'gateways.display_name_hint' => '客户在结账页面和发票上看到的名称。留空则使用翻译后的名称。',
     'gateways.gateway' => '支付网关',
     'gateways.mode_live' => '正式环境',
     'gateways.mode_sandbox' => '沙盒环境',

@@ -1513,6 +1513,8 @@ return [
     'gateways.desc_stripe' => 'Stripe üzerinden kredi/banka kartı ödemesi alın.',
     'gateways.description' => 'Müşterilerden ödeme almak için ödeme yöntemi modüllerini yapılandırın.',
     'gateways.enable_gateway' => 'Bu ödeme yöntemini etkinleştir',
+    'gateways.display_name' => 'Görünen ad',
+    'gateways.display_name_hint' => 'Müşterinin ödeme adımında ve faturalarda gördüğü ad. Boş bırakılırsa çevrilmiş ad kullanılır.',
     'gateways.gateway' => 'Ödeme Yöntemi',
     'gateways.mode_live' => 'Canlı',
     'gateways.mode_sandbox' => 'Test Ortamı',

@@ -1523,6 +1523,8 @@ return [
     'gateways.desc_stripe' => 'Accept credit/debit card payments via Stripe.',
     'gateways.description' => 'Configure payment gateway modules for accepting payments from customers.',
     'gateways.enable_gateway' => 'Enable this gateway',
+    'gateways.display_name' => 'Display name',
+    'gateways.display_name_hint' => 'What the customer sees at checkout and on invoices. Leave empty to use the translated name.',
     'gateways.gateway' => 'Gateway',
     'gateways.mode_live' => 'Live',
     'gateways.mode_sandbox' => 'Sandbox',
