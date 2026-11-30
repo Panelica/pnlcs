@@ -7,6 +7,8 @@
     <a href="{{ route('admin.bank-payments.matches.index') }}" class="btn btn-default btn-sm">{{ __('bank-payments::matches.title') }}</a>
 </div>
 <p style="font-size:13px;color:var(--pn-muted);margin:0;">
-    {{ __('bank-payments::settings.mode') }}: {{ __('bank-payments::settings.mode_test') }}.<br>
-    {{ __('bank-payments::dashboard.test_mode_notice') }}
+    {{ __('bank-payments::settings.mode') }}: {{ __('bank-payments::settings.mode_'.$mode) }}.
+    @if($mode === 'test')
+        <br>{{ __('bank-payments::dashboard.test_mode_notice') }}
+    @endif
 </p>

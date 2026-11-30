@@ -2,7 +2,7 @@
 
 return [
     'title' => 'Bank payments',
-    'subtitle' => 'Mailbox reading, transfer parsing and invoice match proposals — no booking.',
+    'subtitle' => 'Mailbox reading, transfer parsing and invoice matching.',
     'sync_all' => 'Sync active mailboxes',
     'mailboxes' => 'Mailboxes',
     'active_mailboxes' => 'Active mailboxes',
@@ -24,6 +24,7 @@ return [
     'import_result' => 'Imported: :imported, confirmed: :verified, duplicates: :duplicates, errors: :errors, skipped: :skipped.',
     'import_no_rows' => 'The file contains no operations to import.',
     'import_bad_file' => 'The statement file could not be read.',
+    'import_invalid_camt' => 'The file is not a valid ISO 20022 camt.053 statement.',
     'import_unknown_parser' => 'The selected bank has no statement parser.',
     'import_verify_only' => 'Verification only',
     'import_verify_requires_mailbox' => 'This bank has no active email mailbox; verification-only import is unavailable.',

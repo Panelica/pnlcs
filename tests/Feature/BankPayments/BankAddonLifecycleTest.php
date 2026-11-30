@@ -81,3 +81,33 @@ it('describes e-mail and statement formats in the add-on description', function 
             ->toContain('CAMT.053');
     }
 });
+
+it('names the mode it runs in and shows the test notice only in test mode', function () {
+    bootBankPaymentsAddon();
+    $admin = Admin::factory()->create();
+
+    \App\Models\AddonSetting::setSetting('bank_payments', 'mode', 'auto');
+
+    $this->actingAs($admin, 'admin')
+        ->get(route('admin.bank-payments.index'))
+        ->assertOk()
+        ->assertSee(__('bank-payments::settings.mode_auto'))
+        ->assertDontSee(__('bank-payments::settings.mode_test'))
+        ->assertDontSee(__('bank-payments::dashboard.test_mode_notice'));
+
+    \App\Models\AddonSetting::setSetting('bank_payments', 'mode', 'test');
+
+    $this->actingAs($admin, 'admin')
+        ->get(route('admin.bank-payments.index'))
+        ->assertOk()
+        ->assertSee(__('bank-payments::settings.mode_test'))
+        ->assertSee(__('bank-payments::dashboard.test_mode_notice'));
+});
+
+it('answers its upgrade in the admin language', function () {
+    app()->setLocale('en');
+
+    $result = app(AddonManager::class)->find('bank_payments')->upgrade('1.0.0');
+
+    expect($result['message'])->toBe('Upgraded from 1.0.0.');
+});

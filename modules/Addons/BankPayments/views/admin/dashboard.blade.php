@@ -46,9 +46,11 @@
     </form>
 </div>
 
+@if($mode === 'test')
 <div class="alert" style="margin-bottom:16px;background:#fff8e5;border:1px solid #f1d58b;color:#6b5200;font-size:13px;">
     {{ __('bank-payments::dashboard.test_mode_notice') }}
 </div>
+@endif
 
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:18px;">
     @foreach([
@@ -70,7 +72,7 @@
 <div class="card" style="margin-bottom:16px;">
     <div class="card-body" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 16px;">
         <div style="font-size:13px;">
-            <strong>{{ __('bank-payments::dashboard.mode') }}:</strong> {{ __('bank-payments::settings.mode_test') }}
+            <strong>{{ __('bank-payments::dashboard.mode') }}:</strong> {{ __('bank-payments::settings.mode_'.$mode) }}
             @if($lastSync)
                 <span style="color:var(--pn-muted);margin-left:14px;">
                     {{ __('bank-payments::dashboard.last_sync') }}:

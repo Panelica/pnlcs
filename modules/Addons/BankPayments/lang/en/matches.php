@@ -2,7 +2,7 @@
 
 return [
     'title' => 'Matching queue',
-    'subtitle' => 'Proposed matches between transfers and open invoices. Stage 3 does not book payments.',
+    'subtitle' => 'Proposed matches between transfers and open invoices.',
     'no_matches' => 'No transactions need matching.',
     'transaction' => 'Transaction',
     'invoice' => 'Invoice',
@@ -23,7 +23,7 @@ return [
     'currency_not_supported' => 'Currency other than PLN — manual review required.',
     'no_amount' => 'Transaction amount is missing.',
     'multiple_candidates' => 'More than one invoice matches — manual review required.',
-    'auto_ready' => 'Full match — ready for later booking.',
+    'auto_ready' => 'Full match: number, amount and client.',
     'review' => 'Manual review required.',
     'status_auto_ready' => 'Ready',
     'status_review' => 'Review',
