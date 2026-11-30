@@ -18,6 +18,9 @@ class ImapBankMailboxClient implements BankMailboxClient
     /** @var Connection|false|null */
     private $stream = null;
 
+    /** A host name or an IPv4 address: letters, digits, dots and hyphens. */
+    public const HOST_PATTERN = '/^[A-Za-z0-9](?:[A-Za-z0-9.-]{0,253}[A-Za-z0-9])?$/';
+
     private ?int $connectedMailboxId = null;
 
     private string $lastError = '';
@@ -148,6 +151,12 @@ class ImapBankMailboxClient implements BankMailboxClient
     {
         if (! function_exists('imap_open')) {
             $this->lastError = __('bank-payments::messages.imap_missing');
+
+            return false;
+        }
+
+        if (! preg_match(self::HOST_PATTERN, (string) $mailbox->host)) {
+            $this->lastError = __('bank-payments::messages.invalid_host');
 
             return false;
         }

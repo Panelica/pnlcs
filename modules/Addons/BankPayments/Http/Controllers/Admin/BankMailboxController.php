@@ -9,6 +9,7 @@ use Illuminate\View\View;
 use Modules\Addons\BankPayments\Models\BankMailbox;
 use Modules\Addons\BankPayments\Services\BankMailboxClient;
 use Modules\Addons\BankPayments\Services\BankPaymentsSettings;
+use Modules\Addons\BankPayments\Services\ImapBankMailboxClient;
 
 class BankMailboxController extends BankPaymentsController
 {
@@ -128,7 +129,7 @@ class BankMailboxController extends BankPaymentsController
                 'required', 'string', 'max:100',
                 Rule::unique('bank_mailboxes', 'name')->ignore($mailbox?->id),
             ],
-            'host' => ['required', 'string', 'max:255'],
+            'host' => ['required', 'string', 'max:255', 'regex:'.ImapBankMailboxClient::HOST_PATTERN],
             'port' => ['required', 'integer', 'between:1,65535'],
             'encryption' => ['required', Rule::in(['ssl', 'tls', 'none'])],
             'username' => ['required', 'string', 'max:255'],

@@ -164,3 +164,25 @@ it('derives the parser from the selected bank and rejects an unknown bank', func
 
     expect(BankMailbox::where('name', 'Unknown bank')->exists())->toBeFalse();
 });
+
+it('accepts only a plain host name for the mailbox server', function () {
+    $fields = [
+        'name' => 'Host check',
+        'port' => 993,
+        'encryption' => 'ssl',
+        'username' => 'bank@example.test',
+        'password' => 'super-secret',
+        'folder' => 'INBOX',
+        'bank' => 'nest_bank',
+    ];
+
+    foreach (['imap.example.test/novalidate-cert', 'imap.example.test:143', '{imap.example.test}', 'imap example.test'] as $host) {
+        $this->post(route('admin.bank-payments.mailboxes.store'), $fields + ['host' => $host])
+            ->assertSessionHasErrors('host');
+    }
+
+    $this->post(route('admin.bank-payments.mailboxes.store'), $fields + ['host' => 'imap-1.example.test'])
+        ->assertSessionHasNoErrors();
+
+    expect(BankMailbox::where('host', 'imap-1.example.test')->exists())->toBeTrue();
+});
