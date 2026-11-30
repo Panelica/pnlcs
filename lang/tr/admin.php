@@ -3601,6 +3601,7 @@ return [
     'settings.sms_verification_hint' => 'Müşteriler Güvenlik sayfasında Telefonu Doğrula düğmesi görür. Kod, deneme hakları ve on dakikalık süre tamamen Twilio tarafında tutulur; panel yalnızca doğrulamanın onaylandığı anı kaydeder. Boş bırakılan gizli alan kayıtlı değerini korur.',
     'settings.whatsapp_verification' => 'WhatsApp Doğrulama',
     'settings.whatsapp_enabled' => 'Müşteriler telefon numaralarını WhatsApp\'tan kod göndererek doğrulayabilsin',
+    'settings.whatsapp_incomplete' => 'Açık, ancak işletme numarası, uygulama gizli anahtarı ve doğrulama belirteci doldurulana kadar müşterilere sunulmaz.',
     'settings.whatsapp_business_number' => 'WhatsApp işletme numarası',
     'settings.whatsapp_app_secret' => 'Meta uygulama gizli anahtarı',
     'settings.whatsapp_verify_token' => 'Webhook doğrulama anahtarı',

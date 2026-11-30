@@ -186,3 +186,19 @@ it('offers the WhatsApp fields on the settings screen and keeps a blank secret',
         ->and((int) Setting::get('WhatsappVerifyEnabled'))->toBe(1)
         ->and(Setting::get('WhatsappWebhookVerifyToken'))->toBe('tok');
 });
+
+it('warns on the settings page when it is switched on with a field missing', function () {
+    $admin = Admin::factory()->create();
+    whatsappOn();
+    Setting::set('WhatsappWebhookVerifyToken', '');
+
+    $this->actingAs($admin, 'admin')->get(route('admin.settings.general'))
+        ->assertOk()
+        ->assertSee(__('admin.settings.whatsapp_incomplete'));
+
+    whatsappOn();
+
+    $this->actingAs($admin, 'admin')->get(route('admin.settings.general'))
+        ->assertOk()
+        ->assertDontSee(__('admin.settings.whatsapp_incomplete'));
+});

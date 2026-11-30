@@ -3659,6 +3659,7 @@ return [
     'settings.sms_verification_hint' => 'Klienci widzą przycisk weryfikacji telefonu na stronie Bezpieczeństwo. Kod, liczba prób i dziesięciominutowy termin są w całości po stronie Twilio; panel zapisuje jedynie moment zatwierdzenia weryfikacji. Puste pole tajne zachowuje zapisaną wartość.',
     'settings.whatsapp_verification' => 'Weryfikacja przez WhatsApp',
     'settings.whatsapp_enabled' => 'Pozwól klientom weryfikować numer telefonu, wysyłając kod przez WhatsApp',
+    'settings.whatsapp_incomplete' => 'Włączone, ale klienci nie zobaczą tej opcji, dopóki nie zostaną wypełnione numer firmowy, sekret aplikacji i token weryfikacyjny.',
     'settings.whatsapp_business_number' => 'Numer WhatsApp Business',
     'settings.whatsapp_app_secret' => 'Klucz tajny aplikacji Meta',
     'settings.whatsapp_verify_token' => 'Token weryfikacyjny webhooka',

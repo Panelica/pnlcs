@@ -252,6 +252,9 @@
                 <input type="hidden" name="WhatsappVerifyEnabled" value="0"><input type="checkbox" name="WhatsappVerifyEnabled" value="1" {{ !empty($settings['WhatsappVerifyEnabled']) ? 'checked' : '' }}>
                 {{ __('admin.settings.whatsapp_enabled') }}
             </label>
+            @if(!empty($settings['WhatsappVerifyEnabled']) && ! app(\App\Services\Sms\WhatsappPhoneVerifier::class)->enabled())
+                <div class="alert alert-warning" style="margin:8px 0 0;font-size:13px;">{{ __('admin.settings.whatsapp_incomplete') }}</div>
+            @endif
             <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:15px;margin-top:8px;">
                 <div class="form-group">
                     <label class="form-label">{{ __('admin.settings.whatsapp_business_number') }}</label>
