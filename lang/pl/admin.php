@@ -3721,7 +3721,6 @@ return [
     'invoices.charge_now_refused' => 'Nie obciążono (:reason).',
     'invoices.charge_now_log' => 'Obciąż kartę teraz: :outcome',
     'dashboard.live_servers' => 'Serwery na żywo',
-    'nav.modules' => 'Moduły',
     'live_servers.title' => 'Serwery na żywo',
     'live_servers.description' => 'Twoje serwery Panelica. Zaloguj otwiera panel serwera w nowej karcie, jako właściciel klucza API serwera.',
     'live_servers.none' => 'Brak serwerów Panelica.',

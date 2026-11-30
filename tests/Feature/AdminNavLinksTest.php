@@ -19,23 +19,14 @@ test('the menu leads to the dashboard and to opening a ticket', function () {
         ->and($nav)->toContain('href="'.route('admin.dashboard').'"><i class="fas fa-home"></i> '.e(__('admin.sidebar.dashboard')));
 });
 
-test('the config menu leads to add-ons, server modules and all modules', function () {
+test('the config menu leads to add-ons and server modules', function () {
     $admin = Admin::factory()->create(['role_id' => AdminRole::factory()->fullAdmin()->create()->id]);
 
     $html = $this->actingAs($admin, 'admin')->get(route('admin.dashboard'))->assertOk()->getContent();
 
-    /*
-     * The links are asserted as whole anchors, not as URLs appearing anywhere
-     * in the page: route('admin.config.modules') is /admin/config/modules and
-     * route('admin.config.server-modules') is /admin/config/modules/server, so
-     * a bare toContain() on the first is satisfied by the second and passes
-     * with the entry missing. Measured - that is exactly what it did.
-     */
-    $entry = fn (string $route, string $label): string =>
-        '<a href="'.route($route).'">'.e($label).'</a>';
+    $entry = fn (string $route, string $label): string => '<a href="'.route($route).'">'.e($label).'</a>';
 
     expect($html)
         ->toContain($entry('admin.config.addons.modules', __('admin.nav.addon_modules')))
-        ->toContain($entry('admin.config.server-modules', __('admin.modules.type_server')))
-        ->toContain($entry('admin.config.modules', __('admin.nav.modules')));
+        ->toContain($entry('admin.config.server-modules', __('admin.modules.type_server')));
 });

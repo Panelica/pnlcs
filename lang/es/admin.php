@@ -3463,7 +3463,6 @@ return [
 	'invoices.charge_now_refused' => 'No cobrado (:reason).',
 	'invoices.charge_now_log' => 'Cargar tarjeta ahora: :outcome',
 	'dashboard.live_servers' => 'Servidores en vivo',
-	'nav.modules' => 'Módulos',
 	'live_servers.title' => 'Servidores en vivo',
 	'live_servers.description' => 'Sus servidores Panelica. «Iniciar sesión» abre el panel de control del servidor en una pestaña nueva con la sesión iniciada como propietario de la clave API del servidor.',
 	'live_servers.none' => 'Aún no hay servidores de Panelica.',

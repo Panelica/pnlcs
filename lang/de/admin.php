@@ -3717,7 +3717,6 @@ return [
     'invoices.charge_now_refused' => 'Nicht belastet (:reason).',
     'invoices.charge_now_log' => 'Karte jetzt belasten: :outcome',
     'dashboard.live_servers' => 'Live-Server',
-    'nav.modules' => 'Module',
     'live_servers.title' => 'Live-Server',
     'live_servers.description' => 'Ihre Panelica-Server. „Anmelden“ öffnet das Control Panel des Servers in einem neuen Tab – angemeldet als Inhaber des API-Schlüssels des Servers.',
     'live_servers.none' => 'Noch keine Panelica-Server.',

@@ -10,10 +10,10 @@ use App\Services\AddonManager;
 use Illuminate\Support\Collection;
 
 /**
- * Every installed module on one screen, each with its on/off switch.
+ * Installed modules and their on/off switches for the pages that show them.
  *
  * NO NEW SWITCH WHERE ONE ALREADY EXISTS. Gateways, registrars and addons
- * each had an on/off setting long before this screen, read by the code that
+ * each had an on/off setting long before this class, read by the code that
  * matters (checkout, domain search, the addon loader). This class reads and
  * writes exactly those settings, so flipping a gateway here and on the
  * gateways page is the same act. Only server and SSL modules had no switch;
@@ -43,33 +43,47 @@ class ModuleSwitchboard
     {
         $rows = collect();
 
-        foreach (['server', 'gateway', 'registrar', 'ssl'] as $type) {
-            $rows[$type] = collect(array_keys($this->registry->classesOf($type)))
-                ->map(fn (string $key) => (object) [
-                    'type' => $type,
-                    'key' => $key,
-                    'label' => $this->label($type, $key),
-                    'third_party' => $this->registry->isDiscovered($type, $key),
-                    'active' => $this->isActive($type, $key),
-                    'in_use' => $this->usage($type, $key),
+        foreach (self::TYPES as $type) {
+            $rows[$type] = $this->rowsFor($type);
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @return Collection<int, object>
+     */
+    public function rowsFor(string $type): Collection
+    {
+        if (! in_array($type, self::TYPES, true)) {
+            return collect();
+        }
+
+        if ($type === 'addon') {
+            return $this->addons->all()
+                ->map(fn ($addon, $key) => (object) [
+                    'type' => 'addon',
+                    'key' => (string) $key,
+                    'label' => $addon->getDisplayName(),
+                    'third_party' => false,
+                    'active' => $this->addons->isActive((string) $key),
+                    'in_use' => 0,
                 ])
                 ->sortBy(fn ($row) => mb_strtolower($row->label))
                 ->values();
         }
 
-        $rows['addon'] = $this->addons->all()
-            ->map(fn ($addon, $key) => (object) [
-                'type' => 'addon',
-                'key' => (string) $key,
-                'label' => $addon->getDisplayName(),
-                'third_party' => false,
-                'active' => $this->addons->isActive((string) $key),
-                'in_use' => 0,
+        return collect(array_keys($this->registry->classesOf($type)))
+            ->map(fn (string $key) => (object) [
+                'type' => $type,
+                'key' => $key,
+                'label' => $this->label($type, $key),
+                'third_party' => $this->registry->isDiscovered($type, $key),
+                'active' => $this->isActive($type, $key),
+                'in_use' => $this->usage($type, $key),
             ])
             ->sortBy(fn ($row) => mb_strtolower($row->label))
             ->values();
-
-        return $rows;
     }
 
     public function exists(string $type, string $key): bool

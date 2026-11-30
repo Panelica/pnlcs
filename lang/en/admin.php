@@ -3723,7 +3723,6 @@ return [
     'invoices.charge_now_refused' => 'Not charged (:reason).',
     'invoices.charge_now_log' => 'Charge card now: :outcome',
     'dashboard.live_servers' => 'Live Servers',
-    'nav.modules' => 'Modules',
     'live_servers.title' => 'Live Servers',
     'live_servers.description' => 'Your Panelica servers. Log in opens the server\'s control panel in a new tab, signed in as the owner of the server\'s API key.',
     'live_servers.none' => 'No Panelica servers yet.',

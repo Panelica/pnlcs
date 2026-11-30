@@ -3391,7 +3391,6 @@ return [
     'invoices.charge_now_refused' => 'Не списано (:reason).',
     'invoices.charge_now_log' => 'Списать с карты сейчас: :outcome',
     'dashboard.live_servers' => 'Рабочие серверы',
-    'nav.modules' => 'Модули',
     'live_servers.title' => 'Рабочие серверы',
     'live_servers.description' => 'Ваши серверы Panelica. «Войти» открывает панель управления сервером в новой вкладке от имени владельца API-ключа сервера.',
     'live_servers.none' => 'Серверов Panelica пока нет.',

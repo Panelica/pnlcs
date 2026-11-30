@@ -3721,7 +3721,6 @@ return [
     'invoices.charge_now_refused' => 'Çekilmedi (:reason).',
     'invoices.charge_now_log' => 'Kartı şimdi çek: :outcome',
     'dashboard.live_servers' => 'Canlı Sunucular',
-    'nav.modules' => 'Modüller',
     'live_servers.title' => 'Canlı Sunucular',
     'live_servers.description' => 'Panelica sunucularınız. Giriş, sunucunun kontrol panelini yeni sekmede açar; sunucunun API anahtarının sahibi olarak oturum açılır.',
     'live_servers.none' => 'Henüz Panelica sunucusu yok.',

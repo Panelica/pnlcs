@@ -14,8 +14,19 @@
     <summary style="cursor:pointer;display:flex;align-items:center;gap:10px;padding:12px 16px;list-style:none;">
         <span class="gw-chevron" style="display:inline-block;transition:transform .2s;color:#999;">&#9656;</span>
         <span style="flex:1;font-weight:600;">{{ ucfirst($name) }}</span>
+        <span class="badge {{ ($active[$name] ?? false) ? 'badge-active' : 'badge-suspended' }}">{{ ($active[$name] ?? false) ? __('common.status.active') : __('common.status.inactive') }}</span>
     </summary>
     <div style="padding:0 16px 16px;border-top:1px solid #e5e7eb;">
+        <form method="POST" action="{{ route('admin.config.sslModules.toggle', $name) }}" style="margin:12px 0;">
+            @csrf
+            <input type="hidden" name="active" value="{{ ($active[$name] ?? false) ? '0' : '1' }}">
+            @if($active[$name] ?? false)
+                <button type="submit" class="btn btn-default btn-sm" @if(($usage[$name] ?? 0) > 0) disabled title="{{ __('admin.modules.in_use_cannot_disable', ['count' => $usage[$name] ?? 0]) }}" @endif>{{ __('admin.modules.switch_off') }}</button>
+            @else
+                <button type="submit" class="btn btn-primary btn-sm">{{ __('admin.modules.switch_on') }}</button>
+            @endif
+        </form>
+
         <form method="POST" action="{{ route('admin.config.testSslConnection', $name) }}" style="margin:12px 0;">
             @csrf
             <button type="submit" class="btn btn-default btn-sm">{{ __('common.actions.test_connection') }}</button>
