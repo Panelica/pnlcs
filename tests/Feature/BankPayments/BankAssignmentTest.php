@@ -516,6 +516,36 @@ it('adds only the extra row when one identical transfer already exists', functio
         ->and($transactions->where('source', 'csv'))->toHaveCount(1);
 });
 
+it('rejects one candidate invoice and keeps the transfer in the queue', function () {
+    bankAssignmentBoot();
+    $this->actingAs(Admin::factory()->create(), 'admin');
+    [, $first] = bankAssignmentInvoice();
+    [, $second] = bankAssignmentInvoice();
+    $transaction = bankAssignmentTransaction();
+
+    app(InvoiceMatcher::class)->match($transaction);
+
+    expect($transaction->fresh()->matching_status)->toBe('ambiguous');
+
+    $wrong = BankMatch::where('bank_transaction_id', $transaction->id)->where('invoice_id', $first->id)->firstOrFail();
+
+    $this->post(route('admin.bank-payments.matches.reject', $wrong))->assertSessionHas('success');
+
+    expect($wrong->fresh()->status)->toBe('rejected')
+        ->and(BankMatch::where('invoice_id', $second->id)->value('status'))->toBe('proposed')
+        ->and($transaction->fresh()->matching_status)->toBe('review');
+
+    $this->get(route('admin.bank-payments.matches.index'))
+        ->assertOk()
+        ->assertSee($second->invoice_num);
+
+    $last = BankMatch::where('bank_transaction_id', $transaction->id)->where('invoice_id', $second->id)->firstOrFail();
+
+    $this->post(route('admin.bank-payments.matches.reject', $last))->assertSessionHas('success');
+
+    expect($transaction->fresh()->matching_status)->toBe('unmatched');
+});
+
 it('restores a rejected transfer to the matching queue', function () {
     bankAssignmentBoot();
     $this->actingAs(Admin::factory()->create(), 'admin');
