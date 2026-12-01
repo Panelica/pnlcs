@@ -914,6 +914,12 @@ return [
     ],
     'security.action' => '操作',
     'services' => [
+        'pay_method' => '付款卡',
+        'pay_method_default' => '默认卡',
+        'pay_method_save' => '保存',
+        'pay_method_saved' => '此服务的续费将从您选择的卡中扣款。',
+        'pay_method_invalid' => '该卡不能用于此服务。',
+        'pay_method_needs_update' => '需要更新',
         'all_types' => '所有类型',
         'renew_now' => '立即续费',
         'options_title' => '提升配置',

@@ -91,6 +91,9 @@ class InvoiceService
                 // gateway chosen at the till; without this the issued proforma
                 // printed an empty "Payment method" line.
                 'payment_method' => $options['payment_method'] ?? $client->billingPaymentMethod(),
+                // The stored card this invoice is charged to, when the service
+                // it renews names one (ServicePayMethod). Null: the default.
+                'pay_method_id' => $options['pay_method_id'] ?? null,
                 'notes' => $options['notes'] ?? null,
                 'subtotal' => 0,
                 'credit' => 0,

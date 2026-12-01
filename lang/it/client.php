@@ -905,6 +905,12 @@ return [
     ],
     'security.action' => 'Azione',
     'services' => [
+        'pay_method' => 'Pagato con',
+        'pay_method_default' => 'Carta predefinita',
+        'pay_method_save' => 'Salva',
+        'pay_method_saved' => 'I rinnovi di questo servizio verranno addebitati sulla carta scelta.',
+        'pay_method_invalid' => 'Questa carta non può essere usata per questo servizio.',
+        'pay_method_needs_update' => 'da aggiornare',
         'all_types' => 'Tutti i tipi',
         'renew_now' => 'Rinnova ora',
         'options_title' => 'Aumenta le opzioni',

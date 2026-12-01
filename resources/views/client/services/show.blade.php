@@ -218,6 +218,21 @@
                         <span style="width:8px;height:8px;border-radius:50%;background:{{ $service->auto_renew?'#10b981':'var(--muted)' }}"></span>{{ $service->auto_renew?__('client.status.enabled'):__('client.status.disabled') }}
                     </button>
                 </form></span></li>
+            @if($offerPayMethod ?? false)
+            <li><span class="k">{{ __('client.services.pay_method') }}</span><span class="v">
+                <form method="POST" action="{{ route('client.services.pay-method', $service) }}" style="display:inline-flex;gap:6px;align-items:center;">@csrf
+                    <select name="pay_method_id" class="form-control" style="width:auto;padding:2px 6px;font-size:12px;height:auto;" aria-label="{{ __('client.services.pay_method') }}">
+                        <option value="">{{ __('client.services.pay_method_default') }}</option>
+                        @if($service->pay_method_id && ! $payMethods->contains('id', $service->pay_method_id) && $service->payMethod)
+                        <option value="{{ $service->pay_method_id }}" selected>{{ $service->payMethod->label() }} ({{ __('client.services.pay_method_needs_update') }})</option>
+                        @endif
+                        @foreach($payMethods as $card)
+                        <option value="{{ $card->id }}" @selected((int) $service->pay_method_id === $card->id)>{{ $card->label() }}</option>
+                        @endforeach
+                    </select>
+                    <button type="submit" class="pn-btn pn-btn-sm">{{ __('client.services.pay_method_save') }}</button>
+                </form></span></li>
+            @endif
         </ul>
     </div>
     @if($showServerDetails ?? true)

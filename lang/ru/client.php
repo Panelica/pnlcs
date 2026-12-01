@@ -899,6 +899,12 @@ return [
     ],
     'security.action' => 'Действие',
     'services' => [
+        'pay_method' => 'Оплата картой',
+        'pay_method_default' => 'Карта по умолчанию',
+        'pay_method_save' => 'Сохранить',
+        'pay_method_saved' => 'Продления этой услуги будут списываться с выбранной карты.',
+        'pay_method_invalid' => 'Эту карту нельзя использовать для этой услуги.',
+        'pay_method_needs_update' => 'требует обновления',
         'all_types' => 'Все типы',
         'renew_now' => 'Продлить сейчас',
         'options_title' => 'Увеличить параметры',

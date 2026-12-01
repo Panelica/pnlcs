@@ -914,6 +914,12 @@ return [
     ],
     'security.action' => 'İşlem',
     'services' => [
+        'pay_method' => 'Ödeme kartı',
+        'pay_method_default' => 'Varsayılan kart',
+        'pay_method_save' => 'Kaydet',
+        'pay_method_saved' => 'Bu hizmetin yenilemeleri seçtiğiniz karttan çekilecek.',
+        'pay_method_invalid' => 'Bu kart bu hizmet için kullanılamaz.',
+        'pay_method_needs_update' => 'güncellenmeli',
         'all_types' => 'Tüm türler',
         'renew_now' => 'Şimdi yenile',
         'options_title' => 'Seçenekleri yükselt',

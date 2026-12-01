@@ -915,6 +915,12 @@ return [
     ],
     'security.action' => 'Action',
     'services' => [
+        'pay_method' => 'Paid with',
+        'pay_method_default' => 'Default card',
+        'pay_method_save' => 'Save',
+        'pay_method_saved' => 'This service\'s renewals will be charged to the card you chose.',
+        'pay_method_invalid' => 'That card cannot be used for this service.',
+        'pay_method_needs_update' => 'needs updating',
         'all_types' => 'All types',
         'renew_now' => 'Renew now',
         'options_title' => 'Raise options',
