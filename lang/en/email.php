@@ -118,6 +118,7 @@ return [
         'overdue_subject' => 'Invoice Overdue - #:number',
         'paid_body' => 'Thank you! Your payment has been received.',
         'paid_subject' => 'Invoice Payment Confirmation - #:number',
+        'proforma_paid_subject' => 'Proforma #:proforma paid - VAT invoice #:invoice',
         'reminder_body' => 'This is a friendly reminder that your invoice is due soon.',
         'reminder_subject' => 'Payment Reminder - Invoice #:number',
     ],
@@ -145,6 +146,12 @@ return [
         'payment_date' => 'Payment Date',
         'received' => 'We have received your payment. Thank you!',
         'transaction_id' => 'Transaction ID',
+    ],
+    'proforma_paid' => [
+        'received' => 'We have received your payment for proforma #:proforma.',
+        'vat_ready' => 'Your VAT invoice #:invoice has been issued and is attached to this message.',
+        'proforma_number' => 'Proforma number',
+        'vat_invoice_number' => 'VAT invoice number',
     ],
     'order' => [
         'confirmation_body' => 'Thank you for your order! We are processing it now.',

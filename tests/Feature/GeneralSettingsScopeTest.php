@@ -41,6 +41,7 @@ const SCOPED_SWITCHES = [
     'TwilioVerifyEnabled',
     'ProformaEnabled',
     'HidePaidProformas',
+    'ProformaCombinedPaidEmail',
 ];
 
 test('saving the openai key on the languages screen leaves every switch alone', function () {

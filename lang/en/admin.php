@@ -2972,6 +2972,8 @@ return [
         'proforma_number_format' => 'Proforma numbering scheme',
         'proforma_number_last' => 'Last proforma',
         'hide_paid_proformas' => 'Hide paid proformas',
+        'proforma_combined_paid_email' => 'Send one combined email after a proforma is paid',
+        'proforma_combined_paid_email_hint' => 'Off by default: the customer receives the proforma-paid email and the VAT invoice email separately. When on, one email confirms the proforma payment and attaches the VAT invoice. Top-ups without a VAT invoice keep the normal paid email.',
         'invoice_number_last' => 'Last invoice',
         'invoice_number_preview' => 'Preview',
         'invoice_number_reset_year' => 'Reset numbering each year',

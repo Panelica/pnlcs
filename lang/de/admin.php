@@ -2972,6 +2972,8 @@ return [
         'proforma_number_format' => 'Proforma-Nummerierungsschema',
         'proforma_number_last' => 'Letzte Proforma',
         'hide_paid_proformas' => 'Bezahlte Proformas ausblenden',
+        'proforma_combined_paid_email' => 'Eine gemeinsame E-Mail nach Zahlung einer Proforma senden',
+        'proforma_combined_paid_email_hint' => 'Standardmäßig aus: Der Kunde erhält die Proforma-Zahlungsbestätigung und die Umsatzsteuerrechnung getrennt. Wenn aktiviert, bestätigt eine E-Mail die Proforma-Zahlung und enthält die Umsatzsteuerrechnung als Anhang. Aufladungen ohne Umsatzsteuerrechnung behalten die normale Zahlungsbestätigung.',
         'invoice_number_last' => 'Letzte Rechnung',
         'invoice_number_preview' => 'Vorschau',
         'invoice_number_reset_year' => 'Nummerierung jedes Jahr zurücksetzen',

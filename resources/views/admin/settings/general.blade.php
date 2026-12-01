@@ -667,6 +667,11 @@
                     <input type="hidden" name="HidePaidProformas" value="0"><input type="checkbox" name="HidePaidProformas" value="1" {{ ($settings['HidePaidProformas'] ?? '1') == '1' ? 'checked' : '' }}>
                     {{ __('admin.settings.hide_paid_proformas') }}
                 </label>
+                <label style="font-size:13px;display:flex;align-items:center;gap:6px;cursor:pointer;margin-top:10px;">
+                    <input type="hidden" name="ProformaCombinedPaidEmail" value="0"><input type="checkbox" name="ProformaCombinedPaidEmail" value="1" {{ ($settings['ProformaCombinedPaidEmail'] ?? '0') == '1' ? 'checked' : '' }}>
+                    {{ __('admin.settings.proforma_combined_paid_email') }}
+                </label>
+                <div style="font-size:12px;color:#777;margin-top:4px;">{{ __('admin.settings.proforma_combined_paid_email_hint') }}</div>
             </div>
 
             <div style="margin-top:16px;padding-top:16px;border-top:1px solid #eee;">

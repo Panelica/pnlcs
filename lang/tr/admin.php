@@ -3662,6 +3662,8 @@ return [
     'products.zero_tax' => '0%',
     'products.unit' => 'Birim',
     'settings.hide_paid_proformas' => 'Ödenmiş proformaları gizle',
+    'settings.proforma_combined_paid_email' => 'Proforma ödendikten sonra tek bir birleşik e-posta gönder',
+    'settings.proforma_combined_paid_email_hint' => 'Varsayılan olarak kapalı: müşteri proforma ödeme e-postasını ve KDV faturası e-postasını ayrı ayrı alır. Açıkken tek bir e-posta proforma ödemesini onaylar ve KDV faturasını ekler. KDV faturası olmayan bakiyeler normal ödeme e-postasını almaya devam eder.',
     'clients.provision_now' => 'Hesabı sunucuda şimdi oluştur',
     'clients.provision_now_hint' => 'İşaretlenirse seçili sunucu modülü Create komutunu çalıştırıp gerçek bir hesap açar. Yalnızca mevcut bir hizmeti kaydetmek (göç) için işaretlemeyin.',
     'clients.service_provisioned' => 'Hizmet eklendi ve sunucuda oluşturuldu.',
