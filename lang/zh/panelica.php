@@ -113,6 +113,7 @@ return [
     'ip_addon_applied' => '已添加专用 IPv4 地址 :ip。',
     'ip_addon_already_applied' => '专用 IPv4 地址 :ip 已分配。',
     'ip_addon_missing_record' => '此附加组件没有专用 IPv4 分配记录；需要人工检查。',
+    'reseller_needs_plan' => '经销商产品需要一个 Panelica 套餐:面板根据套餐为经销商设定限额。请在产品的模块设置中选择套餐。',
     'ip_addon_release_failed' => '无法移除 IPv4 地址：:error',
     'ip_addon_release_verify_failed' => '面板未确认 IPv4 移除。',
     'ip_addon_removed' => '已移除专用 IPv4 地址 :ip。',

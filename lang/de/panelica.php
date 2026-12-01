@@ -113,6 +113,7 @@ return [
     'ip_addon_applied' => 'Dedizierte IPv4-Adresse :ip hinzugefügt.',
     'ip_addon_already_applied' => 'Die dedizierte IPv4-Adresse :ip ist bereits zugewiesen.',
     'ip_addon_missing_record' => 'Für dieses Add-on ist keine Zuweisung einer dedizierten IPv4-Adresse gespeichert; manuelle Prüfung erforderlich.',
+    'reseller_needs_plan' => 'Ein Reseller-Produkt braucht einen Panelica-Plan: Das Panel gibt einem Reseller seine Limits aus dem Plan. Wählen Sie ihn in den Moduleinstellungen des Produkts.',
     'ip_addon_release_failed' => 'Die IPv4-Adresse konnte nicht entfernt werden: :error',
     'ip_addon_release_verify_failed' => 'Das Panel hat das Entfernen der IPv4-Adresse nicht bestätigt.',
     'ip_addon_removed' => 'Dedizierte IPv4-Adresse :ip entfernt.',

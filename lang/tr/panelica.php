@@ -113,6 +113,7 @@ return [
     'ip_addon_applied' => 'Özel IPv4 adresi :ip eklendi.',
     'ip_addon_already_applied' => 'Özel IPv4 adresi :ip zaten atanmış.',
     'ip_addon_missing_record' => 'Bu eklenti için özel IPv4 atama kaydı yok; elle inceleme gerekli.',
+    'reseller_needs_plan' => 'Bayi ürünü bir Panelica planı ister: panel bayinin sınırlarını plandan verir. Ürünün modül ayarlarından bir plan seçin.',
     'ip_addon_release_failed' => 'IPv4 adresi kaldırılamadı: :error',
     'ip_addon_release_verify_failed' => 'Panel IPv4 adresinin kaldırıldığını doğrulamadı.',
     'ip_addon_removed' => 'Özel IPv4 adresi :ip kaldırıldı.',

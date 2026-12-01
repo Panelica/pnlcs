@@ -113,6 +113,7 @@ return [
     'ip_addon_applied' => 'Dedicated IPv4 address :ip added.',
     'ip_addon_already_applied' => 'Dedicated IPv4 address :ip is already assigned.',
     'ip_addon_missing_record' => 'No dedicated IPv4 assignment is recorded for this add-on; manual review is required.',
+    'reseller_needs_plan' => 'A reseller product needs a Panelica plan: the panel gives a reseller its limits from its plan. Choose one in the product module settings.',
     'ip_addon_release_failed' => 'Could not remove the IPv4 address: :error',
     'ip_addon_release_verify_failed' => 'The panel did not confirm the IPv4 removal.',
     'ip_addon_removed' => 'Dedicated IPv4 address :ip removed.',
