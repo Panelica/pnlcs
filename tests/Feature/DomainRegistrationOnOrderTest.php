@@ -37,6 +37,7 @@ function registeringRegistrar(string $name = 'registeringreg', bool $succeeds = 
 
     app()->instance(RegistrarModuleInterface::class, $fake);
     app(ModuleRegistry::class)->registerRegistrar($name, RegistrarModuleInterface::class);
+    \App\Models\RegistrarSettings::updateOrCreate(['registrar' => $name, 'setting' => 'visible'], ['value' => '1']);
 
     return $calls;
 }
@@ -107,4 +108,29 @@ it('leaves a paid domain pending when its registrar cannot be loaded', function 
     $domain = Domain::where('order_id', $order->id)->firstOrFail();
 
     expect(strtolower((string) $domain->status))->toBe('pending');
+});
+
+// A registrar switched off on the registrars screen is not sent the paid
+// domain: its credentials may be gone. The domain waits and staff hear about
+// it, as for a registrar that cannot be loaded. The availability check already
+// skips a switched-off registrar (DomainAvailability).
+it('does not send a paid domain to a registrar that was switched off', function () {
+    $calls = registeringRegistrar('switchedoffreg');
+    \App\Models\RegistrarSettings::updateOrCreate(['registrar' => 'switchedoffreg', 'setting' => 'visible'], ['value' => '0']);
+
+    $seen = new ArrayObject;
+    $spy = Mockery::mock(NotificationService::class);
+    $spy->shouldReceive('dispatch')->andReturnUsing(function ($event, $data = []) use ($seen) {
+        $seen[] = $event;
+    });
+    app()->instance(NotificationService::class, $spy);
+
+    $order = domainOrderFor('switchedoffreg');
+    app(OrderService::class)->acceptOrder($order);
+
+    $domain = Domain::where('order_id', $order->id)->firstOrFail();
+
+    expect($calls->count())->toBe(0)
+        ->and(strtolower((string) $domain->status))->toBe('pending')
+        ->and(in_array('domain.registration_failed', $seen->getArrayCopy(), true))->toBeTrue();
 });

@@ -127,6 +127,7 @@ it('asks the registrar for privacy when the order chose it', function () {
     $fake->shouldReceive('getModuleName')->andReturn('privacyreg');
     app()->instance(\App\Contracts\RegistrarModuleInterface::class, $fake);
     app(\App\Services\Module\ModuleRegistry::class)->registerRegistrar('privacyreg', \App\Contracts\RegistrarModuleInterface::class);
+    \App\Models\RegistrarSettings::updateOrCreate(['registrar' => 'privacyreg', 'setting' => 'visible'], ['value' => '1']);
 
     $client = Client::factory()->create(['tax_exempt' => true]);
     $orders = app(\App\Services\OrderService::class);

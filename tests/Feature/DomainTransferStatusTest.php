@@ -27,6 +27,7 @@ function transferRegistrar(string $name, ?string $writes, ?string $returns = nul
 
     app()->instance(RegistrarModuleInterface::class, $fake);
     app(ModuleRegistry::class)->registerRegistrar($name, RegistrarModuleInterface::class);
+    \App\Models\RegistrarSettings::updateOrCreate(['registrar' => $name, 'setting' => 'visible'], ['value' => '1']);
 }
 
 function orderedTransfer(string $registrar): Domain
