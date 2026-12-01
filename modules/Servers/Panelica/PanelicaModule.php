@@ -4539,6 +4539,15 @@ class PanelicaModule extends AbstractServerModule implements HostsAccountDomains
         $key = $this->ipRecordKey($state, $instruction);
 
         if ($key === null) {
+            // An apply that failed before an address was picked left no record:
+            // applyDedicatedIpv4 writes one as soon as it reserves an address,
+            // before asking the panel to assign it. Nothing was assigned, so
+            // there is nothing to take back. Only a completed apply with no
+            // record needs a person to look.
+            if ($this->applyNeverCompleted($instruction)) {
+                return $this->buildResult(true, __('panelica.ip_addon_nothing_reserved'), ['idempotent' => true]);
+            }
+
             return $this->buildResult(false, __('panelica.ip_addon_missing_record'), ['manual_required' => true]);
         }
 
@@ -4644,6 +4653,19 @@ class PanelicaModule extends AbstractServerModule implements HostsAccountDomains
      *
      * @param  array<string, mixed>  $state
      */
+    /** Whether the apply this removal undoes ended without completing (failed, or still retrying). */
+    private function applyNeverCompleted(AddonInstruction $instruction): bool
+    {
+        if ($instruction->appliedExecutionId === null) {
+            return false;
+        }
+
+        $status = \App\Models\ServiceAddonExecution::query()->whereKey($instruction->appliedExecutionId)->value('status');
+        $status = $status instanceof \BackedEnum ? $status->value : $status;
+
+        return in_array($status, [\App\Enums\AddonExecutionStatus::Failed->value, \App\Enums\AddonExecutionStatus::Retry->value], true);
+    }
+
     private function ipRecordKey(array $state, AddonInstruction $instruction): ?string
     {
         $executions = $state['executions'] ?? [];

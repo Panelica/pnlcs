@@ -113,6 +113,7 @@ return [
     'ip_addon_applied' => 'Dodano dedykowany adres IPv4 :ip.',
     'ip_addon_already_applied' => 'Dedykowany adres IPv4 :ip jest już przypisany.',
     'ip_addon_missing_record' => 'Dla tego dodatku nie zapisano przypisania dedykowanego adresu IPv4; wymagana jest ręczna weryfikacja.',
+    'ip_addon_nothing_reserved' => 'Dla tego dodatku nie przypisano adresu, więc nie ma czego usuwać.',
     'ip_addon_release_failed' => 'Nie udało się usunąć adresu IPv4: :error',
     'ip_addon_release_verify_failed' => 'Panel nie potwierdził usunięcia adresu IPv4.',
     'ip_addon_removed' => 'Usunięto dedykowany adres IPv4 :ip.',
