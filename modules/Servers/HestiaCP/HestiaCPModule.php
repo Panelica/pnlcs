@@ -2,13 +2,14 @@
 
 namespace Modules\Servers\HestiaCP;
 
+use App\Contracts\ModuleConfigProviderInterface;
 use App\Models\Server;
 use App\Models\Service;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Modules\Servers\AbstractServerModule;
 
-class HestiaCPModule extends AbstractServerModule
+class HestiaCPModule extends AbstractServerModule implements ModuleConfigProviderInterface
 {
     /** HestiaCP's exit code for "already exists" (E_EXISTS). */
     private const E_EXISTS = 4;
@@ -20,10 +21,29 @@ class HestiaCPModule extends AbstractServerModule
 
     public function getConfigFields(): array
     {
-        return [
-            ['name' => 'username', 'label' => 'HestiaCP Admin Username', 'type' => 'text'],
-            ['name' => 'password', 'label' => 'HestiaCP Admin Password', 'type' => 'password'],
-        ];
+        // Credentials are the standard server fields: username + password, or
+        // access_hash with the "ID:Secret" access key. They are declared in
+        // credentialRequirement() below, not as ordinary settings.
+        return [];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function configSchema(string $scope): array
+    {
+        return [];
+    }
+
+    /**
+     * HestiaCP signs in with either the admin username/password pair or an
+     * access key in access_hash; the legacy map still enforces "either".
+     *
+     * @return array<string, mixed>
+     */
+    public function credentialRequirement(): array
+    {
+        return ['kind' => 'none', 'required' => false, 'fields' => []];
     }
 
     /**
