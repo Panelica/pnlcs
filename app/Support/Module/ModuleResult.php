@@ -14,6 +14,12 @@ namespace App\Support\Module;
  */
 final class ModuleResult
 {
+    /** As long an error code as module_queue.error_code holds. */
+    public const MAX_ERROR_CODE = 64;
+
+    /** The longest delay a module may ask for: a day. */
+    public const MAX_RETRY_AFTER = 86400;
+
     /**
      * @param  array<string, mixed>  $data
      * @param  array<string, mixed>  $diagnostics  Already redacted.
@@ -126,13 +132,38 @@ final class ModuleResult
         return $this->retryable === true;
     }
 
+    /**
+     * The delay the module asked for, bounded.
+     *
+     * A module is third-party code and this value is written straight onto
+     * module_queue.next_attempt_at, a timestamp, and read by the scheduler: a
+     * negative delay would schedule the retry in the past and defeat the
+     * backoff, and a number of seconds past 2038 cannot be stored at all. A
+     * negative value is read as "said nothing", so the historical backoff
+     * applies; anything longer than a day is capped.
+     */
     public function retryAfter(): ?int
     {
-        return $this->retryAfter;
+        if ($this->retryAfter === null || $this->retryAfter < 0) {
+            return null;
+        }
+
+        return min($this->retryAfter, self::MAX_RETRY_AFTER);
     }
 
+    /**
+     * The module's error code, cut to what the column holds.
+     *
+     * module_queue.error_code is a 64-character column; an unbounded value
+     * from a module would throw on the update that records the failure, and
+     * the queue run would stop on a row it was in the middle of reporting.
+     */
     public function errorCode(): ?string
     {
-        return $this->errorCode;
+        if ($this->errorCode === null) {
+            return null;
+        }
+
+        return mb_substr($this->errorCode, 0, self::MAX_ERROR_CODE) ?: null;
     }
 }

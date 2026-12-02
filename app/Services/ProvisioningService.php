@@ -50,7 +50,7 @@ class ProvisioningService
                 'error' => $e->getMessage(),
             ]);
             if ($queueOnFail) {
-                $this->enqueueRetry($service, 'create', $e->getMessage(), [], true);
+                $this->enqueueRetry($service, 'create', $e->getMessage());
             }
 
             return ['success' => false, 'message' => $e->getMessage()];
@@ -89,7 +89,7 @@ class ProvisioningService
                 'error' => $e->getMessage(),
             ]);
             if ($queueOnFail) {
-                $this->enqueueRetry($service, 'suspend', $e->getMessage(), ['reason' => $reason], true);
+                $this->enqueueRetry($service, 'suspend', $e->getMessage(), ['reason' => $reason]);
             }
 
             return ['success' => false, 'message' => $e->getMessage()];
@@ -128,7 +128,7 @@ class ProvisioningService
                 'error' => $e->getMessage(),
             ]);
             if ($queueOnFail) {
-                $this->enqueueRetry($service, 'unsuspend', $e->getMessage(), [], true);
+                $this->enqueueRetry($service, 'unsuspend', $e->getMessage());
             }
 
             return ['success' => false, 'message' => $e->getMessage()];
@@ -177,7 +177,7 @@ class ProvisioningService
                 'error' => $e->getMessage(),
             ]);
             if ($queueOnFail) {
-                $this->enqueueRetry($service, 'terminate', $e->getMessage(), [], true);
+                $this->enqueueRetry($service, 'terminate', $e->getMessage());
             }
 
             return ['success' => false, 'message' => $e->getMessage()];

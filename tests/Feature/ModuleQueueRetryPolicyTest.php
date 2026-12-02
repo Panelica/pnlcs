@@ -21,9 +21,16 @@ final class QueueTestModule implements ServerModuleInterface
 
     public static int $createCalls = 0;
 
+    /** When set, create() throws this instead of returning a result. */
+    public static ?string $createThrows = null;
+
     public function create(Service $service): array
     {
         self::$createCalls++;
+
+        if (self::$createThrows !== null) {
+            throw new \RuntimeException(self::$createThrows);
+        }
 
         return self::$createResult;
     }
@@ -82,6 +89,7 @@ final class ModuleQueueRetryPolicyTest extends TestCase
 
         QueueTestModule::$createCalls = 0;
         QueueTestModule::$createResult = ['success' => true, 'message' => 'ok'];
+        QueueTestModule::$createThrows = null;
 
         app(ModuleRegistry::class)->registerServer('acmequeue', QueueTestModule::class);
     }
@@ -153,6 +161,87 @@ final class ModuleQueueRetryPolicyTest extends TestCase
         self::assertSame('completed', $queue->status);
         self::assertNull($queue->locked_until);
         self::assertSame('active', $service->refresh()->status);
+    }
+
+
+    /*
+     * The three below are about what a module is allowed to hand the core.
+     * A module is third-party code; error_code goes into a 64-character
+     * column and retry_after onto a timestamp the scheduler reads.
+     */
+
+    public function test_an_overlong_error_code_is_cut_to_what_the_column_holds(): void
+    {
+        QueueTestModule::$createResult = [
+            'success' => false,
+            'message' => 'refused',
+            'retryable' => false,
+            'error_code' => str_repeat('E', 200),
+        ];
+        [$queue] = $this->queue();
+
+        $this->artisan('pnlcs:module-queue', ['--id' => $queue->id])->assertSuccessful();
+
+        $queue->refresh();
+        self::assertSame('failed', $queue->status);
+        self::assertSame(64, mb_strlen((string) $queue->error_code));
+    }
+
+    public function test_a_negative_retry_after_keeps_the_historical_backoff(): void
+    {
+        QueueTestModule::$createResult = [
+            'success' => false,
+            'message' => 'busy',
+            'retryable' => true,
+            'retry_after' => -3600,
+        ];
+        [$queue] = $this->queue();
+
+        $before = now();
+        $this->artisan('pnlcs:module-queue', ['--id' => $queue->id])->assertSuccessful();
+
+        $queue->refresh();
+        self::assertSame('pending', $queue->status);
+        self::assertNotNull($queue->next_attempt_at);
+        self::assertTrue($queue->next_attempt_at->greaterThan($before), 'the retry must not be scheduled in the past');
+        self::assertTrue($queue->next_attempt_at->between($before->copy()->addMinutes(4), $before->copy()->addMinutes(6)));
+    }
+
+    public function test_a_retry_after_longer_than_a_day_is_capped(): void
+    {
+        QueueTestModule::$createResult = [
+            'success' => false,
+            'message' => 'busy',
+            'retryable' => true,
+            'retry_after' => 1000000000,
+        ];
+        [$queue] = $this->queue();
+
+        $before = now();
+        $this->artisan('pnlcs:module-queue', ['--id' => $queue->id])->assertSuccessful();
+
+        $queue->refresh();
+        self::assertSame('pending', $queue->status);
+        self::assertNotNull($queue->next_attempt_at);
+        self::assertTrue($queue->next_attempt_at->between($before->copy()->addSeconds(86300), $before->copy()->addSeconds(86500)));
+    }
+
+    /*
+     * A module that throws is still read for whether the message can ever come
+     * right: "no such account" on the first attempt reads the same on the
+     * fifth, and retrying it delays the alert that somebody has to look.
+     */
+    public function test_an_exception_that_can_never_succeed_is_not_retried(): void
+    {
+        QueueTestModule::$createThrows = 'No such account on the panel';
+        [$queue, $service] = $this->queue();
+        $queue->delete();
+
+        app(\App\Services\ProvisioningService::class)->createAccount($service->refresh());
+
+        $entry = ModuleQueue::where('service_id', $service->id)->where('action', 'create')->sole();
+        self::assertSame('failed', $entry->status);
+        self::assertNull($entry->next_attempt_at);
     }
 
     /**
