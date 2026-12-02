@@ -456,3 +456,39 @@ it('completes apply and removal through the add-on executor', function () {
         ->and($serviceAddon->fresh()->fulfillment_status)->toBe(AddonExecutionStatus::Cancelled)
         ->and($state['assigned'])->toBe(['ip-primary']);
 });
+
+// An apply that never picked an address (the panel had none free) leaves
+// nothing to take back. Cancelling the add-on used to end in manual review
+// ("No dedicated IPv4 assignment is recorded") all the same.
+it('closes the removal of an add-on whose apply never reserved an address', function () {
+    $state = ['available' => [
+        ['id' => 'ip-v6', 'ip_address' => '2001:db8::10', 'ip_type' => 'ipv6'],
+    ]];
+    fakePanelicaIpv4Panel($state);
+
+    $service = panelicaIpv4Service(panelicaIpv4Server());
+    $definition = ProductAddon::create([
+        'name' => 'Dedicated IPv4', 'hidden' => false, 'retired' => false, 'tax' => false,
+        'fulfillment_module' => 'panelica', 'operation' => 'increment', 'parameter' => 'dedicated_ipv4',
+        'value' => '1', 'unit' => null, 'options' => [], 'auto_fulfill' => true,
+    ]);
+    $serviceAddon = ServiceAddon::create([
+        'service_id' => $service->id, 'addon_id' => $definition->id, 'client_id' => $service->client_id,
+        'qty' => 1, 'amount' => 10, 'billing_cycle' => 'Monthly', 'status' => 'active',
+        'fulfillment_config' => $definition->fulfillmentConfig(), 'fulfillment_status' => AddonExecutionStatus::NotConfigured,
+    ]);
+
+    $executor = app(AddonExecutionService::class);
+    $apply = $executor->enqueueApply($serviceAddon);
+    $executor->execute($apply);
+    expect($apply->fresh()->status)->not->toBe(AddonExecutionStatus::Completed)
+        ->and($apply->fresh()->attempts)->toBeGreaterThan(0);
+
+    app(\App\Services\AddonService::class)->cancel($serviceAddon->fresh());
+
+    $remove = \App\Models\ServiceAddonExecution::where('service_addon_id', $serviceAddon->id)->where('action', 'remove')->latest('id')->first();
+    expect($remove)->not->toBeNull()
+        ->and($executor->execute($remove))->toBeTrue()
+        ->and($remove->fresh()->status)->toBe(AddonExecutionStatus::Completed)
+        ->and($state['patches'])->toBe([]);
+});
