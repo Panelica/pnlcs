@@ -64,6 +64,7 @@ use App\Models\TicketStatus;
 use App\Models\TodoItem;
 use App\Models\Transaction;
 use App\Rules\EmailList;
+use App\Services\Module\ModuleConfigService;
 use App\Services\Module\ModuleRegistry;
 use App\Services\Module\ModuleSwitchboard;
 use App\Services\NotificationService;
@@ -896,7 +897,14 @@ class ConfigController extends Controller
             return back()->withInput()->withErrors(['hostname' => __('admin.servers.hostname_invalid')]);
         }
 
-        if ($error = $this->credentialError($request)) {
+        $type = strtolower((string) ($v['type'] ?? ''));
+        $moduleConfig = app(ModuleConfigService::class);
+        $moduleErrors = $moduleConfig->validateServer($type, $request->all(), null, $request->boolean('active'));
+        if ($moduleErrors !== []) {
+            return back()->withInput()->withErrors($moduleErrors);
+        }
+
+        if ($moduleConfig->serverDescriptor($type) === [] && ($error = $this->credentialError($request))) {
             return back()->withInput()->withErrors(['access_hash' => $error]);
         }
 
@@ -907,6 +915,7 @@ class ConfigController extends Controller
         $v['settings'] = $settings;
 
         $server = Server::create($v);
+        $moduleConfig->saveStoreCredentials($server, $type, $request->all());
 
         [$type, $notice] = $this->hostnameNotice($server->hostname, $server->ip_address) ?? ['ignored', null];
 
@@ -1601,7 +1610,14 @@ class ConfigController extends Controller
             }
         }
 
-        if ($error = $this->credentialError($request, $server)) {
+        $type = strtolower((string) ($request->input('type') ?? $server->type));
+        $moduleConfig = app(ModuleConfigService::class);
+        $moduleErrors = $moduleConfig->validateServer($type, $request->all(), $server, $request->boolean('active'));
+        if ($moduleErrors !== []) {
+            return back()->withInput()->withErrors($moduleErrors);
+        }
+
+        if ($moduleConfig->serverDescriptor($type) === [] && ($error = $this->credentialError($request, $server))) {
             return back()->withInput()->withErrors(['access_hash' => $error]);
         }
 
@@ -1612,6 +1628,7 @@ class ConfigController extends Controller
         $v['settings'] = $settings;
 
         $server->update($v);
+        $moduleConfig->saveStoreCredentials($server, $type, $request->all());
 
         [$type, $notice] = $this->hostnameNotice($server->hostname, $server->ip_address) ?? ['ignored', null];
 
@@ -1669,6 +1686,17 @@ class ConfigController extends Controller
         $settings = $existing?->settings ?? [];
 
         $type = strtolower((string) $request->input('type'));
+
+        $moduleConfig = app(ModuleConfigService::class);
+        if ($moduleConfig->serverFields($type) !== []) {
+            $existingSettings = $existing !== null ? (array) $existing->settings : [];
+
+            return $moduleConfig->extractServerSettings(
+                $type,
+                (array) $request->input('settings', []),
+                $existingSettings,
+            );
+        }
 
         if ($type !== 'proxmox') {
             $settings = array_diff_key($settings, array_flip(['node', 'pool', 'vmid_min', 'vmid_max', 'ipv4_pool', 'verify_tls', 'ci_vendor', 'backup_storage', 'capacity_alert']));

@@ -146,6 +146,21 @@
                 <div data-role="pnl-group" style="display:none;margin-top:15px;">
                     <label style="font-size:13px;display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" name="settings[verify_tls]" value="1" disabled> {{ __('admin.servers.verify_tls') }}</label>
                 </div>
+                @foreach($serverTypes as $typeKey => $typeLabel)
+                    @php($moduleFields = app(\App\Services\Module\ModuleRegistry::class)->serverConfigFields($typeKey))
+                    @php($moduleDescriptor = app(\App\Services\Module\ModuleRegistry::class)->serverCredentialDescriptor($typeKey))
+                    @if($moduleFields !== [] || $moduleDescriptor !== [])
+                        <div data-module-fields="{{ $typeKey }}" style="display:none;margin-top:15px;padding-top:15px;border-top:1px solid #eee;">
+                            <label class="form-label" style="font-weight:700;">{{ $typeLabel }}</label>
+                            @if($moduleFields !== [])
+                                @include('admin.config.partials.module-fields', ['fields' => $moduleFields, 'values' => [], 'prefix' => 'settings', 'idPrefix' => 'add-'])
+                            @endif
+                            @if($moduleDescriptor !== [])
+                                @include('admin.config.partials.module-credential-fields', ['descriptor' => $moduleDescriptor, 'prefix' => 'credentials', 'idPrefix' => 'add-'])
+                            @endif
+                        </div>
+                    @endif
+                @endforeach
                 <div data-role="ns-group" style="margin-top:15px;padding-top:15px;border-top:1px solid #eee;">
                     <label class="form-label">{{ __('admin.servers.nameservers') }}</label>
                     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
@@ -213,6 +228,21 @@
                 <div data-role="edit-pnl-group" style="display:none;margin-top:15px;">
                     <label style="font-size:13px;display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" name="settings[verify_tls]" value="1" id="edit-pnl-verify-tls" disabled> {{ __('admin.servers.verify_tls') }}</label>
                 </div>
+                @foreach($serverTypes as $typeKey => $typeLabel)
+                    @php($moduleFields = app(\App\Services\Module\ModuleRegistry::class)->serverConfigFields($typeKey))
+                    @php($moduleDescriptor = app(\App\Services\Module\ModuleRegistry::class)->serverCredentialDescriptor($typeKey))
+                    @if($moduleFields !== [] || $moduleDescriptor !== [])
+                        <div data-module-fields="{{ $typeKey }}" style="display:none;margin-top:15px;padding-top:15px;border-top:1px solid #eee;">
+                            <label class="form-label" style="font-weight:700;">{{ $typeLabel }}</label>
+                            @if($moduleFields !== [])
+                                @include('admin.config.partials.module-fields', ['fields' => $moduleFields, 'values' => [], 'prefix' => 'settings', 'idPrefix' => 'edit-'])
+                            @endif
+                            @if($moduleDescriptor !== [])
+                                @include('admin.config.partials.module-credential-fields', ['descriptor' => $moduleDescriptor, 'prefix' => 'credentials', 'idPrefix' => 'edit-'])
+                            @endif
+                        </div>
+                    @endif
+                @endforeach
                 <div data-role="edit-ns-group" style="margin-top:15px;padding-top:15px;border-top:1px solid #eee;">
                     <label class="form-label">{{ __('admin.servers.nameservers') }}</label>
                     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
@@ -336,6 +366,13 @@ function serverTypeTuning(selectEl, prefix) {
         pnl.querySelectorAll('input').forEach(function (el) { el.disabled = !isPanelica; });
     }
 
+    // Platform modules: show only the declared block for the chosen type.
+    modal.querySelectorAll('[data-module-fields]').forEach(function (block) {
+        const on = block.dataset.moduleFields === selectEl.value;
+        block.style.display = on ? '' : 'none';
+        block.querySelectorAll('input,textarea,select').forEach(function (el) { el.disabled = !on; });
+    });
+
     const passLabel = q('password-label');
     // The field is named the same way when adding and when editing (a Panelica
     // server's API Key was "New password" on the edit form, #245); the edit
@@ -372,6 +409,34 @@ document.addEventListener('DOMContentLoaded', function () {
     if (addType) { serverTypeTuning(addType, ''); }
 });
 
+function fillModuleFields(modal, type, settings) {
+    settings = settings || {};
+    modal.querySelectorAll('[data-module-fields]').forEach(function (block) {
+        if (block.dataset.moduleFields !== type) { return; }
+        block.querySelectorAll('[data-module-field]').forEach(function (group) {
+            var name = group.dataset.moduleField;
+            var value = settings[name];
+            if (value === undefined && name.indexOf('.') !== -1) {
+                value = name.split('.').reduce(function (carry, key) {
+                    return carry && carry[key] !== undefined ? carry[key] : undefined;
+                }, settings);
+            }
+            var input = group.querySelector('input,textarea,select');
+            if (!input) { return; }
+            if (input.type === 'checkbox') {
+                input.checked = !!value;
+            } else if (input.tagName === 'SELECT' && input.multiple) {
+                var list = Array.isArray(value) ? value.map(String) : [];
+                Array.prototype.forEach.call(input.options, function (option) {
+                    option.selected = list.indexOf(option.value) !== -1;
+                });
+            } else {
+                input.value = value === undefined || value === null ? '' : value;
+            }
+        });
+    });
+}
+
 function editServer(id, name, hostname, ip, type, port, username, maxAccounts, ns1, ns2, active, settings) {
     settings = settings || {};
     document.getElementById('edit-pve-node').value = settings.node || '';
@@ -401,6 +466,7 @@ function editServer(id, name, hostname, ip, type, port, username, maxAccounts, n
     // Same per-type field tuning as the add form, applied to the server being
     // edited - a Panelica server's edit screen should not offer a username.
     serverTypeTuning(typeSelect, 'edit');
+    fillModuleFields(document.getElementById('modal-edit-server'), type, settings);
     document.getElementById('modal-edit-server').style.display = 'flex';
 }
 @if($errors->any())

@@ -3,12 +3,17 @@
 namespace App\Services\Module;
 
 use App\Contracts\GatewayModuleInterface;
+use App\Contracts\ModuleConfigProviderInterface;
 use App\Contracts\RegistrarModuleInterface;
 use App\Contracts\ServerModuleInterface;
 use App\Contracts\SslModuleInterface;
 use App\Contracts\TokenizableGatewayInterface;
 use App\Models\GatewaySettings;
 use App\Models\Setting;
+use App\Support\Module\ConfigScope;
+use App\Support\Module\ModuleConfigSchema;
+use App\Support\Module\ModuleCredential;
+use Illuminate\Support\Facades\Log;
 
 class ModuleRegistry
 {
@@ -25,6 +30,12 @@ class ModuleRegistry
 
     /** @var array<string, string> "type name" => service provider class a discovered module's manifest names */
     protected array $providers = [];
+
+    /** @var array<string, list<array<string, mixed>>> "type:name:scope" => normalised fields */
+    protected array $configSchemas = [];
+
+    /** @var array<string, array<string, mixed>> "type:name" => credential descriptor */
+    protected array $credentialDescriptors = [];
 
     /**
      * How the vendors write their own names. getModuleName() is the lookup key
@@ -255,6 +266,114 @@ class ModuleRegistry
             'cpanel', 'panelica', 'plesk', 'proxmox', 'vultr', 'aapanel' => 'token',
             'directadmin', 'hestiacp' => 'either',
             default => 'none',
+        };
+    }
+
+    /**
+     * The normalised configuration fields a server module declares for one
+     * scope. An empty list means the module has no platform schema and the
+     * caller keeps the legacy form.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function serverConfigFields(string $name): array
+    {
+        return $this->configFields('server', $name, ConfigScope::Server);
+    }
+
+    /**
+     * The product configuration fields a server module declares.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function productConfigFields(string $name): array
+    {
+        return $this->configFields('server', $name, ConfigScope::Product);
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function configFields(string $type, string $name, ConfigScope $scope): array
+    {
+        $cacheKey = self::key($type).':'.self::key($name).':'.$scope->value;
+        if (array_key_exists($cacheKey, $this->configSchemas)) {
+            return $this->configSchemas[$cacheKey];
+        }
+
+        $module = $this->moduleOf($type, $name);
+        if (! $module instanceof ModuleConfigProviderInterface) {
+            return $this->configSchemas[$cacheKey] = [];
+        }
+
+        try {
+            $fields = (new ModuleConfigSchema)->normalize($module->configSchema($scope->value), $scope);
+        } catch (\Throwable $exception) {
+            Log::warning('Module config schema is invalid', [
+                'module' => self::key($name),
+                'type' => self::key($type),
+                'scope' => $scope->value,
+                'error' => $exception::class,
+            ]);
+            $fields = [];
+        }
+
+        return $this->configSchemas[$cacheKey] = $fields;
+    }
+
+    /**
+     * The credential declaration of a server module, or an empty array when
+     * the module does not declare one (the legacy credential map still applies).
+     *
+     * @return array<string, mixed>
+     */
+    public function serverCredentialDescriptor(string $name): array
+    {
+        return $this->credentialDescriptor('server', $name);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function credentialDescriptor(string $type, string $name): array
+    {
+        $cacheKey = self::key($type).':'.self::key($name);
+        if (array_key_exists($cacheKey, $this->credentialDescriptors)) {
+            return $this->credentialDescriptors[$cacheKey];
+        }
+
+        $module = $this->moduleOf($type, $name);
+        if (! $module instanceof ModuleConfigProviderInterface) {
+            return $this->credentialDescriptors[$cacheKey] = [];
+        }
+
+        try {
+            $descriptor = ModuleCredential::normalize($module->credentialRequirement());
+            // "none" means the module declares no platform credential and the
+            // legacy map still applies; an empty array is that signal.
+            if ($descriptor['kind'] === 'none') {
+                $descriptor = [];
+            }
+        } catch (\Throwable $exception) {
+            Log::warning('Module credential declaration is invalid', [
+                'module' => self::key($name),
+                'type' => self::key($type),
+                'error' => $exception::class,
+            ]);
+            $descriptor = ModuleCredential::none();
+        }
+
+        return $this->credentialDescriptors[$cacheKey] = $descriptor;
+    }
+
+    private function moduleOf(string $type, string $name): ?object
+    {
+        return match (self::key($type)) {
+            'server' => $this->getServerModule($name),
+            'gateway' => $this->getGatewayModule($name),
+            'registrar' => $this->getRegistrarModule($name),
+            'ssl' => $this->getSslModule($name),
+            default => null,
         };
     }
 

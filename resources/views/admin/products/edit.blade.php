@@ -144,6 +144,31 @@
 
     @php $cfg = is_string($product->config_options) ? (json_decode($product->config_options, true) ?: []) : ($product->config_options ?? []); @endphp
     @include('admin.products.partials.proxmox')
+    @foreach($serverModules as $typeKey => $typeLabel)
+        @php
+            $moduleProductFields = app(\App\Services\Module\ModuleRegistry::class)->productConfigFields($typeKey);
+            $moduleProductValues = [];
+            if ($moduleProductFields !== []) {
+                $moduleProductValues = is_array($cfg['modules'][$typeKey] ?? null) ? $cfg['modules'][$typeKey] : [];
+                foreach ($moduleProductFields as $moduleProductField) {
+                    if (! array_key_exists($moduleProductField['name'], $moduleProductValues) && array_key_exists($moduleProductField['name'], $cfg)) {
+                        $moduleProductValues[$moduleProductField['name']] = $cfg[$moduleProductField['name']];
+                    }
+                }
+            }
+        @endphp
+        @if($moduleProductFields !== [])
+            <div class="card" data-product-module-fields="{{ $typeKey }}" style="margin-bottom:15px;display:none;">
+                <div class="card-header"><strong>{{ $typeLabel }}</strong> <span style="font-size:11px;color:#888;">&mdash; {{ __('admin.products.module_settings') }}</span></div>
+                <div class="card-body">
+                    @include('admin.config.partials.module-fields', ['fields' => $moduleProductFields, 'values' => $moduleProductValues, 'prefix' => 'module_config', 'idPrefix' => 'product-'])
+                </div>
+            </div>
+        @endif
+    @endforeach
+    @foreach(($moduleProductPanels ?? []) as $moduleProductPanel)
+        {!! $moduleProductPanel !!}
+    @endforeach
     <div class="card" data-module-card="panelica" style="margin-bottom:15px;">
         <div class="card-header"><strong>{{ __('admin.products.panelica_resources') }}</strong> <span style="font-size:11px;color:#888;">&mdash; {{ __('admin.products.panelica_resources_hint') }}</span></div>
         <div class="card-body">
@@ -334,6 +359,11 @@
             panelica.querySelectorAll('input,select,textarea').forEach(function (f) { f.disabled = !on; });
         }
         if (window.pnlcsProxmoxCard) { window.pnlcsProxmoxCard.show(m === 'proxmox'); }
+        document.querySelectorAll('[data-product-module-fields]').forEach(function (block) {
+            var on = ! isSsl && block.dataset.productModuleFields === m;
+            block.style.display = on ? '' : 'none';
+            block.querySelectorAll('input,select,textarea').forEach(function (f) { f.disabled = !on; });
+        });
         // Proxmox has no plans on the server: its resources are set in its own card.
         var pkg = document.getElementById('package-group');
         if (pkg) { pkg.style.display = m === 'proxmox' ? 'none' : ''; }

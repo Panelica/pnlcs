@@ -12,6 +12,7 @@ use App\Models\ModuleQueue;
 use App\Models\Product;
 use App\Models\Service;
 use App\Services\Module\ModuleRegistry;
+use App\Support\Module\ModuleResult;
 use Illuminate\Support\Facades\Log;
 
 class ProvisioningService
@@ -39,7 +40,7 @@ class ProvisioningService
                 run_hook('AfterModuleCreate', ['service' => $service, 'result' => $result]);
                 event(new ServiceActivated($service));
             } elseif ($queueOnFail) {
-                $this->enqueueRetry($service, 'create', $result['message'] ?? 'Module create failed');
+                $this->enqueueRetry($service, 'create', $result['message'] ?? 'Module create failed', [], self::retryableFromResult($result), self::retryAfterFromResult($result));
             }
 
             return $result;
@@ -49,7 +50,7 @@ class ProvisioningService
                 'error' => $e->getMessage(),
             ]);
             if ($queueOnFail) {
-                $this->enqueueRetry($service, 'create', $e->getMessage());
+                $this->enqueueRetry($service, 'create', $e->getMessage(), [], true);
             }
 
             return ['success' => false, 'message' => $e->getMessage()];
@@ -78,7 +79,7 @@ class ProvisioningService
                 run_hook('AfterModuleSuspend', ['service' => $service, 'reason' => $reason]);
                 event(new ServiceSuspended($service, $reason));
             } elseif ($queueOnFail) {
-                $this->enqueueRetry($service, 'suspend', $result['message'] ?? 'Module suspend failed', ['reason' => $reason]);
+                $this->enqueueRetry($service, 'suspend', $result['message'] ?? 'Module suspend failed', ['reason' => $reason], self::retryableFromResult($result), self::retryAfterFromResult($result));
             }
 
             return $result;
@@ -88,7 +89,7 @@ class ProvisioningService
                 'error' => $e->getMessage(),
             ]);
             if ($queueOnFail) {
-                $this->enqueueRetry($service, 'suspend', $e->getMessage(), ['reason' => $reason]);
+                $this->enqueueRetry($service, 'suspend', $e->getMessage(), ['reason' => $reason], true);
             }
 
             return ['success' => false, 'message' => $e->getMessage()];
@@ -117,7 +118,7 @@ class ProvisioningService
                 run_hook('AfterModuleUnsuspend', ['service' => $service]);
                 event(new ServiceUnsuspended($service));
             } elseif ($queueOnFail) {
-                $this->enqueueRetry($service, 'unsuspend', $result['message'] ?? 'Module unsuspend failed');
+                $this->enqueueRetry($service, 'unsuspend', $result['message'] ?? 'Module unsuspend failed', [], self::retryableFromResult($result), self::retryAfterFromResult($result));
             }
 
             return $result;
@@ -127,7 +128,7 @@ class ProvisioningService
                 'error' => $e->getMessage(),
             ]);
             if ($queueOnFail) {
-                $this->enqueueRetry($service, 'unsuspend', $e->getMessage());
+                $this->enqueueRetry($service, 'unsuspend', $e->getMessage(), [], true);
             }
 
             return ['success' => false, 'message' => $e->getMessage()];
@@ -166,7 +167,7 @@ class ProvisioningService
                     event(new ServiceTerminated($service));
                 }
             } elseif ($queueOnFail) {
-                $this->enqueueRetry($service, 'terminate', $result['message'] ?? 'Module terminate failed');
+                $this->enqueueRetry($service, 'terminate', $result['message'] ?? 'Module terminate failed', [], self::retryableFromResult($result), self::retryAfterFromResult($result));
             }
 
             return $result;
@@ -176,7 +177,7 @@ class ProvisioningService
                 'error' => $e->getMessage(),
             ]);
             if ($queueOnFail) {
-                $this->enqueueRetry($service, 'terminate', $e->getMessage());
+                $this->enqueueRetry($service, 'terminate', $e->getMessage(), [], true);
             }
 
             return ['success' => false, 'message' => $e->getMessage()];
@@ -248,7 +249,7 @@ class ProvisioningService
         }
 
         if (! ($result['success'] ?? false) && $queueOnFail) {
-            $this->enqueueRetry($service, 'renew', (string) ($result['message'] ?? 'Module renew failed'));
+            $this->enqueueRetry($service, 'renew', (string) ($result['message'] ?? 'Module renew failed'), [], self::retryableFromResult($result), self::retryAfterFromResult($result));
         }
 
         return $result;
@@ -314,6 +315,32 @@ class ProvisioningService
         return $entry !== null && self::willNeverSucceed((string) $entry->last_error);
     }
 
+    /**
+     * The module's explicit retry policy, or null when it said nothing.
+     *
+     * @param  array<string, mixed>  $result
+     */
+    public static function retryableFromResult(array $result): ?bool
+    {
+        return ModuleResult::fromArray($result)->retryable;
+    }
+
+    /**
+     * @param  array<string, mixed>  $result
+     */
+    public static function retryAfterFromResult(array $result): ?int
+    {
+        return ModuleResult::fromArray($result)->retryAfter();
+    }
+
+    /**
+     * @param  array<string, mixed>  $result
+     */
+    public static function errorCodeFromResult(array $result): ?string
+    {
+        return ModuleResult::fromArray($result)->errorCode();
+    }
+
     public static function willNeverSucceed(string $error): bool
     {
         foreach ([
@@ -354,7 +381,10 @@ class ProvisioningService
         }
     }
 
-    private function enqueueRetry(Service $service, string $action, string $error, array $payload = []): void
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function enqueueRetry(Service $service, string $action, string $error, array $payload = [], ?bool $retryable = null, ?int $retryAfter = null): void
     {
         run_hook('ModuleActionFailed', ['service' => $service, 'action' => $action, 'error' => $error]);
 
@@ -368,7 +398,7 @@ class ProvisioningService
                 ->whereIn('status', ['pending', 'failed'])
                 ->first();
 
-            $permanent = self::willNeverSucceed($error);
+            $permanent = $retryable === false || ($retryable === null && self::willNeverSucceed($error));
 
             if ($existing) {
                 $reopened = ! $permanent && $existing->status === 'failed';
@@ -381,7 +411,7 @@ class ProvisioningService
                     // that cannot come right is left alone.
                     'status' => $permanent ? 'failed' : 'pending',
                     'attempts' => $reopened ? 0 : $existing->attempts,
-                    'next_attempt_at' => $reopened ? now()->addMinutes(5) : $existing->next_attempt_at,
+                    'next_attempt_at' => $reopened ? ($retryAfter !== null ? now()->addSeconds($retryAfter) : now()->addMinutes(5)) : $existing->next_attempt_at,
                     'payload' => $payload ?: $existing->payload,
                 ]);
 
@@ -393,7 +423,7 @@ class ProvisioningService
                 'action' => $action,
                 'status' => $permanent ? 'failed' : 'pending',
                 'attempts' => 0,
-                'next_attempt_at' => $permanent ? null : now()->addMinutes(5),
+                'next_attempt_at' => $permanent ? null : ($retryAfter !== null ? now()->addSeconds($retryAfter) : now()->addMinutes(5)),
                 'last_error' => $error,
                 'payload' => $payload ?: null,
             ]);

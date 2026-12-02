@@ -2,6 +2,9 @@
 
 namespace App\Services\Module;
 
+use App\Contracts\ModuleAdminPanelInterface;
+use App\Contracts\ModuleCapabilitiesInterface;
+use App\Contracts\ModuleClientAreaInterface;
 use App\Contracts\ServerModuleInterface;
 use App\Models\Service;
 use App\Services\ProvisioningService;
@@ -49,18 +52,101 @@ final class ModuleScreens
 
     public function clientPanel(): ?Htmlable
     {
+        if ($this->module instanceof ModuleClientAreaInterface) {
+            try {
+                return $this->module->clientAreaPanel($this->service);
+            } catch (\Throwable) {
+                return null;
+            }
+        }
+
         return $this->panel('clientAreaPanel');
     }
 
     public function adminPanel(): ?Htmlable
     {
+        if ($this->module instanceof ModuleAdminPanelInterface) {
+            try {
+                return $this->module->adminAreaPanel($this->service);
+            } catch (\Throwable) {
+                return null;
+            }
+        }
+
         return $this->panel('adminAreaPanel');
     }
 
     /** @return array<string, string> method => label */
     public function adminButtons(): array
     {
+        if ($this->module instanceof ModuleAdminPanelInterface) {
+            try {
+                return $this->module->adminActions($this->service);
+            } catch (\Throwable) {
+                return [];
+            }
+        }
+
         return $this->functions('customFunctions');
+    }
+
+    /**
+     * Extra fields the module adds to the staff service tab.
+     *
+     * @return array<string, mixed>
+     */
+    public function serviceFields(): array
+    {
+        if ($this->module instanceof ModuleAdminPanelInterface) {
+            try {
+                return $this->module->adminServiceFields($this->service);
+            } catch (\Throwable) {
+                return [];
+            }
+        }
+
+        return [];
+    }
+
+    /**
+     * @param  array<string, mixed>  $values
+     */
+    public function saveServiceFields(array $values): void
+    {
+        if ($this->module instanceof ModuleAdminPanelInterface) {
+            try {
+                $this->module->saveAdminServiceFields($this->service, $values);
+            } catch (\Throwable) {
+                // The screen reports its own failure; a module must not break
+                // the rest of the service page.
+            }
+        }
+    }
+
+    /**
+     * What the module says it can do.
+     *
+     * @return list<string>
+     */
+    public function capabilities(): array
+    {
+        if ($this->module instanceof ModuleCapabilitiesInterface) {
+            try {
+                return array_map('strval', $this->module->capabilities());
+            } catch (\Throwable) {
+                return [];
+            }
+        }
+
+        if ($this->module !== null && method_exists($this->module, 'capabilities')) {
+            try {
+                return array_values(array_map('strval', (array) $this->module->capabilities()));
+            } catch (\Throwable) {
+                return [];
+            }
+        }
+
+        return [];
     }
 
     /** @return array<string, string> method => label */

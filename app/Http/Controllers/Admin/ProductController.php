@@ -14,6 +14,8 @@ use App\Models\Server;
 use App\Models\ServerGroup;
 use App\Models\Setting;
 use App\Models\TaxRule;
+use App\Contracts\ModuleProductPanelInterface;
+use App\Services\Module\ModuleConfigService;
 use App\Services\Module\ModuleRegistry;
 use App\Support\ContentTranslations;
 use App\Support\UniqueSlug;
@@ -259,6 +261,67 @@ class ProductController extends Controller
     }
 
     /**
+     * Panels the product form should render: one per server module that owns
+     * its own product card. Each panel hides itself until its module is
+     * selected, so switching the module still shows the right one.
+     *
+     * @return array<string, \Illuminate\Contracts\Support\Htmlable>
+     */
+    private function moduleProductPanels(Product $product): array
+    {
+        $panels = [];
+        $registry = app(ModuleRegistry::class);
+
+        foreach (array_keys($registry->serverModuleNames()) as $type) {
+            $module = $this->productPanelModule((string) $type);
+            if (! $module instanceof ModuleProductPanelInterface) {
+                continue;
+            }
+            $panel = $module->productPanel($product);
+            if ($panel !== null) {
+                $panels[(string) $type] = $panel;
+            }
+        }
+
+        return $panels;
+    }
+
+    private function productPanelModule(string $type): ?object
+    {
+        $type = strtolower(trim($type));
+        if ($type === '') {
+            return null;
+        }
+
+        try {
+            return app(ModuleRegistry::class)->getServerModule($type);
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * @return array<string, ModuleProductPanelInterface>
+     */
+    private function productPanelModulesFor(string $type): array
+    {
+        $type = strtolower(trim($type));
+        $modules = [];
+
+        foreach (array_keys(app(ModuleRegistry::class)->serverModuleNames()) as $name) {
+            $module = $this->productPanelModule((string) $name);
+            if (! $module instanceof ModuleProductPanelInterface) {
+                continue;
+            }
+            if ($module->productPanelAppliesTo($type)) {
+                $modules[(string) $name] = $module;
+            }
+        }
+
+        return $modules;
+    }
+
+    /**
      * Nodes, storages, bridges and templates of a Proxmox server, for the
      * product form's drop-downs. Asked live, so the form offers what the
      * cluster really has rather than names typed from memory.
@@ -409,11 +472,22 @@ class ProductController extends Controller
     {
         $validated = $request->validate(\App\Services\ProductCreator::rules());
 
+        $moduleType = ($validated['type'] ?? '') === 'ssl'
+            ? ''
+            : strtolower((string) ($validated['server_type'] ?? ''));
+        $moduleConfig = app(ModuleConfigService::class);
+        $moduleErrors = $moduleConfig->validateProduct($moduleType, $request->all());
+        if ($moduleErrors !== []) {
+            return back()->withInput()->withErrors($moduleErrors);
+        }
+
         $product = app(\App\Services\ProductCreator::class)->create(
             $validated,
             (array) $request->input('pricing', []),
             $request->filled('package_name') ? (string) $request->input('package_name') : null,
         );
+
+        $moduleConfig->saveProductConfig($product, $moduleType, $request->all());
 
         ContentTranslations::save($product->translations(), (array) $request->input('translations', []), ['description']);
 
@@ -456,6 +530,7 @@ class ProductController extends Controller
             }
         }
 
+
         return view('admin.products.edit', [
             'product' => $product,
             'groups' => $groups,
@@ -476,6 +551,7 @@ class ProductController extends Controller
             'selectedUpgrades' => $product->upgradeProducts()->pluck('products.id')->map(fn ($id) => (int) $id)->all(),
             'proxmoxServers' => Server::where('type', 'proxmox')->orderByDesc('active')->orderBy('name')->get(['id', 'name', 'active']),
             'pveOrderOptions' => strtolower((string) $product->server_type) === 'proxmox' ? \Modules\Servers\Proxmox\ProxmoxOrderOptions::linked($product) : [],
+            'moduleProductPanels' => $this->moduleProductPanels($product),
             'selectedPackage' => (string) ($this->productConfig($product)['package_name']
                 ?? $this->productConfig($product)['panelica_plan_id']
                 ?? $this->productConfig($product)['cpanel_package']
@@ -527,6 +603,15 @@ class ProductController extends Controller
             $validated['server_type'] = null;
         }
 
+        $moduleType = ($validated['type'] ?? '') === 'ssl'
+            ? ''
+            : strtolower((string) ($validated['server_type'] ?? $product->server_type));
+        $moduleConfig = app(ModuleConfigService::class);
+        $moduleErrors = $moduleConfig->validateProduct($moduleType, $request->all(), $product);
+        if ($moduleErrors !== []) {
+            return back()->withInput()->withErrors($moduleErrors);
+        }
+
         // The domain card: whether the order form offers a domain at all, and
         // a free first year for some extensions on some billing cycles.
         if ($request->boolean('domain_section')) {
@@ -544,6 +629,16 @@ class ProductController extends Controller
         $proxmoxConfig = $request->boolean('pve_section') && strtolower((string) ($validated['server_type'] ?? '')) === 'proxmox'
             ? $this->proxmoxConfig($request)
             : null;
+
+        $panelType = ($validated['type'] ?? '') === 'ssl'
+            ? 'ssl'
+            : strtolower((string) ($validated['server_type'] ?? $product->server_type));
+        foreach ($this->productPanelModulesFor($panelType) as $panelModule) {
+            $panelErrors = $panelModule->validateProductPanel($request->all(), $product);
+            if ($panelErrors !== []) {
+                return back()->withInput()->withErrors($panelErrors);
+            }
+        }
 
         $validated['stock_control'] = $request->boolean('stock_control');
         $validated['stock_qty'] = (int) $request->input('stock_qty', 0);
@@ -666,6 +761,12 @@ class ProductController extends Controller
             if ($changed) {
                 $product->update(['config_options' => $config]);
             }
+        }
+
+        $moduleConfig->saveProductConfig($product->fresh(), $moduleType, $request->all());
+
+        foreach ($this->productPanelModulesFor($panelType) as $panelModule) {
+            $panelModule->saveProductPanel($product->fresh(), $request->all());
         }
 
         // Update pricing. Only a currency the form actually carried: the
