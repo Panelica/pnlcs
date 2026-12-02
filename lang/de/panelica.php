@@ -120,4 +120,5 @@ return [
     'ip_addon_already_removed' => 'Die dedizierte IPv4-Adresse :ip ist nicht zugewiesen.',
     'ip_addon_locked' => 'Für diesen Dienst läuft eine andere IPv4-Änderung; bitte später erneut versuchen.',
 
+    'reseller_needs_plan' => 'Ein Reseller-Produkt braucht einen Panelica-Plan: Das Panel gibt einem Reseller seine Limits aus dem Plan. Wählen Sie ihn in den Moduleinstellungen des Produkts.',
 ];

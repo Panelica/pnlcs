@@ -120,4 +120,5 @@ return [
     'ip_addon_already_removed' => 'Dedykowany adres IPv4 :ip nie jest przypisany.',
     'ip_addon_locked' => 'Dla tej usługi trwa inna zmiana adresu IPv4; spróbuj ponownie później.',
 
+    'reseller_needs_plan' => 'Produkt resellerski wymaga planu Panelica: panel nadaje resellerowi limity z planu. Wybierz go w ustawieniach modułu produktu.',
 ];

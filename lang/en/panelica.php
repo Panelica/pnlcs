@@ -120,4 +120,5 @@ return [
     'ip_addon_already_removed' => 'Dedicated IPv4 address :ip is not assigned.',
     'ip_addon_locked' => 'Another IPv4 change is in progress for this service; retry later.',
 
+    'reseller_needs_plan' => 'A reseller product needs a Panelica plan: the panel gives a reseller its limits from its plan. Choose one in the product module settings.',
 ];

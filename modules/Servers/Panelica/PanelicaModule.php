@@ -181,7 +181,10 @@ class PanelicaModule extends AbstractServerModule implements HostsAccountDomains
             $out = [];
             foreach (($resp->json('data') ?? []) as $a) {
                 $id = (string) ($a['id'] ?? '');
-                if ($id === '' || strtoupper((string) ($a['role'] ?? 'USER')) !== 'USER') {
+                // Customer accounts and reseller accounts can be linked to a
+                // service; the panel's own administrators cannot.
+                $role = strtoupper((string) ($a['role'] ?? 'USER'));
+                if ($id === '' || ! in_array($role, ['USER', 'RESELLER'], true)) {
                     continue;
                 }
                 $out[] = [
@@ -189,6 +192,7 @@ class PanelicaModule extends AbstractServerModule implements HostsAccountDomains
                     'username' => (string) ($a['username'] ?? ''),
                     'email' => (string) ($a['email'] ?? ''),
                     'status' => (string) ($a['status'] ?? ''),
+                    'kind' => $role === 'RESELLER' ? 'reseller' : 'account',
                 ];
             }
 
@@ -538,6 +542,15 @@ class PanelicaModule extends AbstractServerModule implements HostsAccountDomains
             $planId = $managed;
         }
 
+        // A reseller product opens a reseller account. The panel gives a
+        // reseller its resource quota from its plan and refuses one without a
+        // plan ("reseller has no plan assigned"), so that is refused here
+        // first, before anything is created.
+        $isReseller = strtolower((string) $product?->type) === 'reseller';
+        if ($isReseller && ! $planId) {
+            return $this->buildResult(false, __('panelica.reseller_needs_plan'));
+        }
+
         // Step 1: Create account
         $accountPayload = [
             'username' => $username,
@@ -547,6 +560,9 @@ class PanelicaModule extends AbstractServerModule implements HostsAccountDomains
         ];
         if ($planId) {
             $accountPayload['plan_id'] = $planId;
+        }
+        if ($isReseller) {
+            $accountPayload['role'] = 'RESELLER';
         }
 
         $accountResp = $this->post($server, '/v1/accounts', $accountPayload);

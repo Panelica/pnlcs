@@ -120,4 +120,5 @@ return [
     'ip_addon_already_removed' => '专用 IPv4 地址 :ip 未分配。',
     'ip_addon_locked' => '此服务正在进行另一项 IPv4 更改；请稍后重试。',
 
+    'reseller_needs_plan' => '经销商产品需要一个 Panelica 套餐:面板根据套餐为经销商设定限额。请在产品的模块设置中选择套餐。',
 ];

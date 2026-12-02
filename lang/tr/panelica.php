@@ -120,4 +120,5 @@ return [
     'ip_addon_already_removed' => 'Özel IPv4 adresi :ip atanmamış.',
     'ip_addon_locked' => 'Bu hizmet için başka bir IPv4 değişikliği sürüyor; daha sonra tekrar deneyin.',
 
+    'reseller_needs_plan' => 'Bayi ürünü bir Panelica planı ister: panel bayinin sınırlarını plandan verir. Ürünün modül ayarlarından bir plan seçin.',
 ];
