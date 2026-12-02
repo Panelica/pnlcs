@@ -2,6 +2,211 @@
 
 All notable changes to PNLCS are documented here. Newest first.
 
+## 1.35.0 — 2026-12-02
+
+A feature release of twenty-four reviewed pull requests: the first module to
+carry out an add-on by itself (a dedicated IPv4 address on Panelica), a
+publishable product feed for a marketing site, a stored card per service, one
+combined receipt for a paid proforma, and the beginnings of a module platform
+that lets a module declare its own configuration instead of the core carrying a
+block for it. Alongside those, ten fixes across the bank payments add-on, the
+domain registrar paths and the panel module, one of which stops a payment
+reaching an invoice twice and one of which keeps a transfer in the queue
+instead of taking it out.
+
+Two of the changes make the panel stop doing something it did before, both
+deliberately: a registrar whose switch is off is no longer asked about
+availability or sent a paid domain, and a domain lookup no longer falls back to
+DomainNameAPI when no default registrar is set. Both are described under *For
+operators*.
+
+The add-on fulfilment integration that 1.34.0's notes credited to #521 was
+merged forty minutes after that release was cut, so its code ships here.
+
+### Added
+
+- **A dedicated IPv4 address can be sold as an add-on.** The Panelica module
+  reserves a free address on the panel, assigns it to the account and verifies
+  the panel agrees, and takes it back when the add-on is cancelled - the first
+  server module to carry out an add-on through the fulfilment contract 1.34.0
+  introduced. Every step records what it did, so an apply that fails halfway
+  does not leave an address attached to nobody (#523).
+- **Product Feed, the catalogue as public JSON.** A bundled add-on, inactive
+  until an operator switches it on, serving `GET /feed/products.json` so a
+  website built elsewhere can print the prices the order form actually charges:
+  the visible products of the groups it publishes, their configurable options
+  and add-ons, prices per cycle in the shop currency, and the order link.
+  Throttled to 60 requests a minute, cached for a configurable number of
+  minutes, and read by a browser from another domain only from an origin the
+  operator lists - the allowed list starts empty. A price a product is not sold
+  at on some cycle is left out rather than published as -1 (#538).
+- **Each service can be charged to its own stored card.** A customer with more
+  than one card can have one service renewed on one card and another on a
+  second, chosen on the service page; staff set it on the service form. The
+  renewal run then keeps services with different cards on separate invoices and
+  writes the card onto the invoice, which the charger already honours. Removing
+  a card puts the services that named it back on the default (#540).
+- **One receipt for a paid proforma, with the VAT invoice attached.** Instead of
+  a payment confirmation followed by a separate invoice-created mail, one
+  message carries both numbers and the VAT invoice as a PDF. **It is off:**
+  the switch is on Settings → General, and an installation that leaves it alone
+  keeps the two mails exactly as they are. A top-up, which has no VAT invoice,
+  keeps the ordinary confirmation (#539).
+- **A gateway can be given the name the customer should read.** "Display name"
+  on each gateway's settings card, used at checkout, on the invoice and in the
+  admin lists. Left empty it is the translated name, as before, so nothing
+  changes for an installation that does not set one. One name for every
+  language, because it is a brand rather than a translation (issue #522).
+- **`getproducts` can be asked for the public catalogue.** `?visible=1` returns
+  only the products the store shows, for an integration that wants the
+  catalogue rather than the stock list. Without it the endpoint answers exactly
+  as before (issue #525).
+- **A proforma can be deleted.** An unpaid proforma that raised no VAT invoice
+  can be removed from the invoice page, with seven refusals in front of it -
+  anything paid, part-paid, already converted or carrying a transaction stays
+  (#526).
+- **A module platform, for modules to build on.** Declarative configuration
+  schemas, encrypted credentials, generic server and product forms, a
+  result/retry contract, an atomic claim and lease on the module queue, typed
+  UI slots and lifecycle contracts, with `php artisan module:check`,
+  `module:migration-status` and `module:migrate-config` and a **Configuration →
+  Module platform** page listing what every installed module declares. No
+  built-in module is moved onto it in this release: each one keeps its current
+  path, and the page reports it as legacy (#546).
+- **Pending and failed KSeF submissions are listed** on the sent tab, in the
+  month they were queued, so the Resend button can be reached at all (#529).
+- **The settings page says when WhatsApp verification is switched on but not
+  offered**, which happens while the business number, app secret or verify
+  token is missing (#535).
+
+### Changed
+
+- **Each module type's switch lives on that type's own page.** The combined
+  modules screen goes; switching an SSL module on or off moves to the SSL page,
+  where it refuses to switch off a module a product still uses (#524).
+- **The bank payments add-on names the mode it is running in** instead of
+  always saying test mode, and the test-mode warning appears only in test mode.
+  Its activation and upgrade messages are translated rather than Polish, and an
+  invalid camt.053 file now says so instead of showing a translation key
+  (#532).
+- **The consolidated billing hint says what it does not do**: renewal dates are
+  not moved to the billing day, only the invoice comes earlier. Nine languages
+  (#530).
+
+### Fixed
+
+- **A statement import no longer books an e-mailed transfer twice.** Transfers
+  read from a bank's e-mails carry that mailbox's bank while a Standard (auto)
+  statement names none, so importing one stored a second copy of every transfer
+  already received by e-mail - and the matcher then ran on the copy, which is
+  how one payment reaches an invoice twice. A standard file now confirms those
+  rows, and a named bank also recognises what a standard import stored (#528).
+- **The payment reference the transfer instructions print is matched.** The
+  instructions ask the customer for `payment_ref()` - the prefix and the
+  invoice id - while the matcher looked only for the invoice number, so a
+  customer who copied the reference exactly as asked produced a transfer
+  without a number match, which is one of the three facts an automatic match
+  needs (#527).
+- **Rejecting one candidate invoice keeps the transfer in the queue.** It used
+  to mark the transfer itself rejected, which took the money out of the queue
+  and made the other candidates unreachable. The status now follows what is
+  left; removing the transfer is still the separate dismiss action (#531).
+- **A switched-off registrar is not asked about availability, and is not sent a
+  paid domain.** Its credentials may be gone and the operator chose to stop
+  using it. A lookup falls back to RDAP and WHOIS; an ordered domain waits as
+  Pending with the registration-failed notification, rather than being marked
+  active without being registered (#534, #541).
+- **A domain lookup needs a default registrar to use one.** The availability
+  check fell back to DomainNameAPI for any TLD without a registrar of its own,
+  which the order path never did - so it was asking a registrar that would
+  never have registered the name (#542).
+- **A mailbox server address is checked before it reaches IMAP.** The host went
+  into the connection string unchecked, so a value like
+  `imap.example.test/novalidate-cert` turned certificate validation off for a
+  mailbox whose own setting said it was on. Validated on the form and again at
+  connection time, so a row written by the API or by hand cannot do it either
+  (#536).
+- **A module switch asks for the permission of that module type's own page.**
+  One permission switched every type, so an administrator allowed only into
+  Settings could turn a payment gateway on (#544).
+- **An add-on runs only on the module it was set up for.** The same operation
+  and parameter mean different things to different modules, and nothing
+  compared the add-on's module with the service's (#537).
+- **A reseller product opens a reseller account.** The Panelica module sent no
+  role, so a customer who bought a reseller plan got an ordinary account and
+  could resell nothing. It also refuses a reseller product with no plan before
+  anything is created, because the panel gives a reseller its limits from its
+  plan (#545).
+- **Cancelling an IPv4 add-on whose apply never reserved an address closes
+  cleanly** instead of ending in manual review for an address that was never
+  taken (#543).
+- **What a module hands the queue is bounded.** An error code longer than the
+  column made the queue throw on the very update that records the failure, and
+  a negative or enormous retry delay either scheduled the retry in the past or
+  could not be stored at all. An exception whose message can never come right
+  is also given up on at once again, rather than retried to the attempt limit.
+- **The add-on and server module menu entries mark the page they are on**, and
+  the sync-addon-due-dates command describes what it actually does (#533).
+
+### Database changes
+
+Three additive migrations, each with a working `down()`, none of them touching
+data an operator entered:
+
+- `services.pay_method_id`, nullable, with an index and deliberately no foreign
+  key - payment methods are soft deleted, so a cascade would never fire, and
+  removing a card clears the column itself (#540).
+- `module_credentials`, new, one encrypted value per module credential that
+  does not map to an existing server column (#546).
+- `module_queue` gains `locked_until`, `locked_by` and `error_code` for the
+  claim and lease and the module's own error code (#546).
+
+### For operators
+
+- **Two registrar behaviours changed on purpose.** If a TLD's price row names a
+  registrar whose switch is off on Configuration → Registrars, ordered domains
+  for that TLD now wait for staff instead of being registered, and the
+  registration-failed notification says so. If no default registrar is set,
+  domain lookups for a TLD without one answer from RDAP and WHOIS instead of
+  DomainNameAPI. Both are settings you can see and change on the registrars
+  page.
+- **Product Feed and the combined proforma receipt are both off** until you
+  switch them on. So is the module platform, in the sense that no built-in
+  module uses it yet.
+- **A card pinned to a service is the customer's own choice.** Staff can set it
+  on the service form, but not from a session signed in as the customer, the
+  same rule that already applies to storing a card.
+
+### For theme and module authors
+
+- **Seven new interfaces describe a module to the platform**:
+  `ModuleConfigProviderInterface`, `ModuleCapabilitiesInterface`,
+  `ModuleAdminPanelInterface`, `ModuleClientAreaInterface`,
+  `ModuleLifecycleInterface`, `ModuleValidationInterface` and
+  `ModuleProductPanelInterface`. A module that implements none of them behaves
+  exactly as it does today - the legacy form, the legacy credential map and the
+  hardcoded product cards all still work. `docs/developer/modules-platform.md`
+  and `docs/developer/modules-migration.md` describe both paths.
+- **A module may now state its retry policy** in the result it returns:
+  `retryable`, `retry_after` and `error_code`, read by the queue instead of
+  being guessed from the message. Saying nothing keeps the previous behaviour.
+  `retry_after` is read as seconds, a negative value is ignored and anything
+  over a day is capped; `error_code` is cut to 64 characters.
+
+### Views a theme may override that changed
+
+- `client/services/show.blade.php` gains the card picker for the service, shown
+  only when the customer has a choice to make (#540).
+- `emails/proforma-paid.blade.php` is new, used only while the combined receipt
+  is switched on (#539).
+- `admin/config/modules.blade.php`, `admin/config/ssl-modules.blade.php`,
+  `admin/config/addon-modules.blade.php` and `admin/config/gateways.blade.php`
+  changed with the module switch move and the gateway display name (#524, issue
+  #522).
+- `admin/config/servers.blade.php` and `admin/products/edit.blade.php` gained
+  the platform's generic field blocks, which render nothing for a module
+  without a schema (#546).
+
 ## 1.34.0 — 2026-11-29
 
 A feature release: eleven reviewed pull requests, all from
