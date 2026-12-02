@@ -915,6 +915,12 @@ return [
     ],
     'security.action' => 'Akcja',
     'services' => [
+        'pay_method' => 'Płatność kartą',
+        'pay_method_default' => 'Karta domyślna',
+        'pay_method_save' => 'Zapisz',
+        'pay_method_saved' => 'Odnowienia tej usługi będą obciążać wybraną kartę.',
+        'pay_method_invalid' => 'Tej karty nie można użyć dla tej usługi.',
+        'pay_method_needs_update' => 'wymaga aktualizacji',
         'all_types' => 'Wszystkie typy',
         'renew_now' => 'Odnów teraz',
         'options_title' => 'Zwiększ opcje',

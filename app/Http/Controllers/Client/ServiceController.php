@@ -145,7 +145,14 @@ class ServiceController extends Controller
             || $service->product->allow_upgrades !== false
             || app(\App\Services\ConfigOptionService::class)->groupsFor($service->product)->isNotEmpty();
 
-        return view('client.services.show', compact('service', 'availableAddons', 'addonQuotes', 'canAddAddons', 'hostingFeatures', 'vpsFeatures', 'reinstallChoices', 'canRenewEarly', 'cycleOptions', 'downloads', 'orderAnswers', 'modulePanel', 'showServerDetails', 'setupDelayed', 'upgradeOffered'));
+        // The cards this service can be charged to. Offered only when there is
+        // a choice to make: two cards or more, or a pin already set.
+        $payMethods = \App\Support\AutoCharge::enabled()
+            ? app(\App\Services\ServicePayMethod::class)->choices((int) $service->client_id)
+            : collect();
+        $offerPayMethod = $payMethods->count() > 1 || ($service->pay_method_id && \App\Support\AutoCharge::enabled());
+
+        return view('client.services.show', compact('payMethods', 'offerPayMethod', 'service', 'availableAddons', 'addonQuotes', 'canAddAddons', 'hostingFeatures', 'vpsFeatures', 'reinstallChoices', 'canRenewEarly', 'cycleOptions', 'downloads', 'orderAnswers', 'modulePanel', 'showServerDetails', 'setupDelayed', 'upgradeOffered'));
     }
 
     /**
@@ -493,6 +500,34 @@ class ServiceController extends Controller
         $status = $service->auto_renew ? 'enabled' : 'disabled';
 
         return back()->with('success', __('messages.success.auto_renewal_toggled', ['status' => $status, 'domain' => $service->domain]));
+    }
+
+    /**
+     * Which of the client's stored cards pays this service's renewals.
+     *
+     * The cardholder's own choice, like storing the card and agreeing to have
+     * it charged, so it is not made from a staff session signed in as the
+     * customer (#271); staff set it on the service in the admin area.
+     */
+    public function payMethod(Request $request, Service $service)
+    {
+        abort_if($service->client_id !== $this->getClientId(), 403);
+        abort_unless(\App\Support\AutoCharge::enabled(), 404);
+
+        if (\App\Support\Impersonation::active()) {
+            return back()->with('error', __('client.payment_methods.staff_cannot_consent'));
+        }
+
+        $validated = $request->validate(['pay_method_id' => ['nullable', 'integer']]);
+        $cardId = isset($validated['pay_method_id']) ? (int) $validated['pay_method_id'] : null;
+
+        if (! app(\App\Services\ServicePayMethod::class)->assign($service, $cardId)) {
+            return back()->with('error', __('client.services.pay_method_invalid'));
+        }
+
+        \App\Models\ActivityLog::log("Service #{$service->id} card set to ".($cardId ? "#{$cardId}" : 'the default'), null, $service->client_id);
+
+        return back()->with('success', __('client.services.pay_method_saved'));
     }
 
     /** A service that has ended cannot be upgraded, cancelled or renewed. */

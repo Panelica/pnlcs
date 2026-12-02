@@ -914,6 +914,12 @@ return [
     ],
     'security.action' => 'Aktion',
     'services' => [
+        'pay_method' => 'Bezahlt mit',
+        'pay_method_default' => 'Standardkarte',
+        'pay_method_save' => 'Speichern',
+        'pay_method_saved' => 'Die Verlängerungen dieses Dienstes werden der gewählten Karte belastet.',
+        'pay_method_invalid' => 'Diese Karte kann für diesen Dienst nicht verwendet werden.',
+        'pay_method_needs_update' => 'muss aktualisiert werden',
         'all_types' => 'Alle Arten',
         'renew_now' => 'Jetzt verlängern',
         'options_title' => 'Optionen erweitern',

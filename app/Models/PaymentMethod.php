@@ -56,6 +56,15 @@ class PaymentMethod extends Model {
     {
         $this->requestGatewayDetach();
         $this->delete();
+        app(\App\Services\ServicePayMethod::class)->forget($this);
+    }
+
+    /** How the card is named to the customer and staff: "Visa •••• 4242". */
+    public function label(): string
+    {
+        $name = trim((string) ($this->description ?: ucfirst((string) $this->card_brand)));
+
+        return trim($name.($this->last_four ? ' •••• '.$this->last_four : ''));
     }
 
     /** Make this the customer's default method, and no other. */

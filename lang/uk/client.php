@@ -899,6 +899,12 @@ return [
     ],
     'security.action' => 'Дія',
     'services' => [
+        'pay_method' => 'Оплата карткою',
+        'pay_method_default' => 'Картка за замовчуванням',
+        'pay_method_save' => 'Зберегти',
+        'pay_method_saved' => 'Продовження цієї послуги списуватимуться з вибраної картки.',
+        'pay_method_invalid' => 'Цю картку не можна використати для цієї послуги.',
+        'pay_method_needs_update' => 'потребує оновлення',
         'all_types' => 'Усі типи',
         'renew_now' => 'Продовжити зараз',
         'options_title' => 'Збільшити параметри',

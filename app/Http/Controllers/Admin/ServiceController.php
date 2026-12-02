@@ -82,7 +82,9 @@ class ServiceController extends Controller
             ->latest('id')
             ->first();
 
-        return view('admin.services.show', compact('service', 'availableAddons', 'addonQuotes', 'canAddAddons', 'vpsFeatures', 'reinstallChoices', 'products', 'cycles', 'productFields', 'moduleScreen', 'pendingSetup'));
+        $payMethods = app(\App\Services\ServicePayMethod::class)->choices((int) $service->client_id);
+
+        return view('admin.services.show', compact('payMethods', 'service', 'availableAddons', 'addonQuotes', 'canAddAddons', 'vpsFeatures', 'reinstallChoices', 'products', 'cycles', 'productFields', 'moduleScreen', 'pendingSetup'));
     }
 
     /**
@@ -388,7 +390,18 @@ class ServiceController extends Controller
             'amount' => 'required|numeric|min:0|max:99999999',
             'override_auto_suspend_date' => 'nullable|date',
             'notes' => 'nullable|string|max:20000',
+            'pay_method_id' => 'nullable|integer',
         ]);
+
+        // Checked before anything is changed, so a card that is not one of
+        // the client's leaves the whole form unsaved rather than half of it.
+        $cards = app(\App\Services\ServicePayMethod::class);
+        $cardId = isset($validated['pay_method_id']) ? (int) $validated['pay_method_id'] : null;
+        $cardChanged = $request->has('pay_method_id') && $cardId !== $service->pay_method_id;
+
+        if ($cardChanged && $cardId !== null && ! $cards->choices((int) $service->client_id)->contains('id', $cardId)) {
+            return back()->withInput()->withErrors(['pay_method_id' => __('admin.services.pay_method_invalid')]);
+        }
 
         $newProduct = (int) $validated['product_id'] !== (int) $service->product_id ? Product::find($validated['product_id']) : null;
 
@@ -436,6 +449,10 @@ class ServiceController extends Controller
             'override_auto_suspend_date' => $validated['override_auto_suspend_date'],
             'notes' => $validated['notes'],
         ])->save();
+
+        if ($cardChanged) {
+            $cards->assign($service, $cardId);
+        }
 
         ActivityLog::log("Service #{$service->id} edited", auth('admin')->user()->username, $service->client_id);
 

@@ -925,6 +925,12 @@ return [
     'security.action' => 'Medida',
     'services' =>
     [
+        'pay_method' => 'Pagado con',
+        'pay_method_default' => 'Tarjeta predeterminada',
+        'pay_method_save' => 'Guardar',
+        'pay_method_saved' => 'Las renovaciones de este servicio se cargarán a la tarjeta elegida.',
+        'pay_method_invalid' => 'Esa tarjeta no se puede usar para este servicio.',
+        'pay_method_needs_update' => 'necesita actualización',
         'all_types' => 'Todos los tipos',
         'renew_now' => 'Renovar ahora',
         'options_title' => 'Opciones de aumento',

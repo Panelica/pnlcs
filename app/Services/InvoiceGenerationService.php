@@ -147,9 +147,9 @@ class InvoiceGenerationService
                 ? $this->oneInvoicePerRenewal($clientServices, $clientAddons, $clientDomains, $clientCharges)
                 : [[$clientServices->all(), $clientAddons->all(), $clientDomains->all(), $clientCharges->all()]];
 
-            foreach ($batches as [$batchServices, $batchAddons, $batchDomains, $batchCharges]) {
+            foreach ($this->splitByCard($batches) as [$batchServices, $batchAddons, $batchDomains, $batchCharges, $payMethodId]) {
                 try {
-                    $invoice = $this->generateForServices($client, $batchServices, $batchAddons, $batchDomains, $batchCharges);
+                    $invoice = $this->generateForServices($client, $batchServices, $batchAddons, $batchDomains, $batchCharges, $payMethodId);
 
                     if ($invoice) {
                         $summary['generated']++;
@@ -214,6 +214,44 @@ class InvoiceGenerationService
     }
 
     /**
+     * One invoice per card. A service the client has pinned to a stored card
+     * (services.pay_method_id) is not put on the same invoice as one paid by
+     * another card, since an invoice is charged to one card; its addons go
+     * with it. Domains and one-off charges go with the services on the
+     * default card. A batch with no pinned service passes through unchanged.
+     *
+     * @param  array<int, array{0: array, 1: array, 2: array, 3: array}>  $batches
+     * @return array<int, array{0: array, 1: array, 2: array, 3: array, 4: int|null}>
+     */
+    private function splitByCard(array $batches): array
+    {
+        $split = [];
+
+        foreach ($batches as [$services, $addons, $domains, $charges]) {
+            $groups = [0 => [[], [], $domains, $charges]];
+
+            foreach ($services as $service) {
+                $groups[(int) $service->pay_method_id] ??= [[], [], [], []];
+                $groups[(int) $service->pay_method_id][0][] = $service;
+            }
+
+            foreach ($addons as $addon) {
+                $card = (int) ($addon->service?->pay_method_id ?? 0);
+                $groups[$card] ??= [[], [], [], []];
+                $groups[$card][1][] = $addon;
+            }
+
+            foreach ($groups as $card => [$s, $a, $d, $c]) {
+                if ($s !== [] || $a !== [] || $d !== [] || $c !== []) {
+                    $split[] = [$s, $a, $d, $c, $card === 0 ? null : $card];
+                }
+            }
+        }
+
+        return $split;
+    }
+
+    /**
      * The last due date this run invoices, and how many days ahead that is.
      *
      * By default a renewal is invoiced InvoiceDaysBeforeDue days before it is
@@ -273,7 +311,7 @@ class InvoiceGenerationService
             ->get()
             ->all();
 
-        return $this->generateForServices($service->client, [$service], $addons);
+        return $this->generateForServices($service->client, [$service], $addons, payMethodId: $service->pay_method_id);
     }
 
     /**
@@ -721,7 +759,7 @@ class InvoiceGenerationService
     /**
      * @param  array<int, BillableItem>  $charges
      */
-    private function generateForServices(Client $client, array $services, array $addons = [], array $domains = [], array $charges = []): ?Invoice
+    private function generateForServices(Client $client, array $services, array $addons = [], array $domains = [], array $charges = [], ?int $payMethodId = null): ?Invoice
     {
         if (empty($services) && empty($addons) && empty($domains) && empty($charges)) {
             return null;
@@ -799,6 +837,7 @@ class InvoiceGenerationService
         $options = [
             'due_date' => now()->addDays((int) \App\Models\Setting::get('InvoiceDueDays', 14))->toDateString(),
             'notes' => __('client.invoices.renewal_note', [], $client->language),
+            'pay_method_id' => $payMethodId,
         ];
 
         $invoice = $this->invoiceService->createInvoice($client, $items, $options);

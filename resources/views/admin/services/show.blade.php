@@ -160,6 +160,19 @@
                 <label>{{ __('admin.services.no_suspend_until') }}
                     <input type="date" name="override_auto_suspend_date" value="{{ old('override_auto_suspend_date', $service->override_auto_suspend_date ? \Illuminate\Support\Carbon::parse($service->override_auto_suspend_date)->format('Y-m-d') : '') }}" class="form-control">
                     <small style="color:#777;">{{ __('admin.services.no_suspend_hint') }}</small></label>
+                @if($payMethods->isNotEmpty() || $service->pay_method_id)
+                <label>{{ __('admin.services.pay_method') }}
+                    <select name="pay_method_id" class="form-control">
+                        <option value="">{{ __('admin.services.pay_method_default') }}</option>
+                        @if($service->pay_method_id && ! $payMethods->contains('id', $service->pay_method_id) && $service->payMethod)
+                        <option value="{{ $service->pay_method_id }}" selected>{{ $service->payMethod->label() }} ({{ __('admin.services.pay_method_needs_update') }})</option>
+                        @endif
+                        @foreach($payMethods as $card)
+                        <option value="{{ $card->id }}" @selected((int) old('pay_method_id', $service->pay_method_id) === $card->id)>{{ $card->label() }}</option>
+                        @endforeach
+                    </select>
+                    <small style="color:#777;">{{ __('admin.services.pay_method_hint') }}</small></label>
+                @endif
             </div>
             <label style="display:block;margin-top:12px;font-size:13px;">{{ __('admin.services.notes') }}
                 <textarea name="notes" rows="3" class="form-control">{{ old('notes', $service->notes) }}</textarea></label>
