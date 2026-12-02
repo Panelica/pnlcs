@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
+use App\Services\Module\ModulePlatformReport;
 use App\Services\Module\ModuleSwitchboard;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -23,6 +24,33 @@ class ModuleController extends Controller
             'pageTitle' => __('admin.modules.type_server'),
             'pageDescription' => __('admin.modules.server_description'),
             'pageIcon' => 'fa-server',
+        ]);
+    }
+
+    /**
+     * What every installed module declares, and whether it does so on the
+     * platform or still on the legacy path. Same report as
+     * `php artisan module:migration-status`.
+     */
+    public function platform(ModulePlatformReport $report)
+    {
+        $grouped = $report->grouped();
+        $total = 0;
+        $platform = 0;
+
+        foreach ($grouped as $rows) {
+            $total += count($rows);
+            foreach ($rows as $row) {
+                if ($row['platform']) {
+                    $platform++;
+                }
+            }
+        }
+
+        return view('admin.config.module-platform', [
+            'grouped' => $grouped,
+            'total' => $total,
+            'platform' => $platform,
         ]);
     }
 

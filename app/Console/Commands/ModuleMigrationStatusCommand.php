@@ -2,9 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Contracts\ModuleConfigProviderInterface;
-use App\Services\Module\ModuleRegistry;
-use App\Support\Module\ConfigScope;
+use App\Services\Module\ModulePlatformReport;
 use Illuminate\Console\Command;
 
 class ModuleMigrationStatusCommand extends Command
@@ -13,48 +11,35 @@ class ModuleMigrationStatusCommand extends Command
 
     protected $description = 'Show which modules use the platform configuration contracts';
 
-    public function handle(ModuleRegistry $registry): int
+    public function handle(ModulePlatformReport $report): int
     {
         $only = strtolower(trim((string) $this->option('type')));
-        $scopes = [
-            'server' => [ConfigScope::Server, ConfigScope::Product],
-            'gateway' => [ConfigScope::Gateway],
-            'registrar' => [ConfigScope::Registrar],
-            'ssl' => [ConfigScope::Ssl],
-        ];
 
         $rows = [];
-        foreach ($scopes as $type => $typeScopes) {
-            if ($only !== '' && $only !== $type) {
+        foreach ($report->rows() as $row) {
+            if ($only !== '' && $only !== $row['type']) {
                 continue;
             }
 
-            foreach ($registry->classesOf($type) as $name => $class) {
-                try {
-                    $module = app($class);
-                } catch (\Throwable) {
-                    $rows[] = [$type, $name, 'error', 'error', '—'];
+            if ($row['error']) {
+                $rows[] = [$row['type'], $row['name'], 'error', 'error', '—'];
 
-                    continue;
-                }
-
-                $platform = $module instanceof ModuleConfigProviderInterface;
-                $counts = [];
-                foreach ($typeScopes as $scope) {
-                    $counts[] = $platform ? (string) count($registry->configFields($type, $name, $scope)) : '—';
-                }
-
-                $rows[] = [
-                    $type,
-                    $name,
-                    $registry->isDiscovered($type, $name) ? 'manifest' : 'core',
-                    $platform ? 'platform' : 'legacy',
-                    implode(' / ', $counts),
-                ];
+                continue;
             }
-        }
 
-        usort($rows, static fn (array $a, array $b): int => [$a[0], $a[1]] <=> [$b[0], $b[1]]);
+            $counts = [];
+            foreach ($row['fields'] as $count) {
+                $counts[] = $row['platform'] ? (string) $count : '—';
+            }
+
+            $rows[] = [
+                $row['type'],
+                $row['name'],
+                $row['source'],
+                $row['platform'] ? 'platform' : 'legacy',
+                implode(' / ', $counts),
+            ];
+        }
 
         $this->table(
             ['Type', 'Module', 'Source', 'Config', 'Fields (own scope)'],

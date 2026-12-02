@@ -165,6 +165,11 @@ core's own registrations always win over a discovered manifest.
 | `php artisan module:migrate-config acmecloud --apply` | Copy them into the namespace |
 | `php artisan pnlcs:module-queue` | Process due queue rows |
 
+`module:migration-status` is also rendered in the admin area under
+**Configuration → Module platform**: one row per module with its type, source,
+configuration status, declared field counts and capabilities. Both views come
+from `ModulePlatformReport`, so they cannot drift.
+
 ## Migration of existing modules
 
 The platform supports four combinations: built-in/legacy, built-in/new,

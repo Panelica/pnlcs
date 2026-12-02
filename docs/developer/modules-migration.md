@@ -6,7 +6,8 @@ not a rewrite; business logic is never touched.
 
 ## Status
 
-`php artisan module:migration-status` is the source of truth. At the time of
+`php artisan module:migration-status` is the source of truth (the same report
+is on **Configuration → Module platform** in the admin area). At the time of
 writing the platform is shipped and the built-in modules still use their legacy
 path; each migration is a reviewable change of its own:
 
