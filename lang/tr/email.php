@@ -117,6 +117,7 @@ return [
         'overdue_subject' => 'Fatura Vadesi Geçti - #:number',
         'paid_body' => 'Teşekkürler! Ödemeniz alındı.',
         'paid_subject' => 'Fatura Ödemesi Alındı - #:number',
+        'proforma_paid_subject' => 'Proforma #:proforma ödendi – KDV faturası #:invoice',
         'reminder_body' => 'Faturanızın ödeme tarihinin yaklaştığını hatırlatmak isteriz.',
         'reminder_subject' => 'Ödeme Hatırlatması - Fatura #:number',
     ],
@@ -144,6 +145,12 @@ return [
         'payment_date' => 'Ödeme Tarihi',
         'received' => 'Ödemenizi aldık. Teşekkür ederiz!',
         'transaction_id' => 'İşlem No',
+    ],
+    'proforma_paid' => [
+        'received' => 'Proforma #:proforma için ödemenizi aldık.',
+        'vat_ready' => 'KDV faturanız #:invoice düzenlendi ve bu mesaja eklendi.',
+        'proforma_number' => 'Proforma numarası',
+        'vat_invoice_number' => 'KDV fatura numarası',
     ],
     'order' => [
         'confirmation_body' => 'Siparişiniz için teşekkürler! Şu anda işleme alıyoruz.',

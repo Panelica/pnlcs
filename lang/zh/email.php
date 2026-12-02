@@ -117,6 +117,7 @@ return [
         'overdue_subject' => '发票逾期 - #:number',
         'paid_body' => '感谢您！我们已收到付款。',
         'paid_subject' => '发票付款确认 - #:number',
+        'proforma_paid_subject' => '形式发票 #:proforma 已付款 - 增值税发票 #:invoice',
         'reminder_body' => '温馨提醒：您的发票即将到期。',
         'reminder_subject' => '付款提醒 - 发票 #:number',
     ],
@@ -144,6 +145,12 @@ return [
         'payment_date' => '付款日期',
         'received' => '我们已收到您的付款，谢谢！',
         'transaction_id' => '交易编号',
+    ],
+    'proforma_paid' => [
+        'received' => '我们已收到形式发票 #:proforma 的付款。',
+        'vat_ready' => '您的增值税发票 #:invoice 已开具，并附在此邮件中。',
+        'proforma_number' => '形式发票编号',
+        'vat_invoice_number' => '增值税发票编号',
     ],
     'order' => [
         'confirmation_body' => '感谢您的订购！我们正在处理您的订单。',

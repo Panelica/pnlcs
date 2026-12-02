@@ -117,6 +117,7 @@ return [
         'overdue_subject' => 'Rechnung überfällig – Nr. :number',
         'paid_body' => 'Vielen Dank! Wir haben Ihre Zahlung erhalten.',
         'paid_subject' => 'Zahlungseingang bestätigt – Rechnung Nr. :number',
+        'proforma_paid_subject' => 'Proforma #:proforma bezahlt – Umsatzsteuerrechnung #:invoice',
         'reminder_body' => 'Wir möchten Sie daran erinnern, dass Ihre Rechnung bald fällig wird.',
         'reminder_subject' => 'Zahlungserinnerung – Rechnung Nr. :number',
     ],
@@ -144,6 +145,12 @@ return [
         'payment_date' => 'Zahlungsdatum',
         'received' => 'Wir haben Ihre Zahlung erhalten. Vielen Dank!',
         'transaction_id' => 'Transaktions-ID',
+    ],
+    'proforma_paid' => [
+        'received' => 'Wir haben Ihre Zahlung für Proforma #:proforma erhalten.',
+        'vat_ready' => 'Ihre Umsatzsteuerrechnung #:invoice wurde ausgestellt und ist dieser Nachricht beigefügt.',
+        'proforma_number' => 'Proformanummer',
+        'vat_invoice_number' => 'Umsatzsteuerrechnungsnummer',
     ],
     'order' => [
         'confirmation_body' => 'Vielen Dank für Ihre Bestellung! Wir bearbeiten sie bereits.',

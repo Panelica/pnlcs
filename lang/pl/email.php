@@ -118,6 +118,7 @@ return [
         'overdue_subject' => 'Przeterminowana faktura – #:number',
         'paid_body' => 'Dziękujemy! Twoja płatność została odebrana.',
         'paid_subject' => 'Potwierdzenie płatności faktury – #:number',
+        'proforma_paid_subject' => 'Proforma #:proforma opłacona – faktura VAT #:invoice',
         'reminder_body' => 'To przyjazne przypomnienie, że Twoja faktura wkrótce będzie wymagać zapłaty.',
         'reminder_subject' => 'Przypomnienie o płatności – faktura #:number',
     ],
@@ -145,6 +146,12 @@ return [
         'payment_date' => 'Data płatności',
         'received' => 'Otrzymaliśmy Twoją płatność. Dziękujemy!',
         'transaction_id' => 'Identyfikator transakcji',
+    ],
+    'proforma_paid' => [
+        'received' => 'Otrzymaliśmy płatność za proformę #:proforma.',
+        'vat_ready' => 'Faktura VAT #:invoice została wystawiona i jest załączona do tej wiadomości.',
+        'proforma_number' => 'Numer proformy',
+        'vat_invoice_number' => 'Numer faktury VAT',
     ],
     'order' => [
         'confirmation_body' => 'Dziękujemy za Twoje zamówienie! Właśnie je przetwarzamy.',

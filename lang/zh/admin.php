@@ -2972,6 +2972,8 @@ return [
         'proforma_number_format' => '形式发票编号方案',
         'proforma_number_last' => '最后一张形式发票',
         'hide_paid_proformas' => '隐藏已付形式发票',
+        'proforma_combined_paid_email' => '形式发票付款后发送一封合并邮件',
+        'proforma_combined_paid_email_hint' => '默认关闭：客户会分别收到形式发票付款邮件和增值税发票邮件。开启后，一封邮件确认形式发票付款并附上增值税发票。没有增值税发票的充值仍使用普通付款邮件。',
         'invoice_number_last' => '最后一张账单',
         'invoice_number_preview' => '预览',
         'invoice_number_reset_year' => '每年重置编号',

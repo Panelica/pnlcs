@@ -21,6 +21,7 @@ use App\Mail\ServiceWelcomeMail;
 use App\Mail\TicketOpenedMail;
 use App\Mail\TicketReplyMail;
 use App\Models\Admin;
+use App\Models\Invoice;
 use App\Models\Setting;
 use App\Models\Ticket;
 use App\Services\AddonManager;
@@ -77,7 +78,7 @@ class SendNotificationListener
         $ksefActive = app(AddonManager::class)->isActive('ksef');
         $isVat = ($event->invoice->type ?? 'vat') === 'vat';
 
-        if (! ($isVat && $ksefActive)) {
+        if (! ($isVat && $ksefActive) && ! ($this->combinedProformaEmailEnabled() && $this->isVatFromProforma($event->invoice))) {
             try {
                 $email = $event->invoice->client?->billingEmail();
                 if ($email) {
@@ -98,13 +99,15 @@ class SendNotificationListener
 
     public function handleInvoicePaid(InvoicePaid $event): void
     {
-        try {
-            $email = $event->invoice->client?->billingEmail();
-            if ($email) {
-                Mail::to($email)->queue(new InvoicePaidMail($event->invoice, $event->transactionId));
+        if (! $this->paidEmailComesFromProformaFlow($event->invoice)) {
+            try {
+                $email = $event->invoice->client?->billingEmail();
+                if ($email) {
+                    Mail::to($email)->queue(new InvoicePaidMail($event->invoice, $event->transactionId));
+                }
+            } catch (\Throwable $e) {
+                Log::error('SendNotification: InvoicePaid email failed', ['error' => $e->getMessage()]);
             }
-        } catch (\Throwable $e) {
-            Log::error('SendNotification: InvoicePaid email failed', ['error' => $e->getMessage()]);
         }
 
         $this->dispatchNotification('invoice.paid', [
@@ -114,6 +117,39 @@ class SendNotificationListener
             'invoice_id' => $event->invoice->id,
             'transaction_id' => $event->transactionId,
         ]);
+    }
+
+    /**
+     * A VAT invoice issued from a proforma gets the combined proforma-paid
+     * email from the proforma hook instead of a separate invoice-created mail.
+     */
+    private function isVatFromProforma(Invoice $invoice): bool
+    {
+        return ($invoice->type ?? 'vat') === 'vat' && $invoice->source_invoice_id !== null;
+    }
+
+    private function combinedProformaEmailEnabled(): bool
+    {
+        return Setting::get('ProformaCombinedPaidEmail', '0') === '1';
+    }
+
+    /**
+     * The paid email for a normal proforma is sent by the proforma hook with
+     * the VAT invoice attached when the combined option is on. A top-up has no
+     * VAT invoice, so it keeps the ordinary paid email. The VAT invoice itself
+     * is covered by the combined message as well.
+     */
+    private function paidEmailComesFromProformaFlow(Invoice $invoice): bool
+    {
+        if (! $this->combinedProformaEmailEnabled()) {
+            return false;
+        }
+
+        if ($invoice->isProforma()) {
+            return ! $invoice->items()->where('type', 'AddFunds')->exists();
+        }
+
+        return $this->isVatFromProforma($invoice);
     }
 
     public function handleTicketOpened(TicketOpened $event): void

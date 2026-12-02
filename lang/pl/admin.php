@@ -2972,6 +2972,8 @@ return [
         'proforma_number_format' => 'Schemat numeracji proform',
         'proforma_number_last' => 'Ostatnia proforma',
         'hide_paid_proformas' => 'Nie pokazuj opłaconych proform',
+        'proforma_combined_paid_email' => 'Wysyłaj jeden wspólny e-mail po opłaceniu proformy',
+        'proforma_combined_paid_email_hint' => 'Domyślnie wysyłane są dwa e-maile. Po włączeniu jeden e-mail zawiera potwierdzenie i fakturę VAT w załączniku.',
         'invoice_number_last' => 'Ostatnia faktura',
         'invoice_number_preview' => 'Podgląd',
         'invoice_number_reset_year' => 'Resetuj numerację co roku',
