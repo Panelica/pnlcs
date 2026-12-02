@@ -398,10 +398,27 @@ final class ModuleConfigSchema
             'url' => ['url'],
             'email' => ['email'],
             'date' => ['date'],
-            'select' => [$this->inRule($field)],
+            'select' => $this->selectRules($field),
             'multiselect' => ['array'],
             default => [],
         };
+    }
+
+    /**
+     * A dynamic select whose source returned nothing accepts the stored value
+     * instead of rejecting every submission: the panel may simply be offline.
+     *
+     * @param  array<string, mixed>  $field
+     * @return list<mixed>
+     */
+    private function selectRules(array $field): array
+    {
+        $dynamic = trim((string) ($field['options_source'] ?? '')) !== '';
+        if ($dynamic && (array) ($field['options'] ?? []) === []) {
+            return [];
+        }
+
+        return [$this->inRule($field)];
     }
 
     /**

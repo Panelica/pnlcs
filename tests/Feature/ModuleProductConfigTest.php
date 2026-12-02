@@ -12,6 +12,7 @@ use App\Models\Product;
 use App\Models\ProductGroup;
 use App\Models\Server;
 use App\Models\Service;
+use App\Services\Module\ModuleConfigService;
 use App\Services\Module\ModuleRegistry;
 use Tests\TestCase;
 
@@ -76,7 +77,14 @@ final class AcmeProductTestModule implements ModuleConfigProviderInterface, Serv
         return [
             ['name' => 'plan', 'label' => 'Plan', 'type' => 'text', 'required' => true],
             ['name' => 'limits.quota_bytes', 'label' => 'Quota', 'type' => 'bytes', 'required' => true],
+            ['name' => 'region', 'label' => 'Region', 'type' => 'select', 'options_source' => 'listRegions'],
         ];
+    }
+
+    /** @return array<string, string> */
+    public function listRegions(): array
+    {
+        return ['eu' => 'Europe', 'us' => 'United States'];
     }
 
     public function credentialRequirement(): array
@@ -168,6 +176,52 @@ final class ModuleProductConfigTest extends TestCase
         $config = $product->fresh()->config_options;
         self::assertSame('legacy', $config['modules']['acmecloud']['plan']);
         self::assertSame(2048, $config['modules']['acmecloud']['limits']['quota_bytes']);
+    }
+
+    public function test_options_source_is_resolved_and_keeps_the_current_value(): void
+    {
+        $fields = app(ModuleConfigService::class)->productFields('acmecloud', ['region' => 'legacy']);
+        $region = collect($fields)->firstWhere('name', 'region');
+
+        self::assertSame('select', $region['type']);
+        self::assertArrayHasKey('eu', $region['options']);
+        self::assertArrayHasKey('us', $region['options']);
+        self::assertArrayHasKey('legacy', $region['options']);
+    }
+
+    public function test_options_source_is_rendered_on_the_edit_form(): void
+    {
+        $group = ProductGroup::factory()->create();
+        $product = Product::factory()->create([
+            'group_id' => $group->id,
+            'server_type' => 'acmecloud',
+            'config_options' => ['modules' => ['acmecloud' => [
+                'plan' => 'gold',
+                'limits' => ['quota_bytes' => 100],
+                'region' => 'eu',
+            ]]],
+        ]);
+
+        $this->actingAs($this->admin())
+            ->get(route('admin.products.edit', $product))
+            ->assertOk()
+            ->assertSee('<option value="eu"', false)
+            ->assertSee('<option value="us"', false);
+    }
+
+    public function test_a_value_outside_the_dynamic_options_is_rejected(): void
+    {
+        $group = ProductGroup::factory()->create();
+
+        $this->actingAs($this->admin())
+            ->post(route('admin.products.store'), $this->payload($group, [
+                'plan' => 'gold',
+                'limits.quota_bytes' => '1024',
+                'region' => 'mars',
+            ]))
+            ->assertSessionHasErrors('module_config');
+
+        self::assertSame(0, Product::query()->where('name', 'Acme Product')->count());
     }
 
     /**

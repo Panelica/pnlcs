@@ -29,7 +29,7 @@ interface ModuleConfigProviderInterface
      *   'required' => true,
      *   'rules' => ['min:0'],
      *   'options' => ['a' => 'A'],
-     *   'options_source' => 'listPlans',  // optional method on the module
+     *   'options_source' => 'listPlans',  // module method returning [value => label]
      *   'visible_if' => ['field' => 'mode', 'equals' => 'live'],
      *   'description' => '...',
      *   'group' => 'connection',

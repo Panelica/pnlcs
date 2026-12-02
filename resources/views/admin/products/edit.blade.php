@@ -146,7 +146,10 @@
     @include('admin.products.partials.proxmox')
     @foreach($serverModules as $typeKey => $typeLabel)
         @php
-            $moduleProductFields = app(\App\Services\Module\ModuleRegistry::class)->productConfigFields($typeKey);
+            $moduleProductFields = app(\App\Services\Module\ModuleConfigService::class)->productFields(
+                $typeKey,
+                is_array($cfg['modules'][$typeKey] ?? null) ? $cfg['modules'][$typeKey] : [],
+            );
             $moduleProductValues = [];
             if ($moduleProductFields !== []) {
                 $moduleProductValues = is_array($cfg['modules'][$typeKey] ?? null) ? $cfg['modules'][$typeKey] : [];

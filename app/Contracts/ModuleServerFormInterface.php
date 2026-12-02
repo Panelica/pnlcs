@@ -1,0 +1,36 @@
+<?php
+
+namespace App\Contracts;
+
+/**
+ * Optional hints for the standard server form.
+ *
+ * A module declares which standard fields its server type uses. The platform
+ * hides the rest for that type, so a module that authenticates with a single
+ * API key does not show username, access hash or nameserver fields that have
+ * no meaning for it.
+ *
+ * Keys:
+ * - username (bool): show the username field
+ * - access_hash (bool): show the access-hash/API-secret field
+ * - nameservers (bool): show the nameserver fields
+ * - password_label (string): label for the password/API-key field
+ * - password_placeholder (string): placeholder for that field
+ * - hint (string): short help text rendered under the module card
+ * - port (int|null): default port for the type
+ */
+interface ModuleServerFormInterface
+{
+    /**
+     * @return array{
+     *     username?: bool,
+     *     access_hash?: bool,
+     *     nameservers?: bool,
+     *     password_label?: string,
+     *     password_placeholder?: string,
+     *     hint?: string,
+     *     port?: int|null
+     * }
+     */
+    public function serverFormProfile(): array;
+}

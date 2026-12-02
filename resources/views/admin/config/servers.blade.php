@@ -147,7 +147,7 @@
                     <label style="font-size:13px;display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" name="settings[verify_tls]" value="1" disabled> {{ __('admin.servers.verify_tls') }}</label>
                 </div>
                 @foreach($serverTypes as $typeKey => $typeLabel)
-                    @php($moduleFields = app(\App\Services\Module\ModuleRegistry::class)->serverConfigFields($typeKey))
+                    @php($moduleFields = app(\App\Services\Module\ModuleConfigService::class)->serverFields($typeKey))
                     @php($moduleDescriptor = app(\App\Services\Module\ModuleRegistry::class)->serverCredentialDescriptor($typeKey))
                     @if($moduleFields !== [] || $moduleDescriptor !== [])
                         <div data-module-fields="{{ $typeKey }}" style="display:none;margin-top:15px;padding-top:15px;border-top:1px solid #eee;">
@@ -229,7 +229,7 @@
                     <label style="font-size:13px;display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" name="settings[verify_tls]" value="1" id="edit-pnl-verify-tls" disabled> {{ __('admin.servers.verify_tls') }}</label>
                 </div>
                 @foreach($serverTypes as $typeKey => $typeLabel)
-                    @php($moduleFields = app(\App\Services\Module\ModuleRegistry::class)->serverConfigFields($typeKey))
+                    @php($moduleFields = app(\App\Services\Module\ModuleConfigService::class)->serverFields($typeKey))
                     @php($moduleDescriptor = app(\App\Services\Module\ModuleRegistry::class)->serverCredentialDescriptor($typeKey))
                     @if($moduleFields !== [] || $moduleDescriptor !== [])
                         <div data-module-fields="{{ $typeKey }}" style="display:none;margin-top:15px;padding-top:15px;border-top:1px solid #eee;">
@@ -327,6 +327,10 @@ const SERVER_TYPE_TUNING = {
     custom: { port: 8443, username: true, passwordLabel: 'Password / API Token', passwordPlaceholder: '', hashLabel: 'Access Hash / API Key', hashPlaceholder: '', hint: '' },
 };
 
+// Hints declared by modules (ModuleServerFormInterface); the core keeps no
+// module name. A key wins over the built-in entry above.
+Object.assign(SERVER_TYPE_TUNING, @json($moduleServerProfiles ?? []));
+
 function serverPort(type, port) {
     const tuning = SERVER_TYPE_TUNING[type] || SERVER_TYPE_TUNING.custom;
     return port || tuning.port;
@@ -349,6 +353,10 @@ function serverTypeTuning(selectEl, prefix) {
         user.dataset.default = user.dataset.default ?? user.placeholder;
         user.placeholder = t.usernamePlaceholder || user.dataset.default;
     }
+
+    // A module that authenticates with one key hides the second secret.
+    const hashGroup = q('hash-group');
+    if (hashGroup) { hashGroup.style.display = t.hash === false ? 'none' : ''; }
 
     // Proxmox has no nameservers; it has a node, a pool and addresses instead.
     const ns = q('ns-group');

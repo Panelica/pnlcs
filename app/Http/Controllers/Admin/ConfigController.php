@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Constants\Permissions;
+use App\Contracts\ModuleServerFormInterface;
 use App\Contracts\TokenizableGatewayInterface;
 use App\Enums\AddonOperation;
 use App\Http\Controllers\Api\ClientApiController;
@@ -870,7 +871,68 @@ class ConfigController extends Controller
             // The servers whose accounts the sync page lists and imports, by id.
             'syncable' => $servers->filter(fn (Server $server) => app(ServerAccountSync::class)->moduleFor($server) !== null)
                 ->keyBy('id')->map(fn () => true)->all(),
+            // Which standard fields each module's server type actually uses.
+            'moduleServerProfiles' => $this->serverFormProfiles(),
         ]);
+    }
+
+    /**
+     * Standard-form hints declared by modules. The core keeps no module name:
+     * a module implements ModuleServerFormInterface and the page hides the
+     * fields it does not use.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    private function serverFormProfiles(): array
+    {
+        $profiles = [];
+        $registry = app(ModuleRegistry::class);
+
+        foreach (array_keys($registry->serverModuleNames()) as $type) {
+            try {
+                $module = $registry->getServerModule((string) $type);
+            } catch (\Throwable) {
+                continue;
+            }
+            if (! $module instanceof ModuleServerFormInterface) {
+                continue;
+            }
+
+            try {
+                $profile = $module->serverFormProfile();
+            } catch (\Throwable) {
+                continue;
+            }
+            if (! is_array($profile)) {
+                continue;
+            }
+
+            $mapped = [];
+            foreach (['username', 'access_hash', 'nameservers'] as $flag) {
+                if (array_key_exists($flag, $profile)) {
+                    $mapped[$flag === 'access_hash' ? 'hash' : $flag] = (bool) $profile[$flag];
+                }
+            }
+            foreach ([
+                'password_label' => 'passwordLabel',
+                'password_placeholder' => 'passwordPlaceholder',
+                'hint' => 'hint',
+            ] as $source => $target) {
+                $value = $profile[$source] ?? null;
+                if (is_scalar($value) && trim((string) $value) !== '') {
+                    $mapped[$target] = trim((string) $value);
+                }
+            }
+            if (isset($profile['port']) && is_numeric($profile['port']) && (int) $profile['port'] > 0) {
+                $mapped['port'] = (int) $profile['port'];
+            }
+
+            if ($mapped !== []) {
+                $profiles[strtolower((string) $type)] = $mapped;
+            }
+        }
+
+        return $profiles;
     }
 
     public function storeServer(Request $request)

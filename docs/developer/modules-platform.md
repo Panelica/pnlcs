@@ -91,6 +91,22 @@ only declared fields, coerces types and masks secrets. A dotted name accepts
 both a flat key (`limits.quota_bytes`) and a nested array
 (`limits` => `quota_bytes`).
 
+### Dynamic options
+
+A `select` or `multiselect` field may name a public method on the module:
+
+```php
+['name' => 'region', 'type' => 'select', 'options_source' => 'listRegions']
+```
+
+`listRegions()` returns `[value => label]`. The platform calls it when the form
+renders and when it validates, so the submitted value must be in the live list.
+Results are capped at 200 entries and cached for 5 minutes; a failing source is
+logged and cached for 30 seconds, leaving the static `options` in place. The
+stored value is always added to the list, so a value the panel no longer returns
+is not silently lost. CLI commands such as `module:check` do not call the
+source.
+
 A required field the form did not carry may be satisfied by the stored value; a
 field the form carried empty is treated as an attempt to clear it.
 
