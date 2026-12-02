@@ -636,7 +636,7 @@ it('saves the Proxmox settings of a product, and checks them before saving anyth
     $admin = pveAdmin();
     $form = [
         'name' => 'VPS S', 'group_id' => $product->group_id, 'type' => 'vps', 'pay_type' => 'recurring', 'server_type' => 'proxmox',
-        'pve_section' => 1, 'pve_type' => 'lxc', 'pve_storage' => 'local-lvm', 'pve_bridge' => 'vmbr0',
+        'pve_section' => 1, 'module_product_panel' => 1, 'pve_type' => 'lxc', 'pve_storage' => 'local-lvm', 'pve_bridge' => 'vmbr0',
         'pve_cores' => 2, 'pve_memory' => 1024, 'pve_disk' => 15, 'pve_ipv4' => 'pool',
     ];
 

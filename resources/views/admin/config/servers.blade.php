@@ -128,21 +128,6 @@
                     <div class="form-group" data-role="hash-group"><label class="form-label" data-role="hash-label">{{ __('admin.servers.access_hash') }}</label><textarea name="access_hash" rows="2" class="form-control" data-role="hash" placeholder=""></textarea></div>
                     <div class="form-group"><label class="form-label">{{ __('admin.servers.max_accounts') }}</label><input type="number" name="max_accounts" value="500" min="0" class="form-control"></div>
                 </div>
-                <div data-role="pve-group" style="display:none;margin-top:15px;padding-top:15px;border-top:1px solid #eee;">
-                    <label class="form-label" style="font-weight:700;">{{ __('proxmox.admin.settings_title') }}</label>
-                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
-                        <div class="form-group"><label class="form-label">{{ __('proxmox.admin.node') }}</label><input type="text" name="settings[node]" data-pve="node" class="form-control" placeholder="pve"><small style="color:#888;">{{ __('proxmox.admin.node_hint') }}</small></div>
-                        <div class="form-group"><label class="form-label">{{ __('proxmox.admin.pool') }}</label><input type="text" name="settings[pool]" data-pve="pool" class="form-control" placeholder="pnlcs"><small style="color:#888;">{{ __('proxmox.admin.pool_hint') }}</small></div>
-                        <div class="form-group"><label class="form-label">{{ __('proxmox.admin.vmid_min') }}</label><input type="number" min="100" name="settings[vmid_min]" data-pve="vmid-min" class="form-control" placeholder="5000"></div>
-                        <div class="form-group"><label class="form-label">{{ __('proxmox.admin.vmid_max') }}</label><input type="number" min="100" name="settings[vmid_max]" data-pve="vmid-max" class="form-control" placeholder="5999"></div>
-                        <div class="form-group" style="grid-column:span 2;"><small style="color:#888;">{{ __('proxmox.admin.vmid_hint') }}</small></div>
-                        <div class="form-group" style="grid-column:span 2;"><label class="form-label">{{ __('proxmox.admin.backup_storage') }}</label><input type="text" name="settings[backup_storage]" data-pve="backup-storage" class="form-control" placeholder="local"><small style="color:#888;">{{ __('proxmox.admin.backup_storage_hint') }}</small></div>
-                        <div class="form-group"><label class="form-label">{{ __('proxmox.capacity.alert') }}</label><input type="number" min="0" max="1000" name="settings[capacity_alert]" data-pve="capacity-alert" class="form-control" placeholder="80"><small style="color:#888;">{{ __('proxmox.capacity.alert_hint') }}</small></div>
-                        <div class="form-group" style="grid-column:span 2;"><label class="form-label">{{ __('proxmox.admin.ci_vendor') }}</label><input type="text" name="settings[ci_vendor]" data-pve="ci-vendor" class="form-control" placeholder="local:snippets/pnlcs-vendor.yaml"><small style="color:#888;">{{ __('proxmox.admin.ci_vendor_hint') }}</small></div>
-                        <div class="form-group" style="grid-column:span 2;"><label class="form-label">{{ __('proxmox.admin.ipv4_pool') }}</label><textarea name="settings[ipv4_pool]" data-pve="ipv4" rows="3" class="form-control" style="font-family:monospace;font-size:12px;" placeholder="203.0.113.10-203.0.113.40/24 gw 203.0.113.1"></textarea><small style="color:#888;">{{ __('proxmox.admin.ipv4_pool_hint') }}</small></div>
-                        <div class="form-group" style="grid-column:span 2;"><label style="font-size:13px;display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" name="settings[verify_tls]" value="1" data-pve="verify-tls"> {{ __('proxmox.admin.verify_tls') }}</label></div>
-                    </div>
-                </div>
                 <div data-role="pnl-group" style="display:none;margin-top:15px;">
                     <label style="font-size:13px;display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" name="settings[verify_tls]" value="1" disabled> {{ __('admin.servers.verify_tls') }}</label>
                 </div>
@@ -209,21 +194,6 @@
                     <div class="form-group"><label class="form-label" data-role="edit-password-label"><span data-role="edit-password-name">{{ __('common.form.new_password') }}</span> <small style="color:#999;">{{ __('admin.servers.keep_password') }}</small></label><input type="password" name="password" class="form-control" placeholder="{{ __('admin.servers.keep_secret') }}"></div>
                     <div class="form-group" data-role="edit-hash-group"><label class="form-label" data-role="edit-hash-label">{{ __('admin.servers.access_hash') }}</label><textarea name="access_hash" rows="2" class="form-control" placeholder="{{ __('admin.servers.keep_secret') }}"></textarea></div>
                     <div class="form-group"><label class="form-label">{{ __('admin.servers.max_accounts') }}</label><input type="number" id="edit-max-accounts" name="max_accounts" min="0" class="form-control"></div>
-                </div>
-                <div data-role="edit-pve-group" style="display:none;margin-top:15px;padding-top:15px;border-top:1px solid #eee;">
-                    <label class="form-label" style="font-weight:700;">{{ __('proxmox.admin.settings_title') }}</label>
-                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
-                        <div class="form-group"><label class="form-label">{{ __('proxmox.admin.node') }}</label><input type="text" name="settings[node]" id="edit-pve-node" class="form-control" placeholder="pve"><small style="color:#888;">{{ __('proxmox.admin.node_hint') }}</small></div>
-                        <div class="form-group"><label class="form-label">{{ __('proxmox.admin.pool') }}</label><input type="text" name="settings[pool]" id="edit-pve-pool" class="form-control" placeholder="pnlcs"><small style="color:#888;">{{ __('proxmox.admin.pool_hint') }}</small></div>
-                        <div class="form-group"><label class="form-label">{{ __('proxmox.admin.vmid_min') }}</label><input type="number" min="100" name="settings[vmid_min]" id="edit-pve-vmid-min" class="form-control" placeholder="5000"></div>
-                        <div class="form-group"><label class="form-label">{{ __('proxmox.admin.vmid_max') }}</label><input type="number" min="100" name="settings[vmid_max]" id="edit-pve-vmid-max" class="form-control" placeholder="5999"></div>
-                        <div class="form-group" style="grid-column:span 2;"><small style="color:#888;">{{ __('proxmox.admin.vmid_hint') }}</small></div>
-                        <div class="form-group" style="grid-column:span 2;"><label class="form-label">{{ __('proxmox.admin.backup_storage') }}</label><input type="text" name="settings[backup_storage]" id="edit-pve-backup-storage" class="form-control" placeholder="local"><small style="color:#888;">{{ __('proxmox.admin.backup_storage_hint') }}</small></div>
-                        <div class="form-group"><label class="form-label">{{ __('proxmox.capacity.alert') }}</label><input type="number" min="0" max="1000" name="settings[capacity_alert]" id="edit-pve-capacity-alert" class="form-control" placeholder="80"><small style="color:#888;">{{ __('proxmox.capacity.alert_hint') }}</small></div>
-                        <div class="form-group" style="grid-column:span 2;"><label class="form-label">{{ __('proxmox.admin.ci_vendor') }}</label><input type="text" name="settings[ci_vendor]" id="edit-pve-ci-vendor" class="form-control" placeholder="local:snippets/pnlcs-vendor.yaml"><small style="color:#888;">{{ __('proxmox.admin.ci_vendor_hint') }}</small></div>
-                        <div class="form-group" style="grid-column:span 2;"><label class="form-label">{{ __('proxmox.admin.ipv4_pool') }}</label><textarea name="settings[ipv4_pool]" id="edit-pve-ipv4" rows="3" class="form-control" style="font-family:monospace;font-size:12px;" placeholder="203.0.113.10-203.0.113.40/24 gw 203.0.113.1"></textarea><small style="color:#888;">{{ __('proxmox.admin.ipv4_pool_hint') }}</small></div>
-                        <div class="form-group" style="grid-column:span 2;"><label style="font-size:13px;display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" name="settings[verify_tls]" value="1" id="edit-pve-verify-tls"> {{ __('proxmox.admin.verify_tls') }}</label></div>
-                    </div>
                 </div>
                 <div data-role="edit-pnl-group" style="display:none;margin-top:15px;">
                     <label style="font-size:13px;display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" name="settings[verify_tls]" value="1" id="edit-pnl-verify-tls" disabled> {{ __('admin.servers.verify_tls') }}</label>
@@ -353,11 +323,7 @@ function serverTypeTuning(selectEl, prefix) {
     // Proxmox has no nameservers; it has a node, a pool and addresses instead.
     const ns = q('ns-group');
     if (ns) { ns.style.display = t.nameservers === false ? 'none' : ''; }
-    const pve = q('pve-group');
-    if (pve) {
-        pve.style.display = t.proxmox ? '' : 'none';
-        pve.querySelectorAll('input,textarea').forEach(function (el) { el.disabled = !t.proxmox; });
-    }
+
     // Panelica: whether its TLS certificate is checked (off by default).
     const pnl = q('pnl-group');
     if (pnl) {
@@ -439,16 +405,7 @@ function fillModuleFields(modal, type, settings) {
 
 function editServer(id, name, hostname, ip, type, port, username, maxAccounts, ns1, ns2, active, settings) {
     settings = settings || {};
-    document.getElementById('edit-pve-node').value = settings.node || '';
-    document.getElementById('edit-pve-pool').value = settings.pool || '';
-    document.getElementById('edit-pve-vmid-min').value = settings.vmid_min || '';
-    document.getElementById('edit-pve-vmid-max').value = settings.vmid_max || '';
-    document.getElementById('edit-pve-ipv4').value = settings.ipv4_pool || '';
-    document.getElementById('edit-pve-verify-tls').checked = !!settings.verify_tls;
     document.getElementById('edit-pnl-verify-tls').checked = !!settings.verify_tls;
-    document.getElementById('edit-pve-ci-vendor').value = settings.ci_vendor || '';
-    document.getElementById('edit-pve-backup-storage').value = settings.backup_storage || '';
-    document.getElementById('edit-pve-capacity-alert').value = settings.capacity_alert ?? '';
     document.getElementById('edit-name').value = name || '';
     document.getElementById('edit-hostname').value = hostname || '';
     document.getElementById('edit-ip').value = ip || '';

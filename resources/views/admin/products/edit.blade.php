@@ -143,7 +143,6 @@
     </div>
 
     @php $cfg = is_string($product->config_options) ? (json_decode($product->config_options, true) ?: []) : ($product->config_options ?? []); @endphp
-    @include('admin.products.partials.proxmox')
     @foreach($serverModules as $typeKey => $typeLabel)
         @php
             $moduleProductFields = app(\App\Services\Module\ModuleRegistry::class)->productConfigFields($typeKey);
