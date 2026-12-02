@@ -31,6 +31,7 @@ function dleRegistrar(string $name = 'dlereg'): void
     $fake->shouldReceive('getModuleName')->andReturn($name);
     app()->instance(RegistrarModuleInterface::class, $fake);
     app(ModuleRegistry::class)->registerRegistrar($name, RegistrarModuleInterface::class);
+    \App\Models\RegistrarSettings::updateOrCreate(['registrar' => $name, 'setting' => 'visible'], ['value' => '1']);
 }
 
 test('a domain the registrar registers raises DomainRegistered, runs both hooks and is logged', function () {
@@ -72,6 +73,7 @@ test('a refused renewal raises nothing', function () {
     $fake->shouldReceive('getModuleName')->andReturn('dlerefuse');
     app()->instance(RegistrarModuleInterface::class, $fake);
     app(ModuleRegistry::class)->registerRegistrar('dlerefuse', RegistrarModuleInterface::class);
+    \App\Models\RegistrarSettings::updateOrCreate(['registrar' => 'dlerefuse', 'setting' => 'visible'], ['value' => '1']);
     $domain = Domain::factory()->create(['domain' => 'broke-shop.com', 'registrar' => 'dlerefuse', 'status' => 'active', 'expiry_date' => now()->addMonth()]);
 
     Event::fake([DomainRenewed::class]);

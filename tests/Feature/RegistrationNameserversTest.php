@@ -35,6 +35,7 @@ function nsRegistrar(string $name): ArrayObject
     $fake->shouldReceive('getModuleName')->andReturn($name);
     app()->instance(RegistrarModuleInterface::class, $fake);
     app(ModuleRegistry::class)->registerRegistrar($name, RegistrarModuleInterface::class);
+    \App\Models\RegistrarSettings::updateOrCreate(['registrar' => $name, 'setting' => 'visible'], ['value' => '1']);
 
     return $calls;
 }

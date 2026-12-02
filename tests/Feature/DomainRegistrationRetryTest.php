@@ -30,6 +30,7 @@ function retryRegistrar(string $name, bool $succeeds): ArrayObject
 
     app()->instance(RegistrarModuleInterface::class, $fake);
     app(ModuleRegistry::class)->registerRegistrar($name, RegistrarModuleInterface::class);
+    \App\Models\RegistrarSettings::updateOrCreate(['registrar' => $name, 'setting' => 'visible'], ['value' => '1']);
 
     return $calls;
 }

@@ -73,6 +73,7 @@ test('the order step sends a code-less transfer to the registrar', function () {
     $fake->shouldReceive('getModuleName')->andReturn('ukfake');
     app()->instance('ukfake.module', $fake);
     app(ModuleRegistry::class)->registerRegistrar('ukfake', 'ukfake.module');
+    \App\Models\RegistrarSettings::updateOrCreate(['registrar' => 'ukfake', 'setting' => 'visible'], ['value' => '1']);
 
     $domain = Domain::create([
         'client_id' => Client::factory()->create()->id, 'domain' => 'moving.co.uk', 'type' => 'Transfer',

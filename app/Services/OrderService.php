@@ -1031,6 +1031,15 @@ class OrderService
         $registrar = app(ModuleRegistry::class)
             ->getRegistrarModule((string) $domain->registrar);
 
+        // A registrar switched off on the registrars screen is not used: its
+        // credentials may be gone, and the operator chose to stop using it.
+        // Its domains wait like those of a registrar that cannot be loaded,
+        // the same rule the availability check follows (DomainAvailability).
+        if ($registrar !== null
+            && ! app(\App\Services\Module\ModuleSwitchboard::class)->isActive('registrar', strtolower(trim((string) $domain->registrar)))) {
+            $registrar = null;
+        }
+
         $isTransfer = strtolower((string) $domain->type) === 'transfer';
 
         if ($isTransfer) {
