@@ -15,7 +15,9 @@ use Modules\Servers\Panelica\PanelicaModule;
  * which the panel needs to give the reseller its limits. Reseller accounts can
  * be linked to a service like customer accounts.
  */
-function resellerService(string $type, array $config): Service
+// Named for this module: PleskResellerTest declares its own resellerService()
+// and Pest's helper functions share one namespace.
+function panelicaResellerService(string $type, array $config): Service
 {
     $server = Server::factory()->create([
         'type' => 'panelica', 'hostname' => 'panel.test', 'ip_address' => '', 'port' => 8443,
@@ -51,7 +53,7 @@ function resellerPanel(): void
 
 it('opens a reseller account on the plan of a reseller product', function () {
     resellerPanel();
-    $result = (new PanelicaModule)->create(resellerService('reseller', ['package_name' => 'plan-reseller']));
+    $result = (new PanelicaModule)->create(panelicaResellerService('reseller', ['package_name' => 'plan-reseller']));
 
     expect($result['success'])->toBeTrue()
         ->and(resellerAccountRequest())->toMatchArray(['role' => 'RESELLER', 'plan_id' => 'plan-reseller']);
@@ -59,14 +61,14 @@ it('opens a reseller account on the plan of a reseller product', function () {
 
 it('sends no role for a hosting product', function () {
     resellerPanel();
-    (new PanelicaModule)->create(resellerService('hosting', ['package_name' => 'plan-basic']));
+    (new PanelicaModule)->create(panelicaResellerService('hosting', ['package_name' => 'plan-basic']));
 
     expect(resellerAccountRequest())->not->toHaveKey('role');
 });
 
 it('refuses a reseller product without a plan before creating anything', function () {
     resellerPanel();
-    $result = (new PanelicaModule)->create(resellerService('reseller', ['package_name' => '']));
+    $result = (new PanelicaModule)->create(panelicaResellerService('reseller', ['package_name' => '']));
 
     expect($result['success'])->toBeFalse()
         ->and($result['message'])->toBe(__('panelica.reseller_needs_plan'))
