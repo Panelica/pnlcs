@@ -58,8 +58,11 @@ test('a container plan cannot be saved with zero containers', function () {
             'panelica_app_choose' => 1,
         ]));
 
+    // The module refuses in validateProductPanel(), so the refusal comes back
+    // as a validation error on the field the operator has to change. The admin
+    // layout prints unshown errors, so the message still reaches them.
     $response->assertRedirect(route('admin.products.edit', $product))
-        ->assertSessionHas('error', __('admin.products.container_plan_needs_containers'));
+        ->assertSessionHasErrors(['res_max_containers' => __('admin.products.container_plan_needs_containers')]);
 
     // Nothing was written: the contradiction never reaches the database.
     $saved = (array) $product->fresh()->config_options;
