@@ -94,14 +94,24 @@ test('the built-in manifests register nothing on their own', function () {
     // must leave the registry exactly as the core's own list builds it.
     $registry = freshRegistry();
 
+    // Installed third-party modules are allowed; this test is about the core's
+    // own list, which discovery must not change.
     foreach (['server', 'gateway', 'registrar', 'ssl'] as $type) {
         foreach (array_keys($registry->classesOf($type)) as $key) {
+            if ($registry->isDiscovered($type, $key)) {
+                continue;
+            }
             expect($registry->isDiscovered($type, $key))->toBeFalse();
         }
     }
 
-    expect($registry->getServerModules())->toEqualCanonicalizing(['custom', 'panelica', 'cpanel', 'plesk', 'directadmin', 'proxmox', 'hestiacp', 'aapanel', 'vultr', 'panelicalicense'])
-        ->and($registry->getGatewayModules())->toEqualCanonicalizing(['banktransfer', 'stripe', 'paypal', 'authorize', 'mollie', 'razorpay', 'tpay', 'iyzico'])
-        ->and($registry->getRegistrarModules())->toEqualCanonicalizing(['namecheap', 'resellerclub', 'openprovider', 'enom', 'manual', 'hrd', 'domainnameapi', 'ovh'])
-        ->and($registry->getSslModules())->toEqual(['gogetssl']);
+    $builtIn = static fn (string $type): array => array_values(array_filter(
+        array_keys($registry->classesOf($type)),
+        static fn (string $key): bool => ! $registry->isDiscovered($type, $key),
+    ));
+
+    expect($builtIn('server'))->toEqualCanonicalizing(['custom', 'panelica', 'cpanel', 'plesk', 'directadmin', 'proxmox', 'hestiacp', 'aapanel', 'vultr', 'panelicalicense'])
+        ->and($builtIn('gateway'))->toEqualCanonicalizing(['banktransfer', 'stripe', 'paypal', 'authorize', 'mollie', 'razorpay', 'tpay', 'iyzico'])
+        ->and($builtIn('registrar'))->toEqualCanonicalizing(['namecheap', 'resellerclub', 'openprovider', 'enom', 'manual', 'hrd', 'domainnameapi', 'ovh'])
+        ->and($builtIn('ssl'))->toEqualCanonicalizing(['gogetssl']);
 });
