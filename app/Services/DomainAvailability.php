@@ -274,8 +274,11 @@ class DomainAvailability
 
         $assigned = strtolower(trim((string) ($pricing?->auto_registrar ?? '')));
 
+        // No default unless one is set, as when the domain is ordered
+        // (OrderService::registrarForTld): a lookup must not ask a registrar the
+        // order would never register the domain with.
         return in_array($assigned, ['', 'manual'], true)
-            ? strtolower(trim((string) Setting::get('default_registrar', 'domainnameapi')))
+            ? strtolower(trim((string) Setting::get('default_registrar', '')))
             : $assigned;
     }
 }

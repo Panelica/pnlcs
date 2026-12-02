@@ -23,6 +23,7 @@ function bulkDnaSettings(): void
     RegistrarSettings::updateOrCreate(['registrar' => 'domainnameapi', 'setting' => 'reseller_id'], ['value' => 'reseller-1']);
     RegistrarSettings::updateOrCreate(['registrar' => 'domainnameapi', 'setting' => 'api_key'], ['value' => 'key-1']);
     RegistrarSettings::updateOrCreate(['registrar' => 'domainnameapi', 'setting' => 'visible'], ['value' => '1']);
+    \App\Models\Setting::set('default_registrar', 'domainnameapi', 'general');
 }
 
 function bulkPricing(array $extensions): void

@@ -19,6 +19,7 @@ function dnaUsSettings(): void
     RegistrarSettings::updateOrCreate(['registrar' => 'domainnameapi', 'setting' => 'reseller_id'], ['value' => 'reseller-1']);
     RegistrarSettings::updateOrCreate(['registrar' => 'domainnameapi', 'setting' => 'api_key'], ['value' => 'key-1']);
     RegistrarSettings::updateOrCreate(['registrar' => 'domainnameapi', 'setting' => 'visible'], ['value' => '1']);
+    \App\Models\Setting::set('default_registrar', 'domainnameapi', 'general');
 }
 
 function dnaUsWhois(bool $checked, bool $available = false): object
@@ -92,4 +93,18 @@ it('still reads a registered name as taken', function () {
 
     expect($result['available'])->toBeFalse()
         ->and($result)->not->toHaveKey('error');
+});
+
+// With no default registrar set, a TLD without one of its own is not looked up
+// at DomainNameAPI: the order would not register it there either
+// (OrderService::registrarForTld). The lookup goes to RDAP and WHOIS.
+it('does not ask DomainNameAPI when no default registrar is set', function () {
+    dnaUsSettings();
+    \App\Models\Setting::where('setting', 'default_registrar')->delete();
+    dnaUsWhois(checked: true, available: true);
+    Http::fake(['*domains/*' => Http::response(['infos' => []]), '*' => Http::response([], 404)]);
+
+    app(DomainAvailability::class)->checkMany(['name.com']);
+
+    Http::assertNotSent(fn ($request) => str_contains($request->url(), 'domains/'));
 });
