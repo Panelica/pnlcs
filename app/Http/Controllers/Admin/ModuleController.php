@@ -14,6 +14,18 @@ use Illuminate\Validation\Rule;
  */
 class ModuleController extends Controller
 {
+    /**
+     * The permission the page of each module type asks for. The switch asks
+     * for the same, on top of the settings permission of its route.
+     */
+    private const TYPE_PERMISSION = [
+        'server' => 'manage_settings',
+        'gateway' => 'manage_gateways',
+        'registrar' => 'manage_registrars',
+        'ssl' => 'manage_servers',
+        'addon' => 'manage_products',
+    ];
+
     public function __construct(private ModuleSwitchboard $switchboard) {}
 
     public function serverModules()
@@ -30,6 +42,7 @@ class ModuleController extends Controller
     {
         $request->validate(['active' => ['required', Rule::in(['0', '1'])]]);
         abort_unless(in_array($type, ModuleSwitchboard::TYPES, true), 404);
+        abort_unless((bool) auth('admin')->user()?->hasPermission(self::TYPE_PERMISSION[$type] ?? 'manage_settings'), 403);
         abort_unless($this->switchboard->exists($type, $key), 404);
 
         $on = $request->input('active') === '1';

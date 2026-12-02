@@ -168,3 +168,20 @@ test('the server modules page lists only server modules', function () {
         ->assertDontSee('data-module="ssl/gogetssl"', false)
         ->assertSee(e(__('admin.modules.type_server')));
 });
+
+test('a module switch asks for the permission of that module type\'s own page', function () {
+    $admin = Admin::factory()->create([
+        'role_id' => AdminRole::factory()->create(['name' => 'Settings only', 'permissions' => ['manage_settings']])->id,
+    ]);
+
+    toggleModule($this, $admin, 'gateway', 'banktransfer', true)->assertForbidden();
+    toggleModule($this, $admin, 'registrar', 'namecheap', true)->assertForbidden();
+    expect(GatewaySettings::where('gateway', 'banktransfer')->where('setting', 'active')->value('value'))->not->toBe('1')
+        ->and(RegistrarSettings::where('registrar', 'namecheap')->where('setting', 'visible')->value('value'))->not->toBe('1');
+
+    $gateways = Admin::factory()->create([
+        'role_id' => AdminRole::factory()->create(['name' => 'Settings and gateways', 'permissions' => ['manage_settings', 'manage_gateways']])->id,
+    ]);
+    toggleModule($this, $gateways, 'gateway', 'banktransfer', true)->assertRedirect();
+    expect(GatewaySettings::where('gateway', 'banktransfer')->where('setting', 'active')->value('value'))->toBe('1');
+});
