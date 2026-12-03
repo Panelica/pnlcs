@@ -1154,6 +1154,7 @@ return [
     'currencies.rate' => '汇率',
     'currencies.suffix' => '后缀',
     'currencies.number_format' => '数字格式',
+    'currencies.format_by_language' => '按页面语言的数字写法',
     'currencies.title' => '货币',
     'currencies.settings_title' => '客户货币与汇率',
     'currencies.customer_choice' => '允许客户选择自己的货币',

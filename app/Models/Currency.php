@@ -32,10 +32,80 @@ class Currency extends Model
         4 => ['.', ''],
     ];
 
+    /**
+     * Written the way the language of the page writes numbers, instead of one
+     * fixed way: 1.234,56 on an Italian or German page, 1,234.56 on an
+     * English one, 1 234,56 on a French or Polish one. A shop that sells in
+     * one currency to customers in several languages has no single right
+     * answer among FORMATS. The marks come from the intl extension (CLDR);
+     * without it, format 1.
+     */
+    public const FORMAT_BY_LANGUAGE = 5;
+
+    /** @var array<string, array{0: string, 1: string}> */
+    private static array $languageSeparators = [];
+
+    /**
+     * Every value the format column accepts.
+     *
+     * @return list<int>
+     */
+    public static function formatChoices(): array
+    {
+        return [...array_keys(self::FORMATS), self::FORMAT_BY_LANGUAGE];
+    }
+
+    /**
+     * The decimal mark and what groups the thousands, for this currency.
+     *
+     * @return array{0: string, 1: string}
+     */
+    public function separators(): array
+    {
+        if ((int) $this->format === self::FORMAT_BY_LANGUAGE) {
+            return self::languageSeparators((string) app()->getLocale());
+        }
+
+        return self::FORMATS[(int) $this->format] ?? self::FORMATS[1];
+    }
+
+    /**
+     * How a language writes an amount, in Western digits whatever the
+     * language's own are: the amount itself is still written by
+     * number_format(). A grouping space becomes a no-break space, as in
+     * FORMATS.
+     *
+     * @return array{0: string, 1: string}
+     */
+    public static function languageSeparators(string $locale): array
+    {
+        if (isset(self::$languageSeparators[$locale])) {
+            return self::$languageSeparators[$locale];
+        }
+
+        if (! class_exists(\NumberFormatter::class)) {
+            return self::FORMATS[1];
+        }
+
+        try {
+            $formatter = new \NumberFormatter(str_replace('_', '-', $locale).'@numbers=latn', \NumberFormatter::DECIMAL);
+            $decimal = (string) $formatter->getSymbol(\NumberFormatter::MONETARY_SEPARATOR_SYMBOL);
+            $thousands = (string) $formatter->getSymbol(\NumberFormatter::MONETARY_GROUPING_SEPARATOR_SYMBOL);
+        } catch (\Throwable) {
+            return self::FORMATS[1];
+        }
+
+        if ($decimal === '') {
+            return self::FORMATS[1];
+        }
+
+        return self::$languageSeparators[$locale] = [$decimal, $thousands === ' ' ? "\u{00A0}" : $thousands];
+    }
+
     /** The number alone, two decimals, in this currency's format. */
     public function number(float|int|string|null $amount): string
     {
-        [$decimal, $thousands] = self::FORMATS[(int) $this->format] ?? self::FORMATS[1];
+        [$decimal, $thousands] = $this->separators();
 
         return number_format((float) $amount, 2, $decimal, $thousands);
     }

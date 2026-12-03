@@ -512,7 +512,7 @@ if (! function_exists('display_currency_affixes')) {
 
         // The page's own script writes running totals; it needs the same
         // decimal mark and thousands separator the server writes with.
-        [$decimal, $thousands] = \App\Models\Currency::FORMATS[(int) ($currency->format ?? 1)] ?? \App\Models\Currency::FORMATS[1];
+        [$decimal, $thousands] = $currency instanceof \App\Models\Currency ? $currency->separators() : \App\Models\Currency::FORMATS[1];
 
         return ['prefix' => $prefix, 'suffix' => $suffix, 'decimal' => $decimal, 'thousands' => $thousands];
     }

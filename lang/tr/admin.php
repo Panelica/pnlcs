@@ -1144,6 +1144,7 @@ return [
     'currencies.rate' => 'Oran',
     'currencies.suffix' => 'Son Ek',
     'currencies.number_format' => 'Sayı biçimi',
+    'currencies.format_by_language' => 'Sayfanın dilinin sayıları yazdığı biçimde',
     'currencies.title' => 'Para Birimleri',
     'currencies.settings_title' => 'Müşteri para birimi ve döviz kurları',
     'currencies.customer_choice' => 'Müşteriler kendi para birimini seçebilsin',

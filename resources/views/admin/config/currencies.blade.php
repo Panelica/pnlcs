@@ -100,7 +100,7 @@
                     <div class="form-group"><label class="form-label">{{ __('admin.currencies.exchange_rate') }}</label><input type="number" name="rate" step="0.000001" required value="1" class="form-control"></div>
                     <div class="form-group"><label class="form-label">{{ __('admin.currencies.prefix_symbol') }}</label><input type="text" name="prefix" class="form-control" placeholder="$"></div>
                     <div class="form-group"><label class="form-label">{{ __('admin.currencies.suffix') }}</label><input type="text" name="suffix" class="form-control"></div>
-                    <div class="form-group" style="grid-column:span 2;"><label class="form-label">{{ __('admin.currencies.number_format') }}</label><select name="format" class="form-control">@foreach(array_keys(\App\Models\Currency::FORMATS) as $f)<option value="{{ $f }}">{{ (new \App\Models\Currency(['format' => $f]))->number(1234.56) }}</option>@endforeach</select></div>
+                    <div class="form-group" style="grid-column:span 2;"><label class="form-label">{{ __('admin.currencies.number_format') }}</label><select name="format" class="form-control">@foreach(array_keys(\App\Models\Currency::FORMATS) as $f)<option value="{{ $f }}">{{ (new \App\Models\Currency(['format' => $f]))->number(1234.56) }}</option>@endforeach<option value="{{ \App\Models\Currency::FORMAT_BY_LANGUAGE }}">{{ __('admin.currencies.format_by_language') }}</option></select></div>
                 </div>
             </div>
             <div style="padding:12px 20px;border-top:1px solid #e5e5e5;display:flex;gap:8px;justify-content:flex-end;">
@@ -126,7 +126,7 @@
                     <div class="form-group"><label class="form-label">{{ __('admin.currencies.exchange_rate') }}</label><input type="number" name="rate" id="ec-rate" step="0.000001" required class="form-control"></div>
                     <div class="form-group"><label class="form-label">{{ __('admin.currencies.prefix') }}</label><input type="text" name="prefix" id="ec-prefix" class="form-control"></div>
                     <div class="form-group"><label class="form-label">{{ __('admin.currencies.suffix') }}</label><input type="text" name="suffix" id="ec-suffix" class="form-control"></div>
-                    <div class="form-group" style="grid-column:span 2;"><label class="form-label">{{ __('admin.currencies.number_format') }}</label><select name="format" id="ec-format" class="form-control">@foreach(array_keys(\App\Models\Currency::FORMATS) as $f)<option value="{{ $f }}">{{ (new \App\Models\Currency(['format' => $f]))->number(1234.56) }}</option>@endforeach</select></div>
+                    <div class="form-group" style="grid-column:span 2;"><label class="form-label">{{ __('admin.currencies.number_format') }}</label><select name="format" id="ec-format" class="form-control">@foreach(array_keys(\App\Models\Currency::FORMATS) as $f)<option value="{{ $f }}">{{ (new \App\Models\Currency(['format' => $f]))->number(1234.56) }}</option>@endforeach<option value="{{ \App\Models\Currency::FORMAT_BY_LANGUAGE }}">{{ __('admin.currencies.format_by_language') }}</option></select></div>
                 </div>
             </div>
             <div style="padding:12px 20px;border-top:1px solid #e5e5e5;display:flex;gap:8px;justify-content:flex-end;">

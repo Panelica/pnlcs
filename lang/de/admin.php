@@ -1154,6 +1154,7 @@ return [
     'currencies.rate' => 'Bewerten',
     'currencies.suffix' => 'Suffix',
     'currencies.number_format' => 'Zahlenformat',
+    'currencies.format_by_language' => 'So, wie die Sprache der Seite Zahlen schreibt',
     'currencies.title' => 'Währungen',
     'currencies.settings_title' => 'Kundenwährung und Wechselkurse',
     'currencies.customer_choice' => 'Kunden ihre Währung wählen lassen',

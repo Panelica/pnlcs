@@ -489,7 +489,7 @@ class ConfigController extends Controller
             'code' => 'required|string|max:3|unique:currencies',
             'prefix' => 'nullable|string|max:10',
             'suffix' => 'nullable|string|max:10',
-            'format' => 'nullable|integer|in:'.implode(',', array_keys(Currency::FORMATS)),
+            'format' => 'nullable|integer|in:'.implode(',', Currency::formatChoices()),
             'rate' => 'required|numeric|min:0.00001',
         ]);
         // DB columns are NOT NULL — convert null to empty string
@@ -507,7 +507,7 @@ class ConfigController extends Controller
             'code' => 'required|string|max:3|unique:currencies,code,'.$currency->id,
             'prefix' => 'nullable|string|max:10',
             'suffix' => 'nullable|string|max:10',
-            'format' => 'nullable|integer|in:'.implode(',', array_keys(Currency::FORMATS)),
+            'format' => 'nullable|integer|in:'.implode(',', Currency::formatChoices()),
             'rate' => 'required|numeric|min:0.00001',
         ]);
         // DB columns are NOT NULL — convert null to empty string

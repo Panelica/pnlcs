@@ -1012,6 +1012,7 @@ return [
     'currencies.rate' => 'Tasso',
     'currencies.suffix' => 'Suffisso',
     'currencies.number_format' => 'Formato numerico',
+    'currencies.format_by_language' => 'Come scrive i numeri la lingua della pagina',
     'currencies.title' => 'Valute',
     'currencies.settings_title' => 'Valuta del cliente e tassi di cambio',
     'currencies.customer_choice' => 'Lascia che i clienti scelgano la loro valuta',

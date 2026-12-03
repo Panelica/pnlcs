@@ -121,3 +121,41 @@ test('the cart page script writes running totals with the same separators', func
 
     expect(display_currency_affixes())->toMatchArray(['prefix' => '₺', 'decimal' => ',', 'thousands' => '.']);
 });
+
+test('a currency set to follow the language writes amounts the way each language does', function (string $locale, string $expected) {
+    nfShop(Currency::FORMAT_BY_LANGUAGE);
+    app()->setLocale($locale);
+
+    expect(money_fmt(1234567.891))->toBe($expected);
+})->with([
+    'English' => ['en', '€1,234,567.89'],
+    'Italian' => ['it', '€1.234.567,89'],
+    'German' => ['de', '€1.234.567,89'],
+    'Turkish' => ['tr', '€1.234.567,89'],
+    'Polish' => ['pl', "€1\u{00A0}234\u{00A0}567,89"],
+    'Brazilian Portuguese' => ['pt-br', '€1.234.567,89'],
+    'Arabic, in Western digits and marks' => ['ar', '€1,234,567.89'],
+])->skip(fn () => ! class_exists(NumberFormatter::class), 'needs the intl extension');
+
+test('the page script is given the marks of the language too', function () {
+    nfShop(Currency::FORMAT_BY_LANGUAGE);
+    app()->setLocale('it');
+
+    expect(display_currency_affixes())->toMatchArray(['decimal' => ',', 'thousands' => '.']);
+})->skip(fn () => ! class_exists(NumberFormatter::class), 'needs the intl extension');
+
+test('an operator can set a currency to follow the language', function () {
+    $eur = nfShop();
+    $admin = Admin::factory()->create(['role_id' => AdminRole::factory()->fullAdmin()->create()->id]);
+
+    $this->actingAs($admin, 'admin')
+        ->get(route('admin.config.currencies'))
+        ->assertOk()
+        ->assertSee(__('admin.currencies.format_by_language'));
+
+    $this->actingAs($admin, 'admin')
+        ->put(route('admin.config.currencies.update', $eur), ['code' => 'EUR', 'prefix' => '€', 'suffix' => '', 'format' => Currency::FORMAT_BY_LANGUAGE, 'rate' => 1])
+        ->assertSessionHasNoErrors();
+
+    expect($eur->fresh()->format)->toBe(Currency::FORMAT_BY_LANGUAGE);
+});

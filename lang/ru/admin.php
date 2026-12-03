@@ -1002,6 +1002,7 @@ return [
     'currencies.rate' => 'Курс',
     'currencies.suffix' => 'Суффикс',
     'currencies.number_format' => 'Формат чисел',
+    'currencies.format_by_language' => 'Так, как числа пишутся на языке страницы',
     'currencies.title' => 'Валюты',
     'currencies.settings_title' => 'Валюта клиента и курсы обмена',
     'currencies.customer_choice' => 'Разрешить клиентам выбирать валюту',

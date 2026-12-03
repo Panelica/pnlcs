@@ -1004,6 +1004,7 @@ return [
     'currencies.rate' => 'Курс',
     'currencies.suffix' => 'Суфікс',
     'currencies.number_format' => 'Формат чисел',
+    'currencies.format_by_language' => 'Так, як числа пишуться мовою сторінки',
     'currencies.title' => 'Валюти',
     'currencies.settings_title' => 'Валюта клієнта та обмінні курси',
     'currencies.customer_choice' => 'Дозволити клієнтам вибирати валюту',

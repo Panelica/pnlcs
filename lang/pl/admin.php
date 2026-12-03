@@ -1154,6 +1154,7 @@ return [
     'currencies.rate' => 'Kurs',
     'currencies.suffix' => 'Sufiks',
     'currencies.number_format' => 'Format liczb',
+    'currencies.format_by_language' => 'Tak, jak liczby zapisuje język strony',
     'currencies.title' => 'Waluty',
     'currencies.settings_title' => 'Waluta klienta i kursy walut',
     'currencies.customer_choice' => 'Pozwól klientom wybrać walutę',

@@ -1154,6 +1154,7 @@ return [
     'currencies.rate' => 'Rate',
     'currencies.suffix' => 'Suffix',
     'currencies.number_format' => 'Number format',
+    'currencies.format_by_language' => "The way the page's language writes numbers",
     'currencies.title' => 'Currencies',
     'currencies.settings_title' => 'Customer currency and exchange rates',
     'currencies.customer_choice' => 'Let customers choose their currency',
