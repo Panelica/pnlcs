@@ -133,10 +133,9 @@ final class ModuleUsage
             $values = $snapshot[$key];
             $used = $values['used'];
             $limit = $values['limit'];
-            if ($used === null && $limit === null) {
-                continue;
-            }
 
+            // A metric the module reported as unknown still updates the row:
+            // otherwise the old value (and an old icon) would stay on screen.
             ServiceUsageMetric::query()->updateOrCreate(
                 ['service_id' => $service->id, 'metric_key' => $key],
                 [
