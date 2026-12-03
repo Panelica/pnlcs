@@ -32,9 +32,10 @@
 <div class="card" style="margin-bottom:15px;">
     <div class="card-header"><strong><i class="fas fa-cogs" style="color:#337ab7;margin-right:7px;" aria-hidden="true"></i>{{ __('admin.domains.actions') }}</strong></div>
     <div class="card-body" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-        <form method="POST" action="{{ route('admin.domains.sync', $domain) }}" style="display:inline;">
+        <form method="POST" action="{{ route('admin.domains.renew', $domain) }}" style="display:flex;gap:4px;align-items:center;" onsubmit="return pnConfirm(event, @js(__('admin.domains.confirm_renew')))">
             @csrf
-            <button type="submit" class="btn btn-primary btn-sm" title="{{ __('admin.domains.sync') }}"><i class="fas fa-sync-alt" aria-hidden="true"></i> {{ __('admin.domains.sync') }}</button>
+            <button type="submit" class="btn btn-success btn-sm" title="{{ __('admin.domains.renew') }}"><i class="fas fa-calendar-plus" aria-hidden="true"></i> {{ __('admin.domains.renew') }}</button>
+            <input type="number" name="years" value="1" min="1" max="10" class="form-control" style="width:70px;font-size:13px;padding:2px 6px;">
         </form>
         @if($domain->awaitsRegistration())
         {{-- A paid domain the registrar has not registered yet: try again once the cause is put right. --}}
@@ -43,10 +44,9 @@
             <button type="submit" class="btn btn-warning btn-sm" title="{{ __('admin.domains.register_retry') }}"><i class="fas fa-globe" aria-hidden="true"></i> {{ __('admin.domains.register_retry') }}</button>
         </form>
         @endif
-        <form method="POST" action="{{ route('admin.domains.renew', $domain) }}" style="display:flex;gap:4px;align-items:center;" onsubmit="return pnConfirm(event, @js(__('admin.domains.confirm_renew')))">
+        <form method="POST" action="{{ route('admin.domains.sync', $domain) }}" style="display:inline;">
             @csrf
-            <button type="submit" class="btn btn-success btn-sm" title="{{ __('admin.domains.renew') }}"><i class="fas fa-calendar-plus" aria-hidden="true"></i> {{ __('admin.domains.renew') }}</button>
-            <input type="number" name="years" value="1" min="1" max="10" class="form-control" style="width:70px;font-size:13px;padding:2px 6px;">
+            <button type="submit" class="btn btn-primary btn-sm" title="{{ __('admin.domains.sync') }}"><i class="fas fa-sync-alt" aria-hidden="true"></i> {{ __('admin.domains.sync') }}</button>
         </form>
         @if($canToggleLock)
         <form method="POST" action="{{ route('admin.domains.lock', $domain) }}" style="display:inline;" onsubmit="return pnConfirm(event, @js(__('admin.domains.confirm_lock')))">

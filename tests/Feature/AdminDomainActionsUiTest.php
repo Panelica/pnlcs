@@ -42,6 +42,8 @@ final class AdminDomainActionsUiTest extends TestCase
 
         self::assertStringContainsString('fa-sync-alt', $page);
         self::assertStringContainsString('fa-calendar-plus', $page);
+        // Renew comes before synchronise in the action bar.
+        self::assertTrue(strpos($page, 'fa-calendar-plus') < strpos($page, 'fa-sync-alt'));
         self::assertStringContainsString('fa-key', $page);
         self::assertStringContainsString('fa-trash-alt', $page);
         self::assertStringContainsString('fa-globe', $page);
