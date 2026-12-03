@@ -23,8 +23,7 @@ final class AdminServiceActionsUiTest extends TestCase
             ->assertOk()
             ->getContent();
 
-        self::assertStringNotContainsString('Zarządzanie usługą', $page);
-        self::assertStringNotContainsString(__('admin.services.manage_status_hint', ['actions' => __('admin.services.module_actions')]), $page);
+        self::assertStringContainsString('Zarządzanie usługą', $page);
         self::assertStringContainsString('Zawieszona', $page);
         self::assertStringContainsString('Usuń', $page);
         self::assertStringContainsString('fa-pause-circle', $page);

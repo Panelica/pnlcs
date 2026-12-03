@@ -64,36 +64,45 @@
 </div>
 @endif
 
-@php
-    $statusBtns = ['active', 'suspended', 'terminated', 'pending', 'cancelled'];
-    $statusIcons = [
-        'active' => 'fa-check-circle',
-        'suspended' => 'fa-pause-circle',
-        'terminated' => 'fa-stop-circle',
-        'pending' => 'fa-hourglass-half',
-        'cancelled' => 'fa-times-circle',
-    ];
-    $statusColors = ['active' => 'success', 'suspended' => 'warning', 'terminated' => 'danger', 'pending' => 'info', 'cancelled' => 'info'];
-@endphp
-{{-- The status actions sit directly under the service title bar, like the
-     product page actions, instead of in their own card. --}}
-<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 15px;">
-    @foreach($statusBtns as $btn)
-    <form method="POST" action="{{ route('admin.services.status', $service) }}" style="display:inline-block;text-align:center;" onsubmit="return pnConfirm(event, @js(__('admin.services.confirm_status', ['status' => __('admin.services.status_'.$btn)])))">
-        @csrf @method('PUT')
-        <input type="hidden" name="status" value="{{ $btn }}">
-        <button type="submit" class="btn btn-{{ $service->status === $btn ? 'default' : $statusColors[$btn] }} btn-sm" @if($service->status === $btn) disabled aria-current="true" @endif title="{{ __('admin.services.status_'.$btn) }}">
-            <i class="fas {{ $statusIcons[$btn] }}" aria-hidden="true"></i> {{ __('admin.services.status_'.$btn) }}
-        </button>
-    </form>
-    @endforeach
-    <span style="width:1px;height:34px;background:#e1e4e8;display:inline-block;margin:0 8px;" aria-hidden="true"></span>
-    <form method="POST" action="{{ route('admin.services.destroy', $service) }}" style="display:inline-block;text-align:center;" onsubmit="return pnConfirm(event, @js(__('admin.services.confirm_delete')))">
-        @csrf @method('DELETE')
-        <button type="submit" class="btn btn-danger btn-sm" title="{{ __('admin.services.delete') }}">
-            <i class="fas fa-trash-alt" aria-hidden="true"></i> {{ __('admin.services.delete') }}
-        </button>
-    </form>
+<div class="card" style="margin-bottom:15px;border:1px solid #e3e7ed;box-shadow:0 1px 2px rgba(0,0,0,.04);">
+    <div class="card-header" style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+        <strong><i class="fas fa-sliders-h" style="color:#337ab7;margin-right:7px;" aria-hidden="true"></i>{{ __('admin.services.manage_status') }}</strong>
+        <span class="badge-{{ $serviceStatusKey }}" style="display:inline-flex;align-items:center;gap:6px;font-size:12px;">
+            <i class="fas {{ $serviceStatusIcon }}" aria-hidden="true"></i>{{ $serviceStatusLabel }}
+        </span>
+    </div>
+    <div class="card-body">
+        <p style="margin:0 0 12px;font-size:12.5px;color:#777;">{{ __('admin.services.manage_status_hint', ['actions' => __('admin.services.module_actions')]) }}</p>
+        @php
+            $statusBtns = ['active', 'suspended', 'terminated', 'pending', 'cancelled'];
+            $statusIcons = [
+                'active' => 'fa-check-circle',
+                'suspended' => 'fa-pause-circle',
+                'terminated' => 'fa-stop-circle',
+                'pending' => 'fa-hourglass-half',
+                'cancelled' => 'fa-times-circle',
+            ];
+            $statusColors = ['active' => 'success', 'suspended' => 'warning', 'terminated' => 'danger', 'pending' => 'info', 'cancelled' => 'info'];
+        @endphp
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            @foreach($statusBtns as $btn)
+            <form method="POST" action="{{ route('admin.services.status', $service) }}" style="display:inline-block;text-align:center;" onsubmit="return pnConfirm(event, @js(__('admin.services.confirm_status', ['status' => __('admin.services.status_'.$btn)])))">
+                @csrf @method('PUT')
+                <input type="hidden" name="status" value="{{ $btn }}">
+                <button type="submit" class="btn btn-{{ $service->status === $btn ? 'default' : $statusColors[$btn] }} btn-sm" @if($service->status === $btn) disabled aria-current="true" @endif title="{{ __('admin.services.status_'.$btn) }}">
+                    <i class="fas {{ $statusIcons[$btn] }}" aria-hidden="true"></i> {{ __('admin.services.status_'.$btn) }}
+                </button>
+            </form>
+            @endforeach
+            <span style="width:1px;height:34px;background:#e1e4e8;display:inline-block;margin:0 8px;" aria-hidden="true"></span>
+            <form method="POST" action="{{ route('admin.services.destroy', $service) }}" style="display:inline-block;text-align:center;" onsubmit="return pnConfirm(event, @js(__('admin.services.confirm_delete')))">
+                @csrf @method('DELETE')
+                <button type="submit" class="btn btn-danger btn-sm" title="{{ __('admin.services.delete') }}">
+                    <i class="fas fa-trash-alt" aria-hidden="true"></i> {{ __('admin.services.delete') }}
+                </button>
+            </form>
+        </div>
+    </div>
 </div>
 
 <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:15px;margin-bottom:15px;">
