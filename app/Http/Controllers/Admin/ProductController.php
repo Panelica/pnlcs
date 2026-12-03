@@ -375,81 +375,6 @@ class ProductController extends Controller
         ]);
     }
 
-    /**
-     * The Proxmox part of the product form, validated and ready to merge into
-     * config_options.
-     */
-    private function proxmoxConfig(Request $request): array
-    {
-        $v = $request->validate([
-            'pve_type' => 'required|in:qemu,lxc',
-            'pve_node' => ['nullable', 'regex:/^[A-Za-z0-9][A-Za-z0-9._-]*$/'],
-            'pve_template' => 'nullable|integer|min:100',
-            'pve_ostemplate' => 'nullable|string|max:255',
-            'pve_iso' => 'nullable|string|max:255',
-            'pve_storage' => ['required', 'regex:/^[A-Za-z0-9][A-Za-z0-9._-]*$/'],
-            'pve_bridge' => ['required', 'regex:/^[A-Za-z0-9][A-Za-z0-9._-]*$/'],
-            'pve_vlan' => 'nullable|integer|min:0|max:4094',
-            'pve_rate' => 'nullable|numeric|min:0|max:100000',
-            'pve_cores' => 'required|integer|min:1|max:512',
-            'pve_sockets' => 'nullable|integer|min:1|max:8',
-            'pve_cpulimit' => 'nullable|numeric|min:0|max:512',
-            'pve_memory' => 'required|integer|min:64',
-            'pve_swap' => 'nullable|integer|min:0',
-            'pve_disk' => 'required|integer|min:1',
-            'pve_bandwidth' => 'nullable|integer|min:0',
-            'pve_snapshots' => 'nullable|integer|min:0|max:50',
-            'pve_backups' => 'nullable|integer|min:0|max:100',
-            'pve_ipv4' => 'required|in:dhcp,pool',
-            'pve_ipv6' => 'nullable|in:none,auto',
-            'pve_ciuser' => ['nullable', 'regex:/^[a-z_][a-z0-9_-]{0,31}$/'],
-            'pve_nameserver' => 'nullable|string|max:255',
-            'pve_os_choices' => 'nullable|array',
-            'pve_os_choices.*' => 'string|max:255',
-        ]);
-
-        if ($v['pve_type'] === 'lxc' && blank($v['pve_ostemplate'] ?? null)) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['pve_ostemplate' => __('proxmox.error.no_ostemplate')]);
-        }
-        if ($v['pve_type'] === 'qemu' && blank($v['pve_template'] ?? null) && blank($v['pve_iso'] ?? null)) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['pve_template' => __('proxmox.error.no_template')]);
-        }
-
-        $names = (array) $request->input('pve_os_names', []);
-
-        return [
-            'pve_type' => $v['pve_type'],
-            'pve_node' => (string) ($v['pve_node'] ?? ''),
-            'pve_template' => (string) ($v['pve_template'] ?? ''),
-            'pve_ostemplate' => (string) ($v['pve_ostemplate'] ?? ''),
-            'pve_iso' => (string) ($v['pve_iso'] ?? ''),
-            'pve_storage' => $v['pve_storage'],
-            'pve_bridge' => $v['pve_bridge'],
-            'pve_vlan' => (int) ($v['pve_vlan'] ?? 0),
-            'pve_rate' => (float) ($v['pve_rate'] ?? 0),
-            'pve_firewall' => $request->boolean('pve_firewall') ? 1 : 0,
-            'pve_cores' => (int) $v['pve_cores'],
-            'pve_sockets' => (int) ($v['pve_sockets'] ?? 1),
-            'pve_cpulimit' => (float) ($v['pve_cpulimit'] ?? 0),
-            'pve_memory' => (int) $v['pve_memory'],
-            'pve_swap' => (int) ($v['pve_swap'] ?? 512),
-            'pve_disk' => (int) $v['pve_disk'],
-            'pve_bandwidth' => (int) ($v['pve_bandwidth'] ?? 0),
-            'pve_snapshots' => (int) ($v['pve_snapshots'] ?? 0),
-            'pve_backups' => (int) ($v['pve_backups'] ?? 0),
-            'pve_ipv4' => $v['pve_ipv4'],
-            'pve_ipv6' => $v['pve_ipv6'] ?? 'none',
-            'pve_nesting' => $request->boolean('pve_nesting') ? 1 : 0,
-            'pve_protection' => $request->boolean('pve_protection') ? 1 : 0,
-            'pve_ciuser' => (string) ($v['pve_ciuser'] ?? 'root') ?: 'root',
-            'pve_ciupgrade' => $request->boolean('pve_ciupgrade') ? 1 : 0,
-            'pve_nameserver' => (string) ($v['pve_nameserver'] ?? ''),
-            'pve_os_choices' => collect($v['pve_os_choices'] ?? [])
-                ->map(fn ($id) => ['id' => (string) $id, 'name' => trim((string) ($names[$id] ?? '')) ?: \Modules\Servers\Proxmox\ProxmoxPlan::imageName((string) $id)])
-                ->values()->all(),
-        ];
-    }
-
     public function create()
     {
         $groups = ProductGroup::orderBy('sort_order')->get();
@@ -501,43 +426,11 @@ class ProductController extends Controller
         $currencies = Currency::all();
         $pricing = Pricing::where('type', 'product')->where('rel_id', $product->id)->get()->keyBy('currency_id');
 
-        // Best-effort: load panel plans for the Panelica plan dropdown, and the
-        // app catalogue for the App Hosting dropdown. Both fall back to a plain
-        // text field in the view when the panel cannot be reached.
-        $panelicaPlans = [];
-        $panelicaTemplates = [];
-        $server = Server::where('type', 'panelica')->where('active', true)->first();
-        if ($server) {
-            $module = null;
-            try {
-                $module = app(ModuleRegistry::class)->getServerModule('panelica');
-            } catch (\Throwable $e) {
-                $module = null;
-            }
-            if ($module && method_exists($module, 'listPlans')) {
-                try {
-                    $panelicaPlans = $module->listPlans($server);
-                } catch (\Throwable $e) {
-                    $panelicaPlans = [];
-                }
-            }
-            if ($module && method_exists($module, 'appTemplates')) {
-                try {
-                    $panelicaTemplates = $module->appTemplates($server);
-                } catch (\Throwable $e) {
-                    $panelicaTemplates = [];
-                }
-            }
-        }
-
-
         return view('admin.products.edit', [
             'product' => $product,
             'groups' => $groups,
             'currencies' => $currencies,
             'pricing' => $pricing,
-            'panelicaPlans' => $panelicaPlans,
-            'panelicaTemplates' => $panelicaTemplates,
             'serverModules' => app(ModuleRegistry::class)->serverModuleNames(),
             'sslModules' => app(ModuleRegistry::class)->sslModuleNames(),
             'serverGroups' => ServerGroup::orderBy('name')->get(),
@@ -549,8 +442,6 @@ class ProductController extends Controller
                 ->with('group:id,name')
                 ->orderBy('group_id')->orderBy('name')->get(['id', 'name', 'group_id', 'hidden', 'retired']),
             'selectedUpgrades' => $product->upgradeProducts()->pluck('products.id')->map(fn ($id) => (int) $id)->all(),
-            'proxmoxServers' => Server::where('type', 'proxmox')->orderByDesc('active')->orderBy('name')->get(['id', 'name', 'active']),
-            'pveOrderOptions' => strtolower((string) $product->server_type) === 'proxmox' ? \Modules\Servers\Proxmox\ProxmoxOrderOptions::linked($product) : [],
             'moduleProductPanels' => $this->moduleProductPanels($product),
             'selectedPackage' => (string) ($this->productConfig($product)['package_name']
                 ?? $this->productConfig($product)['panelica_plan_id']
@@ -624,12 +515,6 @@ class ProductController extends Controller
             unset($validated['free_domain_tlds'], $validated['free_domain_cycles']);
         }
 
-        // Checked before anything is saved, so a bad Proxmox field does not
-        // leave the product half updated.
-        $proxmoxConfig = $request->boolean('pve_section') && strtolower((string) ($validated['server_type'] ?? '')) === 'proxmox'
-            ? $this->proxmoxConfig($request)
-            : null;
-
         $panelType = ($validated['type'] ?? '') === 'ssl'
             ? 'ssl'
             : strtolower((string) ($validated['server_type'] ?? $product->server_type));
@@ -679,69 +564,6 @@ class ProductController extends Controller
                 unset($config['package_name']);
             } else {
                 $config['package_name'] = $package;
-            }
-            $product->update(['config_options' => $config]);
-        }
-
-        if ($proxmoxConfig !== null) {
-            $product->update(['config_options' => array_merge($this->productConfig($product->fresh()), $proxmoxConfig)]);
-        }
-
-        // Panelica managed resources -> merged into config_options (preserves
-        // feature text f1..f7 and any other existing keys). res_* are the
-        // Panelica panel's limits, so only a Panelica product may set them: the
-        // form hides the card for every other module (and for SSL), and a
-        // request that still carries it must not give them Panelica limits.
-        if ($request->boolean('res_section')
-            && strtolower((string) ($validated['type'] ?? $product->type)) !== 'ssl'
-            && in_array(strtolower((string) $product->server_type), ['', 'custom', 'panelica'], true)) {
-            $config = is_string($product->config_options)
-                ? (json_decode($product->config_options, true) ?: [])
-                : ($product->config_options ?? []);
-            foreach ([
-                'res_disk_mb', 'res_bandwidth_mb', 'res_max_domains', 'res_max_subdomains',
-                'res_max_email', 'res_max_db', 'res_max_ftp', 'res_max_cron', 'res_max_containers',
-                'res_cpu_percent', 'res_memory_mb', 'res_process_limit', 'res_io_mbs', 'res_iops',
-                'res_network_mbit', 'res_inode_quota', 'res_php_memory_mb', 'res_php_exec', 'res_php_upload',
-            ] as $k) {
-                $v = $request->input($k);
-                if ($v !== null && $v !== '') {
-                    $config[$k] = (int) $v;
-                }
-            }
-            $config['res_ssh_level'] = $request->input('res_ssh_level', 'none');
-            $config['res_quota_mode'] = $request->input('res_quota_mode', 'strict');
-            $config['res_modsec'] = $request->input('res_modsec', 'on');
-            $config['res_backup'] = $request->input('res_backup', 'on');
-            $config['res_managed'] = $request->boolean('res_managed') ? 1 : 0;
-            // App Hosting: the app the order installs. Empty means regular hosting.
-            $appTpl = strtolower(trim((string) $request->input('panelica_app_template', '')));
-            if ($appTpl !== '' && preg_match('/^[a-z0-9][a-z0-9._-]*$/', $appTpl)) {
-                $config['panelica_app_template'] = $appTpl;
-            } else {
-                unset($config['panelica_app_template']);
-            }
-            $config['panelica_container_plan'] = $request->boolean('panelica_container_plan') ? 1 : 0;
-            $config['panelica_app_choose'] = $request->boolean('panelica_app_choose') ? 1 : 0;
-
-            // A product that sells container apps while its plan forbids
-            // containers is not a configuration, it is a trap: the customer
-            // pays, the panel refuses the app, the account is rolled back, and
-            // the error surfaces as a cryptic log line three screens away.
-            // The form warns about this in grey text; a warning nobody has to
-            // read is not a gate. Saved with 0, exactly that happened live.
-            $sellsApps = $config['panelica_container_plan'] || $config['panelica_app_choose']
-                || ($config['panelica_app_template'] ?? '') !== '';
-            $maxContainers = (int) ($config['res_max_containers'] ?? 0);
-            if ($sellsApps && $maxContainers === 0) {
-                return back()->withInput()
-                    ->with('error', __('admin.products.container_plan_needs_containers'));
-            }
-            $planId = trim((string) $request->input('panelica_plan_id', ''));
-            if ($planId !== '') {
-                $config['panelica_plan_id'] = $planId;
-            } else {
-                unset($config['panelica_plan_id']);
             }
             $product->update(['config_options' => $config]);
         }

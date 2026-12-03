@@ -68,6 +68,7 @@
     </div>
     <div class="card-body" style="background:#fafbfc;">
         <input type="hidden" name="pve_section" value="1">
+        <input type="hidden" name="module_product_panel" value="1">
         <div id="pve-note" style="font-size:12px;color:#666;margin-bottom:12px;">{{ __('proxmox.product.loading') }}</div>
 
         <div class="pve-sum" id="pve-summary" aria-live="polite"><b>{{ __('proxmox.product.summary_label') }}</b></div>
