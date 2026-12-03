@@ -531,6 +531,13 @@ class ServiceController extends Controller
 
         $service->update($data);
 
+        // No event is raised here, so the listener on ServiceActivated does
+        // not see an operator switching a status by hand - the very case where
+        // an Inactive owner was left behind an Active service.
+        if ($status === ServiceStatus::Active->value) {
+            $service->client?->activateForLiveService(auth('admin')->user()?->username);
+        }
+
         return back()->with('success', $done);
     }
 

@@ -16,6 +16,7 @@ use App\Listeners\ApplyEmailTemplate;
 use App\Listeners\BrandEmailSubject;
 use App\Listeners\ApplyUpgradeListener;
 use App\Listeners\FulfillAddonsOnPaymentListener;
+use App\Listeners\ActivateClientOnServiceActivatedListener;
 use App\Listeners\FulfillAddonsOnServiceActivatedListener;
 use App\Listeners\AutoAcceptOrderListener;
 use App\Listeners\AddPlainTextPart;
@@ -87,6 +88,7 @@ class EventServiceProvider extends ServiceProvider
         ServiceActivated::class => [
             [SendNotificationListener::class, 'handleServiceActivated'],
             [FulfillAddonsOnServiceActivatedListener::class, 'handle'],
+            [ActivateClientOnServiceActivatedListener::class, 'handle'],
             LogActivityListener::class,
         ],
         ServiceSuspended::class => [
