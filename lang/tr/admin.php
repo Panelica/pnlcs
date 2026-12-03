@@ -3447,6 +3447,7 @@ return [
     'terminated' => 'Sonlandırılmış',
     'ticket_departments' => [
         'email_hint_text' => ' (müşterilerin yazdığı adres; gelen e-postaları içe aktarmak için)',
+        'in_use_by_tickets' => '":name" hâlâ :count destek talebi içeriyor, bu nedenle silinemez. Önce bunları başka bir departmana taşıyın.',
     ],
     'ticket_departments.import_allow_unknown' => 'Bilinmeyen göndericilerden e-posta kabul et (müşteri hesabı olmadan destek talebi açar)',
     'ticket_departments.import_delete' => 'İçe aktarımdan sonra mesajları posta kutusundan sil',

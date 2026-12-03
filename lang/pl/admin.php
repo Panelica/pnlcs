@@ -3521,6 +3521,7 @@ return [
     'terminated' => 'Zakończony',
     'ticket_departments' => [
         'email_hint_text' => ' (adres, na który piszą klienci; służy do importu ich wiadomości)',
+        'in_use_by_tickets' => '„:name” nadal zawiera zgłoszenia (:count), więc nie może zostać usunięty. Najpierw przenieś je do innego działu.',
     ],
     'ticket_departments.import_allow_unknown' => 'Akceptuj pocztę od nieznanych nadawców (tworzy zgłoszenie bez konta klienta)',
     'ticket_departments.import_delete' => 'Usuwaj wiadomości ze skrzynki po imporcie',
