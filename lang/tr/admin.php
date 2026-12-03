@@ -2086,6 +2086,7 @@ return [
     'nav.server_groups' => 'Sunucu Grupları',
     'nav.servers' => 'Sunucular',
     'nav.setup' => 'Kurulum',
+    'nav.all_ssl_certificates' => 'Tüm sertifikalar',
     'nav.ssl_certificates' => 'SSL Sertifikaları',
     'nav.ssl_modules' => 'SSL Modülleri',
     'nav.support' => 'Destek',

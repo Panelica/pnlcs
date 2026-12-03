@@ -85,7 +85,7 @@
                     <li class="divider"></li>
                     <li><a href="{{ route('admin.services.index') }}"><i class="fas fa-cube" style="width:16px;" aria-hidden="true"></i> {{ __('admin.nav.all_services') }}</a></li>
                     <li><a href="{{ route('admin.domains.index') }}"><i class="fas fa-globe" style="width:16px;" aria-hidden="true"></i> {{ __('admin.nav.all_domains') }}</a></li>
-                    <li><a href="{{ route('admin.ssl.index') }}"><i class="fas fa-lock" style="width:16px;" aria-hidden="true"></i> {{ __('admin.nav.ssl_certificates') }}</a></li>
+                    <li><a href="{{ route('admin.ssl.index') }}"><i class="fas fa-lock" style="width:16px;" aria-hidden="true"></i> {{ __('admin.nav.all_ssl_certificates') }}</a></li>
                     @include('admin.partials.addon-menu', ['location' => 'clients'])
                 </ul>
             </li>

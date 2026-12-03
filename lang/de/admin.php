@@ -2105,6 +2105,7 @@ return [
     'nav.server_groups' => 'Servergruppen',
     'nav.servers' => 'Server',
     'nav.setup' => 'System',
+    'nav.all_ssl_certificates' => 'Alle Zertifikate',
     'nav.ssl_certificates' => 'SSL-Zertifikate',
     'nav.ssl_modules' => 'SSL-Module',
     'nav.support' => 'Support',

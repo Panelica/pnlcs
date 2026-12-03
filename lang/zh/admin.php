@@ -2105,6 +2105,7 @@ return [
     'nav.server_groups' => '服务器组',
     'nav.servers' => '服务器',
     'nav.setup' => '系统设置',
+    'nav.all_ssl_certificates' => '所有证书',
     'nav.ssl_certificates' => 'SSL 证书',
     'nav.ssl_modules' => 'SSL 模块',
     'nav.support' => '支持',

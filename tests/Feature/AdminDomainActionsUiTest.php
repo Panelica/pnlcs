@@ -31,6 +31,7 @@ final class AdminDomainActionsUiTest extends TestCase
         // The Clients menu sends staff to the full lists, with labels that say so.
         self::assertStringContainsString('Wszystkie usługi', $page);
         self::assertStringContainsString('Wszystkie domeny', $page);
+        self::assertStringContainsString('Wszystkie certyfikaty', $page);
         self::assertStringContainsString(route('admin.services.index'), $page);
         self::assertStringContainsString(route('admin.domains.index'), $page);
         foreach (['fa-search', 'fa-file-invoice', 'fa-user-plus', 'fa-envelope'] as $icon) {
