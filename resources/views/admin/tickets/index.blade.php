@@ -19,8 +19,12 @@
         {{ $label }}
     </a>
     @endforeach
+    <a href="{{ request()->boolean('mine') ? route('admin.tickets.index', request()->except('mine', 'page')) : route('admin.tickets.index', array_merge(request()->except('page'), ['mine' => 1])) }}"
+       style="margin-left:auto;align-self:center;font-size:12px;text-decoration:none;padding:4px 10px;border-radius:12px;border:1px solid {{ request()->boolean('mine') ? '#1a4d80' : '#ddd' }};color:{{ request()->boolean('mine') ? '#1a4d80' : '#666' }};">
+        <i class="fas fa-user-check"></i> {{ __('admin.tickets.only_mine') }}
+    </a>
     <a href="{{ request()->boolean('guests') ? route('admin.tickets.index', request()->except('guests', 'page')) : route('admin.tickets.index', array_merge(request()->except('page'), ['guests' => 1])) }}"
-       style="margin-left:auto;align-self:center;font-size:12px;text-decoration:none;padding:4px 10px;border-radius:12px;border:1px solid {{ request()->boolean('guests') ? '#1a4d80' : '#ddd' }};color:{{ request()->boolean('guests') ? '#1a4d80' : '#666' }};">
+       style="margin-left:8px;align-self:center;font-size:12px;text-decoration:none;padding:4px 10px;border-radius:12px;border:1px solid {{ request()->boolean('guests') ? '#1a4d80' : '#ddd' }};color:{{ request()->boolean('guests') ? '#1a4d80' : '#666' }};">
         <i class="fas fa-user-slash"></i> {{ __('admin.tickets.only_guests') }}
     </a>
 </div>

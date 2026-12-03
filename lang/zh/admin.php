@@ -4096,6 +4096,7 @@ return [
     'tickets.merge_done' => '工单 #:from 已合并到 #:into。',
     'tickets.select_none' => '请至少选择一个工单。',
     'tickets.only_guests' => '仅显示无账户的工单',
+    'tickets.only_mine' => '分配给我的',
     'tickets.guest' => '无账户',
     'updates' => [
         'title' => '更新',
