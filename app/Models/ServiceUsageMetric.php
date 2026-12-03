@@ -13,6 +13,7 @@ class ServiceUsageMetric extends Model
         'label',
         'unit',
         'icon',
+        'icon_client',
         'sort_order',
         'used',
         'limit',

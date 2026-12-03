@@ -23,6 +23,7 @@ interface ModuleUsageInterface
      *     label: string,
      *     unit: 'bytes'|'count'|'percent',
      *     icon?: string,
+     *     icon_client?: string,
      *     order?: int,
      *     legacy_used?: string,
      *     legacy_limit?: string
