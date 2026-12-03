@@ -2,8 +2,11 @@
 
 namespace App\Console\Commands;
 
+use App\Contracts\ModuleUsageInterface;
 use App\Models\Server;
+use App\Models\Service;
 use App\Services\Module\ModuleRegistry;
+use App\Services\Module\ModuleUsage;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 
@@ -25,7 +28,7 @@ class UsagePollingCommand extends Command
      * an account the server no longer has, a service with no remote id - went
      * nowhere, and those are the ones an operator needs.
      */
-    public function handle(ModuleRegistry $registry): int
+    public function handle(ModuleRegistry $registry, ModuleUsage $usage): int
     {
         $servers = Server::where('active', true)->get();
         $totalUpdated = 0;
@@ -50,10 +53,33 @@ class UsagePollingCommand extends Command
                 $updated = (int) ($result['updated'] ?? 0);
                 $errors = (int) ($result['errors'] ?? 0);
 
-                $totalUpdated += $updated;
+                $metricServices = 0;
+                if ($module instanceof ModuleUsageInterface) {
+                    $metrics = $usage->metrics($module);
+                    if ($metrics !== []) {
+                        $services = Service::where('server_id', $server->id)
+                            ->where('status', 'active')
+                            ->get();
+                        foreach ($services as $service) {
+                            $snapshot = $usage->snapshot($module, $service);
+                            if ($snapshot === []) {
+                                $errors++;
+                                continue;
+                            }
+                            $usage->persist($service, $metrics, $snapshot);
+                            $metricServices++;
+                        }
+                    }
+                }
+
+                $totalUpdated += $updated + $metricServices;
                 $totalErrors += $errors;
 
                 $line = "Server \"{$server->name}\": updated {$updated} service(s)";
+
+                if ($metricServices > 0) {
+                    $line .= ", {$metricServices} service metric set(s)";
+                }
 
                 if ($errors > 0) {
                     $line .= ", {$errors} error(s)";

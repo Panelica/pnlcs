@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Client;
 
+use App\Contracts\ModuleUsageInterface;
 use App\Contracts\ServerModuleInterface;
 use App\Http\Controllers\Concerns\ResolvesClient;
 use App\Http\Controllers\Controller;
@@ -17,6 +18,7 @@ use App\Services\UpgradeService;
 use App\Models\Invoice;
 use App\Services\InvoiceGenerationService;
 use App\Services\Module\ModuleScreens;
+use App\Services\Module\ModuleUsage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -220,6 +222,9 @@ class ServiceController extends Controller
         }
 
         $module = app(ProvisioningService::class)->resolveModule($service);
+        if ($module instanceof ModuleUsageInterface) {
+            return response()->json(app(ModuleUsage::class)->livePayload($module, $service));
+        }
         if (! $module || ! method_exists($module, 'liveUsage')) {
             return response()->json(['available' => false]);
         }
