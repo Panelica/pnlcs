@@ -1,11 +1,28 @@
 @extends('admin.layouts.app')
 @section('title', ($service->product?->name ?? 'Service') . ($service->domain ? ' - ' . $service->domain : ''))
 @section('content')
+@php
+    $serviceStatusKey = strtolower((string) $service->status);
+    $serviceStatusIcon = [
+        'active' => 'fa-check-circle',
+        'suspended' => 'fa-pause-circle',
+        'terminated' => 'fa-stop-circle',
+        'pending' => 'fa-hourglass-half',
+        'cancelled' => 'fa-times-circle',
+        'fraud' => 'fa-exclamation-triangle',
+        'completed' => 'fa-flag-checkered',
+    ][$serviceStatusKey] ?? 'fa-circle';
+    $serviceStatusLabel = \Illuminate\Support\Facades\Lang::has('admin.services.status_'.$serviceStatusKey)
+        ? __('admin.services.status_'.$serviceStatusKey)
+        : status_label($service->status);
+@endphp
 <div class="page-header" style="display:flex;align-items:center;justify-content:space-between;">
     <h1>
         {{ $service->product?->name ?? 'Service #'.$service->id }}
         @if($service->domain) &mdash; <span style="font-family:monospace;font-size:18px;">{{ $service->domain }}</span>@endif
-        <span class="badge-{{ strtolower($service->status) }}" style="font-size:13px;vertical-align:middle;margin-left:8px;">{{ status_label($service->status) }}</span>
+        <span class="badge-{{ $serviceStatusKey }}" style="font-size:13px;vertical-align:middle;margin-left:8px;display:inline-flex;align-items:center;gap:6px;">
+            <i class="fas {{ $serviceStatusIcon }}" aria-hidden="true"></i>{{ $serviceStatusLabel }}
+        </span>
     </h1>
     <a href="{{ route('admin.services.index') }}" class="btn btn-default btn-sm">&larr; {{ __('admin.services.back') }}</a>
 </div>
@@ -47,27 +64,42 @@
 </div>
 @endif
 
-<div class="card" style="margin-bottom:15px;">
-    <div class="card-header"><strong>{{ __('admin.services.manage_status') }}</strong></div>
+<div class="card" style="margin-bottom:15px;border:1px solid #e3e7ed;box-shadow:0 1px 2px rgba(0,0,0,.04);">
+    <div class="card-header" style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+        <strong><i class="fas fa-sliders-h" style="color:#337ab7;margin-right:7px;" aria-hidden="true"></i>{{ __('admin.services.manage_status') }}</strong>
+        <span class="badge-{{ $serviceStatusKey }}" style="display:inline-flex;align-items:center;gap:6px;font-size:12px;">
+            <i class="fas {{ $serviceStatusIcon }}" aria-hidden="true"></i>{{ $serviceStatusLabel }}
+        </span>
+    </div>
     <div class="card-body">
-        <p style="margin:0 0 10px;font-size:12.5px;color:#777;">{{ __('admin.services.manage_status_hint', ['actions' => __('admin.services.module_actions')]) }}</p>
+        <p style="margin:0 0 12px;font-size:12.5px;color:#777;">{{ __('admin.services.manage_status_hint', ['actions' => __('admin.services.module_actions')]) }}</p>
+        @php
+            $statusBtns = ['active', 'suspended', 'terminated', 'pending', 'cancelled'];
+            $statusIcons = [
+                'active' => 'fa-check-circle',
+                'suspended' => 'fa-pause-circle',
+                'terminated' => 'fa-stop-circle',
+                'pending' => 'fa-hourglass-half',
+                'cancelled' => 'fa-times-circle',
+            ];
+            $statusColors = ['active' => 'success', 'suspended' => 'warning', 'terminated' => 'danger', 'pending' => 'info', 'cancelled' => 'info'];
+        @endphp
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-            @php $statusBtns = ['active', 'suspended', 'terminated', 'pending', 'cancelled']; @endphp
             @foreach($statusBtns as $btn)
-            <form method="POST" action="{{ route('admin.services.status', $service) }}" style="display:inline-block;text-align:center;" onsubmit="return pnConfirm(event, @js(__('admin.services.confirm_status', ['status' => status_label($btn)])))">
+            <form method="POST" action="{{ route('admin.services.status', $service) }}" style="display:inline-block;text-align:center;" onsubmit="return pnConfirm(event, @js(__('admin.services.confirm_status', ['status' => __('admin.services.status_'.$btn)])))">
                 @csrf @method('PUT')
                 <input type="hidden" name="status" value="{{ $btn }}">
-                @if($service->status === $btn)
-                <button type="submit" class="btn btn-default btn-sm" disabled>{{ __('admin.services.status_'.$btn) }}</button>
-                @else
-                <button type="submit" class="btn btn-{{ $btn === 'terminated' ? 'danger' : ($btn === 'suspended' ? 'warning' : ($btn === 'active' ? 'success' : 'info')) }} btn-sm">{{ __('admin.services.status_'.$btn) }}</button>
-                @endif
+                <button type="submit" class="btn btn-{{ $service->status === $btn ? 'default' : $statusColors[$btn] }} btn-sm" @if($service->status === $btn) disabled aria-current="true" @endif title="{{ __('admin.services.status_'.$btn) }}">
+                    <i class="fas {{ $statusIcons[$btn] }}" aria-hidden="true"></i> {{ __('admin.services.status_'.$btn) }}
+                </button>
             </form>
             @endforeach
-            <span style="width:1px;height:36px;background:#ddd;display:inline-block;margin:0 8px;"></span>
+            <span style="width:1px;height:34px;background:#e1e4e8;display:inline-block;margin:0 8px;" aria-hidden="true"></span>
             <form method="POST" action="{{ route('admin.services.destroy', $service) }}" style="display:inline-block;text-align:center;" onsubmit="return pnConfirm(event, @js(__('admin.services.confirm_delete')))">
                 @csrf @method('DELETE')
-                <button type="submit" class="btn btn-danger btn-sm">{{ __('admin.services.delete') }}</button>
+                <button type="submit" class="btn btn-danger btn-sm" title="{{ __('admin.services.delete') }}">
+                    <i class="fas fa-trash-alt" aria-hidden="true"></i> {{ __('admin.services.delete') }}
+                </button>
             </form>
         </div>
     </div>
@@ -76,7 +108,7 @@
 <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:15px;margin-bottom:15px;">
 
     <div class="panel">
-        <div class="panel-heading panel-primary">{{ __('admin.services.service_info') }}</div>
+        <div class="panel-heading panel-primary"><i class="fas fa-info-circle" style="color:#337ab7;margin-right:7px;" aria-hidden="true"></i>{{ __('admin.services.service_info') }}</div>
         <div class="panel-body">
             <table style="width:100%;font-size:13px;border-collapse:collapse;">
                 <tr><td style="padding:5px 0;color:#777;width:40%;">{{ __('admin.services.product') }}</td><td style="padding:5px 0;font-weight:600;">{{ $service->product?->name ?? 'N/A' }}</td></tr>
@@ -91,7 +123,7 @@
     </div>
 
     <div class="panel">
-        <div class="panel-heading panel-primary">{{ __('admin.services.server_module') }}</div>
+        <div class="panel-heading panel-primary"><i class="fas fa-server" style="color:#337ab7;margin-right:7px;" aria-hidden="true"></i>{{ __('admin.services.server_module') }}</div>
         <div class="panel-body">
             <table style="width:100%;font-size:13px;border-collapse:collapse;">
                 <tr><td style="padding:5px 0;color:#777;width:40%;">{{ __('admin.services.server') }}</td><td style="padding:5px 0;font-weight:600;">{{ $service->server->name ?? __('admin.services.none_assigned') }}</td></tr>
@@ -110,7 +142,7 @@
     </div>
 
     <div class="panel">
-        <div class="panel-heading panel-primary">{{ __('admin.services.billing') }}</div>
+        <div class="panel-heading panel-primary"><i class="fas fa-file-invoice-dollar" style="color:#337ab7;margin-right:7px;" aria-hidden="true"></i>{{ __('admin.services.billing') }}</div>
         <div class="panel-body">
             <table style="width:100%;font-size:13px;border-collapse:collapse;">
                 <tr><td style="padding:5px 0;color:#777;width:45%;">{{ __('admin.services.amount') }}</td><td style="padding:5px 0;font-weight:700;font-size:15px;">{{ money_fmt($service->amount) }}<span style="font-size:11px;font-weight:400;color:#999;">/{{ cycle_label($service->billing_cycle) }}</span></td></tr>
@@ -133,7 +165,7 @@
 
 {{-- Edit the service's record. --}}
 <details class="card" style="margin-bottom:15px;" @if($errors->any()) open @endif>
-    <summary class="card-header" style="cursor:pointer;"><strong>{{ __('admin.services.edit_service') }}</strong></summary>
+    <summary class="card-header" style="cursor:pointer;"><strong><i class="fas fa-edit" style="color:#337ab7;margin-right:7px;" aria-hidden="true"></i>{{ __('admin.services.edit_service') }}</strong></summary>
     <div class="card-body">
         <form method="POST" action="{{ route('admin.services.update', $service) }}">
             @csrf @method('PUT')
@@ -183,7 +215,7 @@
 
 @if($service->disk_limit > 0 || $service->bw_limit > 0 || $service->disk_usage > 0 || $service->bw_usage > 0)
 <div class="card" style="margin-bottom:15px;">
-    <div class="card-header"><strong>{{ __('admin.services.resource_usage') }}</strong></div>
+    <div class="card-header"><strong><i class="fas fa-chart-pie" style="color:#337ab7;margin-right:7px;" aria-hidden="true"></i>{{ __('admin.services.resource_usage') }}</strong></div>
     <div class="card-body" style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
         @php $diskPct = $service->disk_limit > 0 ? min(100, ($service->disk_usage / $service->disk_limit) * 100) : 0; @endphp
         <div>
@@ -209,8 +241,8 @@
 </div>
 @endif
 
-<div class="card" style="margin-bottom:15px;">
-    <div class="card-header"><strong>{{ __('admin.services.module_actions') }}</strong></div>
+<div class="card" style="margin-bottom:15px;border:1px solid #e3e7ed;box-shadow:0 1px 2px rgba(0,0,0,.04);">
+    <div class="card-header"><strong><i class="fas fa-cogs" style="color:#337ab7;margin-right:7px;" aria-hidden="true"></i>{{ __('admin.services.module_actions') }}</strong></div>
     <div class="card-body">
         @if(!$service->product?->server_type && !$service->product?->ssl_module)
         <p style="font-size:13px;color:#999;">{{ __('admin.services.no_module') }}</p>
@@ -245,7 +277,7 @@
                  on one that was already bought. --}}
             @unless(($moduleScreen['provisioned'] ?? null) ?? (strtolower((string) $service->status) === 'active' && (string) $service->username !== ''))
             <form method="POST" action="{{ route('admin.services.module-action', [$service, 'create']) }}" onsubmit="return pnConfirm(event, @js(__('admin.services.confirm_create')))">
-                @csrf <button type="submit" class="btn btn-success btn-sm">{{ __('admin.services.create_account') }}</button>
+                @csrf <button type="submit" class="btn btn-success btn-sm" title="{{ __('admin.services.create_account') }}"><i class="fas fa-user-plus" aria-hidden="true"></i> {{ __('admin.services.create_account') }}</button>
             </form>
             @endunless
             {{-- The reason travels with the suspension: the customer sees it on the service page and in the email,
@@ -253,24 +285,24 @@
             <form method="POST" action="{{ route('admin.services.module-action', [$service, 'suspend']) }}" onsubmit="return pnConfirm(event, @js(__('admin.services.confirm_suspend')))" style="display:inline-flex;gap:6px;align-items:center;">
                 @csrf
                 <input type="text" name="reason" maxlength="255" class="form-control input-sm" style="width:220px;height:30px;" placeholder="{{ __('admin.services.suspend_reason_placeholder') }}" aria-label="{{ __('admin.services.suspend_reason_placeholder') }}">
-                <button type="submit" class="btn btn-warning btn-sm">{{ __('admin.services.suspend') }}</button>
+                <button type="submit" class="btn btn-warning btn-sm" title="{{ __('admin.services.suspend') }}"><i class="fas fa-user-slash" aria-hidden="true"></i> {{ __('admin.services.suspend') }}</button>
             </form>
             <form method="POST" action="{{ route('admin.services.module-action', [$service, 'unsuspend']) }}" onsubmit="return pnConfirm(event, @js(__('admin.services.confirm_unsuspend')))">
-                @csrf <button type="submit" class="btn btn-primary btn-sm">{{ __('admin.services.unsuspend') }}</button>
+                @csrf <button type="submit" class="btn btn-primary btn-sm" title="{{ __('admin.services.unsuspend') }}"><i class="fas fa-play-circle" aria-hidden="true"></i> {{ __('admin.services.unsuspend') }}</button>
             </form>
             <form method="POST" action="{{ route('admin.services.module-action', [$service, 'terminate']) }}" onsubmit="return pnConfirm(event, @js(__('admin.services.confirm_terminate')))">
-                @csrf <button type="submit" class="btn btn-danger btn-sm">{{ __('admin.services.terminate') }}</button>
+                @csrf <button type="submit" class="btn btn-danger btn-sm" title="{{ __('admin.services.terminate') }}"><i class="fas fa-stop-circle" aria-hidden="true"></i> {{ __('admin.services.terminate') }}</button>
             </form>
             @if($moduleScreen['change_password'] ?? true)
             <form method="POST" action="{{ route('admin.services.module-action', [$service, 'changepassword']) }}" style="display:flex;gap:4px;">
                 @csrf
                 <input type="password" name="password" placeholder="{{ __('admin.services.new_password') }}" required minlength="6" class="form-control" style="width:150px;font-size:13px;">
-                <button type="submit" class="btn btn-default btn-sm">{{ __('admin.services.change_password') }}</button>
+                <button type="submit" class="btn btn-default btn-sm" title="{{ __('admin.services.change_password') }}"><i class="fas fa-key" aria-hidden="true"></i> {{ __('admin.services.change_password') }}</button>
             </form>
             @endif
             @foreach(($moduleScreen['buttons'] ?? []) as $function => $label)
             <form method="POST" action="{{ route('admin.services.module-action', [$service, $function]) }}">
-                @csrf <button type="submit" class="btn btn-default btn-sm">{{ $label }}</button>
+                @csrf <button type="submit" class="btn btn-default btn-sm" title="{{ $label }}"><i class="fas fa-plug" aria-hidden="true"></i> {{ $label }}</button>
             </form>
             @endforeach
         </div>
@@ -314,7 +346,7 @@
 
 @if(($productFields ?? collect())->isNotEmpty())
 <div class="card" style="margin-bottom:15px;">
-    <div class="card-header"><strong>{{ __('admin.products.fields_title') }}</strong></div>
+    <div class="card-header"><strong><i class="fas fa-list-alt" style="color:#337ab7;margin-right:7px;" aria-hidden="true"></i>{{ __('admin.products.fields_title') }}</strong></div>
     <form method="POST" action="{{ route('admin.services.fields', $service) }}">
         @csrf @method('PUT')
         <div class="card-body" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
@@ -345,13 +377,13 @@
 
 @if($service->notes)
 <div class="card">
-    <div class="card-header"><strong>{{ __('admin.services.notes') }}</strong></div>
+    <div class="card-header"><strong><i class="fas fa-sticky-note" style="color:#337ab7;margin-right:7px;" aria-hidden="true"></i>{{ __('admin.services.notes') }}</strong></div>
     <div class="card-body" style="font-size:13px;white-space:pre-wrap;color:#555;">{{ $service->notes }}</div>
 </div>
 @endif
 
 <div class="card">
-    <div class="card-header"><strong>{{ __('admin.addons.title') }}</strong></div>
+    <div class="card-header"><strong><i class="fas fa-puzzle-piece" style="color:#337ab7;margin-right:7px;" aria-hidden="true"></i>{{ __('admin.addons.title') }}</strong></div>
     <div class="card-body">
         @if($service->addons->isNotEmpty())
         <table class="data-table" style="margin-bottom:16px;">
