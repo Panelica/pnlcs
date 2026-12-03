@@ -40,6 +40,10 @@
     .sv-mval small{font-size:12px;font-weight:600;color:var(--muted)}
     .sv-mbar{height:6px;border-radius:999px;background:var(--border);overflow:hidden;margin-top:11px}
     .sv-mfill{height:100%;border-radius:999px;width:0;transition:width .6s ease}
+    .sv-counters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:-12px 0 24px}
+    .sv-counter{display:flex;align-items:center;gap:10px;padding:13px 16px;background:var(--card);border:1px solid var(--border);border-radius:var(--rad);box-shadow:var(--shadow)}
+    .sv-counter .sv-mlabel{margin:0}
+    .sv-counter .sv-coval{margin-left:auto;font-size:16px;font-weight:800}
 
     /* App launcher */
     .sv-sec{font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;margin:0 2px 14px;display:flex;align-items:center;gap:8px}
@@ -76,6 +80,8 @@
     $hasLiveUsage = $panelModule && (method_exists($panelModule, 'liveUsage') || $panelModule instanceof \App\Contracts\ModuleUsageInterface);
     $usesModuleMetrics = $panelModule instanceof \App\Contracts\ModuleUsageInterface;
     $usagePreview = $usesModuleMetrics ? app(\App\Services\Module\ModuleUsage::class)->metrics($panelModule) : [];
+    $capacityPreview = array_values(array_filter($usagePreview, fn (array $m): bool => $m['unit'] === 'bytes'));
+    $counterPreview = array_values(array_filter($usagePreview, fn (array $m): bool => $m['unit'] !== 'bytes'));
     $feat = $hostingFeatures ?? [];
     // Full control-panel tool set. `route` null = not built yet (shown as Soon).
     $tools = [
@@ -128,8 +134,35 @@
 
 {{-- Resource strip --}}
 @if($hasLiveUsage && $st === 'active')
+@if($usesModuleMetrics)
+<div class="sv-res" id="m-capacity">
+    @foreach($capacityPreview as $metric)
+    @php
+        $previewLabel = \Illuminate\Support\Facades\Lang::has($metric['label']) ? __($metric['label']) : $metric['label'];
+        $previewIcon = $metric['icon_client'] ?: (str_starts_with((string) $metric['icon'], 'ri-') ? $metric['icon'] : 'ri-bar-chart-line');
+    @endphp
+    <div class="sv-metric">
+        <div class="sv-mtop"><span class="sv-mic" style="background:rgba(59,130,246,.14);color:#3b82f6"><i class="{{ $previewIcon }}"></i></span><span class="sv-mlabel">{{ $previewLabel }}</span></div>
+        <div class="sv-mval"><span data-v>&hellip;</span></div>
+        <div class="sv-mbar"><div class="sv-mfill" style="width:0;background:#3b82f6"></div></div>
+    </div>
+    @endforeach
+</div>
+<div class="sv-counters" id="m-counters">
+    @foreach($counterPreview as $metric)
+    @php
+        $previewLabel = \Illuminate\Support\Facades\Lang::has($metric['label']) ? __($metric['label']) : $metric['label'];
+        $previewIcon = $metric['icon_client'] ?: (str_starts_with((string) $metric['icon'], 'ri-') ? $metric['icon'] : 'ri-bar-chart-line');
+    @endphp
+    <div class="sv-counter">
+        <span class="sv-mic" style="background:rgba(100,116,139,.14);color:var(--muted)"><i class="{{ $previewIcon }}"></i></span>
+        <span class="sv-mlabel">{{ $previewLabel }}</span>
+        <span class="sv-coval" data-v>&hellip;</span>
+    </div>
+    @endforeach
+</div>
+@else
 <div class="sv-res">
-    @unless($usesModuleMetrics)
     <div class="sv-metric" id="m-cpu" style="display:none">
         <div class="sv-mtop"><span class="sv-mic" style="background:rgba(99,102,241,.14);color:#6366f1"><i class="ri-cpu-line"></i></span><span class="sv-mlabel">{{ __('client.hosting.dashboard.cpu') }}</span></div>
         <div class="sv-mval"><span data-v>0</span><small>%</small></div>
@@ -155,21 +188,8 @@
         <div class="sv-mval"><span data-v>&hellip;</span></div>
         <div class="sv-mbar" style="visibility:hidden"><div class="sv-mfill"></div></div>
     </div>
-    @endunless
-    <div id="m-extra" style="display:contents">
-        @foreach($usagePreview as $metric)
-        @php
-            $previewLabel = \Illuminate\Support\Facades\Lang::has($metric['label']) ? __($metric['label']) : $metric['label'];
-            $previewIcon = $metric['icon_client'] ?: (str_starts_with((string) $metric['icon'], 'ri-') ? $metric['icon'] : 'ri-bar-chart-line');
-        @endphp
-        <div class="sv-metric">
-            <div class="sv-mtop"><span class="sv-mic" style="background:rgba(59,130,246,.14);color:#3b82f6"><i class="{{ $previewIcon }}"></i></span><span class="sv-mlabel">{{ $previewLabel }}</span></div>
-            <div class="sv-mval"><span data-v>&hellip;</span></div>
-            <div class="sv-mbar"><div class="sv-mfill" style="width:0;background:#3b82f6"></div></div>
-        </div>
-        @endforeach
-    </div>
 </div>
+@endif
 @endif
 
 {{-- The service's module's own section (ModuleScreens::clientPanel). --}}
@@ -344,24 +364,39 @@
     function fmtBytes(bytes){bytes=Number(bytes||0);if(bytes>=1073741824)return (bytes/1073741824).toFixed(1)+' GB';if(bytes>=1048576)return Math.round(bytes/1048576).toLocaleString()+' MB';return Math.max(0,Math.round(bytes/1024)).toLocaleString()+' KB';}
     function renderMetrics(metrics){
       ['m-cpu','m-ram','m-disk','m-bw','m-sites'].forEach(function(id){var el=document.getElementById(id);if(el)el.style.display='none';});
-      var host=document.getElementById('m-extra');if(!host)return;host.innerHTML='';
-      var colors=['#3b82f6','#8b5cf6','#10b981','#f59e0b','#ec4899','#0ea5e9'];
-      metrics.forEach(function(m,i){
-        var used=m.used,limit=m.limit,pct=(limit>0&&used!=null)?Math.min(100,Math.max(0,used/limit*100)):0;
+      var capHost=document.getElementById('m-capacity');var cntHost=document.getElementById('m-counters');
+      if(capHost)capHost.innerHTML='';if(cntHost)cntHost.innerHTML='';
+      var baseColors=['#3b82f6','#8b5cf6','#0ea5e9','#10b981'];
+      var capIndex=0;
+      metrics.forEach(function(m){
+        var used=m.used,limit=m.limit,pct=(limit!=null&&limit>0&&used!=null)?Math.min(100,Math.max(0,used/limit*100)):0;
         var usedText=m.unit==='bytes'?(used==null?'—':fmtBytes(used)):(used==null?'—':Number(used).toLocaleString());
-        var limitText=m.unit==='bytes'?(limit>0?fmtBytes(limit):'∞'):(limit>0?Number(limit).toLocaleString():'∞');
-        var tile=document.createElement('div');tile.className='sv-metric';
-        var top=document.createElement('div');top.className='sv-mtop';
-        var ic=document.createElement('span');ic.className='sv-mic';ic.style.background='rgba(59,130,246,.14)';ic.style.color=colors[i%colors.length];
-        var ii=document.createElement('i');ii.className=m.icon_client||(m.icon&&m.icon.indexOf('ri-')===0?m.icon:'ri-bar-chart-line');ic.appendChild(ii);
-        var lab=document.createElement('span');lab.className='sv-mlabel';lab.textContent=m.label||m.key;
-        top.appendChild(ic);top.appendChild(lab);
-        var val=document.createElement('div');val.className='sv-mval';
-        val.textContent=usedText;if(m.unit!=='percent'&&limit!=null){var sm=document.createElement('small');sm.textContent=' / '+limitText;val.appendChild(sm);}
-        var barWrap=document.createElement('div');barWrap.className='sv-mbar';
-        var fill=document.createElement('div');fill.className='sv-mfill';fill.style.background=colors[i%colors.length];fill.style.width=pct+'%';
-        barWrap.appendChild(fill);
-        tile.appendChild(top);tile.appendChild(val);tile.appendChild(barWrap);host.appendChild(tile);
+        var limitText=m.unit==='bytes'?(limit!=null&&limit>0?fmtBytes(limit):'∞'):(limit!=null&&limit>0?Number(limit).toLocaleString():'∞');
+        var iconClass=m.icon_client||(m.icon&&m.icon.indexOf('ri-')===0?m.icon:'ri-bar-chart-line');
+        if(m.unit==='bytes'){
+          var base=baseColors[capIndex%baseColors.length];capIndex++;
+          var color=pct>=95?'#ef4444':(pct>=80?'#f59e0b':base);
+          var tile=document.createElement('div');tile.className='sv-metric';
+          var top=document.createElement('div');top.className='sv-mtop';
+          var ic=document.createElement('span');ic.className='sv-mic';ic.style.background='rgba(59,130,246,.14)';ic.style.color=color;
+          var ii=document.createElement('i');ii.className=iconClass;ic.appendChild(ii);
+          var lab=document.createElement('span');lab.className='sv-mlabel';lab.textContent=m.label||m.key;
+          top.appendChild(ic);top.appendChild(lab);
+          var val=document.createElement('div');val.className='sv-mval';val.textContent=usedText;
+          if(limit!=null){var sm=document.createElement('small');sm.textContent=' / '+limitText;val.appendChild(sm);}
+          var barWrap=document.createElement('div');barWrap.className='sv-mbar';
+          var fill=document.createElement('div');fill.className='sv-mfill';fill.style.background=color;fill.style.width=pct+'%';
+          barWrap.appendChild(fill);tile.appendChild(top);tile.appendChild(val);tile.appendChild(barWrap);
+          if(capHost)capHost.appendChild(tile);
+        } else {
+          var row=document.createElement('div');row.className='sv-counter';
+          var ic2=document.createElement('span');ic2.className='sv-mic';ic2.style.background='rgba(100,116,139,.14)';ic2.style.color='var(--muted)';
+          var ii2=document.createElement('i');ii2.className=iconClass;ic2.appendChild(ii2);
+          var lab2=document.createElement('span');lab2.className='sv-mlabel';lab2.textContent=m.label||m.key;
+          var val2=document.createElement('span');val2.className='sv-coval';val2.textContent=usedText+(limit!=null&&limit>0?' / '+limitText:'');
+          row.appendChild(ic2);row.appendChild(lab2);row.appendChild(val2);
+          if(cntHost)cntHost.appendChild(row);
+        }
       });
     }
     fetch("{{ route('client.services.usage', $service) }}",{headers:{'X-Requested-With':'XMLHttpRequest'}})
