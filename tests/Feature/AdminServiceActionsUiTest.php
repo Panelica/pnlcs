@@ -33,7 +33,13 @@ final class AdminServiceActionsUiTest extends TestCase
         self::assertStringNotContainsString('>Delete<', $page);
         // Field-bearing actions put the button first, the field after it.
         self::assertStringContainsString('title="Zawieś"', $page);
-        self::assertTrue(strpos($page, 'title="Zawieś"') < strpos($page, 'name="reason"'));
+        $create = strpos($page, 'title="Utwórz konto"');
+        $unsuspend = strpos($page, 'title="Przywróć"');
+        $terminate = strpos($page, 'title="Zakończ"');
+        $suspend = strpos($page, 'title="Zawieś"');
+        self::assertTrue($create !== false && $unsuspend !== false && $terminate !== false && $suspend !== false);
+        self::assertTrue($create < $unsuspend && $unsuspend < $terminate && $terminate < $suspend);
+        self::assertTrue($suspend < strpos($page, 'name="reason"'));
         self::assertTrue(strpos($page, 'title="Zmień hasło"') < strpos($page, 'name="password"'));
     }
 

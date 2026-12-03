@@ -282,6 +282,12 @@
                     @csrf <button type="submit" class="btn btn-success btn-sm" title="{{ __('admin.services.create_account') }}"><i class="fas fa-user-plus" aria-hidden="true"></i> {{ __('admin.services.create_account') }}</button>
                 </form>
                 @endunless
+                <form method="POST" action="{{ route('admin.services.module-action', [$service, 'unsuspend']) }}" onsubmit="return pnConfirm(event, @js(__('admin.services.confirm_unsuspend')))">
+                    @csrf <button type="submit" class="btn btn-primary btn-sm" title="{{ __('admin.services.unsuspend') }}"><i class="fas fa-play-circle" aria-hidden="true"></i> {{ __('admin.services.unsuspend') }}</button>
+                </form>
+                <form method="POST" action="{{ route('admin.services.module-action', [$service, 'terminate']) }}" onsubmit="return pnConfirm(event, @js(__('admin.services.confirm_terminate')))">
+                    @csrf <button type="submit" class="btn btn-danger btn-sm" title="{{ __('admin.services.terminate') }}"><i class="fas fa-stop-circle" aria-hidden="true"></i> {{ __('admin.services.terminate') }}</button>
+                </form>
                 @foreach(($moduleScreen['buttons'] ?? []) as $function => $label)
                 <form method="POST" action="{{ route('admin.services.module-action', [$service, $function]) }}">
                     @csrf <button type="submit" class="btn btn-default btn-sm" title="{{ $label }}"><i class="fas fa-plug" aria-hidden="true"></i> {{ $label }}</button>
@@ -295,15 +301,6 @@
                 <button type="submit" class="btn btn-warning btn-sm" style="flex:0 0 auto;" title="{{ __('admin.services.suspend') }}"><i class="fas fa-user-slash" aria-hidden="true"></i> {{ __('admin.services.suspend') }}</button>
                 <input type="text" name="reason" maxlength="255" class="form-control input-sm" style="flex:1 1 320px;height:32px;" placeholder="{{ __('admin.services.suspend_reason_placeholder') }}" aria-label="{{ __('admin.services.suspend_reason_placeholder') }}">
             </form>
-            {{-- Restore and close stay together, after the suspension. --}}
-            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-                <form method="POST" action="{{ route('admin.services.module-action', [$service, 'unsuspend']) }}" onsubmit="return pnConfirm(event, @js(__('admin.services.confirm_unsuspend')))">
-                    @csrf <button type="submit" class="btn btn-primary btn-sm" title="{{ __('admin.services.unsuspend') }}"><i class="fas fa-play-circle" aria-hidden="true"></i> {{ __('admin.services.unsuspend') }}</button>
-                </form>
-                <form method="POST" action="{{ route('admin.services.module-action', [$service, 'terminate']) }}" onsubmit="return pnConfirm(event, @js(__('admin.services.confirm_terminate')))">
-                    @csrf <button type="submit" class="btn btn-danger btn-sm" title="{{ __('admin.services.terminate') }}"><i class="fas fa-stop-circle" aria-hidden="true"></i> {{ __('admin.services.terminate') }}</button>
-                </form>
-            </div>
             @if($moduleScreen['change_password'] ?? true)
             {{-- The second field/button pair gets its own line for the same reason. --}}
             <form method="POST" action="{{ route('admin.services.module-action', [$service, 'changepassword']) }}" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:760px;">
