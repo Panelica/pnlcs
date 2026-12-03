@@ -35,6 +35,7 @@ final class AdminServiceActionsUiTest extends TestCase
         self::assertStringContainsString('fa-eye', $page);
         self::assertStringContainsString('fa-copy', $page);
         self::assertStringContainsString('serviceGeneratePassword', $page);
+        self::assertStringContainsString('tab=services', $page);
         self::assertStringNotContainsString('>Delete<', $page);
         // Field-bearing actions put the button first, the field after it.
         self::assertStringContainsString('title="Zawieś"', $page);

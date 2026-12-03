@@ -24,7 +24,7 @@
             <i class="fas {{ $serviceStatusIcon }}" aria-hidden="true"></i>{{ $serviceStatusLabel }}
         </span>
     </h1>
-    <a href="{{ route('admin.services.index') }}" class="btn btn-default btn-sm">&larr; {{ __('admin.services.back') }}</a>
+    <a href="{{ $service->client_id ? route('admin.clients.show', ['client' => $service->client_id, 'tab' => 'services']) : route('admin.services.index') }}" class="btn btn-default btn-sm"><i class="fas fa-arrow-left" aria-hidden="true"></i> {{ __('admin.services.back') }}</a>
 </div>
 
 @if($decision = session('server_decision'))

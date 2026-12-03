@@ -15,7 +15,7 @@
         </div>
     </div>
     <div style="display:flex;align-items:center;gap:8px;">
-        <a href="{{ route('admin.domains.index') }}" class="btn btn-default btn-sm"><i class="fas fa-arrow-left" aria-hidden="true"></i> {{ __('admin.domains.back') }}</a>
+        <a href="{{ $domain->client_id ? route('admin.clients.show', ['client' => $domain->client_id, 'tab' => 'domains']) : route('admin.domains.index') }}" class="btn btn-default btn-sm"><i class="fas fa-arrow-left" aria-hidden="true"></i> {{ __('admin.domains.back') }}</a>
     </div>
 </div>
 
