@@ -78,14 +78,14 @@
             <li class="has-dropdown" style="float:left; width:auto; position:relative;">
                 <a href="#" onclick="event.preventDefault();"><i class="fas fa-user"></i> {{ __('admin.nav.clients') }}</a>
                 <ul class="dropdown-menu">
-                    <li><a href="{{ route('admin.clients.index') }}">{{ __('admin.nav.view_search_clients') }}</a></li>
-                    <li><a href="{{ route('admin.clients.billing') }}">{{ __('admin.clients.billing_identity') }}</a></li>
-                    <li><a href="{{ route('admin.clients.create') }}">{{ __('admin.nav.add_new_client') }}</a></li>
-                    <li><a href="{{ route('admin.bulk.mass-email') }}">{{ __('admin.bulk.mass_email') }}</a></li>
+                    <li><a href="{{ route('admin.clients.index') }}"><i class="fas fa-search" style="width:16px;" aria-hidden="true"></i> {{ __('admin.nav.view_search_clients') }}</a></li>
+                    <li><a href="{{ route('admin.clients.billing') }}"><i class="fas fa-file-invoice" style="width:16px;" aria-hidden="true"></i> {{ __('admin.clients.billing_identity') }}</a></li>
+                    <li><a href="{{ route('admin.clients.create') }}"><i class="fas fa-user-plus" style="width:16px;" aria-hidden="true"></i> {{ __('admin.nav.add_new_client') }}</a></li>
+                    <li><a href="{{ route('admin.bulk.mass-email') }}"><i class="fas fa-envelope" style="width:16px;" aria-hidden="true"></i> {{ __('admin.bulk.mass_email') }}</a></li>
                     <li class="divider"></li>
                     <li><a href="{{ route('admin.services.index') }}"><i class="fas fa-cube" style="width:16px;" aria-hidden="true"></i> {{ __('admin.nav.all_services') }}</a></li>
                     <li><a href="{{ route('admin.domains.index') }}"><i class="fas fa-globe" style="width:16px;" aria-hidden="true"></i> {{ __('admin.nav.all_domains') }}</a></li>
-                    <li><a href="{{ route('admin.ssl.index') }}"><i class="fas fa-lock"></i> {{ __('admin.nav.ssl_certificates') }}</a></li>
+                    <li><a href="{{ route('admin.ssl.index') }}"><i class="fas fa-lock" style="width:16px;" aria-hidden="true"></i> {{ __('admin.nav.ssl_certificates') }}</a></li>
                     @include('admin.partials.addon-menu', ['location' => 'clients'])
                 </ul>
             </li>

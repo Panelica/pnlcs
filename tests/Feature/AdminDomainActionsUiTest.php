@@ -33,6 +33,9 @@ final class AdminDomainActionsUiTest extends TestCase
         self::assertStringContainsString('Wszystkie domeny', $page);
         self::assertStringContainsString(route('admin.services.index'), $page);
         self::assertStringContainsString(route('admin.domains.index'), $page);
+        foreach (['fa-search', 'fa-file-invoice', 'fa-user-plus', 'fa-envelope'] as $icon) {
+            self::assertStringContainsString($icon, $page);
+        }
     }
 
     public function test_the_domain_page_actions_carry_icons(): void
