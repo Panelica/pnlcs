@@ -302,11 +302,25 @@
                 <input type="text" name="reason" maxlength="255" class="form-control input-sm" style="width:100%;height:32px;" placeholder="{{ __('admin.services.suspend_reason_placeholder') }}" aria-label="{{ __('admin.services.suspend_reason_placeholder') }}">
             </form>
             @if($moduleScreen['change_password'] ?? true)
-            {{-- The second field/button pair gets its own line for the same reason. --}}
+            {{-- The second field/button pair gets its own line for the same reason.
+                 The generator, reveal and copy controls sit inside the field. --}}
             <form method="POST" action="{{ route('admin.services.module-action', [$service, 'changepassword']) }}" style="display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px;align-items:center;max-width:760px;">
                 @csrf
                 <button type="submit" class="btn btn-default btn-sm" style="width:100%;white-space:nowrap;" title="{{ __('admin.services.change_password') }}"><i class="fas fa-key" aria-hidden="true"></i> {{ __('admin.services.change_password') }}</button>
-                <input type="password" name="password" placeholder="{{ __('admin.services.new_password') }}" required minlength="6" class="form-control" style="width:100%;height:32px;font-size:13px;">
+                <div style="position:relative;display:flex;align-items:center;">
+                    <input type="password" name="password" id="service-password" autocomplete="new-password" placeholder="{{ __('admin.services.new_password') }}" required minlength="6" class="form-control" style="width:100%;height:32px;font-size:13px;padding-right:104px;">
+                    <div style="position:absolute;right:4px;display:flex;align-items:center;gap:1px;">
+                        <button type="button" onclick="serviceGeneratePassword()" title="{{ __('admin.clients.generate_password') }}" aria-label="{{ __('admin.clients.generate_password') }}" style="border:0;background:transparent;color:#6b7280;padding:4px 6px;line-height:1;cursor:pointer;">
+                            <i class="fas fa-magic" aria-hidden="true"></i>
+                        </button>
+                        <button type="button" onclick="serviceTogglePassword()" title="{{ __('common.actions.toggle') }}" aria-label="{{ __('common.actions.toggle') }}" style="border:0;background:transparent;color:#6b7280;padding:4px 6px;line-height:1;cursor:pointer;">
+                            <i class="fas fa-eye" id="service-password-eye" aria-hidden="true"></i>
+                        </button>
+                        <button type="button" onclick="serviceCopyPassword(this)" title="{{ __('common.actions.copy') }}" aria-label="{{ __('common.actions.copy') }}" style="border:0;background:transparent;color:#6b7280;padding:4px 6px;line-height:1;cursor:pointer;">
+                            <i class="far fa-copy" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </div>
             </form>
             @endif
         </div>
@@ -510,5 +524,68 @@
         @endif
     </div>
 </div>
+
+@push('scripts')
+<script>
+(function () {
+    function randomInt(max) {
+        if (window.crypto && window.crypto.getRandomValues) {
+            var buffer = new Uint32Array(1);
+            window.crypto.getRandomValues(buffer);
+            return buffer[0] % max;
+        }
+        return Math.floor(Math.random() * max);
+    }
+
+    window.serviceGeneratePassword = function () {
+        var input = document.getElementById('service-password');
+        if (!input) { return; }
+        var sets = ['ABCDEFGHJKLMNPQRSTUVWXYZ', 'abcdefghijkmnopqrstuvwxyz', '23456789', '!@#$%^&*_-+=?'];
+        var all = sets.join('');
+        var chars = sets.map(function (set) { return set[randomInt(set.length)]; });
+        while (chars.length < 16) { chars.push(all[randomInt(all.length)]); }
+        for (var i = chars.length - 1; i > 0; i--) {
+            var j = randomInt(i + 1);
+            var tmp = chars[i]; chars[i] = chars[j]; chars[j] = tmp;
+        }
+        input.value = chars.join('');
+        input.type = 'text';
+        var eye = document.getElementById('service-password-eye');
+        if (eye) { eye.className = 'fas fa-eye-slash'; }
+        input.focus();
+    };
+
+    window.serviceTogglePassword = function () {
+        var input = document.getElementById('service-password');
+        var eye = document.getElementById('service-password-eye');
+        if (!input) { return; }
+        var show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        if (eye) { eye.className = show ? 'fas fa-eye-slash' : 'fas fa-eye'; }
+    };
+
+    window.serviceCopyPassword = function (button) {
+        var input = document.getElementById('service-password');
+        if (!input || input.value === '') { return; }
+        var icon = button ? button.querySelector('i') : null;
+        var previous = icon ? icon.className : '';
+        var done = function () {
+            if (!icon) { return; }
+            icon.className = 'fas fa-check';
+            window.setTimeout(function () { icon.className = previous; }, 1200);
+        };
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(input.value).then(done).catch(function () {
+                input.select();
+                try { document.execCommand('copy'); done(); } catch (e) {}
+            });
+            return;
+        }
+        input.select();
+        try { document.execCommand('copy'); done(); } catch (e) {}
+    };
+})();
+</script>
+@endpush
 
 @endsection
