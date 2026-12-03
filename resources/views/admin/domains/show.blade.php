@@ -1,6 +1,11 @@
 @extends('admin.layouts.app')
 @section('title', $domain->domain)
 @section('content')
+@php
+    $domainStatusKey = strtolower((string) $domain->status);
+    $badgeClass = match($domainStatusKey) { 'active'=>'badge-active', 'pending'=>'badge-pending', 'expired'=>'badge-overdue', 'grace'=>'badge-pending', 'redemption'=>'badge-overdue', default=>'badge-cancelled' };
+    $domainStatusIcon = ['active'=>'fa-check-circle','pending'=>'fa-hourglass-half','grace'=>'fa-clock','redemption'=>'fa-exclamation-triangle','expired'=>'fa-times-circle','cancelled'=>'fa-ban','transferred_away'=>'fa-exchange-alt'][$domainStatusKey] ?? 'fa-circle';
+@endphp
 <div class="page-header" style="display:flex;align-items:center;justify-content:space-between;">
     <div>
         <h1 style="font-family:monospace;font-size:22px;display:flex;align-items:center;gap:8px;"><i class="fas fa-globe" style="color:#337ab7;font-size:18px;" aria-hidden="true"></i>{{ $domain->domain }}</h1>
@@ -10,12 +15,6 @@
         </div>
     </div>
     <div style="display:flex;align-items:center;gap:8px;">
-        @php
-            $domainStatusKey = strtolower((string) $domain->status);
-            $badgeClass = match($domainStatusKey) { 'active'=>'badge-active', 'pending'=>'badge-pending', 'expired'=>'badge-overdue', 'grace'=>'badge-pending', 'redemption'=>'badge-overdue', default=>'badge-cancelled' };
-            $domainStatusIcon = ['active'=>'fa-check-circle','pending'=>'fa-hourglass-half','grace'=>'fa-clock','redemption'=>'fa-exclamation-triangle','expired'=>'fa-times-circle','cancelled'=>'fa-ban','transferred_away'=>'fa-exchange-alt'][$domainStatusKey] ?? 'fa-circle';
-        @endphp
-        <span class="{{ $badgeClass }}" style="display:inline-flex;align-items:center;gap:5px;"><i class="fas {{ $domainStatusIcon }}" aria-hidden="true"></i>{{ status_label($domain->status) }}</span>
         <a href="{{ route('admin.domains.index') }}" class="btn btn-default btn-sm"><i class="fas fa-arrow-left" aria-hidden="true"></i> {{ __('admin.domains.back') }}</a>
     </div>
 </div>
@@ -30,7 +29,10 @@
 @endif
 
 <div class="card" style="margin-bottom:15px;">
-    <div class="card-header"><strong><i class="fas fa-cogs" style="color:#337ab7;margin-right:7px;" aria-hidden="true"></i>{{ __('admin.domains.actions') }}</strong></div>
+    <div class="card-header" style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+        <strong><i class="fas fa-cogs" style="color:#337ab7;margin-right:7px;" aria-hidden="true"></i>{{ __('admin.domains.actions') }}</strong>
+        <span class="{{ $badgeClass }}" style="display:inline-flex;align-items:center;gap:5px;"><i class="fas {{ $domainStatusIcon }}" aria-hidden="true"></i>{{ status_label($domain->status) }}</span>
+    </div>
     <div class="card-body" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
         <form method="POST" action="{{ route('admin.domains.renew', $domain) }}" style="display:flex;gap:4px;align-items:center;" onsubmit="return pnConfirm(event, @js(__('admin.domains.confirm_renew')))">
             @csrf

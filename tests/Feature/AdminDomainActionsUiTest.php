@@ -47,6 +47,8 @@ final class AdminDomainActionsUiTest extends TestCase
         self::assertStringContainsString('fa-key', $page);
         self::assertStringContainsString('fa-trash-alt', $page);
         self::assertStringContainsString('fa-globe', $page);
+        // The status badge belongs to the Actions bar, not the page header.
+        self::assertTrue(strpos($page, 'fa-cogs') < strpos($page, 'fa-check-circle'));
     }
 
     private function domain(): Domain
