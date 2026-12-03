@@ -55,11 +55,13 @@ final class ModuleUsage
                 $unit = 'count';
             }
             $icon = trim((string) ($metric['icon'] ?? ''));
+            $iconClient = trim((string) ($metric['icon_client'] ?? ''));
             $entry = [
                 'key' => $key,
                 'label' => trim((string) ($metric['label'] ?? $key)) ?: $key,
                 'unit' => $unit,
                 'icon' => $icon !== '' ? mb_substr($icon, 0, 64) : null,
+                'icon_client' => $iconClient !== '' ? mb_substr($iconClient, 0, 64) : null,
                 'order' => (int) ($metric['order'] ?? count($metrics)),
             ];
             foreach (['legacy_used', 'legacy_limit'] as $legacyKey) {
@@ -141,6 +143,7 @@ final class ModuleUsage
                     'label' => (string) $metric['label'],
                     'unit' => (string) $metric['unit'],
                     'icon' => $metric['icon'] ?? null,
+                    'icon_client' => $metric['icon_client'] ?? null,
                     'sort_order' => (int) $metric['order'],
                     'used' => $used,
                     'limit' => $limit,
@@ -200,6 +203,7 @@ final class ModuleUsage
                 'label' => $this->label((string) $metric['label']),
                 'unit' => $metric['unit'],
                 'icon' => $metric['icon'],
+                'icon_client' => $metric['icon_client'] ?? null,
                 'used' => $used,
                 'limit' => $limit,
                 'percent' => $used !== null && $limit !== null && $limit > 0

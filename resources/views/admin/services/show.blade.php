@@ -188,11 +188,11 @@
         @foreach($service->usageMetricRows as $metric)
         @php
             $metricLabel = \Illuminate\Support\Facades\Lang::has($metric->label) ? __($metric->label) : $metric->label;
-            $used = (int) ($metric->used ?? 0);
-            $limit = (int) ($metric->limit ?? 0);
-            $pct = $limit > 0 ? min(100, ($used / $limit) * 100) : 0;
-            $usedText = $metric->unit === 'bytes' ? mb_fmt($used / 1048576) : number_format($used);
-            $limitText = $metric->unit === 'percent' ? '%' : ($metric->unit === 'bytes' ? ($limit > 0 ? mb_fmt($limit / 1048576) : '∞') : ($limit > 0 ? number_format($limit) : '∞'));
+            $used = $metric->used;
+            $limit = $metric->limit;
+            $pct = $used !== null && $limit !== null && $limit > 0 ? min(100, ($used / $limit) * 100) : 0;
+            $usedText = $used === null ? '—' : ($metric->unit === 'bytes' ? mb_fmt($used / 1048576) : number_format($used));
+            $limitText = $metric->unit === 'percent' ? '%' : ($metric->unit === 'bytes' ? ($limit !== null && $limit > 0 ? mb_fmt($limit / 1048576) : '∞') : ($limit !== null && $limit > 0 ? number_format($limit) : '∞'));
         @endphp
         <div>
             <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px;gap:10px;">

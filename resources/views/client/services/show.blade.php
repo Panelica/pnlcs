@@ -332,12 +332,12 @@
       var colors=['#3b82f6','#8b5cf6','#10b981','#f59e0b','#ec4899','#0ea5e9'];
       metrics.forEach(function(m,i){
         var used=m.used,limit=m.limit,pct=(limit>0&&used!=null)?Math.min(100,Math.max(0,used/limit*100)):0;
-        var usedText=m.unit==='bytes'?fmtBytes(used):(used==null?'—':Number(used).toLocaleString());
+        var usedText=m.unit==='bytes'?(used==null?'—':fmtBytes(used)):(used==null?'—':Number(used).toLocaleString());
         var limitText=m.unit==='bytes'?(limit>0?fmtBytes(limit):'∞'):(limit>0?Number(limit).toLocaleString():'∞');
         var tile=document.createElement('div');tile.className='sv-metric';
         var top=document.createElement('div');top.className='sv-mtop';
         var ic=document.createElement('span');ic.className='sv-mic';ic.style.background='rgba(59,130,246,.14)';ic.style.color=colors[i%colors.length];
-        var ii=document.createElement('i');ii.className=m.icon||'ri-bar-chart-line';ic.appendChild(ii);
+        var ii=document.createElement('i');ii.className=m.icon_client||(m.icon&&m.icon.indexOf('ri-')===0?m.icon:'ri-bar-chart-line');ic.appendChild(ii);
         var lab=document.createElement('span');lab.className='sv-mlabel';lab.textContent=m.label||m.key;
         top.appendChild(ic);top.appendChild(lab);
         var val=document.createElement('div');val.className='sv-mval';

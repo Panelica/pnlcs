@@ -69,7 +69,7 @@ final class UsageMetricsTestModule implements ServerModuleInterface, ModuleUsage
     public function usageMetrics(): array
     {
         return [
-            ['key' => 'disk', 'label' => 'Disk', 'unit' => 'bytes', 'legacy_used' => 'disk_usage', 'legacy_limit' => 'disk_limit'],
+            ['key' => 'disk', 'label' => 'Disk', 'unit' => 'bytes', 'icon' => 'fa-hard-drive', 'icon_client' => 'ri-hard-drive-2-line', 'legacy_used' => 'disk_usage', 'legacy_limit' => 'disk_limit'],
             ['key' => 'mailboxes', 'label' => 'Mailboxes', 'unit' => 'count'],
             ['key' => 'messages', 'label' => 'Messages', 'unit' => 'count'],
         ];
@@ -110,6 +110,7 @@ final class ModuleUsageMetricsTest extends TestCase
             'metric_key' => 'disk',
             'used' => 10 * 1048576,
             'limit' => 100 * 1048576,
+            'icon_client' => 'ri-hard-drive-2-line',
         ]);
         $this->assertDatabaseHas('service_usage_metrics', [
             'service_id' => $service->id,
@@ -131,6 +132,7 @@ final class ModuleUsageMetricsTest extends TestCase
             ->assertJsonPath('available', true)
             ->assertJsonPath('metrics.0.key', 'disk')
             ->assertJsonPath('metrics.0.used', 10 * 1048576)
+            ->assertJsonPath('metrics.0.icon_client', 'ri-hard-drive-2-line')
             ->assertJsonPath('metrics.1.used', 3);
     }
 
