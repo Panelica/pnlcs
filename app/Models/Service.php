@@ -162,6 +162,11 @@ class Service extends Model
         return $this->hasMany(ServiceAddon::class);
     }
 
+    public function usageMetricRows()
+    {
+        return $this->hasMany(ServiceUsageMetric::class)->orderBy('sort_order')->orderBy('id');
+    }
+
     public function sslOrder()
     {
         return $this->hasOne(SslOrder::class);

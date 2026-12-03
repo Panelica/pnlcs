@@ -73,7 +73,7 @@
     $canPanelLogin = $isPanelica || ($panelModule && method_exists($panelModule, 'ssoLogin'));
     // The usage strip, for every module that reports live usage (Panelica,
     // HestiaCP, aaPanel), not only Panelica.
-    $hasLiveUsage = $panelModule && method_exists($panelModule, 'liveUsage');
+    $hasLiveUsage = $panelModule && (method_exists($panelModule, 'liveUsage') || $panelModule instanceof \App\Contracts\ModuleUsageInterface);
     $feat = $hostingFeatures ?? [];
     // Full control-panel tool set. `route` null = not built yet (shown as Soon).
     $tools = [
@@ -152,6 +152,7 @@
         <div class="sv-mval"><span data-v>&hellip;</span></div>
         <div class="sv-mbar" style="visibility:hidden"><div class="sv-mfill"></div></div>
     </div>
+    <div id="m-extra" style="display:contents"></div>
 </div>
 @endif
 
@@ -324,9 +325,33 @@
 (function(){
     function set(id,val,sub){var c=document.getElementById(id);if(!c)return;c.style.display='';var v=c.querySelector('[data-v]');if(v)v.innerHTML=val;var s=c.querySelector('[data-sub]');if(s&&sub!=null)s.textContent=sub;}
     function bar(id,pct){var c=document.getElementById(id);if(!c)return;var b=c.querySelector('[data-bar]');if(!b)return;pct=Math.min(100,Math.max(0,pct));b.style.width=pct+'%';if(pct>=90)b.style.background='var(--danger)';else if(pct>=75)b.style.background='var(--warning)';}
+    function fmtBytes(bytes){bytes=Number(bytes||0);if(bytes>=1073741824)return (bytes/1073741824).toFixed(1)+' GB';if(bytes>=1048576)return Math.round(bytes/1048576).toLocaleString()+' MB';return Math.max(0,Math.round(bytes/1024)).toLocaleString()+' KB';}
+    function renderMetrics(metrics){
+      ['m-cpu','m-ram','m-disk','m-bw','m-sites'].forEach(function(id){var el=document.getElementById(id);if(el)el.style.display='none';});
+      var host=document.getElementById('m-extra');if(!host)return;host.innerHTML='';
+      var colors=['#3b82f6','#8b5cf6','#10b981','#f59e0b','#ec4899','#0ea5e9'];
+      metrics.forEach(function(m,i){
+        var used=m.used,limit=m.limit,pct=(limit>0&&used!=null)?Math.min(100,Math.max(0,used/limit*100)):0;
+        var usedText=m.unit==='bytes'?fmtBytes(used):(used==null?'—':Number(used).toLocaleString());
+        var limitText=m.unit==='bytes'?(limit>0?fmtBytes(limit):'∞'):(limit>0?Number(limit).toLocaleString():'∞');
+        var tile=document.createElement('div');tile.className='sv-metric';
+        var top=document.createElement('div');top.className='sv-mtop';
+        var ic=document.createElement('span');ic.className='sv-mic';ic.style.background='rgba(59,130,246,.14)';ic.style.color=colors[i%colors.length];
+        var ii=document.createElement('i');ii.className=m.icon||'ri-bar-chart-line';ic.appendChild(ii);
+        var lab=document.createElement('span');lab.className='sv-mlabel';lab.textContent=m.label||m.key;
+        top.appendChild(ic);top.appendChild(lab);
+        var val=document.createElement('div');val.className='sv-mval';
+        val.textContent=usedText;if(m.unit!=='percent'&&limit!=null){var sm=document.createElement('small');sm.textContent=' / '+limitText;val.appendChild(sm);}
+        var barWrap=document.createElement('div');barWrap.className='sv-mbar';
+        var fill=document.createElement('div');fill.className='sv-mfill';fill.style.background=colors[i%colors.length];fill.style.width=pct+'%';
+        barWrap.appendChild(fill);
+        tile.appendChild(top);tile.appendChild(val);tile.appendChild(barWrap);host.appendChild(tile);
+      });
+    }
     fetch("{{ route('client.services.usage', $service) }}",{headers:{'X-Requested-With':'XMLHttpRequest'}})
       .then(function(r){return r.json();}).then(function(u){
         if(!u||!u.available)return;
+        if(u.metrics&&u.metrics.length){renderMetrics(u.metrics);return;}
         if(u.cpu){set('m-cpu',(u.cpu.percent||0).toFixed(2));bar('m-cpu',u.cpu.percent||0);}
         if(u.ram){set('m-ram',(u.ram.used_mb||0).toLocaleString(),'/ '+(u.ram.limit_mb||0).toLocaleString()+' MB');bar('m-ram',u.ram.percent||0);}
         if(u.disk){var q=u.disk.quota_mb||0,us=u.disk.used_mb||0;set('m-disk',us.toLocaleString()+' <small>/ '+(q>0?q.toLocaleString()+' MB':'&infin;')+'</small>');if(q>0)bar('m-disk',us/q*100);}

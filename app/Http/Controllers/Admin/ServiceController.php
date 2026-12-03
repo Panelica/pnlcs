@@ -54,7 +54,7 @@ class ServiceController extends Controller
 
     public function show(Service $service)
     {
-        $service->load('client', 'product', 'server', 'addons.addon', 'addons.latestExecution', 'order');
+        $service->load('client', 'product', 'server', 'addons.addon', 'addons.latestExecution', 'order', 'usageMetricRows');
 
         $canAddAddons = strtolower((string) $service->status) === 'active';
         $availableAddons = $service->product && $canAddAddons

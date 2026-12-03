@@ -213,7 +213,32 @@
     </div>
 </details>
 
-@if($service->disk_limit > 0 || $service->bw_limit > 0 || $service->disk_usage > 0 || $service->bw_usage > 0)
+@if($service->usageMetricRows->isNotEmpty())
+<div class="card" style="margin-bottom:15px;">
+    <div class="card-header"><strong><i class="fas fa-chart-pie" style="color:#337ab7;margin-right:7px;" aria-hidden="true"></i>{{ __('admin.services.resource_usage') }}</strong></div>
+    <div class="card-body" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px;">
+        @foreach($service->usageMetricRows as $metric)
+        @php
+            $metricLabel = \Illuminate\Support\Facades\Lang::has($metric->label) ? __($metric->label) : $metric->label;
+            $used = (int) ($metric->used ?? 0);
+            $limit = (int) ($metric->limit ?? 0);
+            $pct = $limit > 0 ? min(100, ($used / $limit) * 100) : 0;
+            $usedText = $metric->unit === 'bytes' ? mb_fmt($used / 1048576) : number_format($used);
+            $limitText = $metric->unit === 'percent' ? '%' : ($metric->unit === 'bytes' ? ($limit > 0 ? mb_fmt($limit / 1048576) : '∞') : ($limit > 0 ? number_format($limit) : '∞'));
+        @endphp
+        <div>
+            <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px;gap:10px;">
+                <span style="color:#777;"><i class="fas {{ $metric->icon ?: 'fa-chart-bar' }}" style="margin-right:5px;" aria-hidden="true"></i>{{ $metricLabel }}</span>
+                <span style="font-weight:600;white-space:nowrap;">{{ $usedText }}@if($metric->unit !== 'percent') / {{ $limitText }} @endif</span>
+            </div>
+            <div style="background:#e9e9e9;border-radius:3px;height:12px;">
+                <div style="height:12px;border-radius:3px;background:{{ $pct > 85 ? '#d9534f' : '#337ab7' }};width:{{ $pct }}%;"></div>
+            </div>
+        </div>
+        @endforeach
+    </div>
+</div>
+@elseif($service->disk_limit > 0 || $service->bw_limit > 0 || $service->disk_usage > 0 || $service->bw_usage > 0)
 <div class="card" style="margin-bottom:15px;">
     <div class="card-header"><strong><i class="fas fa-chart-pie" style="color:#337ab7;margin-right:7px;" aria-hidden="true"></i>{{ __('admin.services.resource_usage') }}</strong></div>
     <div class="card-body" style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
