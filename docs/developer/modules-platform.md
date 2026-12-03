@@ -30,6 +30,8 @@ test and the documentation.
 | `ModuleClientAreaInterface` | `clientAreaPanel` |
 | `ModuleLifecycleInterface` | `install`, `upgrade`, `uninstall` |
 | `ModuleProductPanelInterface` | `productPanel`, `productPanelAppliesTo`, `validateProductPanel`, `saveProductPanel` |
+| `ModuleOptionSourceInterface` | `optionSources(): list<string>` — methods usable as `options_source` |
+| `ModuleServerFormInterface` | `serverFormProfile(): array` — standard server fields a type uses |
 
 A module that owns its product card implements `ModuleProductPanelInterface`
 instead of adding fields to the core form. `productPanel()` returns the card,
@@ -90,6 +92,42 @@ The platform normalises the declaration, validates the submitted form, extracts
 only declared fields, coerces types and masks secrets. A dotted name accepts
 both a flat key (`limits.quota_bytes`) and a nested array
 (`limits` => `quota_bytes`).
+
+### Dynamic options
+
+A `select` or `multiselect` field may name a public method on the module:
+
+```php
+final class MyModule implements ModuleOptionSourceInterface
+{
+    public function optionSources(): array
+    {
+        return ['listRegions'];
+    }
+
+    public function listRegions(): array
+    {
+        return ['eu' => 'Europe', 'us' => 'United States'];
+    }
+}
+
+// schema
+['name' => 'region', 'type' => 'select', 'options_source' => 'listRegions']
+```
+
+A source **must** be declared in `optionSources()`. The platform refuses to
+call anything else, so a typo in the schema cannot reach an unrelated public
+method. The declared method must be public, non-static and take no required
+arguments; the resolver checks that and fails closed, leaving the static
+options in place.
+
+The platform calls the source when the form renders and when it validates, so
+the submitted value must be in the live list. Results are capped at 200
+entries and cached for 5 minutes; a failing source is logged and cached for 30
+seconds. The stored value is always added to the list, so a value the panel no
+longer returns is not silently lost. CLI commands such as `module:check` do not
+call the source. A dynamic select with an empty list accepts the submitted
+value — an offline panel must not make the form unsavable.
 
 A required field the form did not carry may be satisfied by the stored value; a
 field the form carried empty is treated as an attempt to clear it.

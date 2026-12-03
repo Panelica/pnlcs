@@ -129,7 +129,7 @@
                     <div class="form-group"><label class="form-label">{{ __('admin.servers.max_accounts') }}</label><input type="number" name="max_accounts" value="500" min="0" class="form-control"></div>
                 </div>
                 @foreach($serverTypes as $typeKey => $typeLabel)
-                    @php($moduleFields = app(\App\Services\Module\ModuleRegistry::class)->serverConfigFields($typeKey))
+                    @php($moduleFields = app(\App\Services\Module\ModuleConfigService::class)->serverFields($typeKey))
                     @php($moduleDescriptor = app(\App\Services\Module\ModuleRegistry::class)->serverCredentialDescriptor($typeKey))
                     @if($moduleFields !== [] || $moduleDescriptor !== [])
                         <div data-module-fields="{{ $typeKey }}" style="display:none;margin-top:15px;padding-top:15px;border-top:1px solid #eee;">
@@ -193,7 +193,7 @@
                     <div class="form-group"><label class="form-label">{{ __('admin.servers.max_accounts') }}</label><input type="number" id="edit-max-accounts" name="max_accounts" min="0" class="form-control"></div>
                 </div>
                 @foreach($serverTypes as $typeKey => $typeLabel)
-                    @php($moduleFields = app(\App\Services\Module\ModuleRegistry::class)->serverConfigFields($typeKey))
+                    @php($moduleFields = app(\App\Services\Module\ModuleConfigService::class)->serverFields($typeKey))
                     @php($moduleDescriptor = app(\App\Services\Module\ModuleRegistry::class)->serverCredentialDescriptor($typeKey))
                     @if($moduleFields !== [] || $moduleDescriptor !== [])
                         <div data-module-fields="{{ $typeKey }}" style="display:none;margin-top:15px;padding-top:15px;border-top:1px solid #eee;">
@@ -291,6 +291,10 @@ const SERVER_TYPE_TUNING = {
     custom: { port: 8443, username: true, passwordLabel: 'Password / API Token', passwordPlaceholder: '', hashLabel: 'Access Hash / API Key', hashPlaceholder: '', hint: '' },
 };
 
+// Hints declared by modules (ModuleServerFormInterface); the core keeps no
+// module name. A key wins over the built-in entry above.
+Object.assign(SERVER_TYPE_TUNING, @json($moduleServerProfiles ?? []));
+
 function serverPort(type, port) {
     const tuning = SERVER_TYPE_TUNING[type] || SERVER_TYPE_TUNING.custom;
     return port || tuning.port;
@@ -313,6 +317,10 @@ function serverTypeTuning(selectEl, prefix) {
         user.dataset.default = user.dataset.default ?? user.placeholder;
         user.placeholder = t.usernamePlaceholder || user.dataset.default;
     }
+
+    // A module that authenticates with one key hides the second secret.
+    const hashGroup = q('hash-group');
+    if (hashGroup) { hashGroup.style.display = t.hash === false ? 'none' : ''; }
 
     // Proxmox has no nameservers; it has a node, a pool and addresses instead.
     const ns = q('ns-group');

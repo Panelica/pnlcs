@@ -37,6 +37,35 @@ final class ModuleConfigSchemaTest extends TestCase
         self::assertTrue($fields[0]['required']);
     }
 
+    public function test_a_dynamic_select_without_options_accepts_the_value(): void
+    {
+        $fields = $this->schema->normalize([
+            ['name' => 'region', 'type' => 'select', 'options_source' => 'listRegions'],
+        ], ConfigScope::Product);
+
+        self::assertNull($this->schema->validate($fields, ['region' => 'offline-value'], 'module_config'));
+    }
+
+    public function test_a_static_select_still_validates_its_options(): void
+    {
+        $fields = $this->schema->normalize([
+            ['name' => 'region', 'type' => 'select', 'options' => ['eu' => 'Europe']],
+        ], ConfigScope::Product);
+
+        self::assertNull($this->schema->validate($fields, ['region' => 'eu'], 'module_config'));
+        self::assertNotNull($this->schema->validate($fields, ['region' => 'mars'], 'module_config'));
+    }
+
+    public function test_a_dynamic_select_with_options_validates_the_value(): void
+    {
+        $fields = $this->schema->normalize([
+            ['name' => 'region', 'type' => 'select', 'options_source' => 'listRegions', 'options' => ['eu' => 'Europe']],
+        ], ConfigScope::Product);
+
+        self::assertNull($this->schema->validate($fields, ['region' => 'eu'], 'module_config'));
+        self::assertNotNull($this->schema->validate($fields, ['region' => 'mars'], 'module_config'));
+    }
+
     public function test_it_rejects_duplicate_fields(): void
     {
         $this->expectException(InvalidArgumentException::class);

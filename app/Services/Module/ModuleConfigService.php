@@ -23,14 +23,23 @@ final class ModuleConfigService
         private readonly ModuleRegistry $registry,
         private readonly ModuleCredentialStore $store,
         private readonly ModuleConfigSchema $schema,
+        private readonly ModuleOptionsResolver $options,
     ) {}
 
     /**
+     * @param  array<string, mixed>  $current  Stored values, so a dynamic select
+     *                                         keeps a value the source no longer
+     *                                         returns.
      * @return list<array<string, mixed>>
      */
-    public function productFields(string $type): array
+    public function productFields(string $type, array $current = []): array
     {
-        return $this->registry->productConfigFields($type);
+        $fields = $this->registry->productConfigFields($type);
+        $module = $this->module($type);
+
+        return $module !== null && $fields !== []
+            ? $this->options->resolve($fields, $module, 'product:'.$type, $current)
+            : $fields;
     }
 
     /**
@@ -41,12 +50,12 @@ final class ModuleConfigService
      */
     public function validateProduct(string $type, array $input, ?Product $product = null): array
     {
-        $fields = $this->productFields($type);
+        $existing = $product !== null ? $this->productValues($product, $type) : [];
+        $fields = $this->productFields($type, $existing);
         if ($fields === []) {
             return [];
         }
 
-        $existing = $product !== null ? $this->productValues($product, $type) : [];
         $error = $this->schema->validate($fields, $input, 'module_config', $existing);
         if ($error !== null) {
             return ['module_config' => $error];
@@ -76,7 +85,9 @@ final class ModuleConfigService
         $config = $this->productConfig($product);
         $namespaced = is_array($config['modules'][$type] ?? null) ? $config['modules'][$type] : [];
 
-        foreach ($this->productFields($type) as $field) {
+        // Only field names are needed here: do not resolve dynamic options
+        // (and call the panel) just to read stored values.
+        foreach ($this->registry->productConfigFields($type) as $field) {
             $name = (string) $field['name'];
             if (array_key_exists($name, $namespaced)) {
                 continue;
@@ -98,13 +109,12 @@ final class ModuleConfigService
      */
     public function saveProductConfig(Product $product, string $type, array $input): void
     {
-        $fields = $this->productFields($type);
+        $config = $this->productConfig($product);
+        $existing = $this->productValues($product, $type);
+        $fields = $this->productFields($type, $existing);
         if ($fields === []) {
             return;
         }
-
-        $config = $this->productConfig($product);
-        $existing = $this->productValues($product, $type);
         $posted = is_array($input['module_config'] ?? null) ? $input['module_config'] : [];
 
         $values = array_replace($existing, $this->schema->extract($fields, $posted, $existing, true));
@@ -134,9 +144,14 @@ final class ModuleConfigService
     /**
      * @return list<array<string, mixed>>
      */
-    public function serverFields(string $type): array
+    public function serverFields(string $type, array $current = []): array
     {
-        return $this->registry->serverConfigFields($type);
+        $fields = $this->registry->serverConfigFields($type);
+        $module = $this->module($type);
+
+        return $module !== null && $fields !== []
+            ? $this->options->resolve($fields, $module, 'server:'.$type, $current)
+            : $fields;
     }
 
     /**
@@ -156,10 +171,10 @@ final class ModuleConfigService
     public function validateServer(string $type, array $input, ?Server $existing, bool $active): array
     {
         $errors = [];
-        $fields = $this->serverFields($type);
+        $existingSettings = $existing !== null ? (array) $existing->settings : [];
+        $fields = $this->serverFields($type, $existingSettings);
 
         if ($fields !== []) {
-            $existingSettings = $existing !== null ? (array) $existing->settings : [];
             $error = $this->schema->validate($fields, $input, 'settings', $existingSettings);
             if ($error !== null) {
                 $errors['settings'] = $error;
@@ -206,7 +221,7 @@ final class ModuleConfigService
      */
     public function extractServerSettings(string $type, array $input, array $existing): array
     {
-        $fields = $this->serverFields($type);
+        $fields = $this->serverFields($type, $existing);
         if ($fields === []) {
             return $existing;
         }
@@ -238,6 +253,20 @@ final class ModuleConfigService
                 (string) $field['key'],
                 $posted[$field['key']] ?? null,
             );
+        }
+    }
+
+    private function module(string $type): ?object
+    {
+        $type = strtolower(trim($type));
+        if ($type === '') {
+            return null;
+        }
+
+        try {
+            return $this->registry->getServerModule($type);
+        } catch (\Throwable) {
+            return null;
         }
     }
 
