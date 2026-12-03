@@ -74,7 +74,8 @@
         @if($canManageGlue)
         <a href="{{ route('admin.domains.glue', $domain) }}" class="btn btn-default btn-sm"><i class="fas fa-network-wired" aria-hidden="true"></i> {{ __('client.domains.glue_title') }}</a>
         @endif
-        <form method="POST" action="{{ route('admin.domains.destroy', $domain) }}" style="display:inline;margin-left:auto;" onsubmit="return pnConfirm(event, @js(__('admin.domains.delete_confirm', ['domain' => $domain->domain])))">
+        <span style="width:1px;height:32px;background:#e1e4e8;display:inline-block;margin:0 4px;" aria-hidden="true"></span>
+        <form method="POST" action="{{ route('admin.domains.destroy', $domain) }}" style="display:inline;" onsubmit="return pnConfirm(event, @js(__('admin.domains.delete_confirm', ['domain' => $domain->domain])))">
             @csrf
             @method('DELETE')
             <button type="submit" class="btn btn-danger btn-sm" title="{{ __('admin.domains.delete') }}"><i class="fas fa-trash-alt" aria-hidden="true"></i> {{ __('admin.domains.delete') }}</button>
