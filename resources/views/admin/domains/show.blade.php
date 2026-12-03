@@ -3,16 +3,20 @@
 @section('content')
 <div class="page-header" style="display:flex;align-items:center;justify-content:space-between;">
     <div>
-        <h1 style="font-family:monospace;font-size:22px;">{{ $domain->domain }}</h1>
+        <h1 style="font-family:monospace;font-size:22px;display:flex;align-items:center;gap:8px;"><i class="fas fa-globe" style="color:#337ab7;font-size:18px;" aria-hidden="true"></i>{{ $domain->domain }}</h1>
         <div style="font-size:13px;color:#777;margin-top:3px;">
             {{ ucfirst($domain->type) }} &mdash; {{ __('admin.domains.registrar') }}: {{ ucfirst($domain->registrar ?? 'N/A') }}
             @if($domain->client) &mdash; <a href="{{ route('admin.clients.show', $domain->client_id) }}" style="color:#337ab7;">{{ $domain->client->full_name }}</a>@endif
         </div>
     </div>
     <div style="display:flex;align-items:center;gap:8px;">
-        @php $badgeClass = match(strtolower($domain->status)) { 'active'=>'badge-active', 'pending'=>'badge-pending', 'expired'=>'badge-overdue', 'grace'=>'badge-pending', 'redemption'=>'badge-overdue', default=>'badge-cancelled' }; @endphp
-        <span class="{{ $badgeClass }}">{{ status_label($domain->status) }}</span>
-        <a href="{{ route('admin.domains.index') }}" class="btn btn-default btn-sm">&larr; {{ __('admin.domains.back') }}</a>
+        @php
+            $domainStatusKey = strtolower((string) $domain->status);
+            $badgeClass = match($domainStatusKey) { 'active'=>'badge-active', 'pending'=>'badge-pending', 'expired'=>'badge-overdue', 'grace'=>'badge-pending', 'redemption'=>'badge-overdue', default=>'badge-cancelled' };
+            $domainStatusIcon = ['active'=>'fa-check-circle','pending'=>'fa-hourglass-half','grace'=>'fa-clock','redemption'=>'fa-exclamation-triangle','expired'=>'fa-times-circle','cancelled'=>'fa-ban','transferred_away'=>'fa-exchange-alt'][$domainStatusKey] ?? 'fa-circle';
+        @endphp
+        <span class="{{ $badgeClass }}" style="display:inline-flex;align-items:center;gap:5px;"><i class="fas {{ $domainStatusIcon }}" aria-hidden="true"></i>{{ status_label($domain->status) }}</span>
+        <a href="{{ route('admin.domains.index') }}" class="btn btn-default btn-sm"><i class="fas fa-arrow-left" aria-hidden="true"></i> {{ __('admin.domains.back') }}</a>
     </div>
 </div>
 
@@ -26,53 +30,54 @@
 @endif
 
 <div class="card" style="margin-bottom:15px;">
-    <div class="card-header"><strong>{{ __('admin.domains.actions') }}</strong></div>
+    <div class="card-header"><strong><i class="fas fa-cogs" style="color:#337ab7;margin-right:7px;" aria-hidden="true"></i>{{ __('admin.domains.actions') }}</strong></div>
     <div class="card-body" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
         <form method="POST" action="{{ route('admin.domains.sync', $domain) }}" style="display:inline;">
             @csrf
-            <button type="submit" class="btn btn-primary btn-sm">{{ __('admin.domains.sync') }}</button>
+            <button type="submit" class="btn btn-primary btn-sm" title="{{ __('admin.domains.sync') }}"><i class="fas fa-sync-alt" aria-hidden="true"></i> {{ __('admin.domains.sync') }}</button>
         </form>
         @if($domain->awaitsRegistration())
         {{-- A paid domain the registrar has not registered yet: try again once the cause is put right. --}}
         <form method="POST" action="{{ route('admin.domains.register', $domain) }}" style="display:inline;" onsubmit="return pnConfirm(event, @js(__('admin.domains.confirm_register_retry')))">
             @csrf
-            <button type="submit" class="btn btn-warning btn-sm">{{ __('admin.domains.register_retry') }}</button>
+            <button type="submit" class="btn btn-warning btn-sm" title="{{ __('admin.domains.register_retry') }}"><i class="fas fa-globe" aria-hidden="true"></i> {{ __('admin.domains.register_retry') }}</button>
         </form>
         @endif
         <form method="POST" action="{{ route('admin.domains.renew', $domain) }}" style="display:flex;gap:4px;align-items:center;" onsubmit="return pnConfirm(event, @js(__('admin.domains.confirm_renew')))">
             @csrf
+            <button type="submit" class="btn btn-success btn-sm" title="{{ __('admin.domains.renew') }}"><i class="fas fa-calendar-plus" aria-hidden="true"></i> {{ __('admin.domains.renew') }}</button>
             <input type="number" name="years" value="1" min="1" max="10" class="form-control" style="width:70px;font-size:13px;padding:2px 6px;">
-            <button type="submit" class="btn btn-success btn-sm">{{ __('admin.domains.renew') }}</button>
         </form>
         @if($canToggleLock)
         <form method="POST" action="{{ route('admin.domains.lock', $domain) }}" style="display:inline;" onsubmit="return pnConfirm(event, @js(__('admin.domains.confirm_lock')))">
             @csrf
             <button type="submit" class="btn btn-{{ $locked ? 'warning' : 'default' }} btn-sm">
+                <i class="fas {{ $locked ? 'fa-lock-open' : 'fa-lock' }}" aria-hidden="true"></i>
                 {{ $locked ? __('admin.domains.unlock') : __('admin.domains.lock') }}
             </button>
         </form>
         @endif
         <form method="POST" action="{{ route('admin.domains.autorenew', $domain) }}" style="display:inline;">
             @csrf
-            <button type="submit" class="btn btn-default btn-sm">{{ $domain->auto_renew ? __('admin.domains.autorenew_disable') : __('admin.domains.autorenew_enable') }}</button>
+            <button type="submit" class="btn btn-default btn-sm"><i class="fas fa-redo" aria-hidden="true"></i> {{ $domain->auto_renew ? __('admin.domains.autorenew_disable') : __('admin.domains.autorenew_enable') }}</button>
         </form>
-        <a href="{{ route('admin.domains.epp', $domain) }}" class="btn btn-default btn-sm">{{ __('admin.domains.get_epp_code') }}</a>
+        <a href="{{ route('admin.domains.epp', $domain) }}" class="btn btn-default btn-sm"><i class="fas fa-key" aria-hidden="true"></i> {{ __('admin.domains.get_epp_code') }}</a>
         @if($canTogglePrivacy)
         <form method="POST" action="{{ route('admin.domains.privacy', $domain) }}" style="display:inline;" onsubmit="return pnConfirm(event, @js(__('admin.domains.confirm_privacy')))">
             @csrf
-            <button type="submit" class="btn btn-default btn-sm">{{ $domain->id_protection ? __('admin.domains.privacy_disable') : __('admin.domains.privacy_enable') }}</button>
+            <button type="submit" class="btn btn-default btn-sm"><i class="fas fa-user-shield" aria-hidden="true"></i> {{ $domain->id_protection ? __('admin.domains.privacy_disable') : __('admin.domains.privacy_enable') }}</button>
         </form>
         @endif
         @if($canEditContacts)
-        <a href="{{ route('admin.domains.contacts', $domain) }}" class="btn btn-default btn-sm">{{ __('client.domains.contacts_title') }}</a>
+        <a href="{{ route('admin.domains.contacts', $domain) }}" class="btn btn-default btn-sm"><i class="fas fa-address-book" aria-hidden="true"></i> {{ __('client.domains.contacts_title') }}</a>
         @endif
         @if($canManageGlue)
-        <a href="{{ route('admin.domains.glue', $domain) }}" class="btn btn-default btn-sm">{{ __('client.domains.glue_title') }}</a>
+        <a href="{{ route('admin.domains.glue', $domain) }}" class="btn btn-default btn-sm"><i class="fas fa-network-wired" aria-hidden="true"></i> {{ __('client.domains.glue_title') }}</a>
         @endif
         <form method="POST" action="{{ route('admin.domains.destroy', $domain) }}" style="display:inline;margin-left:auto;" onsubmit="return pnConfirm(event, @js(__('admin.domains.delete_confirm', ['domain' => $domain->domain])))">
             @csrf
             @method('DELETE')
-            <button type="submit" class="btn btn-danger btn-sm">{{ __('admin.domains.delete') }}</button>
+            <button type="submit" class="btn btn-danger btn-sm" title="{{ __('admin.domains.delete') }}"><i class="fas fa-trash-alt" aria-hidden="true"></i> {{ __('admin.domains.delete') }}</button>
         </form>
     </div>
 </div>

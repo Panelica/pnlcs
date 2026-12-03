@@ -2,9 +2,15 @@
 @section("title", __("admin.domains.title"))
 @section("content")
 
-<div class="page-header">
-    <h1>{{ __('admin.domains.title') }}</h1>
-    <span style="font-size:13px;color:#666;">{{ __('admin.domains.total_count', ['count' => $domains->total()]) }} · <a href="{{ route('admin.domains.searches') }}">{{ __('admin.domain_searches.title') }}</a></span>
+<div class="page-header" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+    <h1 style="display:flex;align-items:center;gap:8px;">
+        <i class="fas fa-globe" style="color:#337ab7;" aria-hidden="true"></i>
+        {{ __('admin.domains.title') }}
+        <span class="badge badge-pending" style="font-size:12px;font-weight:600;">{{ $domains->total() }}</span>
+    </h1>
+    <a href="{{ route('admin.domains.searches') }}" class="btn btn-default btn-sm">
+        <i class="fas fa-search" aria-hidden="true"></i> {{ __('admin.domain_searches.title') }}
+    </a>
 </div>
 
 <!-- Filter Bar -->
@@ -21,7 +27,7 @@
                 <select name="status" class="form-control" style="width:auto;">
                     <option value="">{{ __('common.misc.all_statuses') }}</option>
                     @foreach($statuses as $s)
-                    <option value="{{ $s }}" {{ request("status") == $s ? "selected" : "" }}>{{ ucwords(str_replace("_", " ", $s)) }}</option>
+                    <option value="{{ $s }}" {{ request("status") == $s ? "selected" : "" }}>{{ status_label($s) }}</option>
                     @endforeach
                 </select>
             </div>
@@ -46,9 +52,9 @@
                 </select>
             </div>
             <div class="form-group" style="margin:0;">
-                <button type="submit" class="btn btn-default">{{ __('common.actions.filter') }}</button>
+                <button type="submit" class="btn btn-default"><i class="fas fa-filter" aria-hidden="true"></i> {{ __('common.actions.filter') }}</button>
                 @if(request()->hasAny(["search","status","registrar","sort"]))
-                <a href="{{ route("admin.domains.index") }}" class="btn btn-default" style="margin-left:4px;">{{ __('common.actions.reset') }}</a>
+                <a href="{{ route("admin.domains.index") }}" class="btn btn-default" style="margin-left:4px;"><i class="fas fa-undo" aria-hidden="true"></i> {{ __('common.actions.reset') }}</a>
                 @endif
             </div>
         </form>
@@ -74,12 +80,22 @@
             @php
             $expirySoon = $domain->expiry_date && $domain->expiry_date->diffInDays(now()) <= 30 && $domain->expiry_date->isFuture();
             $expired = $domain->expiry_date && $domain->expiry_date->isPast();
-            $badgeClass = match(strtolower($domain->status ?? "")) {
+            $statusKey = strtolower((string) ($domain->status ?? ""));
+            $badgeClass = match($statusKey) {
                 "active"  => "badge-active",
-                "pending" => "badge-pending",
-                "expired" => "badge-terminated",
+                "pending", "grace" => "badge-pending",
+                "expired", "redemption" => "badge-terminated",
                 default   => "badge-cancelled",
             };
+            $statusIcon = [
+                "active" => "fa-check-circle",
+                "pending" => "fa-hourglass-half",
+                "grace" => "fa-clock",
+                "redemption" => "fa-exclamation-triangle",
+                "expired" => "fa-times-circle",
+                "cancelled" => "fa-ban",
+                "transferred_away" => "fa-exchange-alt",
+            ][$statusKey] ?? "fa-circle";
             @endphp
             <tr>
                 <td style="font-family:monospace;font-size:13px;font-weight:500;">{{ $domain->domain }}</td>
@@ -95,19 +111,21 @@
                     @if($expirySoon) <small style="font-size:11px;">{{ __('admin.domains.expiry_soon') }}</small> @endif
                     @if($expired) <small style="font-size:11px;">{{ __('admin.domains.expiry_past') }}</small> @endif
                 </td>
-                <td><span class="badge {{ $badgeClass }}">{{ status_label($domain->status ?? "") }}</span></td>
-                <td style="display:flex;gap:6px;">
-                    <a href="{{ route("admin.domains.show", $domain) }}" class="btn btn-default btn-xs">{{ __('common.actions.view') }}</a>
-                    <form method="POST" action="{{ route('admin.domains.destroy', $domain) }}" style="display:inline;" onsubmit="return pnConfirm(event, @js(__('admin.domains.delete_confirm', ['domain' => $domain->domain])))">
-                        @csrf
-                        @method('DELETE')
-                        <button type="submit" class="btn btn-danger btn-xs">{{ __('admin.domains.delete') }}</button>
-                    </form>
+                <td><span class="badge {{ $badgeClass }}" style="display:inline-flex;align-items:center;gap:5px;"><i class="fas {{ $statusIcon }}" aria-hidden="true"></i>{{ status_label($domain->status ?? "") }}</span></td>
+                <td style="white-space:nowrap;">
+                    <div style="display:flex;gap:6px;align-items:center;">
+                        <a href="{{ route("admin.domains.show", $domain) }}" class="btn btn-default btn-xs" title="{{ __('common.actions.view') }}"><i class="fas fa-eye" aria-hidden="true"></i> {{ __('common.actions.view') }}</a>
+                        <form method="POST" action="{{ route('admin.domains.destroy', $domain) }}" style="display:inline;" onsubmit="return pnConfirm(event, @js(__('admin.domains.delete_confirm', ['domain' => $domain->domain])))">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="btn btn-danger btn-xs" title="{{ __('admin.domains.delete') }}"><i class="fas fa-trash-alt" aria-hidden="true"></i> {{ __('admin.domains.delete') }}</button>
+                        </form>
+                    </div>
                 </td>
             </tr>
             @empty
             <tr>
-                <td colspan="7" style="text-align:center;padding:32px;color:#999;">{{ __('admin.domains.no_domains') }}</td>
+                <td colspan="7" style="text-align:center;padding:32px;color:#999;"><i class="fas fa-globe" style="font-size:22px;opacity:.35;display:block;margin-bottom:8px;" aria-hidden="true"></i>{{ __('admin.domains.no_domains') }}</td>
             </tr>
             @endforelse
         </tbody>
