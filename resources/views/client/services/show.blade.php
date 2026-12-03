@@ -74,6 +74,8 @@
     // The usage strip, for every module that reports live usage (Panelica,
     // HestiaCP, aaPanel), not only Panelica.
     $hasLiveUsage = $panelModule && (method_exists($panelModule, 'liveUsage') || $panelModule instanceof \App\Contracts\ModuleUsageInterface);
+    $usesModuleMetrics = $panelModule instanceof \App\Contracts\ModuleUsageInterface;
+    $usagePreview = $usesModuleMetrics ? app(\App\Services\Module\ModuleUsage::class)->metrics($panelModule) : [];
     $feat = $hostingFeatures ?? [];
     // Full control-panel tool set. `route` null = not built yet (shown as Soon).
     $tools = [
@@ -127,6 +129,7 @@
 {{-- Resource strip --}}
 @if($hasLiveUsage && $st === 'active')
 <div class="sv-res">
+    @unless($usesModuleMetrics)
     <div class="sv-metric" id="m-cpu" style="display:none">
         <div class="sv-mtop"><span class="sv-mic" style="background:rgba(99,102,241,.14);color:#6366f1"><i class="ri-cpu-line"></i></span><span class="sv-mlabel">{{ __('client.hosting.dashboard.cpu') }}</span></div>
         <div class="sv-mval"><span data-v>0</span><small>%</small></div>
@@ -152,7 +155,20 @@
         <div class="sv-mval"><span data-v>&hellip;</span></div>
         <div class="sv-mbar" style="visibility:hidden"><div class="sv-mfill"></div></div>
     </div>
-    <div id="m-extra" style="display:contents"></div>
+    @endunless
+    <div id="m-extra" style="display:contents">
+        @foreach($usagePreview as $metric)
+        @php
+            $previewLabel = \Illuminate\Support\Facades\Lang::has($metric['label']) ? __($metric['label']) : $metric['label'];
+            $previewIcon = $metric['icon_client'] ?: (str_starts_with((string) $metric['icon'], 'ri-') ? $metric['icon'] : 'ri-bar-chart-line');
+        @endphp
+        <div class="sv-metric">
+            <div class="sv-mtop"><span class="sv-mic" style="background:rgba(59,130,246,.14);color:#3b82f6"><i class="{{ $previewIcon }}"></i></span><span class="sv-mlabel">{{ $previewLabel }}</span></div>
+            <div class="sv-mval"><span data-v>&hellip;</span></div>
+            <div class="sv-mbar"><div class="sv-mfill" style="width:0;background:#3b82f6"></div></div>
+        </div>
+        @endforeach
+    </div>
 </div>
 @endif
 
