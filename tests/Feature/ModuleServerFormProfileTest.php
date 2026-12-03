@@ -17,7 +17,7 @@ use Tests\TestCase;
  * A module that authenticates with one key: the server form should show only
  * the fields it uses, driven by the contract rather than a core module list.
  */
-final class ProfileTestModule implements ServerModuleInterface, ModuleServerFormInterface
+class ProfileTestModule implements ServerModuleInterface, ModuleServerFormInterface
 {
     public function create(Service $service): array
     {
@@ -83,6 +83,14 @@ final class ProfileTestModule implements ServerModuleInterface, ModuleServerForm
     }
 }
 
+final class EmptyProfileTestModule extends ProfileTestModule
+{
+    public function serverFormProfile(): array
+    {
+        return [];
+    }
+}
+
 final class ModuleServerFormProfileTest extends TestCase
 {
     protected function setUp(): void
@@ -90,6 +98,20 @@ final class ModuleServerFormProfileTest extends TestCase
         parent::setUp();
 
         app(ModuleRegistry::class)->registerServer('profiletest', ProfileTestModule::class);
+    }
+
+    public function test_a_module_without_a_profile_adds_nothing_to_the_form(): void
+    {
+        app(ModuleRegistry::class)->registerServer('emptyprofiletest', EmptyProfileTestModule::class);
+        $admin = Admin::factory()->create([
+            'role_id' => AdminRole::factory()->fullAdmin()->create()->id,
+        ]);
+
+        $page = $this->actingAs($admin)->get(route('admin.config.servers'))->getContent();
+
+        self::assertStringNotContainsString('"emptyprofiletest":{', $page);
+        // The built-in tuning is untouched.
+        self::assertStringContainsString('"custom"', $page);
     }
 
     public function test_the_module_profile_is_rendered_for_the_server_form(): void

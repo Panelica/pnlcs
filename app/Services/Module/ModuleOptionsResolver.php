@@ -2,8 +2,11 @@
 
 namespace App\Services\Module;
 
+use App\Contracts\ModuleOptionSourceInterface;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use ReflectionException;
+use ReflectionMethod;
 use Throwable;
 
 /**
@@ -42,12 +45,7 @@ final class ModuleOptionsResolver
             if ($source === '') {
                 continue;
             }
-            if (! is_callable([$module, $source])) {
-                Log::warning('Module options source is not callable', [
-                    'module' => $module::class,
-                    'source' => $source,
-                ]);
-
+            if (! $this->allowed($module, $source)) {
                 continue;
             }
 
@@ -88,6 +86,60 @@ final class ModuleOptionsResolver
         }
 
         return $options;
+    }
+
+    /**
+     * A source must be declared, callable and side-effect-safe in shape.
+     * Anything else fails closed: the static options stay and a typo cannot
+     * reach an unrelated public method.
+     */
+    private function allowed(object $module, string $source): bool
+    {
+        if (! $module instanceof ModuleOptionSourceInterface) {
+            Log::warning('Module does not declare option sources', [
+                'module' => $module::class,
+                'source' => $source,
+            ]);
+
+            return false;
+        }
+
+        try {
+            $declared = array_map('strval', $module->optionSources());
+        } catch (Throwable $exception) {
+            Log::warning('Module option source declaration failed', [
+                'module' => $module::class,
+                'error' => $exception::class,
+            ]);
+
+            return false;
+        }
+
+        if (! in_array($source, $declared, true)) {
+            Log::warning('Module option source is not declared', [
+                'module' => $module::class,
+                'source' => $source,
+            ]);
+
+            return false;
+        }
+
+        try {
+            $method = new ReflectionMethod($module, $source);
+        } catch (ReflectionException) {
+            return false;
+        }
+
+        if (! $method->isPublic() || $method->isStatic() || $method->getNumberOfRequiredParameters() > 0) {
+            Log::warning('Module option source has an unsafe shape', [
+                'module' => $module::class,
+                'source' => $source,
+            ]);
+
+            return false;
+        }
+
+        return true;
     }
 
     /**

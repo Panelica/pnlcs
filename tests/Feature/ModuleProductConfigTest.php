@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Contracts\ModuleConfigProviderInterface;
+use App\Contracts\ModuleOptionSourceInterface;
 use App\Contracts\ServerModuleInterface;
 use App\Models\Admin;
 use App\Models\AdminRole;
@@ -16,7 +17,7 @@ use App\Services\Module\ModuleConfigService;
 use App\Services\Module\ModuleRegistry;
 use Tests\TestCase;
 
-final class AcmeProductTestModule implements ModuleConfigProviderInterface, ServerModuleInterface
+final class AcmeProductTestModule implements ModuleConfigProviderInterface, ModuleOptionSourceInterface, ServerModuleInterface
 {
     public function create(Service $service): array
     {
@@ -85,6 +86,12 @@ final class AcmeProductTestModule implements ModuleConfigProviderInterface, Serv
     public function listRegions(): array
     {
         return ['eu' => 'Europe', 'us' => 'United States'];
+    }
+
+    /** @return list<string> */
+    public function optionSources(): array
+    {
+        return ['listRegions'];
     }
 
     public function credentialRequirement(): array
