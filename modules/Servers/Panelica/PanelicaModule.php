@@ -3,6 +3,8 @@
 namespace Modules\Servers\Panelica;
 
 use App\Contracts\HostsAccountDomains;
+use App\Contracts\ModuleConfigProviderInterface;
+use App\Contracts\ModuleProductPanelInterface;
 use App\Contracts\ServiceAddonModuleInterface;
 use App\Enums\ServiceStatus;
 use App\Models\DockerAppCredential;
@@ -10,6 +12,7 @@ use App\Models\Product;
 use App\Models\Server;
 use App\Models\Service;
 use App\Support\Addons\AddonInstruction;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
@@ -17,7 +20,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Modules\Servers\AbstractServerModule;
 
-class PanelicaModule extends AbstractServerModule implements HostsAccountDomains, ServiceAddonModuleInterface
+class PanelicaModule extends AbstractServerModule implements HostsAccountDomains, ServiceAddonModuleInterface, ModuleConfigProviderInterface, ModuleProductPanelInterface
 {
     /**
      * Seconds to wait for the panel to accept a connection. A customer's page
@@ -106,6 +109,144 @@ class PanelicaModule extends AbstractServerModule implements HostsAccountDomains
         // Credentials are entered through the standard server fields:
         //   Port -> 8443, Password -> API Key (pk_live_...), Access Hash -> API Secret (sk_live_...).
         return [];
+    }
+
+    /**
+     * Platform schema: the TLS switch the server form used to hardcode.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function configSchema(string $scope): array
+    {
+        if (strtolower(trim($scope)) !== 'server') {
+            return [];
+        }
+
+        return [
+            ['name' => 'verify_tls', 'label' => __('admin.servers.verify_tls'), 'type' => 'bool'],
+        ];
+    }
+
+    /**
+     * Panelica keeps its credentials in the standard server columns.
+     *
+     * @return array<string, mixed>
+     */
+    public function credentialRequirement(): array
+    {
+        return ['kind' => 'none', 'required' => false, 'fields' => []];
+    }
+
+    /**
+     * The Panelica card also configures products without a module and Custom.
+     */
+    public function productPanelAppliesTo(string $serverType): bool
+    {
+        return in_array(strtolower(trim($serverType)), ['', 'custom', 'panelica'], true);
+    }
+
+    public function productPanel(Product $product): ?Htmlable
+    {
+        $config = $product->config_options;
+        if (is_string($config)) {
+            $config = json_decode($config, true);
+        }
+
+        $plans = [];
+        $templates = [];
+        $server = Server::query()->where('type', 'panelica')->where('active', true)->first();
+        if ($server !== null) {
+            try {
+                $plans = $this->listPlans($server);
+            } catch (\Throwable) {
+                $plans = [];
+            }
+            try {
+                $templates = $this->appTemplates($server);
+            } catch (\Throwable) {
+                $templates = [];
+            }
+        }
+
+        return view()->file(__DIR__.'/resources/views/product-panel.blade.php', [
+            'product' => $product,
+            'cfg' => is_array($config) ? $config : [],
+            'panelicaPlans' => $plans,
+            'panelicaTemplates' => $templates,
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     * @return array<string, string>
+     */
+    public function validateProductPanel(array $input, ?Product $product = null): array
+    {
+        if (! isset($input['res_section'])) {
+            return [];
+        }
+
+        $sellsApps = filter_var($input['panelica_container_plan'] ?? false, FILTER_VALIDATE_BOOLEAN)
+            || filter_var($input['panelica_app_choose'] ?? false, FILTER_VALIDATE_BOOLEAN)
+            || trim((string) ($input['panelica_app_template'] ?? '')) !== '';
+        $maxContainers = (int) ($input['res_max_containers'] ?? 0);
+
+        return $sellsApps && $maxContainers === 0
+            ? ['res_max_containers' => __('admin.products.container_plan_needs_containers')]
+            : [];
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     */
+    public function saveProductPanel(Product $product, array $input): void
+    {
+        if (! isset($input['res_section'])) {
+            return;
+        }
+
+        $config = $product->config_options;
+        if (is_string($config)) {
+            $config = json_decode($config, true);
+        }
+        $config = is_array($config) ? $config : [];
+
+        foreach ([
+            'res_disk_mb', 'res_bandwidth_mb', 'res_max_domains', 'res_max_subdomains',
+            'res_max_email', 'res_max_db', 'res_max_ftp', 'res_max_cron', 'res_max_containers',
+            'res_cpu_percent', 'res_memory_mb', 'res_process_limit', 'res_io_mbs', 'res_iops',
+            'res_network_mbit', 'res_inode_quota', 'res_php_memory_mb', 'res_php_exec', 'res_php_upload',
+        ] as $key) {
+            $value = $input[$key] ?? null;
+            if ($value !== null && $value !== '') {
+                $config[$key] = (int) $value;
+            }
+        }
+
+        $config['res_ssh_level'] = (string) ($input['res_ssh_level'] ?? 'none');
+        $config['res_quota_mode'] = (string) ($input['res_quota_mode'] ?? 'strict');
+        $config['res_modsec'] = (string) ($input['res_modsec'] ?? 'on');
+        $config['res_backup'] = (string) ($input['res_backup'] ?? 'on');
+        $config['res_managed'] = filter_var($input['res_managed'] ?? false, FILTER_VALIDATE_BOOLEAN) ? 1 : 0;
+
+        $appTemplate = strtolower(trim((string) ($input['panelica_app_template'] ?? '')));
+        if ($appTemplate !== '' && preg_match('/^[a-z0-9][a-z0-9._-]*$/', $appTemplate)) {
+            $config['panelica_app_template'] = $appTemplate;
+        } else {
+            unset($config['panelica_app_template']);
+        }
+
+        $config['panelica_container_plan'] = filter_var($input['panelica_container_plan'] ?? false, FILTER_VALIDATE_BOOLEAN) ? 1 : 0;
+        $config['panelica_app_choose'] = filter_var($input['panelica_app_choose'] ?? false, FILTER_VALIDATE_BOOLEAN) ? 1 : 0;
+
+        $planId = trim((string) ($input['panelica_plan_id'] ?? ''));
+        if ($planId !== '') {
+            $config['panelica_plan_id'] = $planId;
+        } else {
+            unset($config['panelica_plan_id']);
+        }
+
+        $product->update(['config_options' => $config]);
     }
 
     // -------------------------------------------------------------------------

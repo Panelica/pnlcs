@@ -501,43 +501,11 @@ class ProductController extends Controller
         $currencies = Currency::all();
         $pricing = Pricing::where('type', 'product')->where('rel_id', $product->id)->get()->keyBy('currency_id');
 
-        // Best-effort: load panel plans for the Panelica plan dropdown, and the
-        // app catalogue for the App Hosting dropdown. Both fall back to a plain
-        // text field in the view when the panel cannot be reached.
-        $panelicaPlans = [];
-        $panelicaTemplates = [];
-        $server = Server::where('type', 'panelica')->where('active', true)->first();
-        if ($server) {
-            $module = null;
-            try {
-                $module = app(ModuleRegistry::class)->getServerModule('panelica');
-            } catch (\Throwable $e) {
-                $module = null;
-            }
-            if ($module && method_exists($module, 'listPlans')) {
-                try {
-                    $panelicaPlans = $module->listPlans($server);
-                } catch (\Throwable $e) {
-                    $panelicaPlans = [];
-                }
-            }
-            if ($module && method_exists($module, 'appTemplates')) {
-                try {
-                    $panelicaTemplates = $module->appTemplates($server);
-                } catch (\Throwable $e) {
-                    $panelicaTemplates = [];
-                }
-            }
-        }
-
-
         return view('admin.products.edit', [
             'product' => $product,
             'groups' => $groups,
             'currencies' => $currencies,
             'pricing' => $pricing,
-            'panelicaPlans' => $panelicaPlans,
-            'panelicaTemplates' => $panelicaTemplates,
             'serverModules' => app(ModuleRegistry::class)->serverModuleNames(),
             'sslModules' => app(ModuleRegistry::class)->sslModuleNames(),
             'serverGroups' => ServerGroup::orderBy('name')->get(),
@@ -685,65 +653,6 @@ class ProductController extends Controller
 
         if ($proxmoxConfig !== null) {
             $product->update(['config_options' => array_merge($this->productConfig($product->fresh()), $proxmoxConfig)]);
-        }
-
-        // Panelica managed resources -> merged into config_options (preserves
-        // feature text f1..f7 and any other existing keys). res_* are the
-        // Panelica panel's limits, so only a Panelica product may set them: the
-        // form hides the card for every other module (and for SSL), and a
-        // request that still carries it must not give them Panelica limits.
-        if ($request->boolean('res_section')
-            && strtolower((string) ($validated['type'] ?? $product->type)) !== 'ssl'
-            && in_array(strtolower((string) $product->server_type), ['', 'custom', 'panelica'], true)) {
-            $config = is_string($product->config_options)
-                ? (json_decode($product->config_options, true) ?: [])
-                : ($product->config_options ?? []);
-            foreach ([
-                'res_disk_mb', 'res_bandwidth_mb', 'res_max_domains', 'res_max_subdomains',
-                'res_max_email', 'res_max_db', 'res_max_ftp', 'res_max_cron', 'res_max_containers',
-                'res_cpu_percent', 'res_memory_mb', 'res_process_limit', 'res_io_mbs', 'res_iops',
-                'res_network_mbit', 'res_inode_quota', 'res_php_memory_mb', 'res_php_exec', 'res_php_upload',
-            ] as $k) {
-                $v = $request->input($k);
-                if ($v !== null && $v !== '') {
-                    $config[$k] = (int) $v;
-                }
-            }
-            $config['res_ssh_level'] = $request->input('res_ssh_level', 'none');
-            $config['res_quota_mode'] = $request->input('res_quota_mode', 'strict');
-            $config['res_modsec'] = $request->input('res_modsec', 'on');
-            $config['res_backup'] = $request->input('res_backup', 'on');
-            $config['res_managed'] = $request->boolean('res_managed') ? 1 : 0;
-            // App Hosting: the app the order installs. Empty means regular hosting.
-            $appTpl = strtolower(trim((string) $request->input('panelica_app_template', '')));
-            if ($appTpl !== '' && preg_match('/^[a-z0-9][a-z0-9._-]*$/', $appTpl)) {
-                $config['panelica_app_template'] = $appTpl;
-            } else {
-                unset($config['panelica_app_template']);
-            }
-            $config['panelica_container_plan'] = $request->boolean('panelica_container_plan') ? 1 : 0;
-            $config['panelica_app_choose'] = $request->boolean('panelica_app_choose') ? 1 : 0;
-
-            // A product that sells container apps while its plan forbids
-            // containers is not a configuration, it is a trap: the customer
-            // pays, the panel refuses the app, the account is rolled back, and
-            // the error surfaces as a cryptic log line three screens away.
-            // The form warns about this in grey text; a warning nobody has to
-            // read is not a gate. Saved with 0, exactly that happened live.
-            $sellsApps = $config['panelica_container_plan'] || $config['panelica_app_choose']
-                || ($config['panelica_app_template'] ?? '') !== '';
-            $maxContainers = (int) ($config['res_max_containers'] ?? 0);
-            if ($sellsApps && $maxContainers === 0) {
-                return back()->withInput()
-                    ->with('error', __('admin.products.container_plan_needs_containers'));
-            }
-            $planId = trim((string) $request->input('panelica_plan_id', ''));
-            if ($planId !== '') {
-                $config['panelica_plan_id'] = $planId;
-            } else {
-                unset($config['panelica_plan_id']);
-            }
-            $product->update(['config_options' => $config]);
         }
 
         // A product that has just become an SSL certificate keeps none of the
