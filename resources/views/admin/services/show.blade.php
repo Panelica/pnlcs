@@ -214,35 +214,54 @@
 </details>
 
 @if($service->usageMetricRows->isNotEmpty())
+@php
+    $capacityMetrics = $service->usageMetricRows->where('unit', 'bytes');
+    $counterMetrics = $service->usageMetricRows->where('unit', '!=', 'bytes');
+    $capacityColors = ['#3b82f6', '#8b5cf6', '#0ea5e9', '#10b981'];
+@endphp
 <div class="card" style="margin-bottom:15px;">
     <div class="card-header"><strong><i class="fas fa-chart-pie" style="color:#337ab7;margin-right:7px;" aria-hidden="true"></i>{{ __('admin.services.resource_usage') }}</strong></div>
-    <div class="card-body" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px;">
-        @php $capacityIndex = 0; @endphp
-        @foreach($service->usageMetricRows as $metric)
-        @php
-            $metricLabel = \Illuminate\Support\Facades\Lang::has($metric->label) ? __($metric->label) : $metric->label;
-            $used = $metric->used;
-            $limit = $metric->limit;
-            $pct = $used !== null && $limit !== null && $limit > 0 ? min(100, ($used / $limit) * 100) : 0;
-            $usedText = $used === null ? '—' : ($metric->unit === 'bytes' ? mb_fmt($used / 1048576) : number_format($used));
-            $limitText = $metric->unit === 'percent' ? '%' : ($metric->unit === 'bytes' ? ($limit !== null && $limit > 0 ? mb_fmt($limit / 1048576) : '∞') : ($limit !== null && $limit > 0 ? number_format($limit) : '∞'));
-            $isCapacity = $metric->unit === 'bytes';
-            $capacityColors = ['#3b82f6', '#8b5cf6', '#0ea5e9', '#10b981'];
-            $barColor = $pct >= 95 ? '#ef4444' : ($pct >= 80 ? '#f59e0b' : $capacityColors[$capacityIndex % count($capacityColors)]);
-            if ($isCapacity) { $capacityIndex++; }
-        @endphp
-        <div>
-            <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px;gap:10px;">
-                <span style="color:#777;"><i class="fas {{ $metric->icon ?: 'fa-chart-bar' }}" style="margin-right:5px;" aria-hidden="true"></i>{{ $metricLabel }}</span>
-                <span style="font-weight:600;white-space:nowrap;">{{ $usedText }}@if($isCapacity) / {{ $limitText }} @endif</span>
+    <div class="card-body">
+        @if($capacityMetrics->isNotEmpty())
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+            @foreach($capacityMetrics as $metric)
+            @php
+                $metricLabel = \Illuminate\Support\Facades\Lang::has($metric->label) ? __($metric->label) : $metric->label;
+                $used = $metric->used;
+                $limit = $metric->limit;
+                $pct = $used !== null && $limit !== null && $limit > 0 ? min(100, ($used / $limit) * 100) : 0;
+                $usedText = $used === null ? '—' : mb_fmt($used / 1048576);
+                $limitText = $limit !== null && $limit > 0 ? mb_fmt($limit / 1048576) : '∞';
+                $barColor = $pct >= 95 ? '#ef4444' : ($pct >= 80 ? '#f59e0b' : $capacityColors[$loop->index % count($capacityColors)]);
+            @endphp
+            <div>
+                <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px;gap:10px;">
+                    <span style="color:#777;"><i class="fas {{ $metric->icon ?: 'fa-chart-bar' }}" style="margin-right:5px;" aria-hidden="true"></i>{{ $metricLabel }}</span>
+                    <span style="font-weight:600;white-space:nowrap;">{{ $usedText }} / {{ $limitText }}</span>
+                </div>
+                <div style="background:#e9e9e9;border-radius:3px;height:12px;">
+                    <div style="height:12px;border-radius:3px;background:{{ $barColor }};width:{{ $pct }}%;"></div>
+                </div>
             </div>
-            @if($isCapacity)
-            <div style="background:#e9e9e9;border-radius:3px;height:12px;">
-                <div style="height:12px;border-radius:3px;background:{{ $barColor }};width:{{ $pct }}%;"></div>
-            </div>
-            @endif
+            @endforeach
         </div>
-        @endforeach
+        @endif
+        @if($counterMetrics->isNotEmpty())
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;{{ $capacityMetrics->isNotEmpty() ? 'margin-top:16px;padding-top:14px;border-top:1px solid #eee;' : '' }}">
+            @foreach($counterMetrics as $metric)
+            @php
+                $metricLabel = \Illuminate\Support\Facades\Lang::has($metric->label) ? __($metric->label) : $metric->label;
+                $usedText = $metric->used === null ? '—' : number_format((int) $metric->used);
+                $limitText = $metric->limit !== null && $metric->limit > 0 ? ' / '.number_format((int) $metric->limit) : '';
+            @endphp
+            <div style="display:flex;align-items:center;gap:8px;font-size:13px;">
+                <i class="fas {{ $metric->icon ?: 'fa-chart-bar' }}" style="color:#6b7280;" aria-hidden="true"></i>
+                <span style="color:#777;">{{ $metricLabel }}</span>
+                <strong style="margin-left:auto;">{{ $usedText }}{{ $limitText }}</strong>
+            </div>
+            @endforeach
+        </div>
+        @endif
     </div>
 </div>
 @elseif($service->disk_limit > 0 || $service->bw_limit > 0 || $service->disk_usage > 0 || $service->bw_usage > 0)
