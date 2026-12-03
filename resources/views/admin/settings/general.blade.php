@@ -420,6 +420,20 @@
         </div>
     </div>
 
+    {{-- The contact form's own spam screens (App\Services\FormSpamGuard), which
+         involve nobody else. The honeypot needs no switch; the minimum fill
+         time is here because what counts as too fast is the operator's call. --}}
+    <div class="card" data-tab="security" id="settings-form_guard" style="margin-bottom:15px;">
+        <div class="card-header"><strong>{{ __('admin.settings.form_guard') }}</strong></div>
+        <div class="card-body">
+            <div class="form-group" style="max-width:50%;">
+                <label class="form-label" for="form-guard-min-seconds">{{ __('admin.settings.form_guard_min_seconds') }}</label>
+                <input type="number" id="form-guard-min-seconds" name="FormGuardMinSeconds" value="{{ $settings['FormGuardMinSeconds'] ?? '0' }}" class="form-control" min="0" max="{{ \App\Services\FormSpamGuard::MAX_MIN_SECONDS }}">
+            </div>
+            <div style="font-size:12px;color:#777;margin-top:8px;">{{ __('admin.settings.form_guard_hint') }}</div>
+        </div>
+    </div>
+
     {{-- The seller's registered identity. A contract, an official invoice and
          the contact page all name it, and they read these same fields so the
          three can never disagree. --}}

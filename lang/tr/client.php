@@ -619,6 +619,7 @@ return [
         'national_id' => 'T.C. kimlik numarası',
         'company' => 'Şirket',
         'optional' => 'isteğe bağlı',
+        'leave_blank' => 'Bu alanı boş bırakın',
         'phone' => 'Telefon',
     ],
     'form.optional' => 'isteğe bağlı',
