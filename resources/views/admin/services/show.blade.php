@@ -296,17 +296,17 @@
             </div>
             {{-- The reason travels with the suspension: the customer sees it on the service page and in the email,
                  the next member of staff on this page. The button sits on the left, the field fills the rest. --}}
-            <form method="POST" action="{{ route('admin.services.module-action', [$service, 'suspend']) }}" onsubmit="return pnConfirm(event, @js(__('admin.services.confirm_suspend')))" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:760px;">
+            <form method="POST" action="{{ route('admin.services.module-action', [$service, 'suspend']) }}" onsubmit="return pnConfirm(event, @js(__('admin.services.confirm_suspend')))" style="display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px;align-items:center;max-width:760px;">
                 @csrf
-                <button type="submit" class="btn btn-warning btn-sm" style="flex:0 0 auto;" title="{{ __('admin.services.suspend') }}"><i class="fas fa-user-slash" aria-hidden="true"></i> {{ __('admin.services.suspend') }}</button>
-                <input type="text" name="reason" maxlength="255" class="form-control input-sm" style="flex:1 1 320px;height:32px;" placeholder="{{ __('admin.services.suspend_reason_placeholder') }}" aria-label="{{ __('admin.services.suspend_reason_placeholder') }}">
+                <button type="submit" class="btn btn-warning btn-sm" style="width:100%;white-space:nowrap;" title="{{ __('admin.services.suspend') }}"><i class="fas fa-user-slash" aria-hidden="true"></i> {{ __('admin.services.suspend') }}</button>
+                <input type="text" name="reason" maxlength="255" class="form-control input-sm" style="width:100%;height:32px;" placeholder="{{ __('admin.services.suspend_reason_placeholder') }}" aria-label="{{ __('admin.services.suspend_reason_placeholder') }}">
             </form>
             @if($moduleScreen['change_password'] ?? true)
             {{-- The second field/button pair gets its own line for the same reason. --}}
-            <form method="POST" action="{{ route('admin.services.module-action', [$service, 'changepassword']) }}" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:760px;">
+            <form method="POST" action="{{ route('admin.services.module-action', [$service, 'changepassword']) }}" style="display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px;align-items:center;max-width:760px;">
                 @csrf
-                <button type="submit" class="btn btn-default btn-sm" style="flex:0 0 auto;" title="{{ __('admin.services.change_password') }}"><i class="fas fa-key" aria-hidden="true"></i> {{ __('admin.services.change_password') }}</button>
-                <input type="password" name="password" placeholder="{{ __('admin.services.new_password') }}" required minlength="6" class="form-control" style="flex:1 1 320px;height:32px;font-size:13px;">
+                <button type="submit" class="btn btn-default btn-sm" style="width:100%;white-space:nowrap;" title="{{ __('admin.services.change_password') }}"><i class="fas fa-key" aria-hidden="true"></i> {{ __('admin.services.change_password') }}</button>
+                <input type="password" name="password" placeholder="{{ __('admin.services.new_password') }}" required minlength="6" class="form-control" style="width:100%;height:32px;font-size:13px;">
             </form>
             @endif
         </div>
