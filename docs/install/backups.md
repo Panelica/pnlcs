@@ -3,7 +3,8 @@
 ## The database, every night
 
 PNLCS backs its database up by itself. The scheduled task `pnlcs:db-backup`
-runs **every day at 04:30** (through the [cron runner](native.md#13-schedule-the-cron-runner),
+runs **ninety minutes before the daily billing run**, 04:30 by default
+(through the [cron runner](native.md#13-schedule-the-cron-runner),
 or the scheduler inside the Docker container), writes a gzip file and keeps the
 most recent ones.
 

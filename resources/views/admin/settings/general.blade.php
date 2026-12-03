@@ -673,6 +673,21 @@
                 <input type="number" id="invoice-days-before-due" name="InvoiceDaysBeforeDue" value="{{ $settings['InvoiceDaysBeforeDue'] ?? '14' }}" class="form-control" min="0" max="365">
             </div>
             <div class="form-group" style="margin-top:10px;max-width:50%;">
+                @php
+                    $billingZone = (string) config('app.timezone', 'UTC');
+                    $displayZone = (string) ($settings['Timezone'] ?? '') ?: $billingZone;
+                    $billingLocal = $displayZone === $billingZone ? null : \App\Support\BillingSchedule::startIn($displayZone);
+                @endphp
+                <label class="form-label" for="billing-run-time">{{ __('admin.settings.billing_run_time', ['timezone' => $billingZone]) }}</label>
+                <input type="time" id="billing-run-time" name="BillingRunTime" value="{{ \App\Support\BillingSchedule::start() }}" class="form-control" required>
+                <small style="color:#777;">
+                    {{ __('admin.settings.billing_run_time_hint') }}
+                    @if($billingLocal !== null)
+                        {{ __('admin.settings.billing_run_time_local', ['time' => $billingLocal, 'timezone' => $displayZone]) }}
+                    @endif
+                </small>
+            </div>
+            <div class="form-group" style="margin-top:10px;max-width:50%;">
                 <label class="form-label" for="consolidated-billing-day">{{ __('admin.settings.consolidated_billing_day') }}</label>
                 <select id="consolidated-billing-day" name="ConsolidatedBillingDay" class="form-control">
                     <option value="0">{{ __('admin.settings.consolidated_billing_off') }}</option>

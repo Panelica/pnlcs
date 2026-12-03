@@ -12,32 +12,43 @@ line to add there.
 
 ## What runs, and when
 
-Times are the server's time zone.
+Times are in the application time zone, UTC unless `config/app.php` has been
+changed.
 
 ### Billing
 
+The daily billing chain starts at **Setup → General Settings → Invoicing →
+Daily billing run starts at**, 06:00 unless changed. The nine rows below
+marked `start ±N` move with that setting, each keeping its distance from the
+start in minutes; the clock times shown are the defaults.
+
+A start from 22:30 to 23:14 puts midnight between the card charge and the
+suspension or the late fee. Those two go by calendar date, so they would run
+for a date whose card charge is still almost a day away — the reverse of the
+order the chain exists to keep. Pick an earlier start, or one from 23:15 on.
+
 | Command | When | What it does |
 |---|---|---|
-| `pnlcs:included-domains` | daily 05:50 | Renews at the registrar the domains a product renews free (14 days before they are due), and gives a domain its list price back once its service no longer qualifies |
-| `pnlcs:generate-invoices` | daily 06:00 | Raises renewal invoices for services, addons and domains coming due |
-| `pnlcs:mark-overdue` | daily 06:30 | Marks unpaid invoices past their due date as overdue |
-| `pnlcs:auto-charge` | daily 06:45 | Charges stored cards for due invoices; does nothing until **Automatic Payment** is switched on (**Setup → General Settings**) |
+| `pnlcs:included-domains` | daily 05:50 (start -10) | Renews at the registrar the domains a product renews free (14 days before they are due), and gives a domain its list price back once its service no longer qualifies |
+| `pnlcs:generate-invoices` | daily 06:00 (the start) | Raises renewal invoices for services, addons and domains coming due |
+| `pnlcs:mark-overdue` | daily 06:30 (start +30) | Marks unpaid invoices past their due date as overdue |
+| `pnlcs:auto-charge` | daily 06:45 (start +45) | Charges stored cards for due invoices; does nothing until **Automatic Payment** is switched on (**Setup → General Settings**) |
 | `pnlcs:auto-charge --rescue` | every 15 minutes | Finishes card charges a crashed run left halfway; does nothing while automatic payment is off |
-| `pnlcs:apply-late-fees` | daily 07:30 | Adds late fees to overdue invoices, if late fees are set up |
-| `pnlcs:payment-reminders` | daily 08:00 | Emails reminders for invoices coming due and overdue |
-| `pnlcs:renewal-notice` | daily 09:30 | On the **renewal notice day**, emails each customer what the next billing day will invoice; does nothing on other days, or without a consolidated billing day (**Setup → General Settings**). `--dry-run` lists it on any day |
+| `pnlcs:apply-late-fees` | daily 07:30 (start +90) | Adds late fees to overdue invoices, if late fees are set up |
+| `pnlcs:payment-reminders` | daily 08:00 (start +120) | Emails reminders for invoices coming due and overdue |
+| `pnlcs:renewal-notice` | daily 09:30 (start +210) | On the **renewal notice day**, emails each customer what the next billing day will invoice; does nothing on other days, or without a consolidated billing day (**Setup → General Settings**). `--dry-run` lists it on any day |
 | `pnlcs:unsuspend-on-payment` | every 30 minutes | Unsuspends services whose invoice has been paid |
 | `pnlcs:cc-expiry-alerts` | monthly | Tells customers whose stored card is about to expire |
 | `pnlcs:detach-payment-methods` | every 5 minutes | Asks the gateway to forget cards customers removed |
-| `pnlcs:currency-update` | daily 05:30 | Updates exchange rates (setting `currency_auto_update`; `--force` runs it anyway) |
-| `pnlcs:tax-rates-update` | daily 05:20 | Writes the standard VAT rate of each EU country on its default tax rule, from the European Commission's database (setting `TaxRatesAutoUpdate`, off by default; `--dry-run` shows the differences, `--force` runs it anyway). The shop's own country is reported, never changed |
+| `pnlcs:currency-update` | daily 05:30 (start -30) | Updates exchange rates (setting `currency_auto_update`; `--force` runs it anyway) |
+| `pnlcs:tax-rates-update` | daily 05:20 (start -40) | Writes the standard VAT rate of each EU country on its default tax rule, from the European Commission's database (setting `TaxRatesAutoUpdate`, off by default; `--dry-run` shows the differences, `--force` runs it anyway). The shop's own country is reported, never changed |
 
 ### Services
 
 | Command | When | What it does |
 |---|---|---|
-| `pnlcs:auto-suspend` | daily 07:00 | Suspends services whose invoices stayed unpaid past the grace period |
-| `pnlcs:auto-terminate` | daily 08:00 | Terminates long-suspended services; does nothing until **auto-termination** is switched on (**Setup → General Settings → Automation**). A product with **notice days** has its customer emailed the date the service ends that many days ahead, and the service is not terminated before that date |
+| `pnlcs:auto-suspend` | daily 07:00 (start +60) | Suspends services whose invoices stayed unpaid past the grace period |
+| `pnlcs:auto-terminate` | daily 08:00 (start +120) | Terminates long-suspended services; does nothing until **auto-termination** is switched on (**Setup → General Settings → Automation**). A product with **notice days** has its customer emailed the date the service ends that many days ahead, and the service is not terminated before that date |
 | `pnlcs:process-cancellations` | daily 02:00 | Carries out cancellation requests that are due |
 | `pnlcs:module-queue` | every 5 minutes | Retries server actions that failed, with increasing delays |
 | `pnlcs:usage-polling` | hourly | Reads disk and bandwidth use from the servers, for overage billing |
@@ -58,7 +69,7 @@ Times are the server's time zone.
 |---|---|---|
 | `pnlcs:mail-import` | every 5 minutes | Turns email in support mailboxes into tickets |
 | `pnlcs:ticket-escalation` | every 15 minutes | Applies your ticket escalation rules |
-| `pnlcs:db-backup` | daily 04:30 | Backs up the database ([Backups](../install/backups.md)) |
+| `pnlcs:db-backup` | daily 04:30 (start -90) | Backs up the database ([Backups](../install/backups.md)) |
 | `pnlcs:prune-logs` | daily 03:45 | Deletes old rows from log and history tables (`retention_*_days` settings) |
 | `pnlcs:update-check` | daily 05:10 | Looks for a newer PNLCS release on the chosen channel and says so; installs nothing ([Updating](../install/updating.md)) |
 | `pnlcs:update --from-request` | every minute | Runs the check or update an administrator asked for on **Setup → Updates**; does nothing otherwise |
