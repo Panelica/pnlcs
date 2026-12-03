@@ -2065,6 +2065,8 @@ return [
     'nav.currencies' => '货币',
     'nav.domain_pricing' => '域名定价',
     'nav.domain_registrars' => '域名注册商',
+    'nav.all_services' => '所有服务',
+    'nav.all_domains' => '所有域名',
     'nav.domains' => '域名',
     'nav.downloads' => '下载',
     'nav.email_templates' => '邮件模板',

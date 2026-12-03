@@ -2065,6 +2065,8 @@ return [
     'nav.currencies' => 'Waluty',
     'nav.domain_pricing' => 'Cennik domen',
     'nav.domain_registrars' => 'Rejestratorzy domen',
+    'nav.all_services' => 'Wszystkie usługi',
+    'nav.all_domains' => 'Wszystkie domeny',
     'nav.domains' => 'Domeny',
     'nav.downloads' => 'Pliki do pobrania',
     'nav.email_templates' => 'Szablony e-maili',

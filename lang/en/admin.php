@@ -2065,6 +2065,8 @@ return [
     'nav.currencies' => 'Currencies',
     'nav.domain_pricing' => 'Domain Pricing',
     'nav.domain_registrars' => 'Domain Registrars',
+    'nav.all_services' => 'All services',
+    'nav.all_domains' => 'All domains',
     'nav.domains' => 'Domains',
     'nav.downloads' => 'Downloads',
     'nav.email_templates' => 'Email Templates',

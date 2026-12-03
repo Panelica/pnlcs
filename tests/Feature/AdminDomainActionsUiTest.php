@@ -28,6 +28,11 @@ final class AdminDomainActionsUiTest extends TestCase
         self::assertStringContainsString('fa-eye', $page);
         self::assertStringContainsString('fa-trash-alt', $page);
         self::assertStringContainsString('fa-check-circle', $page);
+        // The Clients menu sends staff to the full lists, with labels that say so.
+        self::assertStringContainsString('Wszystkie usługi', $page);
+        self::assertStringContainsString('Wszystkie domeny', $page);
+        self::assertStringContainsString(route('admin.services.index'), $page);
+        self::assertStringContainsString(route('admin.domains.index'), $page);
     }
 
     public function test_the_domain_page_actions_carry_icons(): void

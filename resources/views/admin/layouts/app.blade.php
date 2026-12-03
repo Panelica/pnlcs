@@ -83,8 +83,8 @@
                     <li><a href="{{ route('admin.clients.create') }}">{{ __('admin.nav.add_new_client') }}</a></li>
                     <li><a href="{{ route('admin.bulk.mass-email') }}">{{ __('admin.bulk.mass_email') }}</a></li>
                     <li class="divider"></li>
-                    <li><a href="{{ route('admin.services.index') }}">{{ __('admin.nav.products_services') }}</a></li>
-                    <li><a href="{{ route('admin.domains.index') }}">{{ __('admin.nav.domains') }}</a></li>
+                    <li><a href="{{ route('admin.services.index') }}"><i class="fas fa-cube" style="width:16px;" aria-hidden="true"></i> {{ __('admin.nav.all_services') }}</a></li>
+                    <li><a href="{{ route('admin.domains.index') }}"><i class="fas fa-globe" style="width:16px;" aria-hidden="true"></i> {{ __('admin.nav.all_domains') }}</a></li>
                     <li><a href="{{ route('admin.ssl.index') }}"><i class="fas fa-lock"></i> {{ __('admin.nav.ssl_certificates') }}</a></li>
                     @include('admin.partials.addon-menu', ['location' => 'clients'])
                 </ul>

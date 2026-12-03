@@ -2047,6 +2047,8 @@ return [
     'nav.currencies' => 'Para Birimleri',
     'nav.domain_pricing' => 'Alan Adı Fiyatlandırması',
     'nav.domain_registrars' => 'Alan Adı Kayıt Kuruluşları',
+    'nav.all_services' => 'Tüm hizmetler',
+    'nav.all_domains' => 'Tüm alan adları',
     'nav.domains' => 'Alan Adları',
     'nav.downloads' => 'İndirmeler',
     'nav.email_templates' => 'E-posta Şablonları',
