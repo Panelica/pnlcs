@@ -185,6 +185,7 @@
 <div class="card" style="margin-bottom:15px;">
     <div class="card-header"><strong><i class="fas fa-chart-pie" style="color:#337ab7;margin-right:7px;" aria-hidden="true"></i>{{ __('admin.services.resource_usage') }}</strong></div>
     <div class="card-body" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px;">
+        @php $capacityIndex = 0; @endphp
         @foreach($service->usageMetricRows as $metric)
         @php
             $metricLabel = \Illuminate\Support\Facades\Lang::has($metric->label) ? __($metric->label) : $metric->label;
@@ -193,15 +194,21 @@
             $pct = $used !== null && $limit !== null && $limit > 0 ? min(100, ($used / $limit) * 100) : 0;
             $usedText = $used === null ? '—' : ($metric->unit === 'bytes' ? mb_fmt($used / 1048576) : number_format($used));
             $limitText = $metric->unit === 'percent' ? '%' : ($metric->unit === 'bytes' ? ($limit !== null && $limit > 0 ? mb_fmt($limit / 1048576) : '∞') : ($limit !== null && $limit > 0 ? number_format($limit) : '∞'));
+            $isCapacity = $metric->unit === 'bytes';
+            $capacityColors = ['#3b82f6', '#8b5cf6', '#0ea5e9', '#10b981'];
+            $barColor = $pct >= 95 ? '#ef4444' : ($pct >= 80 ? '#f59e0b' : $capacityColors[$capacityIndex % count($capacityColors)]);
+            if ($isCapacity) { $capacityIndex++; }
         @endphp
         <div>
             <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px;gap:10px;">
                 <span style="color:#777;"><i class="fas {{ $metric->icon ?: 'fa-chart-bar' }}" style="margin-right:5px;" aria-hidden="true"></i>{{ $metricLabel }}</span>
-                <span style="font-weight:600;white-space:nowrap;">{{ $usedText }}@if($metric->unit !== 'percent') / {{ $limitText }} @endif</span>
+                <span style="font-weight:600;white-space:nowrap;">{{ $usedText }}@if($isCapacity) / {{ $limitText }} @endif</span>
             </div>
+            @if($isCapacity)
             <div style="background:#e9e9e9;border-radius:3px;height:12px;">
-                <div style="height:12px;border-radius:3px;background:{{ $pct > 85 ? '#d9534f' : '#337ab7' }};width:{{ $pct }}%;"></div>
+                <div style="height:12px;border-radius:3px;background:{{ $barColor }};width:{{ $pct }}%;"></div>
             </div>
+            @endif
         </div>
         @endforeach
     </div>
