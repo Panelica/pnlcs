@@ -31,6 +31,10 @@ final class AdminServiceActionsUiTest extends TestCase
         self::assertStringContainsString('fa-user-plus', $page);
         self::assertStringContainsString('fa-key', $page);
         self::assertStringNotContainsString('>Delete<', $page);
+        // Field-bearing actions put the button first, the field after it.
+        self::assertStringContainsString('title="Zawieś"', $page);
+        self::assertTrue(strpos($page, 'title="Zawieś"') < strpos($page, 'name="reason"'));
+        self::assertTrue(strpos($page, 'title="Zmień hasło"') < strpos($page, 'name="password"'));
     }
 
     public function test_the_header_badge_uses_the_service_status_label(): void
