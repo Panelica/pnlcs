@@ -430,16 +430,16 @@ class InvoiceController extends Controller
                 'cycle' => $cycles ? array_search(min($cycles), $cycles, true) : null,
                 'taxed' => (bool) $p->tax,
             ];
-        })->values();
+        })->toBase();
 
         // Catalog products/services (goods) are offered in the same box. They
         // carry their own price, unit and VAT rate.
-        $catalogProducts = InvoiceProduct::orderBy('name')->get()->map(fn (InvoiceProduct $p) => [
+        $catalogProducts = InvoiceProduct::with('taxRule')->orderBy('name')->get()->map(fn (InvoiceProduct $p) => [
             'name' => $p->name,
             'amount' => (float) $p->price,
             'unit' => $p->unit,
             'tax_rate' => (float) $p->tax_rate,
-            'tax_label' => $p->tax_label,
+            'tax_label' => $this->invoiceProductTaxLabel($p),
             'tax_rule_id' => $p->tax_rule_id,
         ])->values();
 
@@ -616,6 +616,34 @@ class InvoiceController extends Controller
         return $result['success']
             ? back()->with('success', $result['message'])
             : back()->with('error', $result['message']);
+    }
+
+    /**
+     * The line select is built from tax labels, not rates. Older catalog
+     * products can carry a rate without a label, which made the builder show
+     * 0% while the hidden rate still added VAT to the summary.
+     */
+    private function invoiceProductTaxLabel(InvoiceProduct $product): string
+    {
+        $label = trim((string) $product->tax_label);
+
+        if ($label !== '') {
+            return $label;
+        }
+
+        $label = trim((string) ($product->taxRule?->name ?? ''));
+
+        if ($label !== '') {
+            return $label;
+        }
+
+        $rate = (float) $product->tax_rate;
+
+        if ($rate <= 0) {
+            return '';
+        }
+
+        return rtrim(rtrim(number_format($rate, 2, '.', ''), '0'), '.').'%';
     }
 
     /**
