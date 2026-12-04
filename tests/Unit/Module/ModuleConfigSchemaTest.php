@@ -213,4 +213,21 @@ final class ModuleConfigSchemaTest extends TestCase
         self::assertNull($masked['api_key']);
         self::assertSame('eu', $masked['region']);
     }
+
+    public function test_a_read_only_field_is_neither_validated_nor_taken_from_the_form(): void
+    {
+        $fields = $this->schema->normalize([
+            ['name' => 'locked', 'label' => 'Locked', 'type' => 'bool', 'read_only' => true],
+            ['name' => 'region', 'label' => 'Region', 'type' => 'text', 'required' => true, 'read_only' => true],
+            ['name' => 'note', 'label' => 'Note', 'type' => 'text'],
+        ], ConfigScope::Server);
+
+        // Nothing posted for either read-only field: no error, and the disabled
+        // checkbox is not turned into false.
+        self::assertNull($this->schema->validate($fields, ['settings' => ['note' => 'x']], 'settings', ['locked' => true, 'region' => 'eu']));
+        self::assertSame(['note' => 'x'], $this->schema->extract($fields, ['note' => 'x'], ['locked' => true, 'region' => 'eu']));
+
+        // A forged value is not taken either.
+        self::assertSame(['note' => 'y'], $this->schema->extract($fields, ['note' => 'y', 'locked' => '0', 'region' => 'us'], ['locked' => true, 'region' => 'eu']));
+    }
 }
