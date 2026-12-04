@@ -195,3 +195,15 @@ it('serves the existing-account picker for a server', function () {
     $accounts = $res->json('accounts');
     expect($accounts)->toHaveCount(1)->and($accounts[0]['username'])->toBe('alice');
 });
+
+// Panelica lists reseller accounts for linking (kind "reseller", #545); the
+// "link to an existing account" list now says which ones they are.
+it('marks reseller accounts in the list of accounts to link', function () {
+    app()->setLocale('en');
+    $client = \App\Models\Client::factory()->create();
+
+    $page = $this->actingAs(addServiceAdmin(), 'admin')->get(route('admin.clients.show', ['client' => $client, 'tab' => 'services']))->assertOk()->getContent();
+
+    expect($page)->toContain("a.kind === 'reseller'")
+        ->and($page)->toContain(json_encode(__('admin.clients.link_reseller')));
+});
