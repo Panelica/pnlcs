@@ -2327,7 +2327,7 @@ return [
         'suspend_after_days' => 'Sperren nach (Tage überfällig)',
         'terminate_after_days' => 'Kündigen nach (Tage gesperrt)',
         'suspend_after_days_hint' => 'Leer: die allgemeine Einstellung unter Automatisierung (derzeit :days Tage).',
-        'suspend_after_days_never_hint' => '-1: niemals sperren und keine Sperr-E-Mail senden. Leer: allgemeine Einstellung.',
+        'suspend_after_days_never_hint' => '-1: niemals sperren und keine Sperr-E-Mail senden.',
         'terminate_after_days_hint' => 'Leer: die allgemeine Einstellung unter Automatisierung. Gesetzt, werden die Dienste dieses Produkts auch dann gekündigt, wenn die automatische Kündigung sonst aus ist.',
         'auto_setup_order' => 'Reihenfolge der automatischen Einrichtung',
         'auto_setup_payment' => 'Automatische Setup-Zahlung',
