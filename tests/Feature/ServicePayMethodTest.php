@@ -239,3 +239,22 @@ test('staff set the card on the service form, and a form without the field leave
     $this->actingAs($admin, 'admin')->put(route('admin.services.update', $a), $form(['pay_method_id' => $foreign->id]))->assertSessionHasErrors('pay_method_id');
     expect($a->fresh()->pay_method_id)->toBe($card->id);
 });
+
+test('a login without the invoices permission cannot pick the card', function () {
+    [$client, $a] = spmSetup();
+    $card = spmCard($client);
+    spmCard($client);
+    $services = User::factory()->create();
+    $client->users()->attach($services->id, ['owner' => false, 'permissions' => json_encode(['products', 'manageproducts'])]);
+    $billing = User::factory()->create();
+    $client->users()->attach($billing->id, ['owner' => false, 'permissions' => json_encode(['products', 'invoices'])]);
+    $form = 'action="'.route('client.services.pay-method', $a).'"';
+
+    expect($this->actingAs($services)->get(route('client.services.show', $a))->assertOk()->getContent())->not->toContain($form);
+    $this->actingAs($services)->post(route('client.services.pay-method', $a), ['pay_method_id' => $card->id])->assertForbidden();
+    expect($a->fresh()->pay_method_id)->toBeNull();
+
+    expect($this->actingAs($billing)->get(route('client.services.show', $a))->assertOk()->getContent())->toContain($form);
+    $this->actingAs($billing)->post(route('client.services.pay-method', $a), ['pay_method_id' => $card->id]);
+    expect($a->fresh()->pay_method_id)->toBe($card->id);
+});
