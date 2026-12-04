@@ -19,11 +19,27 @@ class ProductFeedController extends Controller
 {
     public function products(Request $request, ProductFeed $feed): JsonResponse
     {
-        $validated = $request->validate([
+        // Validated by hand: the feed's route has no session, and a failed
+        // $request->validate() answers a caller that did not ask for JSON with
+        // a redirect to the home page - a 302 for a server, a CORS error for a
+        // browser on another domain. The language is matched in lower case,
+        // so ?lang=EN means en.
+        $query = $request->query();
+        if (is_string($query['lang'] ?? null)) {
+            $query['lang'] = strtolower($query['lang']);
+        }
+        $validator = \Illuminate\Support\Facades\Validator::make($query, [
             'group' => ['nullable', 'string', 'max:255'],
             'product' => ['nullable', 'string', 'max:255'],
             'lang' => ['nullable', 'string', 'max:10', 'regex:/^[a-z]{2}(-[a-z]{2})?$/'],
         ]);
+        if ($validator->fails()) {
+            return response()->json([
+                'message' => $validator->errors()->first(),
+                'errors' => $validator->errors()->toArray(),
+            ], 422, $this->corsHeaders($request), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        }
+        $validated = $validator->validated();
 
         $language = isset($validated['lang']) && File::isDirectory(lang_path($validated['lang'])) ? $validated['lang'] : null;
         $minutes = max(0, (int) AddonSetting::getSetting(ProductFeed::ADDON, 'cache_minutes', 10));
