@@ -2,10 +2,15 @@
 
 use App\Models\Admin;
 use App\Models\AdminRole;
+use App\Models\ConfigOptionGroup;
 use App\Models\Currency;
+use App\Models\Download;
+use App\Models\DownloadCategory;
 use App\Models\Pricing;
 use App\Models\Product;
 use App\Models\ProductGroup;
+use App\Models\ProductTranslation;
+use Illuminate\Support\Facades\DB;
 
 /*
  * Copying a product from the list (#348): the duplicate carries the prices and
@@ -85,4 +90,52 @@ it('gives a second copy its own slug', function () {
     $slugs = Product::where('name', 'VPS Small - copy')->pluck('slug');
 
     expect($slugs)->toHaveCount(2)->and($slugs->unique())->toHaveCount(2);
+});
+
+it('copies the product relations, not just the row and prices', function () {
+    $product = copyProduct();
+    $target = copyProduct(['name' => 'VPS Large', 'slug' => 'vps-large']);
+    $product->upgradeProducts()->attach($target->id);
+
+    $group = ConfigOptionGroup::create(['name' => 'Backup options']);
+    $product->configOptionGroups()->attach($group->id);
+
+    ProductTranslation::create([
+        'product_id' => $product->id,
+        'language' => 'pl',
+        'description' => 'Polski opis',
+    ]);
+
+    $category = DownloadCategory::create(['name' => 'Extras']);
+    $download = Download::create([
+        'category_id' => $category->id,
+        'title' => 'Setup guide',
+        'type' => 'link',
+        'location' => 'https://example.test/guide',
+    ]);
+    $download->products()->attach($product->id);
+
+    $this->actingAs(copyAdmin(), 'admin')
+        ->post(route('admin.products.copy', $product), ['copy_hidden' => '1'])
+        ->assertRedirect();
+
+    $copy = Product::where('name', 'VPS Small - copy')->firstOrFail();
+
+    expect($copy->translations()->where('language', 'pl')->where('description', 'Polski opis')->exists())->toBeTrue()
+        ->and($copy->upgradeProducts()->whereKey($target->id)->exists())->toBeTrue()
+        ->and($copy->configOptionGroups()->whereKey($group->id)->exists())->toBeTrue()
+        ->and(DB::table('download_product')->where('product_id', $copy->id)->where('download_id', $download->id)->exists())->toBeTrue();
+});
+
+it('can preserve the original visibility when the hidden copy option is cleared', function () {
+    $product = copyProduct(['hidden' => false, 'retired' => false]);
+
+    $this->actingAs(copyAdmin(), 'admin')
+        ->post(route('admin.products.copy', $product), ['copy_hidden' => '0'])
+        ->assertRedirect();
+
+    $copy = Product::where('name', 'VPS Small - copy')->firstOrFail();
+
+    expect($copy->hidden)->toBeFalse()
+        ->and($copy->retired)->toBeFalse();
 });

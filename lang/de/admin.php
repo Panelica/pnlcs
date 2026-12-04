@@ -2370,6 +2370,7 @@ return [
     'products.edit_group' => 'Produktgruppe bearbeiten',
     'products.group_hidden_hint' => 'Eine versteckte Gruppe erscheint nicht im Shop; ihre Produkte können über einen direkten Link weiterhin bestellt werden.',
     'products.confirm_delete_group' => 'Diese Produktgruppe löschen?',
+    'products.copy_hidden' => 'Versteckt kopieren',
     'products.group_products' => '{0} Keine Produkte|{1} 1 Produkt|[2,*] :count Produkte',
     'products.create_product' => 'Produkt erstellen',
     'products.delete_product' => 'Produkt löschen',

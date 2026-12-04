@@ -2370,6 +2370,7 @@ return [
     'products.edit_group' => 'Edit Product Group',
     'products.group_hidden_hint' => 'A hidden group is left out of the store; its products can still be ordered through a direct link.',
     'products.confirm_delete_group' => 'Delete this product group?',
+    'products.copy_hidden' => 'Copy hidden',
     'products.group_products' => '{0} No products|{1} 1 product|[2,*] :count products',
     'products.create_product' => 'Create Product',
     'products.delete_product' => 'Delete Product',

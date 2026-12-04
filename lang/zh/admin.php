@@ -2370,6 +2370,7 @@ return [
     'products.edit_group' => '编辑产品组',
     'products.group_hidden_hint' => '隐藏的产品组不会显示在商店中；其产品仍可通过直接链接订购。',
     'products.confirm_delete_group' => '删除此产品组？',
+    'products.copy_hidden' => '复制为隐藏',
     'products.group_products' => '{0} 没有产品|[1,*] :count 个产品',
     'products.create_product' => '创建产品',
     'products.delete_product' => '删除产品',
