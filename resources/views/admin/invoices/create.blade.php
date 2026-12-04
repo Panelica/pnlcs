@@ -329,7 +329,8 @@ function invoiceBuilder() {
             if (p.tax_rate !== undefined && p.tax_rate !== null) {
                 item.tax_rate = p.tax_rate;
                 const label = p.tax_label || '';
-                item.tax_rule_id = p.tax_rule_id ?? this.ruleIdForLabel(label);
+                const rate = this.rateFor(label);
+                item.tax_rule_id = rate ? rate.id : (p.tax_rule_id ?? null);
                 item.tax_label = label;
             } else {
                 item.tax_rate = p.taxed ? this.taxRate : 0;
@@ -338,10 +339,6 @@ function invoiceBuilder() {
             }
             item.show = false;
             this.recalculate();
-        },
-        ruleIdForLabel(label) {
-            const r = this.rateFor(label);
-            return r ? r.id : null;
         },
         lineTotal(item) { return (parseFloat(item.amount) || 0) * (parseInt(item.qty, 10) || 1); },
         fmtRate(r) { return String(Math.round(r * 100) / 100); },
