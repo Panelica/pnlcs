@@ -97,7 +97,7 @@
                                                placeholder="jed." class="form-control" style="font-size:13px;text-align:center;width:64px;">
                                     </td>
                                     <td style="padding:6px 8px;text-align:center;">
-                                        <select :name="`items[${index}][tax_label]`" x-model="item.tax_label"
+                                        <select :id="'tax-select-' + index" :name="`items[${index}][tax_label]`" x-model="item.tax_label"
                                                 @change="syncItemTax(index)" class="form-control"
                                                 style="font-size:13px;text-align:center;min-width:120px;">
                                             <option value="">0%</option>
@@ -235,6 +235,7 @@ function invoiceBuilder() {
             this.items[0].tax_label = this.taxLabel;
             this.items[0].tax_rule_id = this.defaultRuleId();
             this.recalculate();
+            this.$nextTick(() => this.syncTaxSelects());
         },
         setClient(value) {
             const opt = this.$el.querySelector('option[value="' + value + '"]');
@@ -243,6 +244,7 @@ function invoiceBuilder() {
             this.taxRate = this.defaultRate();
             this.items.forEach(i => { i.tax_rate = this.taxRate; i.tax_label = this.taxLabel; i.tax_rule_id = this.defaultRuleId(); });
             this.recalculate();
+            this.$nextTick(() => this.syncTaxSelects());
         },
         defaultRate() {
             const d = this.clientRates.find(r => r.is_default);
@@ -265,6 +267,16 @@ function invoiceBuilder() {
         rateFor(label) {
             return this.rateOptions().find(r => r.name === label) || null;
         },
+        // The select is filled by x-for, so on first paint its native value is
+        // still the first option (0%) even though the model already holds the
+        // rate. Assigning the same model value again does not help: sync the
+        // elements once the options exist.
+        syncTaxSelects() {
+            this.items.forEach((item, index) => {
+                const el = this.$el.querySelector('#tax-select-' + index);
+                if (el) { el.value = item.tax_label || ''; }
+            });
+        },
         syncItemTax(index) {
             const item = this.items[index];
             const r = this.rateFor(item.tax_label);
@@ -275,8 +287,11 @@ function invoiceBuilder() {
         parseRates(opt) {
             try { return JSON.parse(opt.dataset.rates || '[]'); } catch (e) { return []; }
         },
-        addItem() { this.items.push({ description: '', qty: 1, amount: 0, unit: '', tax_rate: this.taxRate, tax_label: this.taxLabel, tax_rule_id: this.defaultRuleId(), show: false, active: -1, dd: null, page: 1 }); },
-        removeItem(index) { if (this.items.length > 1) { this.items.splice(index, 1); this.recalculate(); } },
+        addItem() {
+            this.items.push({ description: '', qty: 1, amount: 0, unit: '', tax_rate: this.taxRate, tax_label: this.taxLabel, tax_rule_id: this.defaultRuleId(), show: false, active: -1, dd: null, page: 1 });
+            this.$nextTick(() => this.syncTaxSelects());
+        },
+        removeItem(index) { if (this.items.length > 1) { this.items.splice(index, 1); this.recalculate(); this.$nextTick(() => this.syncTaxSelects()); } },
         matchesFor(value) {
             const q = (value || '').trim().toLowerCase();
             return q ? this.products.filter(p => p.name.toLowerCase().includes(q)) : this.products;
@@ -339,6 +354,7 @@ function invoiceBuilder() {
             }
             item.show = false;
             this.recalculate();
+            this.$nextTick(() => this.syncTaxSelects());
         },
         lineTotal(item) { return (parseFloat(item.amount) || 0) * (parseInt(item.qty, 10) || 1); },
         fmtRate(r) { return String(Math.round(r * 100) / 100); },
