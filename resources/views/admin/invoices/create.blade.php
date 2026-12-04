@@ -235,7 +235,7 @@ function invoiceBuilder() {
             this.items[0].tax_label = this.taxLabel;
             this.items[0].tax_rule_id = this.defaultRuleId();
             this.recalculate();
-            this.$nextTick(() => this.syncTaxSelects());
+            this.scheduleTaxSelectSync();
         },
         setClient(value) {
             const opt = this.$el.querySelector('option[value="' + value + '"]');
@@ -244,7 +244,7 @@ function invoiceBuilder() {
             this.taxRate = this.defaultRate();
             this.items.forEach(i => { i.tax_rate = this.taxRate; i.tax_label = this.taxLabel; i.tax_rule_id = this.defaultRuleId(); });
             this.recalculate();
-            this.$nextTick(() => this.syncTaxSelects());
+            this.scheduleTaxSelectSync();
         },
         defaultRate() {
             const d = this.clientRates.find(r => r.is_default);
@@ -273,9 +273,18 @@ function invoiceBuilder() {
         // elements once the options exist.
         syncTaxSelects() {
             this.items.forEach((item, index) => {
-                const el = this.$el.querySelector('#tax-select-' + index);
+                const el = document.getElementById('tax-select-' + index);
                 if (el) { el.value = item.tax_label || ''; }
             });
+        },
+        // A row's options are rendered by a nested x-for. Alpine's nextTick can
+        // still run before a newly added row has them, and assigning a value
+        // to a select without that option leaves it on the first one. Run once
+        // after the current flush and again once the render has settled.
+        scheduleTaxSelectSync() {
+            const sync = () => this.syncTaxSelects();
+            setTimeout(sync, 0);
+            setTimeout(sync, 150);
         },
         syncItemTax(index) {
             const item = this.items[index];
@@ -289,9 +298,9 @@ function invoiceBuilder() {
         },
         addItem() {
             this.items.push({ description: '', qty: 1, amount: 0, unit: '', tax_rate: this.taxRate, tax_label: this.taxLabel, tax_rule_id: this.defaultRuleId(), show: false, active: -1, dd: null, page: 1 });
-            this.$nextTick(() => this.syncTaxSelects());
+            this.scheduleTaxSelectSync();
         },
-        removeItem(index) { if (this.items.length > 1) { this.items.splice(index, 1); this.recalculate(); this.$nextTick(() => this.syncTaxSelects()); } },
+        removeItem(index) { if (this.items.length > 1) { this.items.splice(index, 1); this.recalculate(); this.scheduleTaxSelectSync(); } },
         matchesFor(value) {
             const q = (value || '').trim().toLowerCase();
             return q ? this.products.filter(p => p.name.toLowerCase().includes(q)) : this.products;
@@ -354,7 +363,7 @@ function invoiceBuilder() {
             }
             item.show = false;
             this.recalculate();
-            this.$nextTick(() => this.syncTaxSelects());
+            this.scheduleTaxSelectSync();
         },
         lineTotal(item) { return (parseFloat(item.amount) || 0) * (parseInt(item.qty, 10) || 1); },
         fmtRate(r) { return String(Math.round(r * 100) / 100); },
