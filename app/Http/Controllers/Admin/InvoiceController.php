@@ -445,6 +445,21 @@ class InvoiceController extends Controller
 
         $products = $products->merge($catalogProducts)->values();
 
+        // Rates used by catalog lines. The per-line select gets these up front,
+        // so picking a catalog item never has to add an option after the fact:
+        // a client from another country can still be sold a catalog item at the
+        // rate stored on it.
+        $catalogTaxOptions = $catalogProducts
+            ->filter(fn (array $p) => ($p['tax_label'] ?? '') !== '')
+            ->map(fn (array $p) => [
+                'id' => $p['tax_rule_id'],
+                'name' => $p['tax_label'],
+                'rate' => $p['tax_rate'],
+                'is_default' => false,
+            ])
+            ->unique('name')
+            ->values();
+
         $defaultCurrency = Currency::getDefault();
 
         // Per-client applicable tax rate (shown in the summary while building
@@ -473,6 +488,7 @@ class InvoiceController extends Controller
             'gateways',
             'selectedClient',
             'products',
+            'catalogTaxOptions',
             'defaultCurrency',
             'defaultPaymentMethod',
             'dueDays'

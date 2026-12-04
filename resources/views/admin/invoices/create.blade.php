@@ -101,7 +101,7 @@
                                                 @change="syncItemTax(index)" class="form-control"
                                                 style="font-size:13px;text-align:center;min-width:120px;">
                                             <option value="">0%</option>
-                                            <template x-for="(r, i) in clientRates" :key="i">
+                                            <template x-for="r in rateOptions()" :key="r.name">
                                                 <option :value="r.name" x-text="r.name"></option>
                                             </template>
                                         </select>
@@ -214,6 +214,9 @@ function invoiceBuilder() {
         taxMode: @json(\App\Models\Invoice::currentTaxMode()),
         taxLabel: '',
         clientRates: [],
+        // Rates carried by catalog lines, always offered so picking one does
+        // not add an option to the select after it has already rendered.
+        catalogRates: @json($catalogTaxOptions),
         vatLabel: @json(__('admin.invoices.tax')),
         perPage: 6,
         subtotal: 0,
@@ -249,9 +252,22 @@ function invoiceBuilder() {
             const d = this.clientRates.find(r => r.is_default);
             return d ? d.id : (this.clientRates.length ? this.clientRates[0].id : null);
         },
+        rateOptions() {
+            const seen = new Set();
+            const options = [];
+            for (const r of [...this.clientRates, ...this.catalogRates]) {
+                if (!r || !r.name || seen.has(r.name)) { continue; }
+                seen.add(r.name);
+                options.push(r);
+            }
+            return options;
+        },
+        rateFor(label) {
+            return this.rateOptions().find(r => r.name === label) || null;
+        },
         syncItemTax(index) {
             const item = this.items[index];
-            const r = this.clientRates.find(r => r.name === item.tax_label);
+            const r = this.rateFor(item.tax_label);
             item.tax_rate = r ? r.rate : 0;
             item.tax_rule_id = r ? r.id : null;
             this.recalculate();
@@ -314,22 +330,7 @@ function invoiceBuilder() {
                 item.tax_rate = p.tax_rate;
                 const label = p.tax_label || '';
                 item.tax_rule_id = p.tax_rule_id ?? this.ruleIdForLabel(label);
-                // Make the product's own rule selectable in the per-line box
-                // before setting the line's label, so the select has an option
-                // to match. A customer may not be chosen yet, and their rules
-                // are the box's options.
-                if (label && !this.clientRates.some(r => r.name === label)) {
-                    this.clientRates = [...this.clientRates, { id: item.tax_rule_id, name: label, rate: item.tax_rate, is_default: false }];
-                    // Adding the option and assigning the model in the same
-                    // tick made the browser keep the first option ("0%")
-                    // because the option did not exist yet. Wait for it.
-                    this.$nextTick(() => {
-                        item.tax_label = label;
-                        this.recalculate();
-                    });
-                } else {
-                    item.tax_label = label;
-                }
+                item.tax_label = label;
             } else {
                 item.tax_rate = p.taxed ? this.taxRate : 0;
                 item.tax_label = p.taxed ? this.taxLabel : '';
@@ -339,7 +340,7 @@ function invoiceBuilder() {
             this.recalculate();
         },
         ruleIdForLabel(label) {
-            const r = this.clientRates.find(r => r.name === label);
+            const r = this.rateFor(label);
             return r ? r.id : null;
         },
         lineTotal(item) { return (parseFloat(item.amount) || 0) * (parseInt(item.qty, 10) || 1); },

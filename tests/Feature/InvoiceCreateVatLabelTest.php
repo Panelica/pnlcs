@@ -30,9 +30,12 @@ it('shows a tax label for legacy catalog items that only have a rate', function 
         ->assertOk();
 
     $items = collect($response->viewData('products'))->keyBy('name');
+    $taxOptions = collect($response->viewData('catalogTaxOptions'))->keyBy('name');
 
     expect($items['Legacy line']['tax_rate'])->toBe(23.0)
-        ->and($items['Legacy line']['tax_label'])->toBe('23%');
+        ->and($items['Legacy line']['tax_label'])->toBe('23%')
+        ->and($taxOptions['23%']['rate'])->toBe(23.0)
+        ->and($taxOptions['23%']['id'])->toBeNull();
 });
 
 it('keeps an explicit catalog label and uses the linked rule name when needed', function () {
@@ -67,8 +70,12 @@ it('keeps an explicit catalog label and uses the linked rule name when needed', 
         ->assertOk();
 
     $items = collect($response->viewData('products'))->keyBy('name');
+    $taxOptions = collect($response->viewData('catalogTaxOptions'))->keyBy('name');
 
     expect($items['Explicit line']['tax_label'])->toBe('VAT 5')
         ->and($items['Rule line']['tax_label'])->toBe('VAT 8')
-        ->and($items['Zero line']['tax_label'])->toBe('');
+        ->and($items['Zero line']['tax_label'])->toBe('')
+        ->and($taxOptions['VAT 5']['rate'])->toBe(5.0)
+        ->and($taxOptions['VAT 8']['rate'])->toBe(8.0)
+        ->and($taxOptions->has(''))->toBeFalse();
 });
