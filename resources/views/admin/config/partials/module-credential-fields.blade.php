@@ -12,11 +12,11 @@
 
 @if($storeFields !== [])
     <div style="grid-column:span 2;margin-top:4px;">
-        <label class="form-label" style="font-weight:700;">{{ $descriptor['label'] ?? __('admin.servers.credentials') }}</label>
+        <label class="form-label" style="font-weight:700;">{{ isset($descriptor['label']) ? __($descriptor['label']) : __('admin.servers.credentials') }}</label>
     </div>
     @foreach($storeFields as $field)
         <div class="form-group">
-            <label class="form-label" for="{{ $idPrefix ?? '' }}credential-{{ $field['key'] }}">{{ $field['label'] }}</label>
+            <label class="form-label" for="{{ $idPrefix ?? '' }}credential-{{ $field['key'] }}">{{ __($field['label']) }}</label>
             <input type="password"
                    id="{{ $idPrefix ?? '' }}credential-{{ $field['key'] }}"
                    name="{{ $prefix }}[{{ $field['key'] }}]"

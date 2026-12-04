@@ -23,7 +23,7 @@
             $wide = in_array($field['type'], ['textarea', 'multiselect'], true) || $field['description'] !== '';
         @endphp
         <div class="form-group" data-module-field="{{ $name }}" style="{{ $wide ? 'grid-column:span 2;' : '' }}">
-            <label class="form-label" for="{{ $id }}">{{ $field['label'] }}</label>
+            <label class="form-label" for="{{ $id }}">{{ __($field['label']) }}</label>
 
             @switch($field['type'])
                 @case('textarea')
@@ -34,7 +34,7 @@
                 @case('boolean')
                     <label style="font-size:13px;display:flex;align-items:center;gap:6px;cursor:pointer;">
                         <input type="checkbox" id="{{ $id }}" name="{{ $inputName }}" value="1" @checked((bool) $value) @if($field['read_only']) disabled @endif>
-                        {{ $field['label'] }}
+                        {{ __($field['label']) }}
                     </label>
                     @break
 
@@ -82,7 +82,7 @@
             @endswitch
 
             @if($field['description'] !== '')
-                <small style="color:#888;">{{ $field['description'] }}</small>
+                <small style="color:#888;">{{ __($field['description']) }}</small>
             @endif
         </div>
     @endforeach
