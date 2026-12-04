@@ -37,9 +37,19 @@ class SuspensionCommand extends Command
         return max(0, (int) Setting::get('AutoSuspensionDays', 3));
     }
 
+    /** A product can opt out of automatic suspension entirely with -1. */
+    public static function neverSuspends(?Product $product): bool
+    {
+        return $product !== null && (int) $product->suspend_after_days === -1;
+    }
+
     /** Whether the service owes what its own grace period would suspend it over. */
     public static function behindFor(Service $service): bool
     {
+        if (self::neverSuspends($service->product)) {
+            return false;
+        }
+
         $grace = self::graceDays($service->product);
 
         return self::invoicedOnly()
@@ -66,7 +76,7 @@ class SuspensionCommand extends Command
     {
         // The shortest grace any service has, to find the candidates in one
         // query; each is then held to its own product's (behindFor()).
-        $own = Product::whereNotNull('suspend_after_days')->min('suspend_after_days');
+        $own = Product::whereNotNull('suspend_after_days')->where('suspend_after_days', '>=', 0)->min('suspend_after_days');
         $least = $own === null ? self::graceDays() : min(self::graceDays(), max(0, (int) $own));
 
         $services = Service::with(['client.group', 'server', 'product'])
@@ -91,6 +101,7 @@ class SuspensionCommand extends Command
 
         $suspended = 0;
         $exempt = 0;
+        $neverSuspended = 0;
         $failed = 0;
 
         foreach ($services as $service) {
@@ -104,6 +115,12 @@ class SuspensionCommand extends Command
 
             if ($this->isExempt($service)) {
                 $exempt++;
+
+                continue;
+            }
+
+            if (self::neverSuspends($service->product)) {
+                $neverSuspended++;
 
                 continue;
             }
@@ -151,7 +168,7 @@ class SuspensionCommand extends Command
             $suspended++;
         }
 
-        $this->info("Suspended {$suspended} services ({$exempt} exempt, {$failed} failed and queued for retry).");
+        $this->info("Suspended {$suspended} services ({$exempt} exempt, {$neverSuspended} never suspended by product, {$failed} failed and queued for retry).");
 
         return Command::SUCCESS;
     }

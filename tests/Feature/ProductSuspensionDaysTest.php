@@ -1,5 +1,7 @@
 <?php
 
+use App\Events\ServiceSuspended;
+use App\Mail\ServiceSuspensionMail;
 use App\Models\Admin;
 use App\Models\AdminRole;
 use App\Models\Client;
@@ -9,6 +11,8 @@ use App\Models\Product;
 use App\Models\ProductGroup;
 use App\Models\Service;
 use App\Models\Setting;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Mail;
 
 /*
  * A product may keep its own suspension and termination days.
@@ -99,6 +103,19 @@ test('a product with longer termination days outlasts the general ones', functio
         ->and($general->fresh()->status)->toBe('terminated');
 });
 
+test('a product with -1 is never auto-suspended and sends no suspension mail', function () {
+    Mail::fake();
+    Event::fake([ServiceSuspended::class]);
+    Setting::set('AutoSuspensionDays', '3');
+    $service = daysService(daysProduct(['suspend_after_days' => -1]), 100);
+
+    $this->artisan('pnlcs:auto-suspend')->assertSuccessful();
+
+    expect($service->fresh()->status)->toBe('active');
+    Event::assertNotDispatched(ServiceSuspended::class);
+    Mail::assertNotQueued(ServiceSuspensionMail::class);
+});
+
 test('the product form saves the days, and empty goes back to the general settings', function () {
     $admin = Admin::factory()->create(['role_id' => AdminRole::factory()->fullAdmin()->create()->id]);
     $product = daysProduct(['pay_type' => 'recurring']);
@@ -116,4 +133,23 @@ test('the product form saves the days, and empty goes back to the general settin
 
     $this->actingAs($admin, 'admin')->get(route('admin.products.edit', $product))->assertOk()
         ->assertSee(__('admin.products.suspend_after_days'));
+});
+
+test('the product form saves -1 as never suspend and shows the hint', function () {
+    $admin = Admin::factory()->create(['role_id' => AdminRole::factory()->fullAdmin()->create()->id]);
+    $product = daysProduct(['pay_type' => 'recurring']);
+
+    $this->actingAs($admin, 'admin')->put(route('admin.products.update', $product), [
+        'name' => $product->name,
+        'group_id' => $product->group_id,
+        'type' => 'other',
+        'pay_type' => 'recurring',
+        'suspend_after_days' => '-1',
+    ])->assertSessionHasNoErrors();
+
+    expect($product->fresh()->suspend_after_days)->toBe(-1);
+
+    $this->actingAs($admin, 'admin')->get(route('admin.products.edit', $product))
+        ->assertOk()
+        ->assertSee(e(__('admin.products.suspend_after_days_never_hint')), false);
 });

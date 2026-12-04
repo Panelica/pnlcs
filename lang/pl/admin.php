@@ -2327,6 +2327,7 @@ return [
         'suspend_after_days' => 'Zawieś po (dniach zaległości)',
         'terminate_after_days' => 'Zakończ po (dniach zawieszenia)',
         'suspend_after_days_hint' => 'Puste: ustawienie ogólne w Automatyzacji (obecnie :days dni).',
+        'suspend_after_days_never_hint' => '-1: nigdy nie zawieszaj i nie wysyłaj maila o zawieszeniu. Puste: ustawienie ogólne.',
         'terminate_after_days_hint' => 'Puste: ustawienie ogólne w Automatyzacji. Ustawione: usługi tego produktu są kończone, nawet gdy automatyczne kończenie jest wyłączone dla innych.',
         'auto_setup_order' => 'Natychmiast po złożeniu zamówienia',
         'auto_setup_payment' => 'Natychmiast po otrzymaniu pierwszej płatności',
