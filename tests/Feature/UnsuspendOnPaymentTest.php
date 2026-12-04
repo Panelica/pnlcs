@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Models\ProductGroup;
 use App\Models\Server;
 use App\Models\Service;
+use App\Services\PaymentService;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 
@@ -177,4 +178,85 @@ test('a service the panel switches back on is active and the customer told', fun
         ->and($service->fresh()->suspension_reason)->toBeNull();
 
     Mail::assertQueued(ServiceUnsuspensionMail::class);
+});
+
+/** A suspended moduleless service with one unpaid invoice for that service. */
+function suspendedServiceAwaitingPayment(string $reason = 'Overdue Invoice - Automatic Suspension'): array
+{
+    $client = Client::factory()->create();
+    $service = Service::factory()->create([
+        'client_id' => $client->id,
+        'server_id' => null,
+        'status' => 'suspended',
+        'suspension_date' => now()->subDay(),
+        'suspension_reason' => $reason,
+        'domain' => 'awaiting-payment.example',
+    ]);
+    $invoice = Invoice::factory()->create([
+        'client_id' => $client->id,
+        'status' => 'unpaid',
+        'total' => 50,
+        'due_date' => now()->subDays(5),
+    ]);
+    InvoiceItem::create([
+        'invoice_id' => $invoice->id,
+        'client_id' => $client->id,
+        'type' => 'Hosting',
+        'rel_id' => $service->id,
+        'description' => 'Hosting',
+        'amount' => 50,
+        'taxed' => false,
+        'due_date' => now()->subDays(5),
+    ]);
+
+    return [$service, $invoice];
+}
+
+it('unsuspends immediately when the invoice is paid, without waiting for the sweep', function () {
+    Mail::fake();
+    [$service, $invoice] = suspendedServiceAwaitingPayment();
+
+    app(PaymentService::class)->applyPayment($invoice->fresh(), 'banktransfer', 'TX-IMMEDIATE-1', 50.0);
+
+    expect($service->fresh()->status)->toBe('active')
+        ->and($service->fresh()->suspension_reason)->toBeNull();
+    Mail::assertQueued(ServiceUnsuspensionMail::class, 1);
+});
+
+it('does not unsuspend immediately while another invoice is still owed', function () {
+    Mail::fake();
+    [$service, $invoice] = suspendedServiceAwaitingPayment();
+
+    $other = Invoice::factory()->create([
+        'client_id' => $service->client_id,
+        'status' => 'unpaid',
+        'total' => 20,
+        'due_date' => now()->subDays(2),
+    ]);
+    InvoiceItem::create([
+        'invoice_id' => $other->id,
+        'client_id' => $service->client_id,
+        'type' => 'Hosting',
+        'rel_id' => $service->id,
+        'description' => 'Extra',
+        'amount' => 20,
+        'taxed' => false,
+        'due_date' => now()->subDays(2),
+    ]);
+
+    app(PaymentService::class)->applyPayment($invoice->fresh(), 'banktransfer', 'TX-IMMEDIATE-2', 50.0);
+
+    expect($service->fresh()->status)->toBe('suspended');
+    Mail::assertNotQueued(ServiceUnsuspensionMail::class);
+});
+
+it('does not let a payment lift a manual or fraud suspension', function () {
+    Mail::fake();
+    [$service, $invoice] = suspendedServiceAwaitingPayment('Abuse complaint');
+
+    app(PaymentService::class)->applyPayment($invoice->fresh(), 'banktransfer', 'TX-IMMEDIATE-3', 50.0);
+
+    expect($service->fresh()->status)->toBe('suspended')
+        ->and($service->fresh()->suspension_reason)->toBe('Abuse complaint');
+    Mail::assertNotQueued(ServiceUnsuspensionMail::class);
 });
