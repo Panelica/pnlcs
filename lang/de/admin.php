@@ -2769,6 +2769,10 @@ return [
     'registrars.add_tlds_unavailable' => 'Dieser Registrar unterstützt kein Hinzufügen von TLDs.',
     'registrars.settings_intro' => 'Geben Sie die Einstellungen für den :name-Registrar ein.',
     'registrars.title' => 'Domain-Registrare',
+    'registrars.default_registrar' => 'Standard-Registrar',
+    'registrars.default_none' => 'Keiner',
+    'registrars.default_hint' => 'Für Endungen ohne eigenen Registrar: Neue Domains werden dort registriert und ihre Verfügbarkeit dort geprüft. Mit „Keiner“ werden solche Domains von Hand registriert und über RDAP und WHOIS geprüft.',
+    'registrars.default_saved' => 'Standard-Registrar gespeichert.',
     'registrars.hrd_instructions' => '<strong>HRD-Konfiguration</strong><br>1. Geben Sie die Zugangsdaten für Ihr HRD-Panel ein: <strong>Login</strong>, <strong>API-Hash</strong>, <strong>API-Passwort</strong>. Die Schaltfläche <strong>Test</strong> prüft die Verbindung und zeigt den Kontostand an.<br>2. Erstellen Sie das benutzerdefinierte Kundenfeld (Einstellungen → Benutzerdefinierte Felder):<br>&nbsp;&nbsp;• <strong>CSA</strong> (Typ: Text) — die HRD-Registranten-ID (wird bei der ersten Registrierung automatisch gefüllt).<br>3. Wählen Sie dieses Feld unten unter <strong>CSA field</strong> aus.<br><br><strong>Privatperson oder Unternehmen?</strong><br>• Ein Kunde vom Typ <strong>Privatkunde</strong> → wird als <strong>PRIVATPERSON</strong> registriert, mit <strong>PESEL</strong> (dem Feld <strong>Nationaler Ausweis</strong>).<br>• Ein Kunde vom Typ <strong>Unternehmen</strong> → wird als <strong>UNTERNEHMEN</strong> registriert, mit <strong>NIP</strong>.<br><br><strong>Preissynchronisierung</strong><br>Setzen Sie die <strong>Marge (%)</strong> und klicken Sie auf <strong>Preise synchronisieren</strong>, um die Preise von HRD für die Domains zu übernehmen, deren automatischer Registrar HRD ist (aufgerundet auf ganze Złoty). Der Zeitpunkt der letzten Synchronisierung steht neben der Schaltfläche.',
     'reports' => [
         'all' => 'Alle',

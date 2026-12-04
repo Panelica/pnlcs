@@ -2769,6 +2769,10 @@ return [
     'registrars.add_tlds_unavailable' => 'This registrar does not support adding TLDs.',
     'registrars.settings_intro' => 'Enter settings for the :name registrar.',
     'registrars.title' => 'Domain Registrars',
+    'registrars.default_registrar' => 'Default registrar',
+    'registrars.default_none' => 'None',
+    'registrars.default_hint' => 'Used for an extension that names no registrar of its own: new domains are registered there, and availability is looked up there. Choose none to register such domains by hand and look them up over RDAP and WHOIS.',
+    'registrars.default_saved' => 'Default registrar saved.',
     'registrars.hrd_instructions' => '<strong>HRD configuration</strong><br>1. Fill in your HRD panel credentials: <strong>Login</strong>, <strong>API Hash</strong>, <strong>API Password</strong>. The <strong>Test</strong> button checks the connection and shows the balance.<br>2. Create the client custom field (Settings → Custom Fields):<br>&nbsp;&nbsp;• <strong>CSA</strong> (type: text) — the HRD registrant id (filled automatically on first registration).<br>3. Select the CSA field in the <strong>CSA field</strong> option below.<br><br><strong>Private person or company?</strong><br>• An <strong>Individual</strong> client → registered as a <strong>PRIVATE PERSON</strong>, using <strong>PESEL</strong> (the <strong>National ID</strong> field).<br>• A <strong>Company</strong> client → registered as a <strong>COMPANY</strong>, using <strong>NIP</strong>.<br><br><strong>Price sync</strong><br>Set the <strong>Margin (%)</strong> and click <strong>Sync prices</strong> to pull prices from HRD for the domains whose auto registrar is HRD (rounded up to a whole złoty). The last sync time is shown next to the button.',
     'reports' => [
         'all' => 'All',
