@@ -320,8 +320,16 @@ function invoiceBuilder() {
                 // are the box's options.
                 if (label && !this.clientRates.some(r => r.name === label)) {
                     this.clientRates = [...this.clientRates, { id: item.tax_rule_id, name: label, rate: item.tax_rate, is_default: false }];
+                    // Adding the option and assigning the model in the same
+                    // tick made the browser keep the first option ("0%")
+                    // because the option did not exist yet. Wait for it.
+                    this.$nextTick(() => {
+                        item.tax_label = label;
+                        this.recalculate();
+                    });
+                } else {
+                    item.tax_label = label;
                 }
-                item.tax_label = label;
             } else {
                 item.tax_rate = p.taxed ? this.taxRate : 0;
                 item.tax_label = p.taxed ? this.taxLabel : '';
