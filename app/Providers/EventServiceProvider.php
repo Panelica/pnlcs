@@ -25,6 +25,7 @@ use App\Listeners\RecordCronHeartbeat;
 use App\Listeners\RenewOnPaymentListener;
 use App\Listeners\SendNotificationListener;
 use App\Listeners\SuppressMailWhenDisabled;
+use App\Listeners\UnsuspendOnPaymentListener;
 use Illuminate\Console\Events\ScheduledTaskFailed;
 use Illuminate\Console\Events\ScheduledTaskFinished;
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;
@@ -68,6 +69,7 @@ class EventServiceProvider extends ServiceProvider
             [SendNotificationListener::class, 'handleInvoicePaid'],
             [AutoAcceptOrderListener::class, 'handleInvoicePaid'],
             [RenewOnPaymentListener::class, 'handleInvoicePaid'],
+            UnsuspendOnPaymentListener::class,
             [FulfillAddonsOnPaymentListener::class, 'handleInvoicePaid'],
             [ApplyUpgradeListener::class, 'handleInvoicePaid'],
             [\App\Listeners\SettleMassPaymentListener::class, 'handleInvoicePaid'],
@@ -91,8 +93,8 @@ class EventServiceProvider extends ServiceProvider
             [SendNotificationListener::class, 'handleServiceSuspended'],
             LogActivityListener::class,
         ],
-        // The customer's mail for this is sent by the job that lifts an
-        // overdue suspension (UnsuspendOnPaymentCommand), not here.
+        // The customer's mail for this is sent by UnsuspendOnPaymentService,
+        // whichever path lifts the suspension, not here.
         ServiceUnsuspended::class => [
             LogActivityListener::class,
         ],
