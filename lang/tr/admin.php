@@ -2309,6 +2309,7 @@ return [
         'suspend_after_days' => 'Askıya alma süresi (gecikme günü)',
         'terminate_after_days' => 'Kapatma süresi (askıda geçen gün)',
         'suspend_after_days_hint' => 'Boş: Otomasyon\'daki genel ayar (şu an :days gün).',
+        'suspend_after_days_never_hint' => '-1: asla askıya alma ve askıya alma e-postası gönderme.',
         'terminate_after_days_hint' => 'Boş: Otomasyon\'daki genel ayar. Doluysa bu ürünün hizmetleri, otomatik kapatma diğerleri için kapalıyken de kapatılır.',
         'auto_setup_order' => 'Sipariş verilir verilmez',
         'auto_setup_payment' => 'İlk ödeme alındığında',

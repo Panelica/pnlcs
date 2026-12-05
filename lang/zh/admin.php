@@ -2328,6 +2328,7 @@ return [
         'suspend_after_days' => '逾期多少天后暂停',
         'terminate_after_days' => '暂停多少天后终止',
         'suspend_after_days_hint' => '留空：使用“自动化”中的通用设置（当前 :days 天）。',
+        'suspend_after_days_never_hint' => '-1：永不暂停，也不发送暂停邮件。',
         'terminate_after_days_hint' => '留空：使用“自动化”中的通用设置。填写后，即使其他产品关闭了自动终止，此产品的服务也会被终止。',
         'auto_setup_order' => '下单后立即开通',
         'auto_setup_payment' => '收到首笔付款后立即开通',

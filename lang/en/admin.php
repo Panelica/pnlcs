@@ -2328,6 +2328,7 @@ return [
         'suspend_after_days' => 'Suspend after (days overdue)',
         'terminate_after_days' => 'Terminate after (days suspended)',
         'suspend_after_days_hint' => 'Empty: the general setting under Automation (now :days days).',
+        'suspend_after_days_never_hint' => '-1: never suspend and never send a suspension email.',
         'terminate_after_days_hint' => 'Empty: the general setting under Automation. Set, this product\'s services are terminated even while automatic termination is off for others.',
         'auto_setup_order' => 'As soon as the order is placed',
         'auto_setup_payment' => 'As soon as the first payment is received',
