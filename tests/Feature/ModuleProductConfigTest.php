@@ -216,6 +216,16 @@ final class ModuleProductConfigTest extends TestCase
             ->assertSee('<option value="us"', false);
     }
 
+    public function test_the_create_form_shows_the_module_product_fields(): void
+    {
+        $this->actingAs($this->admin())
+            ->get(route('admin.products.create'))
+            ->assertOk()
+            ->assertSee('data-product-module-fields="acmecloud"', false)
+            ->assertSee('name="module_config[plan]"', false)
+            ->assertSee('<option value="eu"', false);
+    }
+
     public function test_a_value_outside_the_dynamic_options_is_rejected(): void
     {
         $group = ProductGroup::factory()->create();

@@ -103,6 +103,23 @@
         </div>
     </div>
 
+    {{-- A module's own product settings, as on the edit form. A module can make them required, and the product
+         could not be created while the form did not show them. Only the chosen module's card is shown and sent. --}}
+    @foreach($serverModules as $typeKey => $typeLabel)
+        @php
+            $moduleProductFields = app(\App\Services\Module\ModuleConfigService::class)->productFields($typeKey, []);
+            $moduleProductValues = old('server_type') === $typeKey && is_array(old('module_config')) ? old('module_config') : [];
+        @endphp
+        @if($moduleProductFields !== [])
+            <div class="card" data-product-module-fields="{{ $typeKey }}" style="margin-bottom:15px;display:none;">
+                <div class="card-header"><strong>{{ $typeLabel }}</strong> <span style="font-size:11px;color:#888;">&mdash; {{ __('admin.products.module_settings') }}</span></div>
+                <div class="card-body">
+                    @include('admin.config.partials.module-fields', ['fields' => $moduleProductFields, 'values' => $moduleProductValues, 'prefix' => 'module_config', 'idPrefix' => 'product-'])
+                </div>
+            </div>
+        @endif
+    @endforeach
+
     <div style="display:flex;gap:8px;">
         <button type="submit" class="btn btn-primary">{{ __('admin.products.create_product') }}</button>
         <a href="{{ route('admin.products.index') }}" class="btn btn-default">{{ __('common.actions.cancel') }}</a>
@@ -112,6 +129,23 @@
 
 @push('scripts')
 <script>
+(function () {
+    // The chosen module's settings card, as on the edit form. Hidden cards' fields are disabled so they are not sent.
+    var moduleSelect = document.querySelector('select[name="server_type"]');
+    var typeSelect = document.querySelector('select[name="type"]');
+    function showModuleFields() {
+        var m = moduleSelect ? moduleSelect.value : '';
+        var isSsl = typeSelect ? typeSelect.value === 'ssl' : false;
+        document.querySelectorAll('[data-product-module-fields]').forEach(function (block) {
+            var on = ! isSsl && block.dataset.productModuleFields === m;
+            block.style.display = on ? '' : 'none';
+            block.querySelectorAll('input,select,textarea').forEach(function (f) { f.disabled = !on; });
+        });
+    }
+    if (moduleSelect) { moduleSelect.addEventListener('change', showModuleFields); }
+    if (typeSelect) { typeSelect.addEventListener('change', showModuleFields); }
+    showModuleFields();
+})();
 (function () {
     var moduleSelect = document.querySelector('select[name="server_type"]');
     var packageSelect = document.getElementById('package-select');
