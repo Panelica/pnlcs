@@ -72,6 +72,8 @@ it('refuses a reseller product without a plan before creating anything', functio
 
     expect($result['success'])->toBeFalse()
         ->and($result['message'])->toBe(__('panelica.reseller_needs_plan'))
+        // A setting only staff can change: retrying would fail the same way five times.
+        ->and($result['data']['retryable'] ?? null)->toBeFalse()
         ->and(resellerAccountRequest())->toBeNull();
 });
 

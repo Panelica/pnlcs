@@ -689,7 +689,7 @@ class PanelicaModule extends AbstractServerModule implements HostsAccountDomains
         // first, before anything is created.
         $isReseller = strtolower((string) $product?->type) === 'reseller';
         if ($isReseller && ! $planId) {
-            return $this->buildResult(false, __('panelica.reseller_needs_plan'));
+            return $this->buildResult(false, __('panelica.reseller_needs_plan'), ['retryable' => false]);
         }
 
         // Step 1: Create account
