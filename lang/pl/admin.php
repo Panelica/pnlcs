@@ -2372,6 +2372,7 @@ return [
     'products.edit_group' => 'Edytuj grupę produktów',
     'products.group_hidden_hint' => 'Ukryta grupa nie jest widoczna w sklepie; jej produkty nadal można zamówić przez bezpośredni link.',
     'products.confirm_delete_group' => 'Usunąć tę grupę produktów?',
+    'products.copy_hidden' => 'Kopiuj ukrytą',
     'products.group_products' => '{0} Brak produktów|{1} 1 produkt|[2,4] :count produkty|[5,*] :count produktów',
     'products.create_product' => 'Utwórz produkt',
     'products.delete_product' => 'Usuń produkt',

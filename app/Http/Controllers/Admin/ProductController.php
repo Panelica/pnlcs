@@ -10,6 +10,8 @@ use App\Models\Pricing;
 use App\Models\Product;
 use App\Models\Service;
 use App\Models\ProductGroup;
+use App\Models\ProductTerm;
+use App\Models\ProductTranslation;
 use App\Models\Server;
 use App\Models\ServerGroup;
 use App\Models\Setting;
@@ -637,41 +639,70 @@ class ProductController extends Controller
     }
 
     /**
-     * Duplicate a product with its prices and open the duplicate for editing.
+     * Duplicate a product, its prices and its relations, then open the copy.
      *
-     * The copy arrives hidden. replicate() carries every column, `hidden`
-     * among them, so copying a product that is on sale would have put
+     * The copy is hidden by default. replicate() carries every column,
+     * `hidden` among them, so copying a product that is on sale would have put
      * "<name> - copy" in the customer store at the same prices the moment the
      * button was pressed (CartController::store lists Product::active(), which
-     * is hidden = false and retired = false). A duplicate is a draft someone
-     * is about to edit - the edit screen it opens on is where it gets its real
-     * name and its Hidden box unticked.
+     * is hidden = false and retired = false). An operator who explicitly wants
+     * a faithful copy can clear the hidden-copy choice; the original hidden
+     * and retired values are then kept.
      */
-    public function copy(Product $product)
+    public function copy(Request $request, Product $product)
     {
-        $copy = $product->replicate();
-        $copy->name = $product->name.' - copy';
-        $copy->slug = UniqueSlug::for(Product::class, $copy->name, 'product');
-        $copy->hidden = true;
-        $copy->save();
+        $request->validate(['copy_hidden' => 'nullable|boolean']);
 
-        // A duplicate sells at the same prices as the original.
-        Pricing::where('type', 'product')
-            ->where('rel_id', $product->id)
-            ->get()
-            ->each(function (Pricing $pricing) use ($copy) {
-                $clone = $pricing->replicate();
-                $clone->rel_id = $copy->id;
+        $copy = DB::transaction(function () use ($request, $product) {
+            $copy = $product->replicate();
+            $copy->name = $product->name.' - copy';
+            $copy->slug = UniqueSlug::for(Product::class, $copy->name, 'product');
+
+            // The default stays safe: a duplicate is not put in the store by
+            // a single click. An operator who explicitly asks for a faithful
+            // copy keeps the original visibility, including retired.
+            if ($request->boolean('copy_hidden', true)) {
+                $copy->hidden = true;
+            }
+
+            $copy->save();
+
+            // A duplicate sells at the same prices as the original.
+            Pricing::where('type', 'product')
+                ->where('rel_id', $product->id)
+                ->get()
+                ->each(function (Pricing $pricing) use ($copy) {
+                    $clone = $pricing->replicate();
+                    $clone->rel_id = $copy->id;
+                    $clone->save();
+                });
+
+            // And at the same prices for the terms no cycle is named after: a
+            // seven-month licence package copied without them would arrive sold
+            // on nothing but its named cycles.
+            $product->terms()->get()->each(function (ProductTerm $term) use ($copy) {
+                $clone = $term->replicate();
+                $clone->product_id = $copy->id;
                 $clone->save();
             });
 
-        // And at the same prices for the terms no cycle is named after: a
-        // seven-month licence package copied without them would arrive sold
-        // on nothing but its named cycles.
-        $product->terms()->get()->each(function (\App\Models\ProductTerm $term) use ($copy) {
-            $clone = $term->replicate();
-            $clone->product_id = $copy->id;
-            $clone->save();
+            $product->translations()->get()->each(function (ProductTranslation $translation) use ($copy) {
+                $clone = $translation->replicate();
+                $clone->product_id = $copy->id;
+                $clone->save();
+            });
+
+            $copy->upgradeProducts()->sync($product->upgradeProducts()->pluck('products.id')->all());
+            $copy->configOptionGroups()->sync($product->configOptionGroups()->pluck('config_option_groups.id')->all());
+
+            foreach (DB::table('download_product')->where('product_id', $product->id)->pluck('download_id') as $downloadId) {
+                DB::table('download_product')->insert([
+                    'download_id' => $downloadId,
+                    'product_id' => $copy->id,
+                ]);
+            }
+
+            return $copy;
         });
 
         return redirect()->route('admin.products.edit', $copy)

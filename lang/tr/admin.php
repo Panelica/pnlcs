@@ -2353,6 +2353,7 @@ return [
     'products.edit_group' => 'Ürün Grubunu Düzenle',
     'products.group_hidden_hint' => 'Gizli grup mağazada gösterilmez; ürünleri doğrudan bağlantıyla yine sipariş edilebilir.',
     'products.confirm_delete_group' => 'Bu ürün grubu silinsin mi?',
+    'products.copy_hidden' => 'Gizli kopyala',
     'products.group_products' => '{0} Ürün yok|[1,*] :count ürün',
     'products.create_product' => 'Ürün Oluştur',
     'products.delete_product' => 'Ürünü Sil',

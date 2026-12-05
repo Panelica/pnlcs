@@ -43,8 +43,13 @@
             </td>
             <td style="text-align:right;">
                 <a href="{{ route('admin.products.edit', $product) }}" class="btn btn-default btn-xs">{{ __('common.actions.edit') }}</a>
-                <form method="POST" action="{{ route('admin.products.copy', $product) }}" style="display:inline;">
+                <form method="POST" action="{{ route('admin.products.copy', $product) }}" style="display:inline-flex;align-items:center;gap:6px;vertical-align:middle;">
                     @csrf
+                    <input type="hidden" name="copy_hidden" value="0">
+                    <label style="display:flex;align-items:center;gap:3px;font-size:11px;color:#777;font-weight:400;margin:0;cursor:pointer;">
+                        <input type="checkbox" name="copy_hidden" value="1" checked>
+                        {{ __('admin.products.copy_hidden') }}
+                    </label>
                     <button type="submit" class="btn btn-default btn-xs">{{ __('common.actions.copy') }}</button>
                 </form>
             </td>
