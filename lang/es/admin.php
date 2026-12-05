@@ -2532,6 +2532,10 @@ return [
 	'registrars.save_settings' => 'Guardar configuración',
 	'registrars.settings_intro' => 'Ingrese la configuración para el registrador :name.',
 	'registrars.title' => 'Registradores de dominio',
+	'registrars.default_registrar' => 'Registrador predeterminado',
+	'registrars.default_none' => 'Ninguno',
+	'registrars.default_hint' => 'Para una extensión sin registrador propio: los dominios nuevos se registran allí y su disponibilidad se consulta allí. Con ninguno, esos dominios se registran a mano y se consultan por RDAP y WHOIS.',
+	'registrars.default_saved' => 'Registrador predeterminado guardado.',
 	'registrars.hrd_instructions' => '<strong>Configuración de HRD</strong><br>1. Introduzca sus credenciales del panel HRD: <strong>Login</strong>, <strong>API Hash</strong>, <strong>API Password</strong>. El botón <strong>Test</strong> verifica la conexión y muestra el saldo.<br>2. Cree el campo personalizado del cliente (Ajustes → Campos personalizados):<br>&nbsp;&nbsp;• <strong>CSA</strong> (tipo: texto) — el id de registrante de HRD (se completa automáticamente en el primer registro).<br>3. Seleccione ese campo abajo, en la opción <strong>CSA field</strong>.<br><br><strong>¿Persona particular o empresa?</strong><br>• Un cliente de tipo <strong>Particular</strong> → se registra como <strong>PERSONA PARTICULAR</strong>, usando <strong>PESEL</strong> (el campo <strong>Documento de identidad</strong>).<br>• Un cliente de tipo <strong>Empresa</strong> → se registra como <strong>EMPRESA</strong>, usando <strong>NIP</strong>.<br><br><strong>Sincronización de precios</strong><br>Indique el <strong>Margen (%)</strong> y pulse <strong>Sincronizar precios</strong> para traer los precios de HRD de los dominios cuyo registrador automático es HRD (redondeados al złoty entero superior). La hora de la última sincronización aparece junto al botón.',
 	'reports' => [
 		'all' => 'Todo',

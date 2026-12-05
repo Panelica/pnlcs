@@ -2549,6 +2549,10 @@ return [
     'registrars.add_tlds_unavailable' => 'Questo registrar non supporta l\'aggiunta di TLD.',
     'registrars.settings_intro' => 'Inserisci le impostazioni del registrar :name.',
     'registrars.title' => 'Registrar di domini',
+    'registrars.default_registrar' => 'Registrar predefinito',
+    'registrars.default_none' => 'Nessuno',
+    'registrars.default_hint' => 'Per un\'estensione senza registrar proprio: i nuovi domini vengono registrati lì e la disponibilità viene verificata lì. Con nessuno, quei domini si registrano a mano e si verificano tramite RDAP e WHOIS.',
+    'registrars.default_saved' => 'Registrar predefinito salvato.',
     'registrars.hrd_instructions' => '<strong>Configurazione HRD</strong><br>1. Inserisci le credenziali del tuo pannello HRD: <strong>Login</strong>, <strong>API Hash</strong>, <strong>API Password</strong>. Il pulsante <strong>Prova</strong> verifica la connessione e mostra il saldo.<br>2. Crea il campo personalizzato cliente (Impostazioni → Campi personalizzati):<br>&nbsp;&nbsp;• <strong>CSA</strong> (tipo: testo) — l\'ID registrante HRD (compilato automaticamente alla prima registrazione).<br>3. Seleziona il campo CSA nell\'opzione <strong>Campo CSA</strong> qui sotto.<br><br><strong>Privato o azienda?</strong><br>• Un cliente <strong>Privato</strong> → registrato come <strong>PERSONA FISICA</strong>, usando il <strong>PESEL</strong> (il campo <strong>Codice fiscale</strong>).<br>• Un cliente <strong>Azienda</strong> → registrato come <strong>AZIENDA</strong>, usando il <strong>NIP</strong>.<br><br><strong>Sincronizzazione prezzi</strong><br>Imposta il <strong>Margine (%)</strong> e clicca <strong>Sincronizza prezzi</strong> per recuperare da HRD i prezzi dei domini il cui registrar automatico è HRD (arrotondati per eccesso allo złoty intero). L\'ora dell\'ultima sincronizzazione è mostrata accanto al pulsante.',
     'reports' => [
         'all' => 'Tutti',

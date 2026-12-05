@@ -2769,6 +2769,10 @@ return [
     'registrars.add_tlds_unavailable' => '该注册商不支持添加 TLD。',
     'registrars.settings_intro' => '请输入 :name 注册商的设置。',
     'registrars.title' => '注册商',
+    'registrars.default_registrar' => '默认注册商',
+    'registrars.default_none' => '无',
+    'registrars.default_hint' => '用于未指定注册商的后缀:新域名在此注册,并在此查询可用性。选择无时,这类域名需手动注册,并通过 RDAP 和 WHOIS 查询。',
+    'registrars.default_saved' => '默认注册商已保存。',
     'registrars.hrd_instructions' => '<strong>HRD 配置</strong><br>1. 填写您的 HRD 面板凭据：<strong>登录名</strong>、<strong>API Hash</strong>、<strong>API 密码</strong>。<strong>测试</strong>按钮会检查连接并显示余额。<br>2. 创建客户自定义字段（设置 → 自定义字段）：<br>&nbsp;&nbsp;• <strong>CSA</strong>（类型：文本）— HRD 注册人编号（首次注册时自动填入）。<br>3. 在下方的 <strong>CSA field</strong> 选项中选择该字段。<br><br><strong>个人还是企业？</strong><br>• <strong>个人</strong>类型的客户 → 注册为<strong>个人</strong>，使用 <strong>PESEL</strong>（即<strong>身份证号</strong>字段）。<br>• <strong>企业</strong>类型的客户 → 注册为<strong>企业</strong>，使用 <strong>NIP</strong>。<br><br><strong>价格同步</strong><br>设置<strong>加价 (%)</strong>后点击<strong>同步价格</strong>，即可为自动注册商是 HRD 的域名从 HRD 获取价格（向上取整到整兹罗提）。上次同步时间显示在按钮旁边。',
     'reports' => [
         'all' => '全部',

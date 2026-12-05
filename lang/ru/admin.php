@@ -2497,6 +2497,10 @@ return [
     'registrars.save_settings' => 'Сохранить настройки',
     'registrars.settings_intro' => 'Введите настройки регистратора :name.',
     'registrars.title' => 'Регистраторы доменов',
+    'registrars.default_registrar' => 'Регистратор по умолчанию',
+    'registrars.default_none' => 'Нет',
+    'registrars.default_hint' => 'Для доменной зоны без своего регистратора: новые домены регистрируются у него, и доступность проверяется у него. Если нет, такие домены регистрируются вручную и проверяются через RDAP и WHOIS.',
+    'registrars.default_saved' => 'Регистратор по умолчанию сохранён.',
     'registrars.hrd_instructions' => '<strong>Настройка HRD</strong><br>1. Заполните учётные данные панели HRD: <strong>Логин</strong>, <strong>API Hash</strong>, <strong>API Password</strong>. Кнопка <strong>Проверить</strong> проверяет соединение и показывает баланс.<br>2. Создайте дополнительное поле клиента (Настройки → Дополнительные поля):<br>&nbsp;&nbsp;• <strong>CSA</strong> (тип: текст) — ID владельца домена в HRD (заполняется автоматически при первой регистрации).<br>3. Выберите это поле ниже, в параметре <strong>CSA field</strong>.<br><br><strong>Физическое лицо или компания?</strong><br>• Клиент типа <strong>Физическое лицо</strong> → регистрируется как <strong>ФИЗИЧЕСКОЕ ЛИЦО</strong> по <strong>PESEL</strong> (поле <strong>Удостоверение личности</strong>).<br>• Клиент типа <strong>Компания</strong> → регистрируется как <strong>КОМПАНИЯ</strong> по <strong>NIP</strong>.<br><br><strong>Синхронизация цен</strong><br>Укажите <strong>Наценку (%)</strong> и нажмите <strong>Синхронизировать цены</strong>, чтобы получить из HRD цены для доменов, у которых автоматический регистратор — HRD (с округлением вверх до целого злотого). Время последней синхронизации показано рядом с кнопкой.',
     'reports' => [
         'all' => 'Все',

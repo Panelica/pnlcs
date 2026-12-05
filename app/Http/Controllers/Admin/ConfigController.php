@@ -1302,7 +1302,32 @@ class ConfigController extends Controller
             ->sortBy(fn ($reg) => [$reg->active ? 0 : 1, $reg->label])
             ->values();
 
-        return view('admin.config.registrars', ['registrars' => $registrars]);
+        return view('admin.config.registrars', [
+            'registrars' => $registrars,
+            'defaultRegistrar' => strtolower(trim((string) Setting::get('default_registrar', ''))),
+        ]);
+    }
+
+    /**
+     * The registrar a domain is registered with, and looked up at, when its
+     * extension names none (OrderService::registrarForTld, DomainAvailability).
+     * It could only be set in the database before. Only a registrar that is
+     * switched on can be chosen; empty means none.
+     */
+    public function updateDefaultRegistrar(Request $request)
+    {
+        $choices = collect(app(ModuleRegistry::class)->getRegistrarModules())
+            ->reject(fn ($name) => $name === 'manual')
+            ->filter(fn ($name) => app(\App\Services\Module\ModuleSwitchboard::class)->isActive('registrar', $name))
+            ->values()->all();
+
+        $data = $request->validate(['default_registrar' => ['nullable', 'string', \Illuminate\Validation\Rule::in($choices)]]);
+        $value = (string) ($data['default_registrar'] ?? '');
+
+        Setting::set('default_registrar', $value);
+        ActivityLog::log('Default registrar set to '.($value !== '' ? $value : 'none'), auth('admin')->user()?->username);
+
+        return back()->with('success', __('admin.registrars.default_saved'));
     }
 
     // ===== EMAIL TEMPLATES =====

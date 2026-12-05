@@ -2769,6 +2769,10 @@ return [
     'registrars.add_tlds_unavailable' => 'Ten rejestrator nie obsługuje dodawania TLD.',
     'registrars.settings_intro' => 'Wprowadź ustawienia rejestratora :name.',
     'registrars.title' => 'Rejestratorzy domen',
+    'registrars.default_registrar' => 'Domyślny rejestrator',
+    'registrars.default_none' => 'Brak',
+    'registrars.default_hint' => 'Dla rozszerzenia bez własnego rejestratora: nowe domeny są tam rejestrowane i tam sprawdzana jest ich dostępność. Przy braku takie domeny rejestruje się ręcznie i sprawdza przez RDAP i WHOIS.',
+    'registrars.default_saved' => 'Domyślny rejestrator zapisany.',
     'registrars.hrd_instructions' => '<strong>Konfiguracja HRD</strong><br>1. Uzupełnij dane logowania do panelu HRD: <strong>Login</strong>, <strong>API Hash</strong>, <strong>API Password</strong>. Przycisk <strong>Test</strong> sprawdza połączenie i pokazuje saldo.<br>2. Utwórz pole niestandardowe klienta (Ustawienia → Pola niestandardowe):<br>&nbsp;&nbsp;• <strong>CSA</strong> (typ: tekst) — identyfikator rejestranta w HRD (uzupełniany automatycznie przy pierwszej rejestracji).<br>3. Wybierz pole CSA w opcji <strong>CSA field</strong> poniżej.<br><br><strong>Osoba prywatna czy firma?</strong><br>• Klient <strong>Individual</strong> → rejestrowany jako <strong>OSOBA PRYWATNA</strong>, z numerem <strong>PESEL</strong> (pole <strong>National ID</strong>).<br>• Klient <strong>Company</strong> → rejestrowany jako <strong>FIRMA</strong>, z numerem <strong>NIP</strong>.<br><br><strong>Synchronizacja cen</strong><br>Ustaw <strong>Marżę (%)</strong> i kliknij <strong>Synchronizuj ceny</strong>, aby pobrać ceny z HRD dla domen z automatycznym rejestratorem HRD (zaokrąglane w górę do pełnej złotówki). Data ostatniej synchronizacji pokazuje się obok przycisku.',
     'reports' => [
         'all' => 'Wszystkie',

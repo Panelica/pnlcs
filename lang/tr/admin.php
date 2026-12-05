@@ -2712,6 +2712,10 @@ return [
     'registrars.add_tlds_unavailable' => 'Bu kayıt kuruluşu TLD eklemeyi desteklemiyor.',
     'registrars.settings_intro' => ':name kayıt kuruluşu için ayarları girin.',
     'registrars.title' => 'Alan Adı Kayıt Kuruluşları',
+    'registrars.default_registrar' => 'Varsayılan kayıt firması',
+    'registrars.default_none' => 'Yok',
+    'registrars.default_hint' => 'Kendi kayıt firması seçilmemiş uzantılar için: yeni alan adları bu firmada kaydedilir, uygunluk bu firmaya sorulur. Yok seçilirse bu alan adları elle kaydedilir, uygunluk RDAP ve WHOIS ile sorulur.',
+    'registrars.default_saved' => 'Varsayılan kayıt firması kaydedildi.',
     'registrars.hrd_instructions' => '<strong>HRD yapılandırması</strong><br>1. HRD panel kimlik bilgilerinizi doldurun: <strong>Giriş</strong>, <strong>API Hash</strong>, <strong>API Parolası</strong>. <strong>Test</strong> düğmesi bağlantıyı denetler ve bakiyeyi gösterir.<br>2. Müşteri özel alanını oluşturun (Ayarlar → Özel Alanlar):<br>&nbsp;&nbsp;• <strong>CSA</strong> (tür: metin) — HRD kayıt sahibi kimliği (ilk kayıtta kendiliğinden dolar).<br>3. Bu alanı aşağıdaki <strong>CSA</strong> alanı seçeneğinde seçin.<br><br><strong>Şahıs mı şirket mi?</strong><br>• <strong>Şahıs</strong> türündeki müşteri → <strong>ÖZEL KİŞİ</strong> olarak kaydedilir, <strong>PESEL</strong> ile (<strong>TC kimlik no</strong> alanı).<br>• <strong>Şirket</strong> türündeki müşteri → <strong>ŞİRKET</strong> olarak kaydedilir, <strong>NIP</strong> ile.<br><br><strong>Fiyat eşitlemesi</strong><br><strong>Kâr marjı (%)</strong> değerini girip <strong>Fiyatları eşitle</strong> düğmesine basın; otomatik kayıt kuruluşu HRD olan alan adlarının fiyatları HRD\'den çekilir (tam zlotiye yukarı yuvarlanır). Son eşitleme zamanı düğmenin yanında yazar.',
     'reports' => [
         'all' => 'Tümü',
