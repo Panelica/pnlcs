@@ -60,6 +60,12 @@ class BillingIdentity
     {
         $fields = self::COMMON;
 
+        // An installation that asks nobody for an address does not want a
+        // client flagged as incomplete for lacking one.
+        if (! BillingAddressRequirement::ofClients()) {
+            $fields = array_values(array_diff($fields, BillingAddressRequirement::FIELDS));
+        }
+
         if (self::turkish()) {
             $fields = array_merge($fields, ['phone_number', 'client_type']);
 

@@ -78,17 +78,22 @@ class AccountController extends Controller
         $user = auth()->user();
         $client = $this->currentClient();
 
+        // Required here too under the default, so a client cannot clear the
+        // address registration and checkout asked for. A login with no
+        // account has no address to keep: nothing below writes one.
+        $address = \App\Support\BillingAddressRequirement::rule($client !== null && \App\Support\BillingAddressRequirement::ofClients());
+
         $rules = [
             'first_name' => 'required|string|max:100',
             'last_name' => 'required|string|max:100',
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
             'billing_email' => 'nullable|email|max:255',
             'company_name' => 'nullable|string|max:255',
-            'address1' => 'nullable|string|max:255',
+            'address1' => $address.'|string|max:255',
             'address2' => 'nullable|string|max:255',
-            'city' => 'nullable|string|max:100',
+            'city' => $address.'|string|max:100',
             'state' => 'nullable|string|max:100',
-            'postcode' => 'nullable|string|max:20',
+            'postcode' => $address.'|string|max:20',
             'tax_id' => 'nullable|string|max:50',
             'client_type' => 'nullable|in:individual,company',
             'tax_office' => 'nullable|string|max:100',

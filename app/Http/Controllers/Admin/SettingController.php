@@ -97,6 +97,7 @@ class SettingController extends Controller
         'TaxEnabled', 'TaxInclusivePrices',
         // The legal line printed where no tax is charged (#449, App\Support\TaxNotice).
         'TaxExemptionNotice',
+        \App\Support\BillingAddressRequirement::SETTING,
         'AutoSuspensionDays', 'AutoSuspendInvoicedOnly', 'AutoTerminationDays', 'AutoTerminationEnabled',
         'FraudLabsApiKey', 'FraudLabsEnabled',
         'MaxMindAccountId', 'MaxMindEnabled', 'MaxMindLicenseKey',
@@ -193,6 +194,7 @@ class SettingController extends Controller
             'DomainSyncDelayMs' => 'sometimes|nullable|integer|min:0|max:10000',
             'RegistrarBalanceThreshold' => 'sometimes|nullable|numeric|min:0',
             'TaxExemptionNotice' => 'sometimes|nullable|string|max:500',
+            \App\Support\BillingAddressRequirement::SETTING => ['sometimes', 'nullable', \Illuminate\Validation\Rule::in(\App\Support\BillingAddressRequirement::MODES)],
         ]);
 
         $data = $request->only(self::GENERAL_KEYS);

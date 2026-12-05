@@ -155,7 +155,7 @@ test('a customer can correct the tax id their own invoices carry', function () {
 
     $this->actingAs($user)->put(route('client.account.update'), [
         'first_name' => $user->first_name, 'last_name' => $user->last_name, 'email' => $user->email,
-        'country' => 'TR', 'tax_id' => 'NEW-VKN-123',
+        'country' => 'TR', 'tax_id' => 'NEW-VKN-123', 'address1' => 'Main Street 1', 'city' => 'Ankara', 'postcode' => '06000',
     ])->assertSessionHasNoErrors();
 
     expect($client->fresh()->tax_id)->toBe('NEW-VKN-123');

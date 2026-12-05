@@ -35,6 +35,7 @@ function profileFields(array $overrides = []): array
         'last_name' => 'Owner',
         'email' => 'owner@example.test',
         'country' => 'TR',
+        'address1' => 'Main Street 1', 'city' => 'Ankara', 'postcode' => '06000',
     ], $overrides);
 }
 

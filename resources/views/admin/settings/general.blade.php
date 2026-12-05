@@ -648,6 +648,17 @@
                 </select>
                 <div style="font-size:12px;color:#777;margin-top:4px;">{{ __('admin.settings.invoice_line_period_hint') }}</div>
             </div>
+            <div class="form-group" style="margin-top:14px;max-width:50%;">
+                <label class="form-label" for="require-billing-address">{{ __('admin.settings.billing_address_required') }}</label>
+                <select id="require-billing-address" name="RequireBillingAddress" class="form-control">
+                    @foreach(\App\Support\BillingAddressRequirement::MODES as $addressMode)
+                        <option value="{{ $addressMode }}" @selected(\App\Support\BillingAddressRequirement::mode() === $addressMode)>
+                            {{ __('admin.settings.billing_address_required_'.$addressMode) }}
+                        </option>
+                    @endforeach
+                </select>
+                <div style="font-size:12px;color:#777;margin-top:4px;">{{ __('admin.settings.billing_address_required_hint') }}</div>
+            </div>
             <label style="font-size:13px;display:flex;align-items:center;gap:6px;cursor:pointer;margin-top:14px;font-weight:600;">
                 <input type="hidden" name="ProformaEnabled" value="0"><input type="checkbox" id="proforma-enabled" name="ProformaEnabled" value="1" onchange="document.getElementById('proforma-scheme').style.display = this.checked ? '' : 'none';" {{ $proformaEnabled ? 'checked' : '' }}>
                 {{ __('admin.settings.proforma_enabled') }}

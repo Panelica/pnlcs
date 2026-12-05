@@ -648,12 +648,14 @@ class CartController extends Controller
      */
     private function validateBillingAddress(Request $request, bool $needsPhone = false): array
     {
+        $address = \App\Support\BillingAddressRequirement::rule(\App\Support\BillingAddressRequirement::ofClients());
+
         $rules = [
-            'address1' => 'required|string|max:255',
+            'address1' => $address.'|string|max:255',
             'address2' => 'nullable|string|max:255',
-            'city' => 'required|string|max:255',
+            'city' => $address.'|string|max:255',
             'state' => 'nullable|string|max:100',
-            'postcode' => 'required|string|max:20',
+            'postcode' => $address.'|string|max:20',
             'country' => 'required|string|size:2',
             'tax_id' => 'nullable|string|max:50',
         ];
@@ -706,10 +708,13 @@ class CartController extends Controller
 
         // An address on file is not enough where the seller needs more: a
         // Turkish seller cannot invoice a company without its tax office.
-        return trim((string) $client->address1) === ''
+        $addressMissing = \App\Support\BillingAddressRequirement::ofClients() && (
+            trim((string) $client->address1) === ''
             || trim((string) $client->city) === ''
             || trim((string) $client->postcode) === ''
-            || $client->missingBillingIdentity() !== [];
+        );
+
+        return $addressMissing || $client->missingBillingIdentity() !== [];
     }
 
     private function getAvailablePaymentMethods(): array
