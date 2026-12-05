@@ -147,6 +147,11 @@ final class ModuleConfigSchema
                 continue;
             }
 
+            // A read-only field is shown, not taken from the form.
+            if ($field['read_only'] ?? false) {
+                continue;
+            }
+
             $stored = $this->stored($existing, (string) $field['name']);
             $hasStored = ! $this->isBlank($stored);
             if ($field['secret'] && (! $present || $this->isBlank($value)) && $hasStored) {
@@ -222,6 +227,13 @@ final class ModuleConfigSchema
         foreach ($fields as $field) {
             $name = (string) $field['name'];
             if (! $this->visible($field, $context)) {
+                continue;
+            }
+
+            // Read-only: whatever was posted (a forged value, or nothing for a
+            // disabled checkbox, which would otherwise be stored as false) is
+            // not saved. The caller keeps the stored value.
+            if ($field['read_only'] ?? false) {
                 continue;
             }
 
