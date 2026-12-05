@@ -2,11 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasAttachmentPaths;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Ticket extends Model
 {
+    use HasAttachmentPaths;
     use HasFactory;
 
     protected $fillable = ['tid', 'department_id', 'client_id', 'contact_id', 'name', 'email', 'cc', 'title', 'message', 'status', 'priority', 'admin', 'attachment', 'last_reply', 'flag', 'escalated_at', 'service', 'merged_ticket_id', 'editor'];

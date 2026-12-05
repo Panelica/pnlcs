@@ -15,7 +15,7 @@
 @endif
 
 <div class="card" style="max-width:760px;">
-    <form method="POST" action="{{ route('admin.tickets.store') }}">
+    <form method="POST" action="{{ route('admin.tickets.store') }}" enctype="multipart/form-data">
         @csrf
         <div class="card-body">
             <div class="form-group">
@@ -65,6 +65,7 @@
                 <label class="form-label" for="t-message">{{ __('admin.tickets.open_message') }}</label>
                 <textarea id="t-message" name="message" rows="8" required class="form-control">{{ old('message') }}</textarea>
             </div>
+            @include('admin.tickets.attachment-field')
         </div>
         <div style="padding:12px 20px;border-top:1px solid #e5e5e5;display:flex;gap:8px;justify-content:flex-end;">
             <a href="{{ route('admin.tickets.index') }}" class="btn btn-default btn-sm">{{ __('common.actions.cancel') }}</a>
