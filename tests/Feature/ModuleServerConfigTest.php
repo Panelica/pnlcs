@@ -145,6 +145,22 @@ final class ModuleServerConfigTest extends TestCase
         self::assertStringNotContainsString('signing-secret-value', $page);
     }
 
+    public function test_deleting_a_server_removes_its_module_credentials(): void
+    {
+        $this->actingAs($this->admin())
+            ->post(route('admin.config.servers.store'), $this->payload([
+                'settings' => ['endpoint' => 'https://api.acme.example/v1'],
+                'credentials' => ['signing_secret' => 'signing-secret-value'],
+            ]))
+            ->assertSessionHasNoErrors();
+        $server = Server::query()->where('type', 'acmecloud')->firstOrFail();
+        self::assertSame(1, DB::table('module_credentials')->where('owner_type', 'server')->where('owner_id', $server->id)->count());
+
+        $this->actingAs($this->admin())->delete(route('admin.config.servers.destroy', $server))->assertSessionHas('success');
+
+        self::assertSame(0, DB::table('module_credentials')->where('owner_type', 'server')->where('owner_id', $server->id)->count());
+    }
+
     public function test_an_active_server_needs_the_declared_credentials(): void
     {
         $this->actingAs($this->admin())

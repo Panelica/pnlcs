@@ -19,4 +19,16 @@ class Server extends Model {
     }
 
     public function groups() { return $this->belongsToMany(ServerGroup::class, "server_group_server"); }
+
+    /**
+     * A server's module credentials are kept apart from it (module_credentials,
+     * encrypted, no foreign key). They go with the server rather than stay
+     * behind as secrets nothing points at.
+     */
+    protected static function booted(): void
+    {
+        static::deleted(function (Server $server) {
+            ModuleCredential::query()->where('owner_type', 'server')->where('owner_id', $server->id)->delete();
+        });
+    }
 }
