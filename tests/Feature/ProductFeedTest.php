@@ -162,6 +162,20 @@ it('refuses a malformed language code', function () {
     $this->getJson('/feed/products.json?lang=../../etc')->assertUnprocessable()->assertJsonValidationErrors('lang');
 });
 
+// A caller that does not ask for JSON (a server fetching the feed, a browser
+// script on another domain) got a redirect to the home page for a bad query.
+it('answers a bad query with JSON even to a caller that did not ask for it, and reads the language in lower case', function () {
+    feedCatalogue();
+    AddonSetting::setSetting('productfeed', 'allowed_origins', 'https://www.example.com');
+    bootProductFeedAddon();
+
+    $this->get('/feed/products.json?lang=../../etc', ['Origin' => 'https://www.example.com'])
+        ->assertUnprocessable()->assertJsonValidationErrors('lang')
+        ->assertHeader('Access-Control-Allow-Origin', 'https://www.example.com');
+
+    $this->get('/feed/products.json?lang=EN')->assertOk()->assertJsonStructure(['groups']);
+});
+
 it('lets only the configured websites read it from a browser', function () {
     feedCatalogue();
     AddonSetting::setSetting('productfeed', 'allowed_origins', "https://www.example.com\nhttps://shop.example.org");
