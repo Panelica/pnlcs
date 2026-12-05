@@ -7,9 +7,14 @@ use App\Http\Controllers\Controller;
 use App\Models\Ticket;
 use App\Models\TicketDepartment;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class TicketController extends Controller
 {
+    /** The same files a customer may attach in the client area. */
+    private const ATTACHMENT_RULE = 'nullable|file|max:10240|mimes:jpg,png,gif,pdf,doc,docx,txt,zip';
+
     public function index(Request $request)
     {
         $query = Ticket::with('department', 'client');
@@ -58,6 +63,7 @@ class TicketController extends Controller
             'message' => 'required|string',
             'priority' => 'required|in:Low,Medium,High',
             'related_service' => 'nullable|integer',
+            'attachment' => self::ATTACHMENT_RULE,
         ]);
 
         $client = $this->findClient($v['client']);
@@ -82,6 +88,9 @@ class TicketController extends Controller
             'status' => 'Answered',
             'service' => ! empty($v['related_service']) ? (string) $v['related_service'] : null,
         ]);
+        if ($path = $this->storeAttachment($request, $ticket)) {
+            $ticket->update(['attachment' => $path]);
+        }
         // As every other door does; isAdmin tells the customer's mail that
         // staff opened it, and leaves support's own alert out.
         event(new \App\Events\TicketOpened($ticket, true));
@@ -112,15 +121,44 @@ class TicketController extends Controller
 
     public function reply(Request $request, Ticket $ticket)
     {
-        $validated = $request->validate(['message' => 'required|string']);
+        $validated = $request->validate([
+            'message' => 'required|string',
+            'attachment' => self::ATTACHMENT_RULE,
+        ]);
         $ticket->replies()->create([
             'message' => $validated['message'],
             'admin' => auth('admin')->user()->username,
+            'attachment' => $this->storeAttachment($request, $ticket),
         ]);
         $ticket->recordReply('Answered');
         event(new TicketReplied($ticket, $validated['message'], true));
 
         return back()->with('success', __('admin.messages.reply_added'));
+    }
+
+    /** Download one of the files on the ticket's first message. */
+    public function downloadAttachment(Ticket $ticket, int $index): StreamedResponse
+    {
+        return $this->download($ticket->attachmentPaths()[$index] ?? null);
+    }
+
+    /** Download one of the files on a reply to this ticket. */
+    public function downloadReplyAttachment(Ticket $ticket, int $replyId, int $index): StreamedResponse
+    {
+        return $this->download($ticket->replies()->findOrFail($replyId)->attachmentPaths()[$index] ?? null);
+    }
+
+    private function download(?string $path): StreamedResponse
+    {
+        abort_if(! $path || ! Storage::disk('local')->exists($path), 404);
+
+        return Storage::disk('local')->download($path, basename($path));
+    }
+
+    /** The path the uploaded file was stored under, or null when none was sent. */
+    private function storeAttachment(Request $request, Ticket $ticket): ?string
+    {
+        return $request->file('attachment')?->store("ticket-attachments/{$ticket->id}", 'local') ?: null;
     }
 
     /**

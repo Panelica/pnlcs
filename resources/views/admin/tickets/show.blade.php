@@ -86,7 +86,11 @@
         <strong>{{ $ticket->name ?? $ticket->client?->full_name ?? $ticket->email }}</strong>
         <span style="font-size:12px;color:#777;">{{ $ticket->created_at->timezone(display_tz())->format(datetime_fmt()) }}</span>
     </div>
-    <div class="card-body" style="font-size:13px;line-height:1.6;color:#333;">{!! nl2br(e($ticket->message)) !!}</div>
+    <div class="card-body" style="font-size:13px;line-height:1.6;color:#333;">{!! nl2br(e($ticket->message)) !!}
+        @if($ticket->attachmentPaths())
+        @include('admin.tickets.attachments', ['paths' => $ticket->attachmentPaths(), 'url' => fn ($i) => route('admin.tickets.attachment', [$ticket, $i])])
+        @endif
+    </div>
 </div>
 
 {{-- Replies --}}
@@ -96,7 +100,11 @@
         <strong style="font-size:13px;">{{ $reply->admin ? 'Staff: '.$reply->admin : ($ticket->client?->full_name ?? $ticket->name ?? $ticket->email) }}</strong>
         <span style="font-size:12px;color:#777;">{{ $reply->created_at->timezone(display_tz())->format(datetime_fmt()) }}</span>
     </div>
-    <div style="padding:12px 15px;font-size:13px;line-height:1.6;color:#333;background:#fff;">{!! nl2br(e($reply->message)) !!}</div>
+    <div style="padding:12px 15px;font-size:13px;line-height:1.6;color:#333;background:#fff;">{!! nl2br(e($reply->message)) !!}
+        @if($reply->attachmentPaths())
+        @include('admin.tickets.attachments', ['paths' => $reply->attachmentPaths(), 'url' => fn ($i) => route('admin.tickets.reply.attachment', [$ticket, $reply->id, $i])])
+        @endif
+    </div>
 </div>
 @endforeach
 
@@ -115,7 +123,7 @@
 <div class="card" style="margin-bottom:15px;">
     <div class="card-header"><strong>{{ __('admin.tickets.add_reply') }}</strong></div>
     <div class="card-body">
-        <form method="POST" action="{{ route('admin.tickets.reply', $ticket) }}">
+        <form method="POST" action="{{ route('admin.tickets.reply', $ticket) }}" enctype="multipart/form-data">
             @csrf
             @php $predefined = \App\Models\TicketPredefinedCategory::with(['replies' => fn ($q) => $q->orderBy('name')])->orderBy('name')->get()->filter(fn ($c) => $c->replies->isNotEmpty()); @endphp
             @if($predefined->isNotEmpty())
@@ -137,6 +145,7 @@
             <div class="form-group">
                 <textarea name="message" rows="6" required placeholder="{{ __('admin.tickets.reply_placeholder') }}" class="form-control"></textarea>
             </div>
+            @include('admin.tickets.attachment-field')
             <div style="display:flex;gap:8px;margin-top:8px;">
                 <button type="submit" class="btn btn-primary">{{ __('admin.tickets.send_reply') }}</button>
             </div>

@@ -298,6 +298,8 @@ Route::middleware(['admin.auth', 'admin.2fa'])->prefix('admin')->name('admin.')-
     });
     Route::middleware('admin.permission:view_tickets')->group(function () {
         Route::get('tickets/{ticket}', [TicketController::class, 'show'])->name('tickets.show');
+        Route::get('tickets/{ticket}/attachment/{index}', [TicketController::class, 'downloadAttachment'])->whereNumber('index')->name('tickets.attachment');
+        Route::get('tickets/{ticket}/reply/{replyId}/attachment/{index}', [TicketController::class, 'downloadReplyAttachment'])->whereNumber(['replyId', 'index'])->name('tickets.reply.attachment');
     });
     // Status (closing included), priority, department and the staff member it is assigned to.
     Route::middleware('admin.permission:manage_tickets')->group(function () {
