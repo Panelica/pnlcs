@@ -150,7 +150,10 @@ class ServiceController extends Controller
         $payMethods = \App\Support\AutoCharge::enabled()
             ? app(\App\Services\ServicePayMethod::class)->choices((int) $service->client_id)
             : collect();
-        $offerPayMethod = $payMethods->count() > 1 || ($service->pay_method_id && \App\Support\AutoCharge::enabled());
+        // Only for a login that may manage the account's cards (invoices).
+        $offerPayMethod = ($payMethods->count() > 1 || ($service->pay_method_id && \App\Support\AutoCharge::enabled()))
+            && auth()->user() && $service->client
+            && \App\Support\ClientPermissions::allows(auth()->user(), $service->client, 'invoices');
 
         return view('client.services.show', compact('payMethods', 'offerPayMethod', 'service', 'availableAddons', 'addonQuotes', 'canAddAddons', 'hostingFeatures', 'vpsFeatures', 'reinstallChoices', 'canRenewEarly', 'cycleOptions', 'downloads', 'orderAnswers', 'modulePanel', 'showServerDetails', 'setupDelayed', 'upgradeOffered'));
     }
