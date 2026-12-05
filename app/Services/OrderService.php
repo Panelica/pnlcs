@@ -1041,8 +1041,12 @@ class OrderService
         }
 
         $isTransfer = strtolower((string) $domain->type) === 'transfer';
+        $named = trim((string) $domain->registrar);
 
-        if ($isTransfer) {
+        // A transfer to a registrar this installation cannot use waits and is
+        // raised the same way a registration does, below. Only a transfer
+        // with no registrar at all is left for somebody to start by hand.
+        if ($isTransfer && ($registrar || $named === '')) {
             $this->transferOrderedDomain($domain, $registrar);
 
             return null;
@@ -1057,8 +1061,6 @@ class OrderService
             // paid domain (registrar domainnameapi, whose module was never
             // registered) stayed unregistered that way. It waits now, and the
             // operator hears about it. Reported by ENA Hosting.
-            $named = trim((string) $domain->registrar);
-
             if ($named === '') {
                 $domain->update(['status' => DomainStatus::Active->value]);
 
@@ -1067,14 +1069,16 @@ class OrderService
 
             $domain->update(['status' => DomainStatus::Pending->value]);
 
-            Log::error("Domain registration skipped for {$domain->domain}: registrar module '{$named}' is not available, so nothing was sent to the registry.");
+            $what = $isTransfer ? 'transfer' : 'registration';
+
+            Log::error("Domain {$what} skipped for {$domain->domain}: registrar module '{$named}' is not available, so nothing was sent to the registry.");
 
             try {
                 app(NotificationService::class)->dispatch('domain.registration_failed', [
                     'event_type' => 'domain.registration_failed',
-                    'subject' => 'Domain registration skipped - registrar module not available',
-                    'message' => "{$domain->domain} was ordered and paid for, but the registrar module '{$named}' is not available in this installation, so no registration request was sent. "
-                        .'The domain is not registered and needs attention.',
+                    'subject' => 'Domain '.$what.' skipped - registrar module not available',
+                    'message' => "{$domain->domain} was ordered and paid for, but the registrar module '{$named}' is not available in this installation, so no {$what} request was sent. "
+                        .($isTransfer ? 'The transfer has not been started' : 'The domain is not registered').' and needs attention.',
                     'domain_id' => $domain->id,
                 ]);
             } catch (\Throwable $e) {

@@ -134,3 +134,45 @@ it('does not send a paid domain to a registrar that was switched off', function 
         ->and(strtolower((string) $domain->status))->toBe('pending')
         ->and(in_array('domain.registration_failed', $seen->getArrayCopy(), true))->toBeTrue();
 });
+
+// A paid transfer to a registrar that is switched off, or cannot be loaded,
+// was marked active with only a log line. It waits and staff are told, as a
+// registration does. A transfer with no registrar at all is still left for
+// somebody to start by hand.
+it('holds a paid transfer to a registrar that cannot be used, and tells staff', function (bool $switchedOff) {
+    $name = $switchedOff ? 'offtransferreg' : 'not-installed-reg';
+    if ($switchedOff) {
+        $fake = Mockery::mock(RegistrarModuleInterface::class);
+        $fake->shouldNotReceive('transfer');
+        $fake->shouldReceive('getModuleName')->andReturn($name);
+        app()->instance(RegistrarModuleInterface::class, $fake);
+        app(ModuleRegistry::class)->registerRegistrar($name, RegistrarModuleInterface::class);
+        \App\Models\RegistrarSettings::updateOrCreate(['registrar' => $name, 'setting' => 'visible'], ['value' => '0']);
+    }
+
+    $seen = new ArrayObject;
+    $spy = Mockery::mock(NotificationService::class);
+    $spy->shouldReceive('dispatch')->andReturnUsing(function ($event, $data = []) use ($seen) {
+        $seen[] = [$event, $data['subject'] ?? ''];
+    });
+    app()->instance(NotificationService::class, $spy);
+
+    $order = app(OrderService::class)->processOrder(Client::factory()->create(['tax_exempt' => true]), [[
+        'type' => 'domain', 'domain' => 'movingin.com', 'amount' => 12.00, 'domain_type' => 'transfer',
+        'registrar' => $name, 'registration_period' => 1, 'epp_code' => 'abc123',
+    ]], 'banktransfer');
+    app(OrderService::class)->acceptOrder($order);
+
+    expect(strtolower((string) Domain::where('order_id', $order->id)->firstOrFail()->status))->toBe('pending')
+        ->and($seen->getArrayCopy())->toContain(['domain.registration_failed', 'Domain transfer skipped - registrar module not available']);
+})->with(['switched off' => true, 'not installed' => false]);
+
+it('still leaves a paid transfer with no registrar to be started by hand', function () {
+    $order = app(OrderService::class)->processOrder(Client::factory()->create(['tax_exempt' => true]), [[
+        'type' => 'domain', 'domain' => 'byhand.com', 'amount' => 12.00, 'domain_type' => 'transfer',
+        'registrar' => '', 'registration_period' => 1, 'epp_code' => 'abc123',
+    ]], 'banktransfer');
+    app(OrderService::class)->acceptOrder($order);
+
+    expect(strtolower((string) Domain::where('order_id', $order->id)->firstOrFail()->status))->toBe('active');
+});
