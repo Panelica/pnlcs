@@ -360,7 +360,11 @@ class ModuleRegistry
                 'type' => self::key($type),
                 'error' => $exception::class,
             ]);
-            $descriptor = ModuleCredential::none();
+            // Empty, as for "none": the legacy credential checks still apply.
+            // none() is a non-empty array, which callers read as "the module
+            // declares its credentials", so the server was saved with no
+            // credential check at all.
+            $descriptor = [];
         }
 
         return $this->credentialDescriptors[$cacheKey] = $descriptor;
