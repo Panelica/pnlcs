@@ -384,7 +384,7 @@ $tabs = ['summary'=>__('admin.clients.tab_summary'),'services'=>__('admin.client
                         (d.accounts || []).forEach(function (a) {
                             var o = document.createElement('option');
                             o.value = a.id;
-                            o.textContent = a.username + (a.email ? ' (' + a.email + ')' : '') + (a.status && a.status !== 'active' ? ' — ' + a.status : '');
+                            o.textContent = a.username + (a.email ? ' (' + a.email + ')' : '') + (a.kind === 'reseller' ? ' — ' + @json(__('admin.clients.link_reseller')) : '') + (a.status && a.status !== 'active' ? ' — ' + a.status : '');
                             link.appendChild(o);
                         });
                     })

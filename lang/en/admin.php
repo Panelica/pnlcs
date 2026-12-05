@@ -3683,6 +3683,7 @@ return [
     'clients.service_provision_failed' => 'Service added, but provisioning failed: :error',
     'clients.link_existing' => 'Link to an existing account',
     'clients.link_none' => '— none (billing only) —',
+    'clients.link_reseller' => 'reseller',
     'clients.link_existing_hint' => 'These are the accounts that already exist on the selected server — in Panelica, the customer accounts under the panel\'s Users list. Pick the one this service belongs to so PNLCS can manage it (suspend, terminate, password). Accounts are listed for Panelica, Plesk and Proxmox servers (on Proxmox, the virtual servers); leave empty for a billing-only record.',
     'clients.service_linked' => 'Service added and linked to the existing server account.',
     'clients.link_taken' => 'That server account is already linked to service #:service.',
