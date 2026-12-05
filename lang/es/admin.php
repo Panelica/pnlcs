@@ -1023,6 +1023,7 @@ return [
 	'currencies.rate' => 'Tasa',
 	'currencies.suffix' => 'Sufijo',
 	'currencies.number_format' => 'Formato de número',
+	'currencies.format_by_language' => 'Como escribe los números el idioma de la página',
 	'currencies.title' => 'Monedas',
 	'currencies.settings_title' => 'Moneda del cliente y tipos de cambio',
 	'currencies.customer_choice' => 'Permita que los clientes elijan su moneda',

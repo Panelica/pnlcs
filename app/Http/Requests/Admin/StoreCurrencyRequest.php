@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Models\Currency;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreCurrencyRequest extends FormRequest
@@ -17,7 +18,7 @@ class StoreCurrencyRequest extends FormRequest
             'code' => 'required|string|size:3|unique:currencies,code|alpha',
             'prefix' => 'nullable|string|max:10',
             'suffix' => 'nullable|string|max:10',
-            'format' => 'nullable|integer|in:1,2,3,4',
+            'format' => 'nullable|integer|in:'.implode(',', Currency::formatChoices()),
             'rate' => 'required|numeric|min:0.00001',
         ];
     }
