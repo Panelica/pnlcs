@@ -701,6 +701,22 @@ class InvoiceGenerationService
                 return false;
             }
 
+            // The sign-up counter, measured against max_uses, is claimed
+            // before anything is written and in the same statement that checks
+            // the cap: two checkouts that both passed the check above cannot
+            // both spend the last use. A renewal spends no sign-up: it is the
+            // same claim being honoured again, and counting it burned the
+            // quota an operator set aside for new customers.
+            if (! $continuation) {
+                $claimed = Promotion::query()->whereKey($promo->id)
+                    ->where(fn ($q) => $q->whereNull('max_uses')->orWhere('max_uses', '<=', 0)->orWhereColumn('uses', '<', 'max_uses'))
+                    ->increment('uses');
+
+                if ($claimed === 0) {
+                    return false;
+                }
+            }
+
             foreach ($groups as $i => $group) {
                 if ($amounts[$i] <= 0) {
                     continue;
@@ -718,14 +734,6 @@ class InvoiceGenerationService
             $invoice->update([
                 'notes' => trim(($invoice->notes ?? '')."\nPromo applied: {$promo->code} (-".money_fmt($given).')'),
             ]);
-
-            // The sign-up counter, measured against max_uses. A renewal spends
-            // no sign-up: it is the same claim being honoured again, and
-            // counting it burned the quota an operator set aside for new
-            // customers.
-            if (! $continuation) {
-                $promo->increment('uses');
-            }
 
             return true;
         });

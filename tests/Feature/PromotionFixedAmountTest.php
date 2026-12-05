@@ -58,3 +58,37 @@ it('accepts fixed_amount from the promotions form', function () {
 
     expect(Promotion::where('code', 'FORM-OFF')->value('type'))->toBe('fixed_amount');
 });
+
+// The usage cap is checked when the code is read and again, in one statement,
+// when the use is counted: a use spent by another checkout in between is not
+// spent twice, and nothing is written for the second invoice.
+it('re-checks the usage cap when the use is counted', function () {
+    $invoice = fixedAmountInvoice(50);
+    $promo = Promotion::create(['code' => 'ONCE', 'type' => 'fixed_amount', 'value' => 10, 'max_uses' => 1, 'uses' => 0]);
+
+    // Another checkout takes the last use right after this one has read the code.
+    $taken = false;
+    Promotion::retrieved(function (Promotion $read) use (&$taken) {
+        if (! $taken && $read->code === 'ONCE') {
+            $taken = true;
+            \Illuminate\Support\Facades\DB::table('promotions')->where('id', $read->id)->update(['uses' => 1]);
+        }
+    });
+
+    $applied = app(InvoiceGenerationService::class)->applyPromotion($invoice, 'ONCE');
+
+    expect($applied)->toBeFalse()
+        ->and($invoice->fresh()->items()->where('type', 'Discount')->count())->toBe(0)
+        ->and((float) $invoice->fresh()->total)->toBe(50.0)
+        ->and($promo->fresh()->uses)->toBe(1);
+});
+
+it('still counts a use, and allows codes without a cap', function () {
+    $once = Promotion::create(['code' => 'CAP2', 'type' => 'fixed_amount', 'value' => 5, 'max_uses' => 2, 'uses' => 0]);
+    $free = Promotion::create(['code' => 'NOCAP', 'type' => 'fixed_amount', 'value' => 5, 'max_uses' => 0, 'uses' => 7]);
+
+    expect(app(InvoiceGenerationService::class)->applyPromotion(fixedAmountInvoice(50), 'CAP2'))->toBeTrue()
+        ->and(app(InvoiceGenerationService::class)->applyPromotion(fixedAmountInvoice(50), 'NOCAP'))->toBeTrue()
+        ->and($once->fresh()->uses)->toBe(1)
+        ->and($free->fresh()->uses)->toBe(8);
+});
