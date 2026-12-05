@@ -205,6 +205,9 @@
                 @csrf
                 <input type="hidden" name="payment_method_id" value="{{ $card->id }}">
                 <button type="submit" class="btn {{ $loop->first ? 'btn-primary' : 'btn-outline' }}">{{ __('client.invoices.pay_with_card_button', ['card' => trim(($card->card_brand ? ucfirst($card->card_brand).' ' : '').'•••• '.$card->last_four)]) }}</button>
+                @isset($cardFees[$card->id])
+                <span class="text-muted text-sm">{{ __('client.invoices.payment_fee_quote', ['fee' => invoice_money_fmt($cardFees[$card->id]['fee'], $invoice), 'total' => invoice_money_fmt($cardFees[$card->id]['total'], $invoice)]) }}</span>
+                @endisset
             </form>
             @endforeach
         </div>
@@ -229,7 +232,17 @@
         </div>
         @foreach($gateways as $i => $gw)
         <div id="gw-{{ $gw }}" class="gw-panel {{ $i === 0 ? "active" : "" }}">
-            @if(isset($gatewayForms[$gw]) && $gatewayForms[$gw])
+            @if(($feeQuotes ?? []) !== [] && $i > 0)
+                {{-- Payment fees: another method is priced before its form is shown. --}}
+                <form method="POST" action="{{ route('client.invoices.payment-method', $invoice) }}" class="gw-form-box">
+                    @csrf
+                    <input type="hidden" name="gateway" value="{{ $gw }}">
+                    @if($feeQuotes[$gw]['fee'] > 0)
+                    <p class="text-muted text-sm mb-16">{{ __('client.invoices.payment_fee_quote', ['fee' => invoice_money_fmt($feeQuotes[$gw]['fee'], $invoice), 'total' => invoice_money_fmt($feeQuotes[$gw]['total'], $invoice)]) }}</p>
+                    @endif
+                    <button type="submit" class="btn btn-primary">{{ __('client.invoices.pay_with_method', ['method' => $gatewayLabels[$gw] ?? ucfirst($gw)]) }}</button>
+                </form>
+            @elseif(isset($gatewayForms[$gw]) && $gatewayForms[$gw])
                 {!! $gatewayForms[$gw] !!}
                 @if($gw === "banktransfer" && !(isset($pendingNotification) && $pendingNotification))
                     @include("client.invoices.partials.payment-notification-form")

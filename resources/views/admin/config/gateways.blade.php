@@ -50,6 +50,25 @@
                     <p style="font-size:12px;color:#888;margin:6px 0 0;">{{ __('admin.gateways.display_name_hint') }}</p>
                 </div>
 
+                {{-- The fee the customer pays for using this gateway (#522).
+                     Empty is no fee. --}}
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                    <div class="form-group">
+                        <label style="font-size:13px;">{{ __('admin.gateways.payment_fee_fixed') }}</label>
+                        <input type="number" step="0.01" min="0" name="settings[payment_fee_fixed]" value="{{ $gw->values['payment_fee_fixed'] ?? '' }}" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label style="font-size:13px;">{{ __('admin.gateways.payment_fee_percent') }}</label>
+                        <input type="number" step="0.01" min="0" max="100" name="settings[payment_fee_percent]" value="{{ $gw->values['payment_fee_percent'] ?? '' }}" class="form-control">
+                    </div>
+                </div>
+                <label style="font-size:13px;display:flex;align-items:center;gap:6px;">
+                    <input type="hidden" name="settings[payment_fee_refund]" value="0">
+                    <input type="checkbox" name="settings[payment_fee_refund]" value="1" @checked(($gw->values['payment_fee_refund'] ?? '0') === '1')>
+                    {{ __('admin.gateways.payment_fee_refund') }}
+                </label>
+                <p style="font-size:12px;color:#888;margin:6px 0 12px;">{{ __('admin.gateways.payment_fee_hint') }}</p>
+
                 @forelse($gw->fields as $field)
                     @php
                         $key = $field['name'];
