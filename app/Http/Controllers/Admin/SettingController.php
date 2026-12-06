@@ -123,7 +123,7 @@ class SettingController extends Controller
         // KVKK) for a seller outside Turkey selling to Turkish consumers.
         'TurkishLegalForms',
         // Record storefront domain searches (admin.domains.searches); on by default.
-        'DomainSearchLog',
+        'DomainSearchLog', 'DomainRenewalReminders',
         'RecaptchaEnabled', 'RecaptchaTicketsEnabled', 'RecaptchaSignupEnabled', 'RecaptchaLoginEnabled', 'RecaptchaPasswordEnabled', 'RecaptchaSiteKey', 'RecaptchaSecretKey',
         'EmailVerificationRequired',
         // Seller identity beyond the basics: what a contract, an official
@@ -178,6 +178,7 @@ class SettingController extends Controller
             'SMTPPort' => 'sometimes|nullable|integer|between:1,65535',
             'SMTPSecurity' => 'sometimes|nullable|in:tls,ssl,none',
             'InvoiceDueDays' => 'sometimes|nullable|integer|min:0',
+            'DomainRenewalReminders' => 'sometimes|nullable|in:0,1',
             'InvoiceDueEndOfMonth' => 'sometimes|nullable|in:0,1',
             'InvoiceLinePeriodDisplay' => 'sometimes|nullable|in:cycle,period,cycle_and_period',
             'ConsolidatedBillingDay' => 'sometimes|nullable|integer|between:0,28',
