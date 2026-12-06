@@ -1345,11 +1345,16 @@ class OrderService
 
         $tld = '.'.substr($domain, strpos($domain, '.') + 1);
 
-        $registrar = DomainPricing::whereRaw('LOWER(extension) = ?', [strtolower($tld)])
-            ->value('auto_registrar');
+        $registrar = trim((string) DomainPricing::whereRaw('LOWER(extension) = ?', [strtolower($tld)])
+            ->value('auto_registrar'));
 
-        if (filled($registrar)) {
-            return (string) $registrar;
+        // "manual" is what the pricing form means by an empty field (it saves
+        // '' for its Manual choice) and what a CSV import writes for it, so it
+        // is read the same way, as the availability check already does
+        // (DomainAvailability): the default registrar, when there is one. The
+        // lookup and the order must not name two different registrars.
+        if ($registrar !== '' && strtolower($registrar) !== 'manual') {
+            return $registrar;
         }
 
         // A TLD added without a registrar would otherwise fall through to the
