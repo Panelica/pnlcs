@@ -204,16 +204,20 @@ class TicketController extends Controller
         return back()->with('success', __('messages.success.reply_added'));
     }
 
-    public function downloadAttachment(Ticket $ticket, ?int $replyId = null)
+    /**
+     * One of the files on the ticket's first message or on a reply. Mail
+     * import keeps several paths in the one column, separated by commas, so
+     * the column is never a path to hand to the disk: ?file= picks one by its
+     * place (the first when it is left out, which is what a single upload and
+     * the older links mean).
+     */
+    public function downloadAttachment(Request $request, Ticket $ticket, ?int $replyId = null)
     {
         abort_if($ticket->client_id !== $this->getClientId(), 403);
 
-        if ($replyId) {
-            $reply = $ticket->replies()->findOrFail($replyId);
-            $path = $reply->attachment;
-        } else {
-            $path = $ticket->attachment;
-        }
+        $message = $replyId ? $ticket->replies()->findOrFail($replyId) : $ticket;
+        $index = filter_var($request->query('file', 0), FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
+        $path = $index === false ? null : ($message->attachmentPaths()[$index] ?? null);
 
         abort_if(! $path || ! Storage::disk('local')->exists($path), 404);
 
