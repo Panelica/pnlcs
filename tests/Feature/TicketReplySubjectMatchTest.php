@@ -67,3 +67,45 @@ test('an exact six digit number still threads the reply', function () {
     expect($result)->toBe('replied')
         ->and($ticket->replies()->count())->toBe(1);
 });
+
+test('a reply to a translated subject threads onto its ticket', function (string $subject) {
+    $client = Client::factory()->create(['email' => 'owner@example.test']);
+    $ticket = Ticket::factory()->create([
+        'client_id' => $client->id,
+        'department_id' => tokenGuardDept()->id,
+        'tid' => '551234',
+        'email' => $client->email,
+        'status' => 'Open',
+    ]);
+
+    app(TicketMailImportService::class)->importRawMessage($ticket->department, tokenGuardRaw($subject));
+
+    expect(Ticket::count())->toBe(1)
+        ->and($ticket->replies()->count())->toBe(1);
+})->with([
+    'the shipped Polish reply subject' => ['Odp: [Zgłoszenie #551234] Nie działa poczta'],
+    'a mail client reply prefix' => ['RE: [Zgłoszenie #551234] Nie działa poczta'],
+    'a blank after the bracket' => ['[ Anfrage #551234 ] Mail'],
+]);
+
+test('a translated token is only taken in its full bracketed form', function (string $subject) {
+    $client = Client::factory()->create(['email' => 'owner@example.test']);
+    $ticket = Ticket::factory()->create([
+        'client_id' => $client->id,
+        'department_id' => tokenGuardDept()->id,
+        'tid' => '551234',
+        'email' => $client->email,
+        'status' => 'Open',
+    ]);
+
+    app(TicketMailImportService::class)->importRawMessage($ticket->department, tokenGuardRaw($subject));
+
+    expect($ticket->replies()->count())->toBe(0)
+        ->and(Ticket::count())->toBe(2);
+})->with([
+    'no brackets' => ['Zgłoszenie #551234'],
+    'seven digits' => ['[Zgłoszenie #5512345] x'],
+    'no hash' => ['[Zgłoszenie 551234] x'],
+    'two words' => ['[Order ref #551234] x'],
+    'bare number' => ['[#551234] x'],
+]);

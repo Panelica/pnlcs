@@ -32,7 +32,12 @@ class TicketMailImportService
     // because nothing that follows them can match a space: without that, a
     // subject padded with a long run of spaces enumerates the partitions of
     // that run and exhausts pcre.backtrack_limit.
-    private const TID_PATTERN = '/\[?\s*+Ticket\s*+(?:ID\s*+)?[:#]?\s*+#?\s*+(\d{6})(?!\d)\s*\]?/i';
+    //
+    // The second alternative is for translated templates. The shipped Polish
+    // subjects read "[Zgłoszenie #551234]", which the word Ticket never
+    // matched, so every reply to them opened a new ticket. A translated token
+    // is accepted only in its full bracketed form: one word, "#", six digits.
+    private const TID_PATTERN = '/(?|\[?\s*+Ticket\s*+(?:ID\s*+)?[:#]?\s*+#?\s*+(\d{6})(?!\d)\s*\]?|\[\s*+[^\s\d\[\]#]{2,40}\s*+#(\d{6})\s*+\])/i';
 
     private const MAX_ATTACHMENTS = 5;
 
