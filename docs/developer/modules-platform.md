@@ -15,8 +15,8 @@ test and the documentation.
 - **No core edits per module.** Discovery, contracts and adapters only.
 - **Backward compatible.** A module without the new contracts keeps the legacy
   form, settings and credential map.
-- **Secure by default.** Secrets are declared as credentials, stored encrypted,
-  masked in forms and redacted in logs.
+- **Secure by default.** Secrets are declared as credentials, stored encrypted
+  and never rendered back into a form.
 - **Idempotent and observable.** Deterministic idempotency keys, queue
   claim/lease, retry policy, structured logs.
 
@@ -32,6 +32,13 @@ test and the documentation.
 | `ModuleProductPanelInterface` | `productPanel`, `productPanelAppliesTo`, `validateProductPanel`, `saveProductPanel` |
 | `ModuleOptionSourceInterface` | `optionSources(): list<string>` — methods usable as `options_source` |
 | `ModuleServerFormInterface` | `serverFormProfile(): array` — standard server fields a type uses |
+
+The core does not call `ModuleLifecycleInterface` yet: `install()`, `upgrade()`
+and `uninstall()` are not run on any event, so a module that needs tables or
+data sets them up in its own migrations or service provider. The core reads
+`ModuleCapabilitiesInterface`, `ModuleOptionSourceInterface` and
+`ModuleServerFormInterface`; no built-in module implements them yet, and the
+reference module and the tests show them in use.
 
 A module that owns its product card implements `ModuleProductPanelInterface`
 instead of adding fields to the core form. `productPanel()` returns the card,
@@ -54,12 +61,10 @@ are allowed.
 |---|---|---|
 | `server` | `servers.settings` | no — use credentials |
 | `product` | `products.config_options.modules.<name>` | no — use credentials |
-| `service` | service configuration | no — use credentials |
-| `gateway` | gateway settings | yes (legacy password fields) |
-| `registrar` | registrar settings | yes |
-| `ssl` | SSL settings | yes |
-| `addon` | addon settings | yes |
-| `global` | platform settings | yes |
+
+These are the two scopes the platform renders and stores today. Gateways,
+registrars, SSL modules and addons keep their own settings screens; scopes for
+them are planned (see the waves in [Module migration](modules-migration.md)).
 
 Namespaced product storage avoids collisions between modules. The platform
 still reads a flat key of the same name for data written before the platform;
@@ -89,9 +94,14 @@ Types: `text`, `textarea`, `int`, `integer`, `bool`, `boolean`, `select`,
 `multiselect`, `url`, `email`, `bytes`, `date`, `password`, `secret`.
 
 The platform normalises the declaration, validates the submitted form, extracts
-only declared fields, coerces types and masks secrets. A dotted name accepts
+only declared fields, coerces types and never renders a stored secret back. A dotted name accepts
 both a flat key (`limits.quota_bytes`) and a nested array
 (`limits` => `quota_bytes`).
+
+`visible_if` is applied when the form is validated and saved: a field whose
+condition is not met is neither required nor stored. The form itself still
+shows every field, and `group` is kept in the normalised declaration but not
+rendered; `order` sorts the fields.
 
 ### Dynamic options
 
@@ -154,7 +164,8 @@ public function credentialRequirement(): array
 A field either maps to an encrypted server column (`username`, `password`,
 `access_hash`) or to `module_credentials`. A blank value keeps the stored
 secret; a new value replaces it. The platform never renders a stored secret
-back and redacts it from logs and queue payloads.
+back. Nothing redacts secrets on the way to logs or queue payloads, so keep
+them out of messages, `diagnostics` and log context.
 
 ## Results and retries
 
@@ -213,11 +224,12 @@ from `ModulePlatformReport`, so they cannot drift.
 The platform supports four combinations: built-in/legacy, built-in/new,
 discovered/legacy and discovered/new. Existing modules keep working untouched.
 
-A module migrates its configuration surfaces only, in this order:
-`legacy → shadow → dual → new → legacy removed`. `shadow` renders both variants
-and compares them; `dual` writes both stores; after cutover the platform reads
-legacy values as a fallback for two minor releases. Business logic is never
-rewritten.
+A module migrates its configuration surfaces only; business logic is never
+rewritten. When a module moves product settings onto the platform, the platform
+keeps reading a flat legacy key of the same name until
+`module:migrate-config <name> --apply` has copied it into the namespace. There
+is no mode that runs the legacy and the new path side by side, and the fallback
+has no end date.
 
 ## Testing a module
 
