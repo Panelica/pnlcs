@@ -2,6 +2,7 @@
 
 use App\Events\ServiceSuspended;
 use App\Mail\ServiceSuspensionMail;
+use App\Mail\ServiceTerminationNoticeMail;
 use App\Models\Admin;
 use App\Models\AdminRole;
 use App\Models\Client;
@@ -123,9 +124,10 @@ test('the product form saves the days, and empty goes back to the general settin
         'name' => $product->name, 'group_id' => $product->group_id, 'type' => 'other', 'pay_type' => 'recurring',
     ], $extra);
 
-    $this->actingAs($admin, 'admin')->put(route('admin.products.update', $product), $form(['suspend_after_days' => '14', 'terminate_after_days' => '90']))
+    $this->actingAs($admin, 'admin')->put(route('admin.products.update', $product), $form(['suspend_after_days' => '14', 'terminate_after_days' => '90', 'terminate_notice_days' => '7']))
         ->assertSessionHasNoErrors();
-    expect($product->fresh()->suspend_after_days)->toBe(14)->and($product->fresh()->terminate_after_days)->toBe(90);
+    expect($product->fresh()->suspend_after_days)->toBe(14)->and($product->fresh()->terminate_after_days)->toBe(90)
+        ->and($product->fresh()->terminate_notice_days)->toBe(7);
 
     $this->actingAs($admin, 'admin')->put(route('admin.products.update', $product), $form(['suspend_after_days' => '', 'terminate_after_days' => '']))
         ->assertSessionHasNoErrors();
@@ -152,4 +154,66 @@ test('the product form saves -1 as never suspend and shows the hint', function (
     $this->actingAs($admin, 'admin')->get(route('admin.products.edit', $product))
         ->assertOk()
         ->assertSee(e(__('admin.products.suspend_after_days_never_hint')), false);
+});
+
+/*
+ * A product with notice days: the customer is emailed the date the service
+ * ends that many days ahead, and it ends on that date, not before.
+ */
+test('a product with notice days tells the customer the date first, and terminates on it', function () {
+    Mail::fake();
+    $product = daysProduct(['terminate_after_days' => 30, 'terminate_notice_days' => 7]);
+    $suspended = ['status' => 'suspended', 'suspension_reason' => 'Overdue Invoice - Automatic Suspension'];
+    $early = daysService($product, 50, $suspended + ['suspension_date' => now()->subDays(20)]);
+    $service = daysService($product, 53, $suspended + ['suspension_date' => now()->subDays(23)]);
+    // Suspended long ago and never told: the date is still 7 days from the notice.
+    $late = daysService($product, 90, $suspended + ['suspension_date' => now()->subDays(60)]);
+
+    $this->artisan('pnlcs:auto-terminate')->assertSuccessful();
+    $this->artisan('pnlcs:auto-terminate')->assertSuccessful();
+
+    expect($early->fresh())->status->toBe('suspended')->termination_notice_date->toBeNull()
+        ->and($service->fresh())->status->toBe('suspended')
+        ->and($service->fresh()->termination_notice_date->toDateString())->toBe(now()->addDays(7)->toDateString())
+        ->and($late->fresh())->status->toBe('suspended')
+        ->and($late->fresh()->termination_notice_date->toDateString())->toBe(now()->addDays(7)->toDateString());
+    Mail::assertQueued(ServiceTerminationNoticeMail::class, 2);
+    Mail::assertQueued(ServiceTerminationNoticeMail::class, fn ($mail) => $mail->service->is($service) && $mail->endsOn->isSameDay(now()->addDays(7)));
+
+    $this->travel(6)->days();
+    $this->artisan('pnlcs:auto-terminate')->assertSuccessful();
+    expect($service->fresh()->status)->toBe('suspended');
+
+    $this->travel(1)->days();
+    $this->artisan('pnlcs:auto-terminate')->assertSuccessful();
+    expect($service->fresh()->status)->toBe('terminated')
+        ->and($late->fresh()->status)->toBe('terminated')
+        // Its turn has come meanwhile: told now, not terminated.
+        ->and($early->fresh()->status)->toBe('suspended');
+    Mail::assertQueued(ServiceTerminationNoticeMail::class, 3);
+});
+
+test('a notice from an earlier suspension does not count, and no address means no termination', function () {
+    Mail::fake();
+    $product = daysProduct(['terminate_after_days' => 30, 'terminate_notice_days' => 7]);
+    $suspended = ['status' => 'suspended', 'suspension_reason' => 'Overdue Invoice - Automatic Suspension', 'suspension_date' => now()->subDays(40)];
+    $again = daysService($product, 80, $suspended + ['termination_notice_sent_at' => now()->subDays(90), 'termination_notice_date' => now()->subDays(83)]);
+    $silent = daysService($product, 80, $suspended);
+    $silent->client->update(['email' => '']);
+
+    $this->artisan('pnlcs:auto-terminate')->assertSuccessful();
+
+    expect($again->fresh())->status->toBe('suspended')
+        ->and($again->fresh()->termination_notice_date->toDateString())->toBe(now()->addDays(7)->toDateString())
+        ->and($silent->fresh())->status->toBe('suspended')->termination_notice_date->toBeNull();
+    Mail::assertQueued(ServiceTerminationNoticeMail::class, 1);
+});
+
+test('the notice gives the date in the customer\'s language', function () {
+    $service = daysService(daysProduct(['name' => 'Backup 100']), 50);
+    $service->client->update(['language' => 'it']);
+    $mail = new ServiceTerminationNoticeMail($service->fresh(), now()->addDays(7));
+
+    $mail->assertHasSubject(__('email.service_termination_notice.subject', ['product' => 'Backup 100', 'date' => now()->addDays(7)->format(date_fmt())], 'it'));
+    $mail->assertSeeInHtml(__('email.service_termination_notice.ends_on', ['date' => now()->addDays(7)->format(date_fmt())], 'it'));
 });

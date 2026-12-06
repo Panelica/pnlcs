@@ -185,6 +185,12 @@ return [
         'suspended' => '您的服务已被暂停。',
         'reason_ask_support' => '详情请联系支持',
     ],
+    'service_termination_notice' => [
+        'ends_on' => '您的服务因发票未付已被暂停，并将于 :date 终止。',
+        'pay_to_keep' => '如在 :date 之前付清发票，服务将恢复，不会终止。',
+        'subject' => '服务将于 :date 终止 - :product',
+        'view_invoices' => '查看发票',
+    ],
     'service_termination' => [
         'data_removed' => '所有关联数据均已删除，此操作无法撤销。',
         'new_service' => '如需订购新服务，请访问我们的网站。',

@@ -4,12 +4,15 @@ namespace App\Console\Commands;
 
 use App\Enums\ServiceStatus;
 use App\Events\ServiceTerminated;
+use App\Mail\ServiceTerminationNoticeMail;
 use App\Models\Product;
 use App\Models\Service;
 use App\Models\Setting;
 use App\Services\ProvisioningService;
 use Illuminate\Console\Command;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 
 /**
  * Termination deletes a customer's account and everything in it, so the rules
@@ -22,6 +25,9 @@ use Illuminate\Support\Facades\Log;
  *  - Only a suspension billing put in place counts: one staff made by hand
  *    (abuse, a security problem, a customer's request) is not "suspended over
  *    an unpaid invoice", even while the client owes one, and stays.
+ *  - A product may promise a notice (terminate_notice_days): the customer is
+ *    emailed the date that many days ahead and the service ends on it, not
+ *    before; without that email it does not end.
  *  - A pending cancellation request belongs to pnlcs:process-cancellations,
  *    which honours the customer's chosen end-of-billing date; this command
  *    stays away from those services entirely.
@@ -47,7 +53,10 @@ class TerminationCommand extends Command
         }
 
         // The shortest, to find the candidates; each is held to its own below.
+        // A product's notice goes out that many days before its service is
+        // due, so the longest notice is taken off to find those too.
         $days = min(array_values(array_filter([$general, $own === null ? null : max(1, (int) $own)], fn ($d) => $d !== null)));
+        $days = max(0, $days - (int) Product::max('terminate_notice_days'));
 
         $services = Service::with(['client.group', 'server', 'product'])
             ->where('status', ServiceStatus::Suspended->value)
@@ -69,6 +78,7 @@ class TerminationCommand extends Command
             ->get();
 
         $terminated = 0;
+        $noticed = 0;
         $exempt = 0;
         $failed = 0;
 
@@ -89,7 +99,33 @@ class TerminationCommand extends Command
             $due = $service->product?->terminate_after_days !== null
                 ? max(1, (int) $service->product->terminate_after_days)
                 : $general;
-            if ($due === null || $service->suspension_date->gt(today()->subDays($due))) {
+            if ($due === null) {
+                continue;
+            }
+
+            // A product with notice days: the customer is first told the
+            // date, that many days ahead, and the service ends on that date,
+            // not before. A notice from an earlier suspension does not count.
+            $noticeDays = max(0, (int) ($service->product?->terminate_notice_days ?? 0));
+            if ($noticeDays > 0) {
+                $earliest = $service->suspension_date->copy()->addDays($due);
+                $told = $service->termination_notice_date !== null
+                    && $service->termination_notice_sent_at?->gte($service->suspension_date);
+
+                if (! $told) {
+                    if (today()->addDays($noticeDays)->gte($earliest)) {
+                        $noticed += (int) $this->giveNotice($service, today()->addDays($noticeDays)->max($earliest));
+                    }
+
+                    continue;
+                }
+
+                if ($service->termination_notice_date->gt(today())) {
+                    continue;
+                }
+            }
+
+            if ($service->suspension_date->gt(today()->subDays($due))) {
                 continue;
             }
 
@@ -123,8 +159,41 @@ class TerminationCommand extends Command
             $terminated++;
         }
 
-        $this->info("Terminated {$terminated} services ({$exempt} exempt, {$failed} failed and queued for retry).");
+        $this->info("Terminated {$terminated} services ({$exempt} exempt, {$failed} failed and queued for retry)".($noticed ? ", {$noticed} told the date they end." : '.'));
 
         return Command::SUCCESS;
+    }
+
+    /**
+     * Email the customer the date the service ends on unless they pay, and
+     * keep it on the service. Without an address to write to nothing is
+     * kept, so the service is not ended on a notice nobody received.
+     */
+    private function giveNotice(Service $service, Carbon $endsOn): bool
+    {
+        if ($this->option('dry-run')) {
+            $this->line("would tell the customer of service #{$service->id} ({$service->domain}) that it ends on {$endsOn->toDateString()}");
+
+            return false;
+        }
+
+        $email = $service->client?->email;
+        if (! $email) {
+            Log::warning("Auto-terminate: no address for the termination notice of service #{$service->id}; it is not terminated.");
+
+            return false;
+        }
+
+        try {
+            Mail::to($email)->queue(new ServiceTerminationNoticeMail($service, $endsOn));
+        } catch (\Throwable $e) {
+            Log::error("Auto-terminate: termination notice failed for service #{$service->id}: {$e->getMessage()}");
+
+            return false;
+        }
+
+        $service->update(['termination_notice_sent_at' => now(), 'termination_notice_date' => $endsOn]);
+
+        return true;
     }
 }

@@ -2151,6 +2151,8 @@ return [
         'suspend_after_days' => 'Sospendi dopo (giorni di ritardo)',
         'terminate_after_days' => 'Termina dopo (giorni di sospensione)',
         'suspend_after_days_hint' => 'Vuoto: l\'impostazione generale sotto Automazione (ora :days giorni).',
+        'terminate_notice_days' => 'Avviso prima della terminazione (giorni)',
+        'terminate_notice_days_hint' => 'Vuoto: nessun avviso. Se impostato, il cliente riceve per email la data di cessazione con questi giorni di anticipo, e il servizio non viene terminato prima di quella data.',
         'terminate_after_days_hint' => 'Vuoto: l\'impostazione generale sotto Automazione. Se impostato, i servizi di questo prodotto vengono terminati anche se la terminazione automatica è disattivata per gli altri.',
         'auto_setup_order' => 'Appena l\'ordine viene inviato',
         'auto_setup_payment' => 'Appena viene ricevuto il primo pagamento',

@@ -2331,6 +2331,8 @@ return [
         'suspend_after_days' => 'Zawieś po (dniach zaległości)',
         'terminate_after_days' => 'Zakończ po (dniach zawieszenia)',
         'suspend_after_days_hint' => 'Puste: ustawienie ogólne w Automatyzacji (obecnie :days dni).',
+        'terminate_notice_days' => 'Powiadomienie przed zakończeniem (dni)',
+        'terminate_notice_days_hint' => 'Puste: bez powiadomienia. Ustawione: klient dostaje e-mailem datę zakończenia usługi z takim wyprzedzeniem, a usługa nie jest kończona przed tą datą.',
         'suspend_after_days_never_hint' => '-1: nigdy nie zawieszaj i nie wysyłaj maila o zawieszeniu.',
         'terminate_after_days_hint' => 'Puste: ustawienie ogólne w Automatyzacji. Ustawione: usługi tego produktu są kończone, nawet gdy automatyczne kończenie jest wyłączone dla innych.',
         'auto_setup_order' => 'Natychmiast po złożeniu zamówienia',

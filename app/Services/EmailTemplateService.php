@@ -46,6 +46,7 @@ class EmailTemplateService
         'PaymentReminderMail' => 'Invoice Reminder',
         'ServiceSuspensionMail' => 'Service Suspension',
         'ServiceTerminationMail' => 'Service Termination',
+        'ServiceTerminationNoticeMail' => 'Service Termination Notice',
         'ServiceUnsuspensionMail' => 'Service Unsuspension',
         'ServiceWelcomeMail' => 'Service Welcome Email',
         'CreditCardExpiryMail' => 'Credit Card Expiry Notice',
@@ -253,6 +254,8 @@ class EmailTemplateService
             'verificationCode' => 'verification_code',
             'replyMessage' => 'ticket_reply',
             'reason' => 'suspend_reason',
+            // The day a suspended service ends unless its invoice is paid.
+            'terminationDate' => 'termination_date',
             // The address change warning is about two addresses and carries
             // nothing else; the counts below are what their subjects are made
             // of - "expiring in 14 days" reads as "expiring in {} days"

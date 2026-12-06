@@ -468,6 +468,7 @@ class ProductController extends Controller
             // Empty: the general Automation settings apply.
             'suspend_after_days' => 'nullable|integer|min:-1|max:365',
             'terminate_after_days' => 'nullable|integer|min:1|max:3650',
+            'terminate_notice_days' => 'nullable|integer|min:1|max:365',
             // Only a module this installation actually has: it used to be free
             // text, so a typo left the product unprovisionable and silent.
             'server_type' => ['nullable', Rule::in(array_keys(app(ModuleRegistry::class)->serverModuleNames()))],

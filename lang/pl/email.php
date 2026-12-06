@@ -186,6 +186,12 @@ return [
         'suspended' => 'Twoja usługa została zawieszona.',
         'reason_ask_support' => 'Szczegóły uzyskasz w pomocy technicznej',
     ],
+    'service_termination_notice' => [
+        'ends_on' => 'Twoja usługa jest zawieszona z powodu nieopłaconej faktury i kończy się :date.',
+        'pay_to_keep' => 'Jeśli faktura zostanie opłacona przed :date, usługa zostanie ponownie włączona i nie zakończy się.',
+        'subject' => 'Usługa kończy się :date - :product',
+        'view_invoices' => 'Zobacz faktury',
+    ],
     'service_termination' => [
         'data_removed' => 'Wszystkie powiązane dane zostały usunięte. Ta operacja jest nieodwracalna.',
         'new_service' => 'Jeśli chcesz zamówić nową usługę, odwiedź naszą stronę internetową.',

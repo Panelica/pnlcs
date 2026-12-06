@@ -53,6 +53,10 @@ return [
         'subject' => 'Usługa zakończona - {CompanyName}',
         'message' => "Szanowny {client_name},\n\nTwoja usługa {product_name} ({service_domain}) została zakończona.\n\n{CompanyName}",
     ],
+    'Service Termination Notice' => [
+        'subject' => 'Usługa kończy się {termination_date} - {product_name}',
+        'message' => "Szanowny {client_name},\n\nTwoja usługa jest zawieszona z powodu nieopłaconej faktury i kończy się {termination_date}.\n\nProdukt: {product_name} {service_domain}\n\nJeśli faktura zostanie opłacona przed {termination_date}, usługa zostanie ponownie włączona i nie zakończy się.\n\nJeśli uważasz, że to błąd, skontaktuj się z naszym zespołem wsparcia.\n\n{CompanyName}",
+    ],
     'Cancellation Confirmation' => [
         'subject' => 'Potwierdzenie anulowania - {CompanyName}',
         'message' => "Szanowny {client_name},\n\nTwoje zgłoszenie anulowania usługi {product_name} zostało potwierdzone.\n\n{CompanyName}",

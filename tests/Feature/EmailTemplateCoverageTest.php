@@ -2,11 +2,14 @@
 
 use App\Mail\BulkMassMail;
 use App\Mail\InvoiceCreatedMail;
+use App\Mail\ServiceTerminationNoticeMail;
 use App\Mail\SslCertificateExpiringMail;
 use App\Mail\SslCertificateIssuedMail;
 use App\Models\Client;
 use App\Models\EmailTemplate;
 use App\Models\Invoice;
+use App\Models\Product;
+use App\Models\Service;
 use App\Models\SslOrder;
 use App\Services\EmailTemplateService;
 use Database\Seeders\EmailTemplateSeeder;
@@ -221,4 +224,23 @@ it('still fills the invoice subject the operator already had', function () {
     Mail::to('ayse@example.test')->send(new InvoiceCreatedMail(invoiceForTemplate()));
 
     expect($sent[0]->getSubject())->toContain('INV-2026-91');
+});
+
+it('fills the termination notice an operator rewrote', function () {
+    seededTemplates();
+    EmailTemplate::where('name', 'Service Termination Notice')->update(['custom' => true]);
+    $service = Service::factory()->create([
+        'client_id' => Client::factory()->create(['email' => 'ayse@example.test'])->id,
+        'product_id' => Product::factory()->create(['name' => 'Backup 100'])->id,
+        'domain' => 'shop.example.test',
+        'status' => 'suspended',
+    ]);
+    $endsOn = now()->addDays(7);
+
+    $sent = capturedMessages();
+    Mail::to('ayse@example.test')->send(new ServiceTerminationNoticeMail($service, $endsOn));
+
+    expect($sent)->toHaveCount(1)
+        ->and($sent[0]->getSubject())->toContain('Service ending on '.$endsOn->format(date_fmt()).' - Backup 100')
+        ->and($sent[0]->getTextBody())->toContain('ends on '.$endsOn->format(date_fmt()), 'Product: Backup 100 shop.example.test')->not->toContain('{');
 });

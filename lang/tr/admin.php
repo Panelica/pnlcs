@@ -2312,6 +2312,8 @@ return [
         'suspend_after_days' => 'Askıya alma süresi (gecikme günü)',
         'terminate_after_days' => 'Kapatma süresi (askıda geçen gün)',
         'suspend_after_days_hint' => 'Boş: Otomasyon\'daki genel ayar (şu an :days gün).',
+        'terminate_notice_days' => 'Kapatma öncesi bildirim (gün)',
+        'terminate_notice_days_hint' => 'Boş: bildirim yok. Doluysa müşteriye hizmetin sona ereceği tarih bu kadar gün önceden e-postayla bildirilir ve hizmet o tarihten önce kapatılmaz.',
         'suspend_after_days_never_hint' => '-1: asla askıya alma ve askıya alma e-postası gönderme.',
         'terminate_after_days_hint' => 'Boş: Otomasyon\'daki genel ayar. Doluysa bu ürünün hizmetleri, otomatik kapatma diğerleri için kapalıyken de kapatılır.',
         'auto_setup_order' => 'Sipariş verilir verilmez',

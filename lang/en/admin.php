@@ -2331,6 +2331,8 @@ return [
         'suspend_after_days' => 'Suspend after (days overdue)',
         'terminate_after_days' => 'Terminate after (days suspended)',
         'suspend_after_days_hint' => 'Empty: the general setting under Automation (now :days days).',
+        'terminate_notice_days' => 'Notice before termination (days)',
+        'terminate_notice_days_hint' => 'Empty: no notice. Set, the customer is emailed the date the service ends this many days ahead, and it is not terminated before that date.',
         'suspend_after_days_never_hint' => '-1: never suspend and never send a suspension email.',
         'terminate_after_days_hint' => 'Empty: the general setting under Automation. Set, this product\'s services are terminated even while automatic termination is off for others.',
         'auto_setup_order' => 'As soon as the order is placed',

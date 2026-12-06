@@ -2331,6 +2331,8 @@ return [
         'suspend_after_days' => 'Sperren nach (Tage überfällig)',
         'terminate_after_days' => 'Kündigen nach (Tage gesperrt)',
         'suspend_after_days_hint' => 'Leer: die allgemeine Einstellung unter Automatisierung (derzeit :days Tage).',
+        'terminate_notice_days' => 'Ankündigung vor der Kündigung (Tage)',
+        'terminate_notice_days_hint' => 'Leer: keine Ankündigung. Gesetzt, erhält der Kunde so viele Tage vorher per E-Mail das Datum, an dem der Dienst endet, und er wird nicht vor diesem Datum gekündigt.',
         'suspend_after_days_never_hint' => '-1: niemals sperren und keine Sperr-E-Mail senden.',
         'terminate_after_days_hint' => 'Leer: die allgemeine Einstellung unter Automatisierung. Gesetzt, werden die Dienste dieses Produkts auch dann gekündigt, wenn die automatische Kündigung sonst aus ist.',
         'auto_setup_order' => 'Reihenfolge der automatischen Einrichtung',
