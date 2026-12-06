@@ -25,6 +25,7 @@ use App\Enums\ServiceStatus;
 use App\Services\ClientInviteService;
 use App\Services\Module\ModuleRegistry;
 use App\Services\ProvisioningService;
+use App\Support\ContactForm;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -277,6 +278,28 @@ class ClientController extends Controller
                 break;
             case 'notes':
                 $data['notes'] = ClientNote::where('client_id', $client->id)->orderBy('id', 'desc')->get();
+                break;
+            case 'contacts':
+                $data['contacts'] = $client->contacts->sortBy('id')->values();
+                // The labels the customer's own Contacts page uses, by column.
+                $data['emailKinds'] = array_combine(ContactForm::EMAIL_KINDS, [
+                    __('client.contacts.kind_general'), __('client.contacts.kind_product'), __('client.contacts.kind_domain'),
+                    __('client.contacts.kind_invoice'), __('client.contacts.kind_support'),
+                ]);
+                $data['canEditContacts'] = (bool) auth('admin')->user()?->hasPermission('edit_clients');
+                break;
+            case 'users':
+                // Read-only on purpose: what a login may do on the account is
+                // the owner's grant, so staff see it here and the owner changes
+                // it from their own Users page.
+                $data['logins'] = $client->users
+                    ->sortBy(fn ($login) => [$login->pivot->owner ? 0 : 1, $login->email])->values()
+                    ->map(fn ($login) => [
+                        'login' => $login,
+                        'owner' => (bool) $login->pivot->owner,
+                        'permissions' => ClientPermissions::granted($login, $client) ?? [],
+                    ]);
+                $data['allPermissionCount'] = count(ClientPermissions::ALL);
                 break;
             case 'log':
                 $data['logs'] = ActivityLog::forClient($client)
