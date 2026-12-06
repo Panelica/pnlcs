@@ -21,7 +21,7 @@ class BulkActionController extends Controller
 {
     public function massEmailForm(Request $request)
     {
-        $clients = Client::orderBy('first_name')->get();
+        $clients = Client::forAdminSelect()->get();
 
         // Pick recipients by what they have (product, server, group, status,
         // domain extension); the matches arrive ticked in the list, where they

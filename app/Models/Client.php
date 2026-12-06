@@ -326,6 +326,27 @@ class Client extends Model
         return $query->where('status', ClientStatus::Active);
     }
 
+    /**
+     * The order admin form dropdowns want: active clients first, then
+     * company, last name, first name - the common case at the top, and a
+     * client findable without knowing which name field holds them.
+     *
+     * Inactive clients stay selectable on purpose: billing an account that
+     * is closing is occasionally legitimate, and hiding them would change
+     * what the forms can do rather than how they read.
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder<static>  $query
+     * @return \Illuminate\Database\Eloquent\Builder<static>
+     */
+    public function scopeForAdminSelect($query)
+    {
+        return $query
+            ->orderByRaw('case when status = ? then 0 else 1 end', [ClientStatus::Active->value])
+            ->orderBy('company_name')
+            ->orderBy('last_name')
+            ->orderBy('first_name');
+    }
+
     public function scopeSearch($query, string $term)
     {
         $term = trim($term);

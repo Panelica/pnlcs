@@ -38,7 +38,7 @@ class ProjectController extends Controller
 
     public function create()
     {
-        $clients = Client::orderBy('first_name')->get();
+        $clients = Client::forAdminSelect()->get();
         return view('admin.projects.create', compact('clients'));
     }
 
@@ -69,7 +69,7 @@ class ProjectController extends Controller
 
     public function edit(Project $project)
     {
-        $clients = Client::orderBy('first_name')->get();
+        $clients = Client::forAdminSelect()->get();
         return view('admin.projects.edit', compact('project', 'clients'));
     }
 
