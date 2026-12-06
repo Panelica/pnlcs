@@ -6923,7 +6923,7 @@
                         }
                     },
                     "422": {
-                        "description": "The address belongs to another client, or another login already signs in with it; or an unknown status.",
+                        "description": "The address belongs to another client, or another login already signs in with it; an unknown status; a custom field that does not exist, or a value its type refuses (then nothing is saved).",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -8309,6 +8309,10 @@
                     "pricing": {
                         "type": "object",
                         "description": "pricing[currencyid][cycle]=price, cycles monthly to triennially; -1 means not sold on that cycle."
+                    },
+                    "hidden": {
+                        "type": "boolean",
+                        "description": "Kept out of the store from the start, for a product made only to bill what is already sold."
                     }
                 },
                 "required": [
@@ -9666,6 +9670,14 @@
                     "status": {
                         "type": "string",
                         "description": "active, inactive or closed."
+                    },
+                    "taxexempt": {
+                        "type": "boolean",
+                        "description": "No tax on the client's invoices, as the tax exempt box on the client page."
+                    },
+                    "customfields": {
+                        "type": "string",
+                        "description": "Client custom fields to set, keyed by field id or field name: as WHMCS sends it (base64 of a serialised array), JSON, or a form array (customfields[Department]=...). An empty value removes the field's value."
                     }
                 },
                 "required": [
