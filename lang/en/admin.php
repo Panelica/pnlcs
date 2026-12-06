@@ -1531,6 +1531,9 @@ return [
     'downloads.category_updated' => 'Category updated.',
     'edit' => 'Edit',
     'email_templates' => [
+        'from_name' => 'From name',
+        'from_email' => 'From email',
+        'from_hint' => 'Sends this email from a different address. The name is used only when an address is set. Leave empty for the default sender (for ticket email, the department\'s address when it has one).',
         'source_builtin' => 'Not changed: this email goes out in the built-in design. Change the text below and your text is sent instead.',
         'source_custom' => 'Your text below is sent for this email, in place of the built-in one.',
         'use_builtin' => 'Use the built-in email',

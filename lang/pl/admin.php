@@ -1531,6 +1531,9 @@ return [
     'downloads.category_updated' => 'Kategoria zaktualizowana.',
     'edit' => 'Edytuj',
     'email_templates' => [
+        'from_name' => 'Nazwa nadawcy',
+        'from_email' => 'E-mail nadawcy',
+        'from_hint' => 'Wysyła tę wiadomość z innego adresu. Nazwa jest używana tylko wtedy, gdy podano adres. Pozostaw puste, aby użyć domyślnego nadawcy (w wiadomościach zgłoszeń - adresu działu, jeśli go ma).',
         'source_builtin' => 'Bez zmian: ta wiadomość jest wysyłana we wbudowanym wyglądzie. Jeśli zmienisz tekst poniżej, zostanie wysłany Twój tekst.',
         'source_custom' => 'Dla tej wiadomości wysyłany jest Twój tekst poniżej zamiast wbudowanej wiadomości.',
         'use_builtin' => 'Użyj wbudowanej wiadomości',

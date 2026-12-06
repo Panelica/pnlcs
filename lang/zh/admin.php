@@ -1531,6 +1531,9 @@ return [
     'downloads.category_updated' => '分类已更新。',
     'edit' => '编辑',
     'email_templates' => [
+        'from_name' => '发件人名称',
+        'from_email' => '发件人邮箱',
+        'from_hint' => '从其他地址发送此邮件。仅在填写了地址时才使用该名称。留空则使用默认发件人（工单邮件使用部门自己的地址，如果部门设置了地址）。',
         'source_builtin' => '未修改：此邮件以内置设计发送。修改下方文本后，将改为发送您的文本。',
         'source_custom' => '此邮件将发送您在下方填写的文本，以替代内置邮件。',
         'use_builtin' => '使用内置邮件',
