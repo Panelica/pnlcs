@@ -318,8 +318,8 @@ class DomainController extends Controller
     }
 
     /**
-     * Send a paid domain whose registration did not go through to its
-     * registrar again, once whatever stopped it has been put right.
+     * Send a paid domain whose registration or transfer did not go through to
+     * its registrar again, once whatever stopped it has been put right.
      */
     public function retryRegistration(Domain $domain)
     {
@@ -327,13 +327,14 @@ class DomainController extends Controller
             return back()->with('error', __('admin.domains.register_retry_unavailable'));
         }
 
+        $transfer = $domain->isTransfer();
         $reason = app(\App\Services\OrderService::class)->retryDomainRegistration($domain);
 
         if ($reason !== null) {
-            return back()->with('error', __('admin.domains.register_retry_failed', ['reason' => $reason]));
+            return back()->with('error', __($transfer ? 'admin.domains.transfer_retry_failed' : 'admin.domains.register_retry_failed', ['reason' => $reason]));
         }
 
-        return back()->with('success', __('admin.domains.register_retried', ['domain' => $domain->domain]));
+        return back()->with('success', __($transfer ? 'admin.domains.transfer_retried' : 'admin.domains.register_retried', ['domain' => $domain->domain]));
     }
 
     public function updateNameservers(Request $request, Domain $domain)

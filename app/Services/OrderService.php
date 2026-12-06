@@ -1082,8 +1082,8 @@ class OrderService
      * it succeeds. A refusal leaves the domain pending and raises it, because
      * only a person can sort out a registry that said no.
      *
-     * A transfer cannot be started from here - it needs an EPP code, which the
-     * order does not collect - so those are recorded as before and flagged for
+     * A transfer is started with the EPP code the customer gave
+     * (transferOrderedDomain); without a code or a registrar it is left for
      * somebody to start by hand.
      *
      * Returns why the registration did not happen, or null when it did (or
@@ -1110,9 +1110,7 @@ class OrderService
         // raised the same way a registration does, below. Only a transfer
         // with no registrar at all is left for somebody to start by hand.
         if ($isTransfer && ($registrar || $named === '')) {
-            $this->transferOrderedDomain($domain, $registrar);
-
-            return null;
+            return $this->transferOrderedDomain($domain, $registrar);
         }
 
         if (! $registrar) {
@@ -1264,14 +1262,18 @@ class OrderService
      * Start a transfer the customer ordered, using the EPP/auth code they
      * supplied. Without a registrar or a code there is nothing to hand to the
      * registry, so the domain is left for a person to start by hand.
+     *
+     * Returns why the registrar refused the transfer, or null when it was
+     * started or left to be started by hand. The order ignores it; a retry
+     * from the admin screen shows it.
      */
-    private function transferOrderedDomain(Domain $domain, $registrar): void
+    private function transferOrderedDomain(Domain $domain, $registrar): ?string
     {
         if (! $registrar) {
             Log::info("Domain #{$domain->id} ({$domain->domain}) is a transfer but no registrar is configured: it has to be started by hand.");
             $domain->update(['status' => DomainStatus::Active->value]);
 
-            return;
+            return null;
         }
 
         $eppCode = trim((string) ($domain->epp_code ?? ''));
@@ -1280,7 +1282,7 @@ class OrderService
             Log::info("Domain #{$domain->id} ({$domain->domain}) is a transfer without an EPP code: it has to be started by hand.");
             $domain->update(['status' => DomainStatus::Active->value]);
 
-            return;
+            return null;
         }
 
         $statusBefore = $domain->status;
@@ -1310,7 +1312,7 @@ class OrderService
             // release it.
             event(new DomainTransferStarted($domain));
 
-            return;
+            return null;
         }
 
         $reason = (string) ($result['message'] ?? 'no reason given');
@@ -1328,6 +1330,8 @@ class OrderService
         } catch (\Throwable $e) {
             Log::error('Domain transfer alert failed: '.$e->getMessage());
         }
+
+        return $reason;
     }
 
     /**

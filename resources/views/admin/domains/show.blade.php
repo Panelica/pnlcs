@@ -40,11 +40,18 @@
             <input type="number" name="years" value="1" min="1" max="10" class="form-control" style="width:70px;font-size:13px;padding:2px 6px;">
         </form>
         @if($domain->awaitsRegistration())
-        {{-- A paid domain the registrar has not registered yet: try again once the cause is put right. --}}
+        {{-- A paid domain the registrar has not registered or transferred yet: try again once the cause is put right. --}}
+        @if($domain->isTransfer())
+        <form method="POST" action="{{ route('admin.domains.register', $domain) }}" style="display:inline;" onsubmit="return pnConfirm(event, @js(__('admin.domains.confirm_transfer_retry')))">
+            @csrf
+            <button type="submit" class="btn btn-warning btn-sm" title="{{ __('admin.domains.transfer_retry') }}"><i class="fas fa-globe" aria-hidden="true"></i> {{ __('admin.domains.transfer_retry') }}</button>
+        </form>
+        @else
         <form method="POST" action="{{ route('admin.domains.register', $domain) }}" style="display:inline;" onsubmit="return pnConfirm(event, @js(__('admin.domains.confirm_register_retry')))">
             @csrf
             <button type="submit" class="btn btn-warning btn-sm" title="{{ __('admin.domains.register_retry') }}"><i class="fas fa-globe" aria-hidden="true"></i> {{ __('admin.domains.register_retry') }}</button>
         </form>
+        @endif
         @endif
         <form method="POST" action="{{ route('admin.domains.sync', $domain) }}" style="display:inline;">
             @csrf
