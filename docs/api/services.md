@@ -84,6 +84,7 @@ Create a new product/package.
 | `autosetup` | string | no | order (set up when ordered; on is accepted too), payment, or manual. |
 | `package_name` | string | no | The package on the server. |
 | `pricing` | object | no | pricing[currencyid][cycle]=price, cycles monthly to triennially; -1 means not sold on that cycle. |
+| `hidden` | boolean | no | Kept out of the store from the start, for a product made only to bill what is already sold. |
 
 **Response**
 
