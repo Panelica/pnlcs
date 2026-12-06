@@ -524,6 +524,18 @@
         </div>
     </div>
 
+    {{-- The reminders pnlcs:domain-renewal-reminders sends before a domain
+         expires and in its grace period; on unless switched off. --}}
+    <div class="card" data-tab="domains" id="settings-domain_renewal_reminders" style="margin-bottom:15px;">
+        <div class="card-header"><strong>{{ __('admin.settings.domain_renewal_reminders_title') }}</strong></div>
+        <div class="card-body">
+            <label style="font-size:13px;display:flex;gap:6px;align-items:flex-start;">
+                <input type="hidden" name="DomainRenewalReminders" value="0"><input type="checkbox" name="DomainRenewalReminders" value="1" {{ ($settings['DomainRenewalReminders'] ?? '1') !== '0' ? 'checked' : '' }} style="margin-top:3px;">
+                <span>{{ __('admin.settings.domain_renewal_reminders') }}<br><small style="color:#777;">{{ __('admin.settings.domain_renewal_reminders_hint') }}</small></span>
+            </label>
+        </div>
+    </div>
+
     {{-- The registrar float. --}}
     <div class="card" data-tab="domains" id="settings-registrar_balance" style="margin-bottom:15px;">
         <div class="card-header"><strong>{{ __('admin.settings.registrar_balance') }}</strong></div>
