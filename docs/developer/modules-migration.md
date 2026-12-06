@@ -16,9 +16,12 @@ path; each migration is a reviewable change of its own:
 | a private consumer module (not in this repository) | manifest | platform | server + product schemas |
 | proxmox | core | platform | server settings and product card on the module |
 | panelica | core | platform | server TLS switch and product card on the module |
-| hestiacp | core | platform | standard credential fields, declared on the platform |
-| cpanel, plesk, directadmin, aapanel, vultr, custom, panelicalicense | core | legacy | their surface is the standard credential fields |
+| cpanel, plesk, directadmin, aapanel, hestiacp, vultr, custom, panelicalicense | core | legacy | their surface is the standard credential fields |
 | gateways, registrars, ssl | core | legacy | separate scopes, later waves |
+
+HestiaCP implements the platform interface with an empty schema and no
+credential kind, so the report lists it as `platform`; it has nothing declared
+there.
 
 `getConfigFields()` on several built-ins lists fields the server form never
 rendered; their modules read the standard `username`/`password`/`access_hash`
@@ -40,14 +43,14 @@ so it is deliberately not done.
 
 ## Mechanism
 
-Per module: `legacy → shadow → dual → new → legacy removed`.
-
-- `shadow` renders both variants and compares them while using legacy.
-- `dual` writes both stores.
-- After cutover, the platform reads legacy values as a fallback for two minor
-  releases.
-- `php artisan module:migrate-config <name> --apply` copies legacy product
-  values into `config_options.modules.<name>`.
+- A module declares its fields in `configSchema()`; the platform renders and
+  stores them from then on.
+- For product settings the platform keeps reading a flat legacy key of the same
+  name, with no end date, until
+  `php artisan module:migrate-config <name> --apply` copies it into
+  `config_options.modules.<name>`.
+- There is no shadow or dual mode that runs the legacy and the new path side by
+  side; the parity test below is what stands in for it.
 
 A module is not switched to `new` without a parity test: the same fields, the
 same validation, the same stored values and the same remote calls.
