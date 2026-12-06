@@ -27,6 +27,7 @@ use App\Services\InvoiceService;
 use App\Services\Module\ModuleRegistry;
 use App\Services\PaymentService;
 use App\Support\AutoCharge;
+use App\Support\ListSorting;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -85,9 +86,21 @@ class InvoiceController extends Controller
             });
         }
 
-        $invoices = $query->orderBy('created_at', 'desc')->paginate(25);
+        $sorting = ListSorting::for($request, 'invoices', [
+            // Numbers are text: by length first, so INV-99 comes before INV-100.
+            'number' => fn ($q, $dir) => $q->orderByRaw('LENGTH(invoices.invoice_num) '.$dir)
+                ->orderBy('invoices.invoice_num', $dir),
+            'client' => ListSorting::byClientName('invoices.client_id'),
+            'date' => 'invoices.date',
+            'due_date' => 'invoices.due_date',
+            'total' => 'invoices.total',
+            'status' => 'invoices.status',
+        ]);
+        $invoices = $sorting->paginate(
+            $sorting->apply($query, fn ($q) => $q->orderBy('created_at', 'desc'))->paginate(25)
+        );
 
-        return view('admin.invoices.index', compact('invoices'));
+        return view('admin.invoices.index', compact('invoices', 'sorting'));
     }
 
     public function show(Invoice $invoice): View

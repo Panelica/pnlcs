@@ -61,19 +61,19 @@ test('invoice items are sorted by name, price and group', function () {
     invoiceItem('Alpha child item', '20.00', $subA);
 
     $byName = $this->actingAs($admin, 'admin')
-        ->get(route('admin.products.invoice-items', ['sort' => 'name', 'direction' => 'desc']))
+        ->get(route('admin.products.invoice-items', ['sort' => 'name', 'dir' => 'desc']))
         ->assertOk();
     expect($byName->viewData('invoiceProducts')->pluck('name')->all())
         ->toBe(['Zeta item', 'Beta item', 'Alpha child item']);
 
     $byPrice = $this->actingAs($admin, 'admin')
-        ->get(route('admin.products.invoice-items', ['sort' => 'price', 'direction' => 'asc']))
+        ->get(route('admin.products.invoice-items', ['sort' => 'price', 'dir' => 'asc']))
         ->assertOk();
     expect($byPrice->viewData('invoiceProducts')->pluck('name')->all())
         ->toBe(['Zeta item', 'Alpha child item', 'Beta item']);
 
     $byGroup = $this->actingAs($admin, 'admin')
-        ->get(route('admin.products.invoice-items', ['sort' => 'group', 'direction' => 'asc']))
+        ->get(route('admin.products.invoice-items', ['sort' => 'group', 'dir' => 'asc']))
         ->assertOk();
     expect($byGroup->viewData('invoiceProducts')->pluck('name')->all())
         ->toBe(['Alpha child item', 'Zeta item', 'Beta item']);

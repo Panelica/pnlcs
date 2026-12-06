@@ -4258,4 +4258,7 @@ return [
         'already_linked' => ':account 已关联到服务。',
         'account_gone' => '账户 :account 已不在服务器上。',
     ],
+    'sorting' => [
+        'sort_by' => '按:column排序',
+    ],
 ];

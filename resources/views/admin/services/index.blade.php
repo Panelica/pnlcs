@@ -31,13 +31,13 @@
         <thead>
             <tr>
                 <th>{{ __('common.table.id') }}</th>
-                <th>{{ __('common.table.product') }}</th>
-                <th>{{ __('common.table.client') }}</th>
+                <x-sort-heading :sorting="$sorting" column="product" :label="__('common.table.product')" />
+                <x-sort-heading :sorting="$sorting" column="client" :label="__('common.table.client')" />
                 <th>{{ __('common.table.domain') }}</th>
                 <th>{{ __('common.table.billing_cycle') }}</th>
-                <th style="text-align:right;">{{ __('common.table.amount') }}</th>
-                <th>{{ __('admin.services.next_due') }}</th>
-                <th>{{ __('common.table.status') }}</th>
+                <x-sort-heading :sorting="$sorting" column="amount" :label="__('common.table.amount')" style="text-align:right;" />
+                <x-sort-heading :sorting="$sorting" column="next_due" :label="__('admin.services.next_due')" />
+                <x-sort-heading :sorting="$sorting" column="status" :label="__('common.table.status')" />
                 <th>{{ __('common.table.actions') }}</th>
             </tr>
         </thead>

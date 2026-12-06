@@ -4258,4 +4258,7 @@ return [
         'already_linked' => ':account jest już połączone z usługą.',
         'account_gone' => 'Konta :account nie ma już na serwerze.',
     ],
+    'sorting' => [
+        'sort_by' => 'Sortuj według: :column',
+    ],
 ];

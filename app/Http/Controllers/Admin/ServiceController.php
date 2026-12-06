@@ -15,6 +15,7 @@ use App\Services\BillingCycleChange;
 use App\Services\Module\ModuleScreens;
 use App\Services\ProvisioningService;
 use App\Services\ServerAccount;
+use App\Support\ListSorting;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -34,9 +35,21 @@ class ServiceController extends Controller
         if ($request->filled('q')) {
             $query->matching((string) $request->query('q'));
         }
-        $services = $query->orderBy('created_at', 'desc')->paginate(25);
+        $sorting = ListSorting::for($request, 'services', [
+            'product' => fn ($q, $dir) => $q->orderBy(
+                Product::query()->select('name')->whereColumn('products.id', 'services.product_id')->limit(1),
+                $dir
+            ),
+            'client' => ListSorting::byClientName('services.client_id'),
+            'amount' => 'services.amount',
+            'next_due' => 'services.next_due_date',
+            'status' => 'services.status',
+        ]);
+        $services = $sorting->paginate(
+            $sorting->apply($query, fn ($q) => $q->orderBy('created_at', 'desc'))->paginate(25)
+        );
 
-        return view('admin.services.index', compact('services'));
+        return view('admin.services.index', compact('services', 'sorting'));
     }
 
     public function show(Service $service)

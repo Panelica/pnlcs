@@ -43,18 +43,10 @@
             </div>
             @endif
             <div class="form-group" style="margin:0;">
-                <label class="form-label">{{ __('admin.domains.sort') }}</label>
-                <select name="sort" class="form-control" style="width:auto;">
-                    <option value="created_at" {{ request("sort","created_at") == "created_at" ? "selected" : "" }}>{{ __('admin.domains.sort_created') }}</option>
-                    <option value="expiry_date" {{ request("sort") == "expiry_date" ? "selected" : "" }}>{{ __('admin.domains.sort_expiry') }}</option>
-                    <option value="registration_date" {{ request("sort") == "registration_date" ? "selected" : "" }}>{{ __('admin.domains.sort_registration') }}</option>
-                    <option value="domain" {{ request("sort") == "domain" ? "selected" : "" }}>{{ __('admin.domains.sort_domain') }}</option>
-                </select>
-            </div>
-            <div class="form-group" style="margin:0;">
                 <button type="submit" class="btn btn-default"><i class="fas fa-filter" aria-hidden="true"></i> {{ __('common.actions.filter') }}</button>
-                @if(request()->hasAny(["search","status","registrar","sort"]))
-                <a href="{{ route("admin.domains.index") }}" class="btn btn-default" style="margin-left:4px;"><i class="fas fa-undo" aria-hidden="true"></i> {{ __('common.actions.reset') }}</a>
+                {{-- The headings sort the list now; Reset also forgets the order they chose. --}}
+                @if(request()->hasAny(["search","status","registrar"]) || $sorting->isActive())
+                <a href="{{ $sorting->resetUrl() }}" class="btn btn-default" style="margin-left:4px;"><i class="fas fa-undo" aria-hidden="true"></i> {{ __('common.actions.reset') }}</a>
                 @endif
             </div>
         </form>
@@ -66,12 +58,12 @@
     <table class="data-table">
         <thead>
             <tr>
-                <th>{{ __('common.table.domain') }}</th>
-                <th>{{ __('common.table.client') }}</th>
+                <x-sort-heading :sorting="$sorting" column="domain" :label="__('common.table.domain')" />
+                <x-sort-heading :sorting="$sorting" column="client" :label="__('common.table.client')" />
                 <th>{{ __('common.table.registrar') }}</th>
-                <th>{{ __('admin.domains.registered') }}</th>
-                <th>{{ __('admin.domains.expires') }}</th>
-                <th>{{ __('common.table.status') }}</th>
+                <x-sort-heading :sorting="$sorting" column="registration_date" :label="__('admin.domains.registered')" />
+                <x-sort-heading :sorting="$sorting" column="expiry_date" :label="__('admin.domains.expires')" />
+                <x-sort-heading :sorting="$sorting" column="status" :label="__('common.table.status')" />
                 <th>{{ __('common.table.actions') }}</th>
             </tr>
         </thead>

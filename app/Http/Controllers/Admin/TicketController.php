@@ -6,6 +6,7 @@ use App\Events\TicketReplied;
 use App\Http\Controllers\Controller;
 use App\Models\Ticket;
 use App\Models\TicketDepartment;
+use App\Support\ListSorting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -32,10 +33,26 @@ class TicketController extends Controller
         if ($request->boolean('guests')) {
             $query->whereNull('client_id');
         }
-        $tickets = $query->orderBy('last_reply', 'desc')->orderBy('created_at', 'desc')->paginate(25);
+        $sorting = ListSorting::for($request, 'tickets', [
+            'subject' => 'tickets.title',
+            'department' => fn ($q, $dir) => $q->orderBy(
+                TicketDepartment::query()->select('name')->whereColumn('ticket_departments.id', 'tickets.department_id')->limit(1),
+                $dir
+            ),
+            // By urgency, not by the alphabet, which would put High before Low
+            // before Medium.
+            'priority' => fn ($q, $dir) => $q->orderByRaw(
+                "CASE LOWER(tickets.priority) WHEN 'low' THEN 1 WHEN 'medium' THEN 2 WHEN 'high' THEN 3 WHEN 'critical' THEN 4 ELSE 0 END ".$dir
+            ),
+            'status' => 'tickets.status',
+            'last_reply' => 'tickets.last_reply',
+        ]);
+        $tickets = $sorting->paginate(
+            $sorting->apply($query, fn ($q) => $q->orderBy('last_reply', 'desc')->orderBy('created_at', 'desc'))->paginate(25)
+        );
         $departments = TicketDepartment::all();
 
-        return view('admin.tickets.index', compact('tickets', 'departments'));
+        return view('admin.tickets.index', compact('tickets', 'departments', 'sorting'));
     }
 
     /**

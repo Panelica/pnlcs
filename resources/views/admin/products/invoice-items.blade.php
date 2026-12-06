@@ -4,18 +4,6 @@
 @php
 $canManage = auth('admin')->user()?->hasPermission('manage_products');
 @endphp
-@php
-$sortUrl = function (string $column) use ($sort, $direction) {
-    $params = request()->query();
-    unset($params['page']);
-    $params['sort'] = $column;
-    $params['direction'] = $sort === $column && $direction === 'asc' ? 'desc' : 'asc';
-    return route('admin.products.invoice-items', $params);
-};
-$sortMark = function (string $column) use ($sort, $direction) {
-    return $sort === $column ? ($direction === 'asc' ? ' ▲' : ' ▼') : '';
-};
-@endphp
 <div class="page-header" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
     <h1><i class="fas fa-file-invoice-dollar"></i> {{ __('admin.products.invoice_items_title') }}</h1>
     @if($canManage)
@@ -49,8 +37,6 @@ $sortMark = function (string $column) use ($sort, $direction) {
             @endforeach
         </select>
     </div>
-    <input type="hidden" name="sort" value="{{ $sort }}">
-    <input type="hidden" name="direction" value="{{ $direction }}">
     <button type="submit" class="btn btn-default btn-sm">{{ __('admin.products.apply_filters') }}</button>
 </form>
 
@@ -111,9 +97,9 @@ $sortMark = function (string $column) use ($sort, $direction) {
     <table class="data-table">
         <thead>
             <tr>
-                <th><a href="{{ $sortUrl('name') }}" style="color:inherit;text-decoration:none;">{{ __('admin.products.sort_by_name') }}{{ $sortMark('name') }}</a></th>
-                <th><a href="{{ $sortUrl('group') }}" style="color:inherit;text-decoration:none;">{{ __('admin.products.sort_by_group') }}{{ $sortMark('group') }}</a></th>
-                <th style="text-align:right;"><a href="{{ $sortUrl('price') }}" style="color:inherit;text-decoration:none;">{{ __('admin.invoices.price') }}{{ $sortMark('price') }}</a></th>
+                <x-sort-heading :sorting="$sorting" column="name" :label="__('admin.products.sort_by_name')" />
+                <x-sort-heading :sorting="$sorting" column="group" :label="__('admin.products.sort_by_group')" />
+                <x-sort-heading :sorting="$sorting" column="price" :label="__('admin.invoices.price')" style="text-align:right;" />
                 <th>{{ __('admin.products.unit') }}</th>
                 <th>{{ __('admin.invoices.tax') }}</th>
                 <th style="text-align:right;">{{ __('common.table.actions') }}</th>
