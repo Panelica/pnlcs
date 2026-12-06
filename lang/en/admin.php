@@ -1535,6 +1535,7 @@ return [
     'downloads.category_updated' => 'Category updated.',
     'edit' => 'Edit',
     'email_templates' => [
+        'subject_tid_warning' => 'A ticket template subject without {ticket_id} severs the thread: replies can no longer be matched back to the ticket and will open new ones. Saved anyway - add {ticket_id} (e.g. "[Ticket #{ticket_id}]") to keep threading.',
         'source_builtin' => 'Not changed: this email goes out in the built-in design. Change the text below and your text is sent instead.',
         'source_custom' => 'Your text below is sent for this email, in place of the built-in one.',
         'use_builtin' => 'Use the built-in email',

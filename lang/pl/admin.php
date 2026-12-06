@@ -1535,6 +1535,7 @@ return [
     'downloads.category_updated' => 'Kategoria zaktualizowana.',
     'edit' => 'Edytuj',
     'email_templates' => [
+        'subject_tid_warning' => 'Temat szablonu zgłoszenia bez {ticket_id} zrywa wątek: odpowiedzi nie mogą zostać dopasowane do zgłoszenia i utworzą nowe. Zapisano mimo to — dodaj {ticket_id} (np. "[Ticket #{ticket_id}]"), aby zachować wątek.',
         'source_builtin' => 'Bez zmian: ta wiadomość jest wysyłana we wbudowanym wyglądzie. Jeśli zmienisz tekst poniżej, zostanie wysłany Twój tekst.',
         'source_custom' => 'Dla tej wiadomości wysyłany jest Twój tekst poniżej zamiast wbudowanej wiadomości.',
         'use_builtin' => 'Użyj wbudowanej wiadomości',

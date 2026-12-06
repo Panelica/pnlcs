@@ -1525,6 +1525,7 @@ return [
     'downloads.category_updated' => 'Kategori güncellendi.',
     'edit' => 'Düzenle',
     'email_templates' => [
+        'subject_tid_warning' => 'Konusunda {ticket_id} bulunmayan bir destek talebi şablonu yanıt zincirini koparır: yanıtlar talebe eşleştirilemez ve yeni talep açar. Yine de kaydedildi — zinciri korumak için {ticket_id} ekleyin (örn. "[Ticket #{ticket_id}]").',
         'source_builtin' => 'Değiştirilmedi: bu e-posta hazır tasarımıyla gider. Aşağıdaki metni değiştirirseniz onun yerine sizin metniniz gönderilir.',
         'source_custom' => 'Bu e-posta için aşağıdaki metniniz, hazır e-postanın yerine gönderilir.',
         'use_builtin' => 'Hazır e-postayı kullan',

@@ -223,6 +223,17 @@ class TicketMailImportService
     }
 
     /**
+     * Would a reply carrying this subject be matched back to its ticket?
+     *
+     * Shared with the email template form so the warning it shows and the
+     * match the importer actually makes cannot drift apart.
+     */
+    public static function threadsInSubject(string $subject): bool
+    {
+        return self::tidInSubject($subject) !== null;
+    }
+
+    /**
      * A reply is accepted when the sender owns the ticket (same client) or
      * the sender address matches the ticket's email.
      */

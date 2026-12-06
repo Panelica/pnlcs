@@ -1535,6 +1535,7 @@ return [
     'downloads.category_updated' => 'Kategorie aktualisiert.',
     'edit' => 'Bearbeiten',
     'email_templates' => [
+        'subject_tid_warning' => 'Ein Ticket-Vorlagenbetreff ohne {ticket_id} reißt den Thread ab: Antworten können dem Ticket nicht mehr zugeordnet werden und öffnen neue. Trotzdem gespeichert - fügen Sie {ticket_id} hinzu (z. B. "[Ticket #{ticket_id}]"), um die Zuordnung zu erhalten.',
         'source_builtin' => 'Unverändert: Diese E-Mail wird im eingebauten Design versendet. Wenn Sie den Text unten ändern, wird stattdessen Ihr Text gesendet.',
         'source_custom' => 'Für diese E-Mail wird Ihr Text unten anstelle der eingebauten E-Mail gesendet.',
         'use_builtin' => 'Eingebaute E-Mail verwenden',
