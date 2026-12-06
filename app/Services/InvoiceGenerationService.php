@@ -848,6 +848,12 @@ class InvoiceGenerationService
             'pay_method_id' => $payMethodId,
         ];
 
+        // InvoiceGenerateAsDraft: the run prepares drafts to be checked and
+        // issued by staff - numbered and mailed when issued.
+        if (\App\Models\Setting::get('InvoiceGenerateAsDraft', '0') === '1') {
+            $options['status'] = InvoiceStatus::Draft->value;
+        }
+
         $invoice = $this->invoiceService->createInvoice($client, $items, $options);
 
         // A promotion the operator marked as recurring keeps its promise. The
