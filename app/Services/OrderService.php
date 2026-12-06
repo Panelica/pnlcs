@@ -884,7 +884,10 @@ class OrderService
             ]);
         }
 
-        $due = now()->addDays((int) Setting::get('InvoiceDueDays', 14))->startOfDay();
+        // The customer's payment terms, not the general days alone: a client on
+        // 60 days gets 60 here as well, and a later due date already on the
+        // invoice is still the one kept.
+        $due = Carbon::parse(InvoiceService::defaultDueDate(null, $client))->startOfDay();
         $invoice->update([
             'status' => $paid > 0.009 ? InvoiceStatus::PartiallyPaid->value : InvoiceStatus::Unpaid->value,
             'due_date' => $invoice->due_date && $invoice->due_date->gt($due) ? $invoice->due_date : $due->toDateString(),

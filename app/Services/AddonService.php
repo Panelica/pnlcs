@@ -328,7 +328,10 @@ class AddonService
                 // order listener cannot find it and the addon stays pending.
                 'status' => InvoiceStatus::Draft->value,
                 'date' => $issue->toDateString(),
-                'due_date' => $issue->copy()->addDays((int) Setting::get('InvoiceDueDays', 14))->toDateString(),
+                // The customer's payment terms, as every other invoice reads
+                // them: a client on 60 or 90 days is on them here too, and the
+                // general setting may move the date to the end of the month.
+                'due_date' => InvoiceService::defaultDueDate($issue, $serviceAddon->client),
                 'notes' => 'Addon order '.$order->order_num,
             ]);
 

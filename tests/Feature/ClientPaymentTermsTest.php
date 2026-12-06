@@ -4,12 +4,17 @@ use App\Models\Admin;
 use App\Models\AdminRole;
 use App\Models\Client;
 use App\Models\Invoice;
+use App\Models\Order;
 use App\Models\Product;
+use App\Models\ProductAddon;
 use App\Models\ProductGroup;
 use App\Models\Service;
+use App\Models\ServiceAddon;
 use App\Models\Setting;
+use App\Services\AddonService;
 use App\Services\InvoiceGenerationService;
 use App\Services\InvoiceService;
+use App\Services\OrderService;
 use Carbon\Carbon;
 
 /*
@@ -117,3 +122,61 @@ test('the invoice form opens with the due date of the chosen client\'s terms', f
         ->assertSee('name="due_date" required value="2027-04-02"', false)
         ->assertSee('data-due-days="60" data-due-eom="0"', false);
 });
+
+/*
+ * The two paths that still counted the days themselves. An invoice is raised
+ * on the customer's terms wherever it is raised, or the setting means one
+ * thing on a renewal and another on an addon.
+ */
+
+test("an addon's first invoice is due on the client's terms", function () {
+    cptGeneralTerms();
+    $client = Client::factory()->create();
+    $client->forceFill(['payment_terms_days' => 60, 'payment_terms_end_of_month' => false])->save();
+    $service = Service::factory()->create([
+        'client_id' => $client->id,
+        'product_id' => Product::factory()->create(['group_id' => ProductGroup::factory()->create()->id, 'tax' => false])->id,
+        'status' => 'active',
+        'billing_cycle' => 'Annually',
+        'next_due_date' => '2028-02-01',
+    ]);
+    $draft = ServiceAddon::create([
+        'service_id' => $service->id,
+        'client_id' => $client->id,
+        'addon_id' => ProductAddon::create([
+            'name' => 'Extra backup', 'packages' => null, 'hidden' => false,
+            'retired' => false, 'sort_order' => 0, 'tax' => false,
+        ])->id,
+        'qty' => 1,
+        'amount' => 50,
+        'billing_cycle' => 'Annually',
+        'first_invoice_date' => '2027-02-01',
+        'next_due_date' => '2028-02-01',
+        'status' => 'draft',
+    ]);
+
+    $invoice = app(AddonService::class)->accept($draft);
+
+    expect($invoice->due_date->toDateString())->toBe('2027-04-02');
+});
+
+test("a reopened order's invoice is due on the client's terms, and a later date on it is kept", function (string $onInvoice, string $due) {
+    cptGeneralTerms();
+    $this->travelTo(Carbon::parse('2027-02-01 08:00:00'));
+    $client = Client::factory()->create();
+    $client->forceFill(['payment_terms_days' => 60, 'payment_terms_end_of_month' => false])->save();
+    $invoice = Invoice::factory()->create([
+        'client_id' => $client->id,
+        'status' => 'cancelled',
+        'date' => '2027-01-01',
+        'due_date' => $onInvoice,
+    ]);
+    $order = Order::factory()->cancelled()->create(['client_id' => $client->id, 'invoice_id' => $invoice->id]);
+
+    app(OrderService::class)->reopenOrder($order);
+
+    expect($invoice->refresh()->due_date->toDateString())->toBe($due);
+})->with([
+    'the terms decide' => ['2027-01-15', '2027-04-02'],
+    'a later date on the invoice is kept' => ['2027-12-31', '2027-12-31'],
+]);
