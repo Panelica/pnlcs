@@ -413,6 +413,37 @@ class InvoiceGenerationService
     }
 
     /**
+     * One invoice for services, addons and domains that staff chose, with any
+     * lines they typed beside them (#564). The chosen items are billed by the
+     * same code as the nightly run, so paying the invoice renews them as a
+     * renewal invoice would. Which items may be chosen is InvoiceSelectedItems'
+     * business; this only builds the invoice.
+     *
+     * An addon is billed only when chosen: generateForService() takes all of a
+     * service's addons with it, but here staff say exactly what goes on.
+     *
+     * @param  array<int, Service>  $services
+     * @param  array<int, ServiceAddon>  $addons
+     * @param  array<int, Domain>  $domains
+     * @param  array<int, array<string, mixed>>  $extraItems
+     * @param  array<string, mixed>  $options
+     */
+    public function generateForSelected(Client $client, array $services, array $addons, array $domains, array $extraItems = [], array $options = []): ?Invoice
+    {
+        // An invoice is charged to one card. When everything on it that is
+        // pinned to a stored card is pinned to the same one, charge that one,
+        // as generateForService() does for a single service; otherwise leave
+        // it to the client's default.
+        $cards = collect($services)->map(fn (Service $s) => $s->pay_method_id)
+            ->merge(collect($addons)->map(fn (ServiceAddon $a) => $a->service?->pay_method_id))
+            ->unique()
+            ->values();
+        $payMethodId = $cards->count() === 1 && $cards->first() !== null ? (int) $cards->first() : null;
+
+        return $this->generateForServices($client, $services, $addons, $domains, [], $payMethodId, $extraItems, $options);
+    }
+
+    /**
      * Apply a promotion code to an invoice.
      * Validates the code, applies the discount, and increments usage counter.
      *
@@ -834,17 +865,78 @@ class InvoiceGenerationService
     /**
      * Build line items from a list of services and create a single invoice.
      *
+     * $extraItems are lines typed by staff that go on the same invoice, and
+     * $options override the renewal defaults (dates, gateway, notes) for an
+     * invoice raised by hand; the nightly run passes neither.
+     *
      * @param  Service[]  $services
-     */
-    /**
      * @param  array<int, BillableItem>  $charges
+     * @param  array<int, array<string, mixed>>  $extraItems
+     * @param  array<string, mixed>  $options
      */
-    private function generateForServices(Client $client, array $services, array $addons = [], array $domains = [], array $charges = [], ?int $payMethodId = null): ?Invoice
+    private function generateForServices(Client $client, array $services, array $addons = [], array $domains = [], array $charges = [], ?int $payMethodId = null, array $extraItems = [], array $options = []): ?Invoice
     {
         if (empty($services) && empty($addons) && empty($domains) && empty($charges)) {
             return null;
         }
 
+        $items = [...$this->renewalLines($client, $services, $addons, $domains, $charges), ...$extraItems];
+
+        $raisedByHand = $options !== [];
+
+        $options = [
+            'due_date' => InvoiceService::defaultDueDate(null, $client),
+            'notes' => __('client.invoices.renewal_note', [], $client->language),
+            'pay_method_id' => $payMethodId,
+            ...$options,
+        ];
+
+        // InvoiceGenerateAsDraft: the run prepares drafts to be checked and
+        // issued by staff - numbered and mailed when issued. An invoice staff
+        // raise by hand is already checked, so it is issued like any other
+        // invoice made on the create screen.
+        if (! $raisedByHand && \App\Models\Setting::get('InvoiceGenerateAsDraft', '0') === '1') {
+            $options['status'] = InvoiceStatus::Draft->value;
+        }
+
+        $invoice = $this->invoiceService->createInvoice($client, $items, $options);
+
+        // A promotion the operator marked as recurring keeps its promise. The
+        // switch and the number of cycles have always been saved and never
+        // read, so a customer sold "20% off, recurring for three cycles" got it
+        // once and paid full price at every renewal after that.
+        $recurringPromo = $this->recurringPromoFor($services);
+
+        if ($recurringPromo !== null) {
+            $this->applyPromotion($invoice->fresh(), $recurringPromo, continuation: true);
+            $invoice = $invoice->fresh();
+        }
+
+        // Which invoice each one-off charge went on. Without this the same
+        // charge would be added to every invoice the client is ever sent.
+        if ($charges !== []) {
+            BillableItem::whereIn('id', array_map(fn ($c) => $c->id, $charges))
+                ->update(['invoice_id' => $invoice->id]);
+        }
+
+        return $invoice;
+    }
+
+    /**
+     * The renewal lines for these items: a service with its overage, each
+     * addon, each one-off charge and each domain, priced and described as the
+     * nightly run bills them. Anything else that raises a renewal for an item
+     * (staff choosing items on the create-invoice screen) builds its lines
+     * here, so the same item is never priced two ways.
+     *
+     * @param  Service[]  $services
+     * @param  ServiceAddon[]  $addons
+     * @param  Domain[]  $domains
+     * @param  array<int, BillableItem>  $charges
+     * @return array<int, array<string, mixed>>
+     */
+    public function renewalLines(Client $client, array $services, array $addons = [], array $domains = [], array $charges = []): array
+    {
         $items = [];
 
         foreach ($services as $service) {
@@ -914,39 +1006,7 @@ class InvoiceGenerationService
             ];
         }
 
-        $options = [
-            'due_date' => InvoiceService::defaultDueDate(null, $client),
-            'notes' => __('client.invoices.renewal_note', [], $client->language),
-            'pay_method_id' => $payMethodId,
-        ];
-
-        // InvoiceGenerateAsDraft: the run prepares drafts to be checked and
-        // issued by staff - numbered and mailed when issued.
-        if (\App\Models\Setting::get('InvoiceGenerateAsDraft', '0') === '1') {
-            $options['status'] = InvoiceStatus::Draft->value;
-        }
-
-        $invoice = $this->invoiceService->createInvoice($client, $items, $options);
-
-        // A promotion the operator marked as recurring keeps its promise. The
-        // switch and the number of cycles have always been saved and never
-        // read, so a customer sold "20% off, recurring for three cycles" got it
-        // once and paid full price at every renewal after that.
-        $recurringPromo = $this->recurringPromoFor($services);
-
-        if ($recurringPromo !== null) {
-            $this->applyPromotion($invoice->fresh(), $recurringPromo, continuation: true);
-            $invoice = $invoice->fresh();
-        }
-
-        // Which invoice each one-off charge went on. Without this the same
-        // charge would be added to every invoice the client is ever sent.
-        if ($charges !== []) {
-            BillableItem::whereIn('id', array_map(fn ($c) => $c->id, $charges))
-                ->update(['invoice_id' => $invoice->id]);
-        }
-
-        return $invoice;
+        return $items;
     }
 
     /**

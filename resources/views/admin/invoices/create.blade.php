@@ -38,6 +38,35 @@
                 </div>
             </div>
 
+            {{-- #564: the client's own services, addons and domains, billed by the renewal run's code --}}
+            <div class="card" style="margin-bottom:15px;">
+                <div class="card-header"><strong>{{ __('admin.invoices.client_items') }}</strong></div>
+                <div class="card-body">
+                    <p style="margin:0 0 10px;font-size:12px;color:#777;">{{ __('admin.invoices.client_items_help') }}</p>
+                    <div x-show="itemsState === 'idle'" style="font-size:13px;color:#999;">{{ __('admin.invoices.client_items_pick_client') }}</div>
+                    <div x-show="itemsState === 'loading'" x-cloak style="font-size:13px;color:#999;">{{ __('admin.invoices.client_items_loading') }}</div>
+                    <div x-show="itemsState === 'failed'" x-cloak style="font-size:13px;color:#a94442;">{{ __('admin.invoices.client_items_failed') }}</div>
+                    <div x-show="itemsState === 'ready' && !hasClientItems()" x-cloak style="font-size:13px;color:#999;">{{ __('admin.invoices.client_items_none') }}</div>
+                    <template x-if="itemsState === 'ready'">
+                        <div>
+                            @foreach($itemKinds as $kind => $kindLabel)
+                            <div x-show="(clientItems['{{ $kind }}'] || []).length" style="margin-bottom:8px;">
+                                <div style="font-size:12px;font-weight:600;color:#555;margin-bottom:4px;">{{ $kindLabel }}</div>
+                                <template x-for="it in (clientItems['{{ $kind }}'] || [])" :key="'{{ $kind }}-' + it.id">
+                                    <label style="display:flex;align-items:baseline;gap:8px;padding:3px 0;font-size:13px;font-weight:normal;margin:0;" :style="it.open_invoice ? 'color:#999;' : ''">
+                                        <input type="checkbox" name="{{ $kind }}[]" :value="it.id" x-model.number="chosen['{{ $kind }}']" :disabled="!!it.open_invoice" @change="$nextTick(() => recalculate())">
+                                        <span style="flex:1;" x-text="it.description"></span>
+                                        <span x-show="it.open_invoice" style="font-size:12px;" x-text="openInvoiceText.replace(':num', it.open_invoice)"></span>
+                                        <span style="font-family:monospace;white-space:nowrap;" x-text="currencyPrefix + Number(it.amount).toFixed(2) + currencySuffix"></span>
+                                    </label>
+                                </template>
+                            </div>
+                            @endforeach
+                        </div>
+                    </template>
+                </div>
+            </div>
+
             <div class="card" style="margin-bottom:15px;">
                 <div class="card-header" style="display:flex;align-items:center;justify-content:space-between;">
                     <strong>{{ __('admin.invoices.line_items') }}</strong>
@@ -117,7 +146,7 @@
                                         <span x-text="currencyPrefix + lineTotal(item).toFixed(2) + currencySuffix">0.00</span>
                                     </td>
                                     <td style="padding:6px 4px;text-align:center;">
-                                        <button type="button" @click="removeItem(index)" x-show="items.length > 1"
+                                        <button type="button" @click="removeItem(index)" x-show="items.length > 1 || chosenCount() > 0"
                                                 style="background:none;border:none;color:#d9534f;cursor:pointer;font-size:16px;padding:0 2px;">&times;</button>
                                     </td>
                                 </tr>
@@ -205,7 +234,13 @@
 <script>
 function invoiceBuilder() {
     return {
-        items: [{ description: '', qty: 1, amount: 0, unit: '', tax_rate: 0, tax_label: '', tax_rule_id: null, show: false, active: -1, dd: null, page: 1 }],
+        items: @json($startWithLine) ? [{ description: '', qty: 1, amount: 0, unit: '', tax_rate: 0, tax_label: '', tax_rule_id: null, show: false, active: -1, dd: null, page: 1 }] : [],
+        // The chosen client's services, addons and domains, and which are ticked.
+        clientItems: {},
+        itemsState: 'idle',
+        chosen: @json($selectedItems),
+        itemsUrl: @json(route('admin.invoices.client-items', ['client' => '__CLIENT__'])),
+        openInvoiceText: @json(__('admin.invoices.on_open_invoice')),
         products: @json($products),
         currencyPrefix: @json($defaultCurrency?->prefix ?? ''),
         currencySuffix: @json($defaultCurrency?->suffix ?? ''),
@@ -231,11 +266,54 @@ function invoiceBuilder() {
                 this.taxLabel = opt.dataset.label || '';
                 this.taxRate = this.defaultRate();
             }
-            this.items[0].tax_rate = this.taxRate;
-            this.items[0].tax_label = this.taxLabel;
-            this.items[0].tax_rule_id = this.defaultRuleId();
+            if (this.items.length) {
+                this.items[0].tax_rate = this.taxRate;
+                this.items[0].tax_label = this.taxLabel;
+                this.items[0].tax_rule_id = this.defaultRuleId();
+            }
+            if (opt && opt.value) { this.loadClientItems(opt.value, true); }
             this.recalculate();
             this.scheduleTaxSelectSync();
+        },
+        // keep: on the first load, the items ticked on the client page or
+        // before a validation error stay ticked; picking another client
+        // clears them, since they were someone else's.
+        loadClientItems(clientId, keep) {
+            if (!keep) { this.chosen = { services: [], addons: [], domains: [] }; }
+            this.clientItems = {};
+            if (!clientId) { this.itemsState = 'idle'; this.recalculate(); return; }
+            this.itemsState = 'loading';
+            fetch(this.itemsUrl.replace('__CLIENT__', encodeURIComponent(clientId)), { headers: { 'Accept': 'application/json' } })
+                .then(r => { if (!r.ok) { throw new Error(r.status); } return r.json(); })
+                .then(data => {
+                    this.clientItems = data;
+                    // Drop ticks for items that cannot be chosen (gone, or on an open invoice).
+                    for (const kind of Object.keys(this.chosen)) {
+                        this.chosen[kind] = this.chosen[kind].filter(id => (data[kind] || []).some(it => it.id === id && !it.open_invoice));
+                    }
+                    this.itemsState = 'ready';
+                    this.recalculate();
+                })
+                .catch(() => { this.itemsState = 'failed'; this.recalculate(); });
+        },
+        hasClientItems() {
+            return Object.values(this.clientItems).some(list => (list || []).length);
+        },
+        chosenCount() {
+            return Object.values(this.chosen).reduce((n, ids) => n + ids.length, 0);
+        },
+        // Ticked items count towards the summary as the lines they will be,
+        // taxed at the client's rate when their product is taxed.
+        chosenLines() {
+            const lines = [];
+            for (const [kind, ids] of Object.entries(this.chosen)) {
+                for (const it of (this.clientItems[kind] || [])) {
+                    if (ids.includes(it.id)) {
+                        lines.push({ qty: 1, amount: it.amount, tax_rate: it.taxed ? this.taxRate : 0, tax_label: it.taxed ? this.taxLabel : '' });
+                    }
+                }
+            }
+            return lines;
         },
         setClient(value) {
             const opt = this.$el.querySelector('option[value="' + value + '"]');
@@ -243,6 +321,7 @@ function invoiceBuilder() {
             this.taxLabel = value && opt ? (opt.dataset.label || '') : '';
             this.taxRate = this.defaultRate();
             this.items.forEach(i => { i.tax_rate = this.taxRate; i.tax_label = this.taxLabel; i.tax_rule_id = this.defaultRuleId(); });
+            this.loadClientItems(value, false);
             this.recalculate();
             this.setDueDate();
             this.scheduleTaxSelectSync();
@@ -314,7 +393,7 @@ function invoiceBuilder() {
             this.items.push({ description: '', qty: 1, amount: 0, unit: '', tax_rate: this.taxRate, tax_label: this.taxLabel, tax_rule_id: this.defaultRuleId(), show: false, active: -1, dd: null, page: 1 });
             this.scheduleTaxSelectSync();
         },
-        removeItem(index) { if (this.items.length > 1) { this.items.splice(index, 1); this.recalculate(); this.scheduleTaxSelectSync(); } },
+        removeItem(index) { if (this.items.length > 1 || this.chosenCount() > 0) { this.items.splice(index, 1); this.recalculate(); this.scheduleTaxSelectSync(); } },
         matchesFor(value) {
             const q = (value || '').trim().toLowerCase();
             return q ? this.products.filter(p => p.name.toLowerCase().includes(q)) : this.products;
@@ -385,9 +464,10 @@ function invoiceBuilder() {
             // As the invoice will be saved (Invoice::lineTax): no tax while the shop charges none, and with prices
             // that include tax the VAT is the part of the line it holds.
             const inclusive = this.taxMode === 'inclusive';
-            const gross = this.items.reduce((s, i) => s + this.lineTotal(i), 0);
+            const lines = [...this.items, ...this.chosenLines()];
+            const gross = lines.reduce((s, i) => s + this.lineTotal(i), 0);
             const groups = {};
-            this.items.forEach(i => {
+            lines.forEach(i => {
                 const rate = this.taxMode === 'none' ? 0 : (parseFloat(i.tax_rate) || 0);
                 const label = (i.tax_label || '').trim();
                 if (!label && rate <= 0) { return; }

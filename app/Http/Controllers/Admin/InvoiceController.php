@@ -23,11 +23,13 @@ use App\Models\Setting;
 use App\Models\TaxRule;
 use App\Services\AutoChargeService;
 use App\Services\InvoicePdfService;
+use App\Services\InvoiceSelectedItems;
 use App\Services\InvoiceService;
 use App\Services\Module\ModuleRegistry;
 use App\Services\PaymentService;
 use App\Support\AutoCharge;
 use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -522,6 +524,23 @@ class InvoiceController extends Controller
                 ->setAttribute('billing_tax_rates', $rates);
         });
 
+        // Items of the client to tick on arrival: the client page links here
+        // with the ones chosen there, and a form sent back with an error
+        // keeps what was ticked.
+        $selectedItems = collect(array_keys(InvoiceSelectedItems::KINDS))
+            ->mapWithKeys(fn (string $kind) => [$kind => array_values(array_map('intval', (array) old($kind, $request->input($kind, []))))])
+            ->all();
+
+        $itemKinds = [
+            'services' => __('admin.invoices.client_items_services'),
+            'addons' => __('admin.invoices.client_items_addons'),
+            'domains' => __('admin.invoices.client_items_domains'),
+        ];
+
+        // A form with only items chosen and no typed line starts without the
+        // empty line the builder otherwise opens with.
+        $startWithLine = old('items') !== null || collect($selectedItems)->flatten()->isEmpty();
+
         return view('admin.invoices.create', compact(
             'clients',
             'gateways',
@@ -531,8 +550,20 @@ class InvoiceController extends Controller
             'defaultCurrency',
             'defaultPaymentMethod',
             'dueDays',
-            'defaultDueDate'
+            'defaultDueDate',
+            'selectedItems',
+            'itemKinds',
+            'startWithLine'
         ));
+    }
+
+    /**
+     * The services, addons and domains of a client the create-invoice screen
+     * offers, each with the line and amount the invoice will carry.
+     */
+    public function clientItems(Client $client, InvoiceSelectedItems $selected): JsonResponse
+    {
+        return response()->json($selected->forPicker($client));
     }
 
     /**
@@ -546,7 +577,15 @@ class InvoiceController extends Controller
             'due_date' => ['required', 'date'],
             'payment_method' => ['nullable', 'string', 'max:100'],
             'notes' => ['nullable', 'string', 'max:2000'],
-            'items' => ['required', 'array', 'min:1'],
+            // Typed lines, chosen items, or both; an invoice with neither
+            // has nothing on it.
+            'items' => ['nullable', 'array', 'required_without_all:services,addons,domains'],
+            'services' => ['nullable', 'array'],
+            'services.*' => ['integer'],
+            'addons' => ['nullable', 'array'],
+            'addons.*' => ['integer'],
+            'domains' => ['nullable', 'array'],
+            'domains.*' => ['integer'],
             'items.*.description' => ['required', 'string', 'max:255'],
             'items.*.qty' => ['nullable', 'integer', 'min:1', 'max:999999'],
             'items.*.amount' => ['required', 'numeric', 'min:0'],
@@ -568,14 +607,34 @@ class InvoiceController extends Controller
             'tax_rate' => isset($item['tax_rate']) && $item['tax_rate'] !== '' ? (float) $item['tax_rate'] : 0.0,
             'tax_label' => $item['tax_label'] ?? null,
             'unit' => $item['unit'] ?? null,
-        ], $validated['items']);
+        ], $validated['items'] ?? []);
 
-        $invoice = $this->invoiceService->createInvoice($client, $items, [
+        $options = [
             'date' => $validated['date'],
             'due_date' => $validated['due_date'],
             'payment_method' => $validated['payment_method'] ?? null,
             'notes' => $validated['notes'] ?? null,
-        ]);
+        ];
+
+        $chosen = collect(array_keys(InvoiceSelectedItems::KINDS))
+            ->mapWithKeys(fn (string $kind) => [$kind => $validated[$kind] ?? []])
+            ->all();
+
+        if (collect($chosen)->flatten()->isEmpty()) {
+            $invoice = $this->invoiceService->createInvoice($client, $items, $options);
+        } else {
+            // Chosen services, addons and domains are billed by the renewal
+            // run's code, so paying this invoice renews them; the typed lines
+            // go on the same invoice. Without notes of its own the invoice
+            // keeps the renewal note, as a renewal invoice does.
+            $selected = app(InvoiceSelectedItems::class);
+            $invoice = $selected->invoice(
+                $client,
+                $selected->resolve($client, $chosen),
+                $items,
+                array_filter($options, fn ($value) => $value !== null)
+            );
+        }
 
         return redirect()
             ->route('admin.invoices.show', $invoice)
