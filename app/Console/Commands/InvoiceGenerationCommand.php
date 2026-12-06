@@ -22,7 +22,13 @@ class InvoiceGenerationCommand extends Command
 
     public function handle(): int
     {
-        $summary = app(InvoiceGenerationService::class)->generateDueInvoices();
+        $summary = app(InvoiceGenerationService::class)->generateDueInvoicesOnce();
+
+        if ($summary === null) {
+            $this->line('Another invoice run is in progress; nothing done.');
+
+            return Command::SUCCESS;
+        }
 
         $this->info("Generated {$summary['generated']} invoices.");
 

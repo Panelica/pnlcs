@@ -22,6 +22,7 @@ use App\Models\Product;
 use App\Models\Setting;
 use App\Models\TaxRule;
 use App\Services\AutoChargeService;
+use App\Services\InvoiceGenerationService;
 use App\Services\InvoicePdfService;
 use App\Services\InvoiceService;
 use App\Services\Module\ModuleRegistry;
@@ -545,6 +546,47 @@ class InvoiceController extends Controller
     /**
      * Mark an invoice as paid.
      */
+    /**
+     * Run the due-invoice billing now (#562), for every client or for one.
+     *
+     * This is the run the scheduler starts at 06:00 and the API's geninvoices
+     * starts, nothing else: the same window, the same guards against billing a
+     * renewal twice, the same split into invoices. Staff no longer need a
+     * cron line or an API call to bill a renewal that should go out today.
+     */
+    public function generateDue(Request $request, InvoiceGenerationService $generator): RedirectResponse
+    {
+        $validated = $request->validate(['client_id' => 'nullable|integer|exists:clients,id']);
+        $clientId = isset($validated['client_id']) ? (int) $validated['client_id'] : null;
+
+        $summary = $generator->generateDueInvoicesOnce($clientId);
+        if ($summary === null) {
+            return back()->with('warning', __('admin.invoices.generate_due_busy'));
+        }
+
+        ActivityLog::log(
+            __('admin.invoices.generate_due_log', ['created' => $summary['generated'], 'failed' => $summary['errors']]),
+            auth('admin')->user()?->email,
+            $clientId,
+        );
+
+        $numbers = Invoice::whereIn('id', $summary['invoice_ids'])->orderBy('id')
+            ->get(['id', 'invoice_num'])->map(fn (Invoice $invoice) => '#'.($invoice->invoice_num ?? $invoice->id))->all();
+
+        $message = $summary['generated'] > 0
+            ? trans_choice('admin.invoices.generate_due_created', $summary['generated'], [
+                'count' => $summary['generated'],
+                'numbers' => implode(', ', array_slice($numbers, 0, 20)).(count($numbers) > 20 ? ', …' : ''),
+            ])
+            : __('admin.invoices.generate_due_nothing');
+
+        $redirect = back()->with('success', $message);
+
+        return $summary['errors'] > 0
+            ? $redirect->with('error', trans_choice('admin.invoices.generate_due_errors', $summary['errors'], ['count' => $summary['errors']]))
+            : $redirect;
+    }
+
     public function markPaid(Request $request, Invoice $invoice): RedirectResponse
     {
         if (strtolower((string) $invoice->status) === InvoiceStatus::Paid->value) {

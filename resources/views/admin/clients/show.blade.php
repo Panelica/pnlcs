@@ -520,7 +520,12 @@ $tabs = ['summary'=>__('admin.clients.tab_summary'),'services'=>__('admin.client
 
 @elseif($tab === 'invoices')
 @if(auth('admin')->user()?->role?->hasPermission('create_invoices'))
-<div style="display:flex;justify-content:flex-end;margin-bottom:10px;">
+<div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:10px;">
+    <form method="POST" action="{{ route('admin.invoices.generate-due') }}" style="display:inline;" title="{{ __('admin.invoices.generate_due_hint') }}">
+        @csrf
+        <input type="hidden" name="client_id" value="{{ $client->id }}">
+        <button type="submit" class="btn btn-default btn-sm">{{ __('admin.invoices.generate_due') }}</button>
+    </form>
     <a href="{{ route('admin.invoices.create', ['client_id' => $client->id]) }}" class="btn btn-primary btn-sm">{{ __('admin.clients.add_invoice') }}</a>
 </div>
 @endif
