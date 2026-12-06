@@ -27,6 +27,7 @@ use App\Services\InvoiceService;
 use App\Services\Module\ModuleRegistry;
 use App\Services\PaymentService;
 use App\Support\AutoCharge;
+use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -546,6 +547,47 @@ class InvoiceController extends Controller
         return redirect()
             ->route('admin.invoices.show', $invoice)
             ->with('success', __('admin.messages.invoice_created', ['num' => $invoice->invoice_num]));
+    }
+
+    /**
+     * Move the due date of an invoice still to be paid: an extension agreed
+     * with the customer, or terms set after the invoice was raised. Reminders,
+     * automatic suspension and card charges all read the due date, so they
+     * follow the new one. An overdue invoice given a date ahead is no longer
+     * overdue.
+     */
+    public function updateDueDate(Request $request, Invoice $invoice): RedirectResponse
+    {
+        $open = [InvoiceStatus::Draft->value, InvoiceStatus::Unpaid->value, InvoiceStatus::Overdue->value, InvoiceStatus::PartiallyPaid->value, InvoiceStatus::PaymentPending->value];
+
+        if (! in_array(strtolower((string) $invoice->status), $open, true)) {
+            return back()->with('error', __('admin.invoices.due_date_locked'));
+        }
+
+        $validated = $request->validate([
+            'due_date' => ['required', 'date', 'after_or_equal:'.($invoice->date?->toDateString() ?? '1970-01-01')],
+        ]);
+
+        $from = $invoice->due_date?->format(date_fmt()) ?? '-';
+        $due = Carbon::parse($validated['due_date'])->startOfDay();
+        // The reminders start again for the new date: a stage already sent
+        // for the old one (PaymentReminderCommand) would otherwise be skipped.
+        $changes = ['due_date' => $due->toDateString(), 'reminder_stage' => null];
+
+        if (strtolower((string) $invoice->status) === InvoiceStatus::Overdue->value && ! $due->isPast()) {
+            $changes['status'] = InvoiceStatus::Unpaid->value;
+        }
+
+        $invoice->update($changes);
+
+        ActivityLog::log(
+            __('admin.invoices.due_date_log', ['from' => $from, 'to' => $due->format(date_fmt())]),
+            auth('admin')->user()?->email,
+            $invoice->client_id,
+            $invoice->id,
+        );
+
+        return back()->with('success', __('admin.invoices.due_date_updated'));
     }
 
     /**
