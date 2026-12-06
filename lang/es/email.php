@@ -120,6 +120,15 @@ return [
         'reminder_body' => 'Le recordamos que su factura vence pronto.',
         'reminder_subject' => 'Recordatorio de pago - factura n.º :number',
     ],
+    'account_invitation' => [
+        'subject' => 'Tu área de cliente en :company está lista',
+        'intro' => 'Tu cuenta en :company tiene ahora un área de cliente: tus servicios con sus fechas de renovación, tus facturas y tus pagos, todo en un mismo lugar.',
+        'set_password' => 'Para entrar por primera vez, establece tu contraseña con el botón de abajo.',
+        'button' => 'Establecer la contraseña',
+        'valid' => 'El enlace vale :days días y solo una vez. Si ha caducado, responde a este correo y te enviaremos uno nuevo.',
+        'check_details' => 'Al entrar por primera vez, revisa tus datos de facturación: razón social, dirección y números fiscales. Aparecen en cada factura, y una factura con datos erróneos puede ser rechazada.',
+        'questions' => 'Si tienes cualquier pregunta, responde a este correo.',
+    ],
     'invoice_created' => [
         'amount' => 'Importe',
         'generated' => 'Se ha generado una nueva factura para su cuenta.',

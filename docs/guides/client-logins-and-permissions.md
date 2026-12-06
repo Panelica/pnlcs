@@ -13,6 +13,10 @@ person who signs in to the client area. They are separate on purpose:
 The login that opened the account (by registering, or created with the
 account) is its **owner**. The owner can do everything, always.
 
+An account with no login at all (one brought in from another system) gets its
+owner from the first invitation sent by staff that is accepted; see
+[First logins for accounts without one](#first-logins-for-accounts-without-one).
+
 ## Changing the email address
 
 A customer changes the address they sign in with on **My Profile**, confirmed
@@ -77,6 +81,29 @@ with the permissions chosen for them.
     [getuserpermissions](../api/clients.md#getuserpermissions) and
     [updateuserpermissions](../api/clients.md#updateuserpermissions).
     To take a login off an account: [deleteuserclient](../api/clients.md#deleteuserclient).
+
+## First logins for accounts without one
+
+Accounts brought in from another system often have no login: the customer has
+never signed in to PNLCS. Two ways to give them one, both making the usual
+invitation (valid for 7 days, replaced by a newer one for the same address):
+
+- **One at a time, by hand.** On the client's page, under **Quick Actions**,
+  enter an address and press **Invite link** (needs the `edit_clients`
+  permission). The link is shown once and nothing is mailed: you send it to the
+  customer yourself, for example before PNLCS sends any mail.
+- **All at once, by email.** `php artisan pnlcs:send-client-invites
+  --admin=<username>` mails the **Account Invitation** email template to every
+  active account without a login, at its email or, when that is a placeholder
+  (`.invalid`, `.test`, `.example`), its billing email. It is a dry run that
+  only lists what it would do until you add `--send`. Accounts whose invitation
+  is still open are skipped unless `--resend`; `--client=<id>` (repeatable)
+  limits the run. The template can be reworded, or switched off, under the
+  email templates.
+
+The first of these invitations accepted makes that login the account's
+**owner**. Later invitations to the same account make ordinary logins, as
+before.
 
 ## Contacts are not logins
 

@@ -121,6 +121,15 @@ return [
         'reminder_body' => 'Faturanızın ödeme tarihinin yaklaştığını hatırlatmak isteriz.',
         'reminder_subject' => 'Ödeme Hatırlatması - Fatura #:number',
     ],
+    'account_invitation' => [
+        'subject' => ':company müşteri alanınız hazır',
+        'intro' => ':company hesabınızın artık bir müşteri alanı var: hizmetleriniz ve yenileme tarihleri, faturalarınız ve ödemeleriniz tek bir yerde.',
+        'set_password' => 'İlk kez giriş yapmak için aşağıdaki düğmeyle şifrenizi belirleyin.',
+        'button' => 'Şifrenizi belirleyin',
+        'valid' => 'Bağlantı :days gün geçerlidir ve yalnızca bir kez kullanılabilir. Süresi dolduysa bu e-postayı yanıtlayın, size yenisini gönderelim.',
+        'check_details' => 'İlk girişte fatura bilgilerinizi kontrol edin: şirket adı, adres ve vergi numaraları. Her faturada yer alırlar ve bilgileri yanlış bir fatura reddedilebilir.',
+        'questions' => 'Sorularınız için bu e-postayı yanıtlamanız yeterli.',
+    ],
     'invoice_created' => [
         'amount' => 'Tutar',
         'generated' => 'Hesabınız için yeni bir fatura oluşturuldu.',

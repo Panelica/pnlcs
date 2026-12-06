@@ -121,6 +121,15 @@ return [
         'reminder_body' => '温馨提醒：您的发票即将到期。',
         'reminder_subject' => '付款提醒 - 发票 #:number',
     ],
+    'account_invitation' => [
+        'subject' => '您在 :company 的客户中心已准备就绪',
+        'intro' => '您在 :company 的账户现在有了客户中心：您的服务及其续费日期、发票和付款都集中在一处。',
+        'set_password' => '首次登录时，请点击下方按钮设置密码。',
+        'button' => '设置密码',
+        'valid' => '该链接 :days 天内有效，且只能使用一次。如已过期，请回复此邮件，我们会给您发送新的链接。',
+        'check_details' => '首次登录时，请核对您的开票信息：公司名称、地址和税号。这些信息会出现在每张发票上，信息有误的发票可能会被拒收。',
+        'questions' => '如有任何问题，直接回复此邮件即可。',
+    ],
     'invoice_created' => [
         'amount' => '金额',
         'generated' => '已为您的账户生成一张新发票。',

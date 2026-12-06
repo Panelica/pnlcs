@@ -121,6 +121,15 @@ return [
         'reminder_body' => 'Wir möchten Sie daran erinnern, dass Ihre Rechnung bald fällig wird.',
         'reminder_subject' => 'Zahlungserinnerung – Rechnung Nr. :number',
     ],
+    'account_invitation' => [
+        'subject' => 'Ihr Kundenbereich bei :company ist bereit',
+        'intro' => 'Ihr Konto bei :company hat jetzt einen Kundenbereich: Ihre Dienste mit ihren Verlängerungsterminen, Ihre Rechnungen und Ihre Zahlungen an einem Ort.',
+        'set_password' => 'Um sich zum ersten Mal anzumelden, legen Sie mit der Schaltfläche unten Ihr Passwort fest.',
+        'button' => 'Passwort festlegen',
+        'valid' => 'Der Link gilt :days Tage und nur einmal. Ist er abgelaufen, antworten Sie auf diese E-Mail, und wir senden Ihnen einen neuen.',
+        'check_details' => 'Prüfen Sie bei der ersten Anmeldung Ihre Rechnungsdaten: Firmenname, Anschrift und Steuernummern. Sie stehen auf jeder Rechnung, und eine Rechnung mit falschen Daten kann abgelehnt werden.',
+        'questions' => 'Bei Fragen antworten Sie einfach auf diese E-Mail.',
+    ],
     'invoice_created' => [
         'amount' => 'Betrag',
         'generated' => 'Für Ihr Kundenkonto wurde eine neue Rechnung erstellt.',
