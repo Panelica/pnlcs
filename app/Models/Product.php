@@ -3,9 +3,9 @@
 namespace App\Models;
 
 use App\Services\BillingCycleHelper;
+use App\Support\SafeMarkdown;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Str;
 
 class Product extends Model
 {
@@ -387,23 +387,12 @@ class Product extends Model
      *
      * The admin writes Markdown (a small toolbar over the textarea); this is
      * the one place it becomes HTML, and it is read by customers on the public
-     * store, so the conversion is told to treat the input as text and nothing
-     * else.
-     *
-     * Str::markdown() on its own does NOT make raw HTML safe: measured, the
-     * GitHub-flavoured default escapes a bare <script> but passes
-     * `<img src=x onerror=alert(1)>` straight through and turns
-     * `[x](javascript:alert(1))` into a live javascript: link. That is stored
-     * cross-site scripting on every page the description appears on, reachable
-     * by anyone who may edit a product. html_input=escape makes every tag text
-     * and allow_unsafe_links=false drops the scheme.
+     * store. SafeMarkdown treats the input as text, so a tag or a javascript:
+     * link typed into the description is shown, not run.
      */
     public function descriptionHtml(): string
     {
-        return Str::markdown($this->localizedDescription(), [
-            'html_input' => 'escape',
-            'allow_unsafe_links' => false,
-        ]);
+        return SafeMarkdown::toHtml($this->localizedDescription());
     }
 
     /** The description as plain text, for the truncated excerpts. */
