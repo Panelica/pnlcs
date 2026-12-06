@@ -138,7 +138,7 @@ class SettingController extends Controller
         // The shop's social media profiles (App\Support\SocialProfiles).
         'SocialX', 'SocialFacebook', 'SocialInstagram', 'SocialLinkedin', 'SocialYoutube', 'SocialTiktok', 'SocialThreads', 'SocialMedium',
         // Billing in a second currency, with an official rate source.
-        'BillingCurrency', 'OfficialRateProvider', 'TcmbRateKind', 'PaymentReferencePrefix',
+        'BillingCurrency', 'OfficialRateProvider', 'TcmbRateKind', 'PaymentReferencePrefix', 'PaymentReferenceSource',
         // Official rate sources the operator adds (App\Services\OfficialRateProviders),
         // and the key sent to those that ask for one.
         'OfficialRateProviders', 'OfficialRateApiKey',
@@ -178,6 +178,7 @@ class SettingController extends Controller
             'SMTPPort' => 'sometimes|nullable|integer|between:1,65535',
             'SMTPSecurity' => 'sometimes|nullable|in:tls,ssl,none',
             'InvoiceDueDays' => 'sometimes|nullable|integer|min:0',
+            'PaymentReferenceSource' => 'sometimes|nullable|in:id,number',
             'InvoiceDueEndOfMonth' => 'sometimes|nullable|in:0,1',
             'InvoiceLinePeriodDisplay' => 'sometimes|nullable|in:cycle,period,cycle_and_period',
             'ConsolidatedBillingDay' => 'sometimes|nullable|integer|between:0,28',
