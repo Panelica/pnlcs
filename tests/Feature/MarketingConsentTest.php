@@ -66,7 +66,7 @@ it('lets the customer give and withdraw it on the profile', function () {
     $client = mcClient('me@example.test');
     $user->clients()->attach($client->id, ['owner' => true]);
 
-    $base = ['first_name' => $client->first_name, 'last_name' => $client->last_name, 'email' => $user->email, 'country' => 'TR', 'marketing_section' => 1];
+    $base = ['first_name' => $client->first_name, 'last_name' => $client->last_name, 'email' => $user->email, 'country' => 'TR', 'address1' => 'Main Street 1', 'city' => 'Ankara', 'postcode' => '06000', 'marketing_section' => 1];
     test()->actingAs($user)->put(route('client.account.update'), $base + ['marketing_emails' => 1])->assertRedirect();
     expect(MarketingConsent::optedIn($client))->toBeTrue();
 

@@ -69,6 +69,8 @@ class ClientController extends Controller
 
     public function store(Request $request)
     {
+        $address = \App\Support\BillingAddressRequirement::rule(\App\Support\BillingAddressRequirement::ofStaff());
+
         $validated = $request->validate([
             'first_name' => 'required|string|max:255',
             'last_name' => 'required|string|max:255',
@@ -85,11 +87,13 @@ class ClientController extends Controller
             'client_type' => 'nullable|in:individual,company',
             'tax_office' => 'nullable|string|max:100',
             'national_id' => 'nullable|string|max:20',
-            'address1' => 'nullable|string|max:255',
-            'city' => 'nullable|string|max:255',
+            'address1' => $address.'|string|max:255',
+            'city' => $address.'|string|max:255',
             'state' => 'nullable|string|max:255',
-            'postcode' => 'nullable|string|max:20',
-            'country' => 'nullable|string|max:2',
+            'postcode' => $address.'|string|max:20',
+            // The column has a default, so staff may leave the country out
+            // unless the installation asks staff for the whole address.
+            'country' => (\App\Support\BillingAddressRequirement::ofStaff() ? 'required|string|size:2' : 'nullable|string|max:2'),
             'phone_number' => 'nullable|string|max:30',
             'phone_prefix' => 'nullable|string|max:4',
             'status' => 'required|in:active,inactive,closed',
@@ -658,6 +662,8 @@ class ClientController extends Controller
 
     public function update(Request $request, Client $client)
     {
+        $address = \App\Support\BillingAddressRequirement::rule(\App\Support\BillingAddressRequirement::ofStaff());
+
         $validated = $request->validate([
             'first_name' => 'required|string|max:255',
             'last_name' => 'required|string|max:255',
@@ -674,10 +680,10 @@ class ClientController extends Controller
             'client_type' => 'nullable|in:individual,company',
             'tax_office' => 'nullable|string|max:100',
             'national_id' => 'nullable|string|max:20',
-            'address1' => 'nullable|string|max:255',
-            'city' => 'nullable|string|max:255',
+            'address1' => $address.'|string|max:255',
+            'city' => $address.'|string|max:255',
             'state' => 'nullable|string|max:255',
-            'postcode' => 'nullable|string|max:20',
+            'postcode' => $address.'|string|max:20',
             // The column will not hold a null, so asking beats a 500.
             'country' => 'required|string|size:2',
             'phone_number' => 'nullable|string|max:30',

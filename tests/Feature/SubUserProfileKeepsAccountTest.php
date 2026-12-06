@@ -34,7 +34,9 @@ function profileSave(User $user, Client $client, array $overrides = []): void
         'last_name' => $user->last_name,
         'email' => $user->email,
         'country' => $client->country,
+        'address1' => $client->address1,
         'city' => $client->city,
+        'postcode' => $client->postcode,
     ], $overrides))->assertSessionHasNoErrors()->assertRedirect();
 }
 

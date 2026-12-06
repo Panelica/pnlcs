@@ -154,16 +154,16 @@
             </div>
             <div class="form-group">
                 <label class="form-label" for="address1">{{ __('common.form.street_address') }}</label>
-                <input type="text" id="address1" name="address1" value="{{ old("address1", $client?->address1) }}" class="form-control" placeholder="{{ __('common.form.street_address_placeholder') }}">
+                <input type="text" id="address1" name="address1" value="{{ old("address1", $client?->address1) }}" @required(\App\Support\BillingAddressRequirement::ofClients()) class="form-control" placeholder="{{ __('common.form.street_address_placeholder') }}">
             </div>
             <div class="form-grid-2">
                 <div class="form-group">
                     <label class="form-label" for="city">{{ __('common.form.city') }}</label>
-                    <input type="text" id="city" name="city" value="{{ old("city", $client?->city) }}" class="form-control">
+                    <input type="text" id="city" name="city" value="{{ old("city", $client?->city) }}" @required(\App\Support\BillingAddressRequirement::ofClients()) class="form-control">
                 </div>
                 <div class="form-group">
                     <label class="form-label" for="postcode">{{ __('common.form.postcode') }}</label>
-                    <input type="text" id="postcode" name="postcode" value="{{ old("postcode", $client?->postcode) }}" class="form-control">
+                    <input type="text" id="postcode" name="postcode" value="{{ old("postcode", $client?->postcode) }}" @required(\App\Support\BillingAddressRequirement::ofClients()) class="form-control">
                 </div>
             </div>
             {{-- Both are printed on the invoice and both were only editable

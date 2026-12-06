@@ -14,6 +14,7 @@
 --}}
 @php($addr = $client ?? null)
 @php($grid = $gridClass ?? 'form-grid-2')
+@php($addressRequired = \App\Support\BillingAddressRequirement::ofClients())
 @if($showCountry ?? true)
 <div class="form-group">
     <label class="form-label" for="country">{{ __('common.form.country') }}<span class="req" style="color:#c43c35;">*</span></label>
@@ -27,19 +28,19 @@
 </div>
 @endif
 <div class="form-group">
-    <label class="form-label" for="address1">{{ __('common.form.street_address') }}<span class="req" style="color:#c43c35;">*</span></label>
-    <input type="text" id="address1" name="address1" value="{{ old('address1', $addr?->address1) }}" required class="form-control" autocomplete="street-address">
+    <label class="form-label" for="address1">{{ __('common.form.street_address') }}@if($addressRequired)<span class="req" style="color:#c43c35;">*</span>@endif</label>
+    <input type="text" id="address1" name="address1" value="{{ old('address1', $addr?->address1) }}" @required($addressRequired) class="form-control" autocomplete="street-address">
     @error('address1')<div class="text-danger text-sm">{{ $message }}</div>@enderror
 </div>
 <div class="{{ $grid }}">
     <div class="form-group">
-        <label class="form-label" for="city">{{ __('common.form.city') }}<span class="req" style="color:#c43c35;">*</span></label>
-        <input type="text" id="city" name="city" value="{{ old('city', $addr?->city) }}" required class="form-control" autocomplete="address-level2">
+        <label class="form-label" for="city">{{ __('common.form.city') }}@if($addressRequired)<span class="req" style="color:#c43c35;">*</span>@endif</label>
+        <input type="text" id="city" name="city" value="{{ old('city', $addr?->city) }}" @required($addressRequired) class="form-control" autocomplete="address-level2">
         @error('city')<div class="text-danger text-sm">{{ $message }}</div>@enderror
     </div>
     <div class="form-group">
-        <label class="form-label" for="postcode">{{ __('common.form.postcode') }}<span class="req" style="color:#c43c35;">*</span></label>
-        <input type="text" id="postcode" name="postcode" value="{{ old('postcode', $addr?->postcode) }}" required class="form-control" autocomplete="postal-code">
+        <label class="form-label" for="postcode">{{ __('common.form.postcode') }}@if($addressRequired)<span class="req" style="color:#c43c35;">*</span>@endif</label>
+        <input type="text" id="postcode" name="postcode" value="{{ old('postcode', $addr?->postcode) }}" @required($addressRequired) class="form-control" autocomplete="postal-code">
         @error('postcode')<div class="text-danger text-sm">{{ $message }}</div>@enderror
     </div>
 </div>

@@ -251,17 +251,19 @@ class AuthController extends Controller
 
     public function register(Request $request)
     {
+        $address = \App\Support\BillingAddressRequirement::rule(\App\Support\BillingAddressRequirement::ofClients());
+
         $validated = $request->validate([
             'first_name' => 'required|string|max:255',
             'last_name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email',
             'password' => 'required|string|min:8|confirmed',
             'company_name' => 'nullable|string|max:255',
-            'address1' => 'required|string|max:255',
+            'address1' => $address.'|string|max:255',
             'address2' => 'nullable|string|max:255',
-            'city' => 'required|string|max:255',
+            'city' => $address.'|string|max:255',
             'state' => 'nullable|string|max:100',
-            'postcode' => 'required|string|max:20',
+            'postcode' => $address.'|string|max:20',
             'country' => 'required|string|size:2',
             'tax_id' => 'nullable|string|max:50',
             'client_type' => 'nullable|in:individual,company',
