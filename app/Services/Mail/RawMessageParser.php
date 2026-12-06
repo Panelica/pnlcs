@@ -63,25 +63,46 @@ class RawMessageParser
         return [substr($raw, 0, $pos), substr($raw, $pos + 2)];
     }
 
-    /** @return array<string, string> lowercase header name => raw value */
+    /**
+     * @return array<string, string> lowercase header name => raw value
+     *
+     * RFC 5322: a line that starts with a space or a tab continues the field
+     * above it and is never a field of its own. It is joined to that field,
+     * or dropped when the field above is not kept (a repeated name, or a line
+     * that is not a field). A field name is printable ASCII without a colon
+     * (ftext), checked as sent: nothing is stripped in front of it, so a line
+     * that starts with a control byte (a lone CR, VT, NUL) is not a field.
+     * Only blanks between the name and its colon are dropped ("Subject : x"). The first field of a name wins,
+     * as before (Received and the like repeat; only single ones are read).
+     */
     private function parseHeaders(string $block): array
     {
         $headers = [];
         $current = null;
         foreach (explode("\n", $block) as $line) {
-            if ($current !== null && ($line !== '' && ($line[0] === ' ' || $line[0] === "\t"))) {
-                $headers[$current] .= ' ' . trim($line); // unfold
+            if ($line !== '' && ($line[0] === ' ' || $line[0] === "\t")) {
+                if ($current !== null) {
+                    $headers[$current] .= ' '.trim($line); // unfold
+                }
+
                 continue;
             }
-            if (str_contains($line, ':')) {
-                [$name, $value] = explode(':', $line, 2);
-                $current = strtolower(trim($name));
-                // keep the FIRST occurrence (Received etc. repeat; we only read singletons)
-                if (!isset($headers[$current])) {
-                    $headers[$current] = trim($value);
-                } else {
-                    $current = null;
-                }
+
+            $current = null;
+            if (! str_contains($line, ':')) {
+                continue;
+            }
+
+            [$name, $value] = explode(':', $line, 2);
+            $name = rtrim($name, " \t");
+            if (! preg_match('/^[\x21-\x39\x3b-\x7e]+$/', $name)) {
+                continue;
+            }
+
+            $key = strtolower($name);
+            if (! isset($headers[$key])) {
+                $headers[$key] = trim($value);
+                $current = $key;
             }
         }
 

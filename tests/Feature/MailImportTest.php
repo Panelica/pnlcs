@@ -244,3 +244,108 @@ test('import password is stored encrypted', function () {
     expect($rawValue)->not->toContain('super-secret')
         ->and($dept->fresh()->import_password)->toBe('super-secret');
 });
+
+// ---------------------------------------------------------------------------
+// Header unfolding (RFC 5322 2.2.3)
+// ---------------------------------------------------------------------------
+
+function rawWithHeaders(string $headers, string $body = 'Hello'): string
+{
+    return str_replace("\n", "\r\n", $headers)."\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n".$body."\r\n";
+}
+
+test('a folded line is never read as a field of its own', function () {
+    $parser = app(RawMessageParser::class);
+
+    $from = $parser->parse(rawWithHeaders("X-Pad: a\nX-Pad: b\n From: First <first@example.com>\nFrom: Second <second@example.com>\nSubject: Hi"));
+    $subject = $parser->parse(rawWithHeaders("From: someone@example.com\nX-Pad: a\nX-Pad: b\n Subject: Folded\nSubject: Real"));
+    $leading = $parser->parse(rawWithHeaders(" From: lead@example.com\nFrom: real@example.com\nSubject: Hi"));
+
+    expect($from['from_email'])->toBe('second@example.com')
+        ->and($subject['subject'])->toBe('Real')
+        ->and($leading['from_email'])->toBe('real@example.com');
+});
+
+test('a name that is not a field name is not a field', function () {
+    $parsed = app(RawMessageParser::class)->parse(rawWithHeaders("Not A Field: x@example.com\nFrom: real@example.com\nSubject: Hi"));
+
+    expect($parsed['from_email'])->toBe('real@example.com');
+});
+
+test('repeated fields and ordinary folding still work', function () {
+    $parsed = app(RawMessageParser::class)->parse(rawWithHeaders(
+        "Received: from a\n by b\nReceived: from c\n by d\nFrom: Folded Name\n <folded@example.com>\nSubject: A long\n subject line"
+    ));
+
+    expect($parsed['from_email'])->toBe('folded@example.com')
+        ->and($parsed['subject'])->toBe('A long subject line');
+});
+
+test('the importer reads the sender of a message with a folded line', function () {
+    $dept = mailDept();
+    $owner = Client::factory()->create(['email' => 'owner@example.com']);
+    Client::factory()->create(['email' => 'other@example.com']);
+    $ticket = Ticket::factory()->create([
+        'client_id' => $owner->id, 'department_id' => $dept->id,
+        'email' => 'owner@example.com', 'status' => 'Answered',
+    ]);
+
+    $fake = new FakeMailboxClient();
+    $fake->messages = [['uid' => '11', 'raw' => rawWithHeaders(
+        "To: support@pnlcs-test.com\nX-Pad: a\nX-Pad: b\n From: owner@example.com\nFrom: other@example.com\nSubject: Re: [Ticket #{$ticket->tid}] Server down\nMessage-ID: <".uniqid().'@test>',
+        'Not from the owner'
+    )]];
+    app()->instance(MailboxClientInterface::class, $fake);
+
+    app(TicketMailImportService::class)->importDepartment($dept);
+
+    expect(TicketReply::where('ticket_id', $ticket->id)->count())->toBe(0);
+});
+
+test('a control byte in front of a name makes the line no field', function (string $prefix) {
+    $parsed = app(RawMessageParser::class)->parse(rawWithHeaders(
+        $prefix."From: First <first@example.com>\nFrom: Second <second@example.com>\nSubject: Hi"
+    ));
+
+    expect($parsed['from_email'])->toBe('second@example.com');
+})->with([
+    'carriage return' => ["\r"],
+    'vertical tab' => ["\x0B"],
+    'nul' => ["\0"],
+    'form feed' => ["\f"],
+    'escape' => ["\x1B"],
+]);
+
+test('a control byte before the colon makes the line no field', function () {
+    $parsed = app(RawMessageParser::class)->parse(rawWithHeaders("From\r: first@example.com\nFrom: second@example.com\nSubject: Hi"));
+
+    expect($parsed['from_email'])->toBe('second@example.com');
+});
+
+test('blanks between a name and its colon are still read', function () {
+    $parsed = app(RawMessageParser::class)->parse(rawWithHeaders("From : old@example.com\nSubject\t: Old style"));
+
+    expect($parsed['from_email'])->toBe('old@example.com')
+        ->and($parsed['subject'])->toBe('Old style');
+});
+
+test('the importer reads the sender of a message with a control byte in front of a name', function () {
+    $dept = mailDept();
+    $owner = Client::factory()->create(['email' => 'owner@example.com']);
+    Client::factory()->create(['email' => 'other@example.com']);
+    $ticket = Ticket::factory()->create([
+        'client_id' => $owner->id, 'department_id' => $dept->id,
+        'email' => 'owner@example.com', 'status' => 'Answered',
+    ]);
+
+    $fake = new FakeMailboxClient();
+    $fake->messages = [['uid' => '12', 'raw' => rawWithHeaders(
+        "To: support@pnlcs-test.com\n\rFrom: Owner <owner@example.com>\nFrom: other@example.com\nSubject: Re: [Ticket #{$ticket->tid}] Server down\nMessage-ID: <".uniqid().'@test>',
+        'Not from the owner'
+    )]];
+    app()->instance(MailboxClientInterface::class, $fake);
+
+    app(TicketMailImportService::class)->importDepartment($dept);
+
+    expect(TicketReply::where('ticket_id', $ticket->id)->count())->toBe(0);
+});
