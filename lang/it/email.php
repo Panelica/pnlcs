@@ -114,6 +114,15 @@ return [
         'reminder_body' => 'Ti ricordiamo gentilmente che la tua fattura è in scadenza.',
         'reminder_subject' => 'Promemoria di pagamento - Fattura n. :number',
     ],
+    'account_invitation' => [
+        'subject' => 'La tua area clienti :company è pronta',
+        'intro' => 'Il tuo account presso :company ha ora un\'area clienti: in un unico posto trovi i tuoi servizi con le scadenze, le fatture e i pagamenti.',
+        'set_password' => 'Per entrare la prima volta, imposta la tua password con il pulsante qui sotto.',
+        'button' => 'Imposta la password',
+        'valid' => 'Il link vale :days giorni e si può usare una sola volta. Se è scaduto, rispondi a questa email e te ne mandiamo uno nuovo.',
+        'check_details' => 'Al primo accesso controlla i tuoi dati di fatturazione: ragione sociale, indirizzo e codici fiscali. Compaiono su ogni fattura, e una fattura con dati sbagliati può essere scartata.',
+        'questions' => 'Per qualsiasi domanda rispondi pure a questa email.',
+    ],
     'invoice_created' => [
         'amount' => 'Importo',
         'generated' => 'È stata generata una nuova fattura per il tuo account.',

@@ -122,6 +122,15 @@ return [
         'reminder_body' => 'To przyjazne przypomnienie, że Twoja faktura wkrótce będzie wymagać zapłaty.',
         'reminder_subject' => 'Przypomnienie o płatności – faktura #:number',
     ],
+    'account_invitation' => [
+        'subject' => 'Twój panel klienta w :company jest gotowy',
+        'intro' => 'Twoje konto w :company ma teraz panel klienta: usługi z datami odnowienia, faktury i płatności w jednym miejscu.',
+        'set_password' => 'Aby zalogować się po raz pierwszy, ustaw hasło za pomocą przycisku poniżej.',
+        'button' => 'Ustaw hasło',
+        'valid' => 'Link jest ważny przez :days dni i działa tylko raz. Jeśli wygasł, odpowiedz na tę wiadomość, a wyślemy nowy.',
+        'check_details' => 'Przy pierwszym logowaniu sprawdź dane do faktury: nazwę firmy, adres i numery podatkowe. Trafiają na każdą fakturę, a faktura z błędnymi danymi może zostać odrzucona.',
+        'questions' => 'W razie pytań po prostu odpowiedz na tę wiadomość.',
+    ],
     'invoice_created' => [
         'amount' => 'Kwota',
         'generated' => 'Nowa faktura została wygenerowana dla Twojego konta.',
