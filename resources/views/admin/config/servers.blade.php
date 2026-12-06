@@ -292,8 +292,13 @@ const SERVER_TYPE_TUNING = {
 };
 
 // Hints declared by modules (ModuleServerFormInterface); the core keeps no
-// module name. A key wins over the built-in entry above.
-Object.assign(SERVER_TYPE_TUNING, @json($moduleServerProfiles ?? []));
+// module name. A key the module declares wins over the built-in entry above;
+// one it leaves out keeps that entry's value, or the generic one. Replacing
+// the whole entry hid Username and left the labels empty or "undefined" for a
+// profile that only named what it changes.
+Object.entries(@json((object) ($moduleServerProfiles ?? []))).forEach(function ([type, profile]) {
+    SERVER_TYPE_TUNING[type] = Object.assign({}, SERVER_TYPE_TUNING.custom, SERVER_TYPE_TUNING[type] || {}, profile);
+});
 
 function serverPort(type, port) {
     const tuning = SERVER_TYPE_TUNING[type] || SERVER_TYPE_TUNING.custom;
