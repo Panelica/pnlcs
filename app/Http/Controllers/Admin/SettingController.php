@@ -91,7 +91,7 @@ class SettingController extends Controller
         'Country', 'DateFormat', 'DefaultLanguage', 'DefaultPaymentMethod', 'Domain', 'CompanyWebsite',
         'DefaultNameserver1', 'DefaultNameserver2', 'DefaultNameserver3', 'DefaultNameserver4', 'DefaultNameserver5',
         'Email', 'EmailFromName', 'MailCopyTo',
-        'InvoiceNumberFormat', 'InvoiceNumberYearlyReset', 'InvoiceDueDays', 'InvoiceDueEndOfMonth', 'InvoiceDaysBeforeDue', 'ConsolidatedBillingDay', 'InvoiceRenewalsSeparately', 'InvoiceLinePeriodDisplay',
+        'InvoiceNumberFormat', 'InvoiceNumberYearlyReset', 'InvoiceDueDays', 'InvoiceDueEndOfMonth', 'InvoiceDaysBeforeDue', 'ConsolidatedBillingDay', 'InvoiceRenewalsSeparately', 'InvoiceGenerateAsDraft', 'InvoiceLinePeriodDisplay',
         // The invoice document template: the built-in view or an uploaded one.
         // The tax page's two switches (#305).
         'TaxEnabled', 'TaxInclusivePrices',
@@ -182,6 +182,7 @@ class SettingController extends Controller
             'PaymentReferenceSource' => 'sometimes|nullable|in:id,number',
             'InvoiceDueEndOfMonth' => 'sometimes|nullable|in:0,1',
             'InvoiceLinePeriodDisplay' => 'sometimes|nullable|in:cycle,period,cycle_and_period',
+            'InvoiceGenerateAsDraft' => 'sometimes|nullable|in:0,1',
             'ConsolidatedBillingDay' => 'sometimes|nullable|integer|between:0,28',
             'AutoSuspensionDays' => 'sometimes|nullable|integer|min:0',
             'AutoTerminationDays' => 'sometimes|nullable|integer|min:1',

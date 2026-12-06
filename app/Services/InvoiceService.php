@@ -6,6 +6,7 @@ use App\Enums\InvoiceStatus;
 use App\Events\InvoiceCancelled;
 use App\Events\InvoiceCreated;
 use App\Events\InvoicePaid;
+use App\Models\BillableItem;
 use App\Models\Client;
 use App\Models\Credit;
 use App\Models\Invoice;
@@ -107,7 +108,11 @@ class InvoiceService
                 // Freeze the buyer alongside the money (issue #7)
                 ...Invoice::buyerSnapshotFrom($client),
                 ...$seller,
-                'invoice_num' => $options['invoice_num'] ?? $this->generateInvoiceNumber($options['type'] ?? $this->defaultType()),
+                // A draft takes its number when it is issued (publishDraft):
+                // numbered here, one thrown away would leave a hole in the series.
+                'invoice_num' => $options['invoice_num'] ?? ($status === InvoiceStatus::Draft->value
+                    ? null
+                    : $this->generateInvoiceNumber($options['type'] ?? $this->defaultType())),
                 'date' => $options['date'] ?? now()->toDateString(),
                 'due_date' => $options['due_date'] ?? self::defaultDueDate(isset($options['date']) ? \Carbon\Carbon::parse($options['date']) : null, $client),
                 'status' => $status,
@@ -158,6 +163,14 @@ class InvoiceService
      * Issue a draft: it becomes unpaid, and what createInvoice() holds back for
      * a draft happens now - the created event (mail, hooks) and the customer's
      * balance applied.
+     *
+     * It takes its number now, in the order drafts are issued, and a draft
+     * dated before today is dated today: numbers and dates have to run
+     * together, and a draft checked for a few days before going out would
+     * otherwise carry an earlier date than invoices numbered before it. Its
+     * due date moves with it - recomputed when it was the customer's usual
+     * terms (defaultDueDate), shifted by the same days when it was set
+     * otherwise. A draft dated today or later keeps its date.
      */
     public function publishDraft(Invoice $invoice): Invoice
     {
@@ -165,19 +178,69 @@ class InvoiceService
             return $invoice;
         }
 
-        $updates = ['status' => InvoiceStatus::Unpaid->value];
-
-        // The seller is frozen when the document is issued, not when the draft
-        // was started: company details may have changed in between.
-        if ($invoice->seller_snapshot_at === null) {
-            $updates += $this->sellerSnapshot();
+        $got = DB::selectOne('SELECT GET_LOCK(?, ?) AS got', [self::numberLock(), self::$numberLockSeconds]);
+        if ((int) ($got->got ?? 0) !== 1) {
+            throw new \RuntimeException('Could not obtain the invoice numbering lock.');
         }
 
-        $invoice->update($updates);
+        try {
+            $invoice->refresh();
+            if ($invoice->status !== InvoiceStatus::Draft->value) {
+                return $invoice;
+            }
+
+            $updates = ['status' => InvoiceStatus::Unpaid->value];
+            if (blank($invoice->invoice_num)) {
+                $updates['invoice_num'] = $this->generateInvoiceNumber($invoice->type ?: $this->defaultType());
+            }
+
+            $today = now()->startOfDay();
+            if ($invoice->date && $invoice->date->copy()->startOfDay()->lt($today)) {
+                $updates['date'] = $today->toDateString();
+                if ($invoice->due_date) {
+                    $usual = self::defaultDueDate($invoice->date, $invoice->client);
+                    $updates['due_date'] = $invoice->due_date->toDateString() === $usual
+                        ? self::defaultDueDate($today, $invoice->client)
+                        : $invoice->due_date->copy()->addDays((int) $invoice->date->copy()->startOfDay()->diffInDays($today))->toDateString();
+                }
+            }
+
+            // The seller is frozen when the document is issued, not when the draft
+            // was started: company details may have changed in between.
+            if ($invoice->seller_snapshot_at === null) {
+                $updates += $this->sellerSnapshot();
+            }
+
+            $invoice->update($updates);
+        } finally {
+            DB::selectOne('SELECT RELEASE_LOCK(?) AS released', [self::numberLock()]);
+        }
+
         event(new InvoiceCreated($invoice->fresh()));
         $this->applyAvailableCredit($invoice->fresh());
 
         return $invoice->fresh();
+    }
+
+    /**
+     * Throws a draft away. Nothing was issued, numbered, mailed or paid, so
+     * nothing has to be undone but the one-off charges it carried, which go
+     * back to wait for the next invoice. What it billed falls due again: a
+     * renewal comes back on the next run unless the service is changed too.
+     */
+    public function deleteDraft(Invoice $invoice): bool
+    {
+        if ($invoice->status !== InvoiceStatus::Draft->value || ! blank($invoice->invoice_num)) {
+            return false;
+        }
+
+        DB::transaction(function () use ($invoice) {
+            BillableItem::where('invoice_id', $invoice->id)->update(['invoice_id' => null]);
+            $invoice->items()->delete();
+            $invoice->delete();
+        });
+
+        return true;
     }
 
     /**
