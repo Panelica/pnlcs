@@ -113,10 +113,16 @@ class PaymentService
                 return ['success' => true, 'status' => $invoice->status, 'balance' => 0.0, 'paid_event' => false];
             }
 
+            // A payment fee priced for another method is not owed by this
+            // one (PaymentFeeService): taken off before the balance is read.
+            $fees = app(PaymentFeeService::class);
+            $fees->beforePayment($invoice, $gateway);
+            $invoice = $invoice->fresh();
+
             $amount = (float) ($amount ?? $this->balance($invoice));
 
             if ($amount > 0) {
-                $this->recordTransaction($invoice, $gateway, $transactionId, $amount, $options);
+                $fees->afterPayment($invoice, $this->recordTransaction($invoice, $gateway, $transactionId, $amount, $options));
             }
 
             $balance = $this->balance($invoice);
@@ -266,7 +272,10 @@ class PaymentService
         }
 
         $appliedCredit = round((float) $invoice->credit, 2);
-        $paid = round($this->amountPaid($invoice) + $appliedCredit, 2);
+        // A payment fee stays with the shop unless its gateway is set to
+        // refund it: it is not part of what can be given back.
+        $kept = app(PaymentFeeService::class)->keptOnRefund($invoice);
+        $paid = round($this->amountPaid($invoice) + $appliedCredit - $kept, 2);
 
         if ($paid <= 0.009) {
             return ['success' => false, 'message' => __('admin.invoices.refund_nothing_paid')];
@@ -317,7 +326,7 @@ class PaymentService
             $refundRef = $result['refund_id'] ?? null;
         }
 
-        DB::transaction(function () use ($invoice, $gateway, $amount, $refundRef, $options, $payment, $fromCredit, $cash) {
+        DB::transaction(function () use ($invoice, $gateway, $amount, $refundRef, $options, $payment, $fromCredit, $cash, $kept) {
             $client = $invoice->client;
 
             if ($fromCredit > 0.009 && $client) {
@@ -405,7 +414,7 @@ class PaymentService
             $stillPaid = round($this->amountPaid($fresh) + (float) $fresh->credit, 2);
             $invoice->update([
                 'status' => match (true) {
-                    $stillPaid <= 0.009 => InvoiceStatus::Refunded->value,
+                    $stillPaid - $kept <= 0.009 => InvoiceStatus::Refunded->value,
                     strtolower((string) $fresh->status) === InvoiceStatus::Paid->value => InvoiceStatus::Paid->value,
                     default => InvoiceStatus::PartiallyPaid->value,
                 },

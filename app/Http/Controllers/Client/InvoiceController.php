@@ -14,6 +14,7 @@ use App\Services\InvoicePdfService;
 use App\Services\InvoiceService;
 use App\Services\Module\ModuleRegistry;
 use App\Services\NotificationService;
+use App\Services\PaymentFeeService;
 use App\Services\PaymentService;
 use Illuminate\Http\Request;
 
@@ -101,6 +102,12 @@ class InvoiceController extends Controller
             ->whereKey((int) $request->input('payment_method_id'))
             ->first();
         abort_if($method === null, 404);
+
+        // The card's gateway fee, shown on the button, is what is charged.
+        $fees = app(PaymentFeeService::class);
+        if ($fees->anyConfigured()) {
+            $invoice = $fees->price($invoice, (string) $method->gateway_name);
+        }
 
         $outcome = app(AutoChargeService::class)->payNowWith($invoice, $method);
 
@@ -192,13 +199,37 @@ class InvoiceController extends Controller
             usort($gateways, fn ($a, $b) => ($b === $chosen) <=> ($a === $chosen));
         }
 
+        // Payment fees (#522): the invoice carries the fee of the method it
+        // opens with, so the form below asks for the right amount. Another
+        // method is picked with a button that shows its fee and total first;
+        // its own form is not built, as it would ask for this method's total.
+        $fees = app(PaymentFeeService::class);
+        $feeQuotes = [];
+        if ($fees->anyConfigured() && $fees->applies($invoice)) {
+            $active = $gateways[0];
+            $open = $fees->openLine($invoice);
+            $current = $open ? $fees->grossOf($invoice, $open) : 0.0;
+
+            if (abs($fees->quote($invoice, $active)['fee'] - $current) > 0.009
+                || ($open && strtolower((string) $invoice->payment_method) !== $active)) {
+                $invoice = $fees->price($invoice, $active);
+                $invoice->load('items');
+            }
+
+            foreach ($gateways as $gw) {
+                $feeQuotes[$gw] = $fees->quote($invoice, $gw);
+            }
+        }
+
         $gatewayForms = [];
         $gatewayLabels = [];
         if (in_array(strtolower($invoice->status), ['unpaid', 'overdue', 'partially_paid'])) {
             $registry = app(ModuleRegistry::class);
-            foreach ($gateways as $gw) {
+            foreach ($gateways as $i => $gw) {
                 $module = $registry->getGatewayModule($gw);
-                if ($module) {
+                if ($feeQuotes !== [] && $i > 0) {
+                    $gatewayLabels[$gw] = payment_method_label($gw);
+                } elseif ($module) {
                     try {
                         $gatewayForms[$gw] = $module->getPaymentForm($invoice);
                         $gatewayLabels[$gw] = payment_method_label($gw);
@@ -247,7 +278,35 @@ class InvoiceController extends Controller
         // Cards already stored, each with a "pay with this card" button.
         $storedCards = $this->storedCardsFor($invoice);
 
-        return view('client.invoices.show', compact('invoice', 'gateways', 'gatewayForms', 'gatewayLabels', 'pendingNotification', 'balance', 'chargeAttempt', 'stripePublishableKey', 'usableCredit', 'storedCards'));
+        // A stored card's button shows the fee its gateway charges.
+        $cardFees = [];
+        if ($feeQuotes !== []) {
+            foreach ($storedCards as $card) {
+                $quote = $fees->quote($invoice, (string) $card->gateway_name);
+                if ($quote['fee'] > 0) {
+                    $cardFees[$card->id] = $quote;
+                }
+            }
+        }
+
+        return view('client.invoices.show', compact('invoice', 'gateways', 'gatewayForms', 'gatewayLabels', 'pendingNotification', 'balance', 'chargeAttempt', 'stripePublishableKey', 'usableCredit', 'storedCards', 'feeQuotes', 'cardFees'));
+    }
+
+    /**
+     * Pick the method an open invoice is paid with. With payment fees set,
+     * the invoice is priced for it (its fee line replaces the old one) and
+     * the page opens on its form.
+     */
+    public function choosePaymentMethod(Request $request, Invoice $invoice)
+    {
+        abort_if($invoice->client_id !== $this->getClientId(), 403);
+
+        $gateways = app(ModuleRegistry::class)->usableGateways() ?: ['banktransfer'];
+        $request->validate(['gateway' => ['required', 'string', \Illuminate\Validation\Rule::in($gateways)]]);
+
+        app(PaymentFeeService::class)->price($invoice, (string) $request->input('gateway'));
+
+        return redirect()->route('client.invoices.show', $invoice);
     }
 
     /**

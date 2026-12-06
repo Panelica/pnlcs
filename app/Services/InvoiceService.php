@@ -430,6 +430,14 @@ class InvoiceService
                 return null;
             }
 
+            // Credit carries no payment fee: the open fee line comes off
+            // before the balance it is capped at is read, and what is left is
+            // priced again below.
+            if ($amount > 0 && (float) $client->credit > 0) {
+                app(PaymentFeeService::class)->beforePayment($locked, 'credit');
+                $locked = $locked->fresh();
+            }
+
             // Cap at available credit and the invoice's remaining balance
             // (balance accounts for partial payments already recorded).
             $balance = app(PaymentService::class)->balance($locked);
@@ -462,6 +470,10 @@ class InvoiceService
         if (app(PaymentService::class)->balance($invoice) <= 0.009) {
             $this->markPaid($invoice, null, 'credit');
             $invoice = $invoice->fresh();
+        } elseif ((string) $invoice->payment_method !== '') {
+            // The rest is paid with the method the invoice names: its fee, if
+            // any, on that part only.
+            $invoice = app(PaymentFeeService::class)->price($invoice, (string) $invoice->payment_method);
         }
 
         return $invoice;

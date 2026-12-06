@@ -67,6 +67,7 @@ use App\Models\Transaction;
 use App\Rules\EmailList;
 use App\Services\Module\ModuleConfigService;
 use App\Services\Module\ModuleRegistry;
+use App\Services\PaymentFeeService;
 use App\Services\Module\ModuleSwitchboard;
 use App\Services\NotificationService;
 use App\Services\ServerAccountSync;
@@ -2393,6 +2394,13 @@ class ConfigController extends Controller
             abort(404);
         }
 
+        // The payment fee is money on an invoice: a number or nothing.
+        $request->validate([
+            'settings.'.PaymentFeeService::FIXED => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:100000'],
+            'settings.'.PaymentFeeService::PERCENT => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:100'],
+            'settings.'.PaymentFeeService::REFUND => ['sometimes', 'nullable', 'in:0,1'],
+        ]);
+
         $settings = $this->sanitiseModuleSettings(
             $this->readPostedSettings($request),
             $this->secretFieldNames($module->getConfigFields())
@@ -2401,6 +2409,7 @@ class ConfigController extends Controller
         // An unticked checkbox posts nothing, so it has to be written as off
         // rather than left as it was.
         $settings['active'] = $request->boolean('active') ? '1' : '0';
+        app()->forgetInstance('pnlcs.payment_fee_terms');
 
         foreach ($settings as $key => $value) {
             GatewaySettings::updateOrCreate(

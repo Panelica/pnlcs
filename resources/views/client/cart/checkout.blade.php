@@ -121,10 +121,13 @@
                 <div class="pn-card-header"><span class="pn-card-title">{{ __('client.checkout.payment_method') }}</span></div>
                 <div class="pn-card-body">
                     @foreach($paymentMethods as $value => $label)
-                    <label class="pn-pay-option {{ $loop->first ? "selected" : "" }}" onclick="selectPay(this)">
+                    <label class="pn-pay-option {{ $loop->first ? "selected" : "" }}" onclick="selectPay(this)" data-pay-total="{{ display_money_fmt(($paymentFees[$value] ?? null)['total'] ?? $amountToPay) }}">
                         <input type="radio" name="payment_method" value="{{ $value }}" {{ $loop->first ? "checked" : "" }} style="margin:0;accent-color:var(--primary)">
                         <div>
                             <div style="font-size:13.5px;font-weight:600">{{ $label }}</div>
+                            @isset($paymentFees[$value])
+                            <div class="text-muted text-sm">{{ __('client.checkout.payment_fee', ['fee' => display_money_fmt($paymentFees[$value]['fee']), 'total' => display_money_fmt($paymentFees[$value]['total'])]) }}</div>
+                            @endisset
                         </div>
                     </label>
                     @endforeach
@@ -193,7 +196,7 @@
                         {{ __('client.checkout.place_order') }} &rarr;
                     </button>
                     <p class="text-muted text-sm" style="text-align:center;margin-top:10px">
-                        {{ __('client.checkout.secure_checkout') }} &mdash; {{ display_money_fmt(($creditApplied ?? 0) > 0 ? $amountToPay : $totals["total"]) }}
+                        {{ __('client.checkout.secure_checkout') }} &mdash; <span id="checkout-amount-due">{{ display_money_fmt(($paymentFees ?? []) !== [] ? (($paymentFees[array_key_first($paymentMethods)] ?? null)['total'] ?? $amountToPay) : (($creditApplied ?? 0) > 0 ? $amountToPay : $totals["total"])) }}</span>
                     </p>
                     @include('client.cart.partials.currency-note')
                 </div>
@@ -207,6 +210,9 @@
 function selectPay(el) {
     document.querySelectorAll(".pn-pay-option").forEach(o => o.classList.remove("selected"));
     el.classList.add("selected");
+    // The amount to pay follows the chosen method's payment fee.
+    var due = document.getElementById("checkout-amount-due");
+    if (due && el.dataset.payTotal) { due.textContent = el.dataset.payTotal; }
 }
 </script>
 @endsection

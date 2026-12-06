@@ -376,7 +376,24 @@ class CartController extends Controller
         $creditApplied = min($balance, $total);
         $amountToPay = max(0.0, $total - $balance);
 
-        return view('client.cart.checkout', compact('cart', 'totals', 'currency', 'paymentMethods', 'freeOrder', 'client', 'needsBillingAddress', 'needsPhone', 'countries', 'orderFields', 'balance', 'creditApplied', 'amountToPay'));
+        // Each method's payment fee on what is left to pay, with the tax the
+        // invoice will put on it, so the customer reads the total before
+        // choosing (#522). Empty when no gateway charges one.
+        $paymentFees = [];
+        $fees = app(\App\Services\PaymentFeeService::class);
+        if ($amountToPay > 0 && $fees->anyConfigured()) {
+            $rate = (float) ($totals['tax'] ?? 0) > 0 ? (float) ($totals['tax_rate'] ?? 0) : 0.0;
+            $inclusive = \App\Models\TaxRule::pricesIncludeTax();
+            foreach (array_keys($paymentMethods) as $method) {
+                $fee = $fees->feeFor((string) $method, $amountToPay);
+                if ($fee > 0) {
+                    $gross = $inclusive ? $fee : round($fee * (1 + $rate / 100), 2);
+                    $paymentFees[$method] = ['fee' => $gross, 'total' => round($amountToPay + $gross, 2)];
+                }
+            }
+        }
+
+        return view('client.cart.checkout', compact('cart', 'totals', 'currency', 'paymentMethods', 'freeOrder', 'client', 'needsBillingAddress', 'needsPhone', 'countries', 'orderFields', 'balance', 'creditApplied', 'amountToPay', 'paymentFees'));
     }
 
     /**
@@ -536,6 +553,13 @@ class CartController extends Controller
             $order = $this->cartService->checkout($cart, $clientId, $request->payment_method);
         } finally {
             $lock->release();
+        }
+
+        // The payment fee shown beside the chosen method is put on the invoice.
+        $fees = app(\App\Services\PaymentFeeService::class);
+        if ($order->invoice_id && $request->payment_method !== 'credit' && $fees->anyConfigured()
+            && ($orderInvoice = \App\Models\Invoice::find($order->invoice_id))) {
+            $fees->price($orderInvoice, (string) $request->payment_method);
         }
 
         // A customer who chose to pay by card landed on the invoice and had to
