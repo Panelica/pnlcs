@@ -44,6 +44,32 @@ class InvoiceService
         return strlen($name) <= 64 ? $name : self::NUMBER_LOCK.':'.sha1($database);
     }
 
+    /**
+     * The day an invoice issued on $issued falls due: InvoiceDueDays after it,
+     * moved to the last day of that month when InvoiceDueEndOfMonth is on.
+     *
+     * "30 days end of month" is a common term between businesses: an invoice
+     * of 1 February is due on 31 March (1 February + 30 days is 3 March, and
+     * the month it lands in ends on the 31st). Without it a customer who pays
+     * on those terms is overdue, reminded and suspended in between.
+     *
+     * A customer with terms of their own (payment_terms_days,
+     * payment_terms_end_of_month on the client) has them used instead; each
+     * left empty falls back to the general setting.
+     */
+    public static function defaultDueDate(?\Carbon\CarbonInterface $issued = null, ?Client $client = null): string
+    {
+        $days = $client->payment_terms_days ?? (int) Setting::get('InvoiceDueDays', 14);
+        $endOfMonth = $client->payment_terms_end_of_month ?? (bool) (int) Setting::get('InvoiceDueEndOfMonth', 0);
+        $due = \Carbon\Carbon::parse($issued ?? now())->startOfDay()->addDays(max(0, (int) $days));
+
+        if ($endOfMonth) {
+            $due = $due->endOfMonth()->startOfDay();
+        }
+
+        return $due->toDateString();
+    }
+
     /** How long to wait for the numbering lock; tests shorten it. */
     public static int $numberLockSeconds = 15;
 
@@ -83,7 +109,7 @@ class InvoiceService
                 ...$seller,
                 'invoice_num' => $options['invoice_num'] ?? $this->generateInvoiceNumber($options['type'] ?? $this->defaultType()),
                 'date' => $options['date'] ?? now()->toDateString(),
-                'due_date' => $options['due_date'] ?? now()->addDays((int) Setting::get('InvoiceDueDays', 14))->toDateString(),
+                'due_date' => $options['due_date'] ?? self::defaultDueDate(isset($options['date']) ? \Carbon\Carbon::parse($options['date']) : null, $client),
                 'status' => $status,
                 'type' => $options['type'] ?? $this->defaultType(),
                 'source_invoice_id' => $options['source_invoice_id'] ?? null,

@@ -843,7 +843,7 @@ class InvoiceGenerationService
         }
 
         $options = [
-            'due_date' => now()->addDays((int) \App\Models\Setting::get('InvoiceDueDays', 14))->toDateString(),
+            'due_date' => InvoiceService::defaultDueDate(null, $client),
             'notes' => __('client.invoices.renewal_note', [], $client->language),
             'pay_method_id' => $payMethodId,
         ];

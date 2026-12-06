@@ -418,6 +418,7 @@ class InvoiceController extends Controller
         $defaultPaymentMethod = $selectedClient?->default_payment_method;
 
         $dueDays = (int) Setting::get('InvoiceDueDays', 14);
+        $defaultDueDate = InvoiceService::defaultDueDate(null, $selectedClient);
 
         // Cheapest sold cycle stands in for the product's money value, so the
         // builder can pre-fill the amount when a product is picked.
@@ -477,7 +478,11 @@ class InvoiceController extends Controller
                 ])
                 ->values();
 
+            // The client's payment terms, so the form moves the due date
+            // when the client or the invoice date changes.
             return clone $client
+                ->setAttribute('billing_due_days', $client->payment_terms_days ?? (int) Setting::get('InvoiceDueDays', 14))
+                ->setAttribute('billing_due_eom', (bool) ($client->payment_terms_end_of_month ?? (bool) (int) Setting::get('InvoiceDueEndOfMonth', 0)))
                 ->setAttribute('billing_tax_rate', (float) ($rule?->tax_rate ?? 0))
                 ->setAttribute('billing_tax_label', $rule?->name ?? '')
                 ->setAttribute('billing_tax_rates', $rates);
@@ -491,7 +496,8 @@ class InvoiceController extends Controller
             'catalogTaxOptions',
             'defaultCurrency',
             'defaultPaymentMethod',
-            'dueDays'
+            'dueDays',
+            'defaultDueDate'
         ));
     }
 

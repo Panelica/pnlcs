@@ -602,6 +602,10 @@
                 <label class="form-label">{{ __('admin.settings.invoice_due_days') }}</label>
                 <input type="number" name="InvoiceDueDays" value="{{ $settings['InvoiceDueDays'] ?? '14' }}" class="form-control" min="0">
             </div>
+            <label style="font-size:13px;display:flex;align-items:center;gap:6px;cursor:pointer;margin-top:6px;">
+                <input type="hidden" name="InvoiceDueEndOfMonth" value="0"><input type="checkbox" name="InvoiceDueEndOfMonth" value="1" {{ !empty($settings['InvoiceDueEndOfMonth']) ? 'checked' : '' }}>
+                {{ __('admin.settings.invoice_due_end_of_month') }}
+            </label>
             <div class="form-group" style="margin-top:10px;max-width:50%;">
                 <label class="form-label" for="invoice-days-before-due">{{ __('admin.settings.invoice_days_before_due') }}</label>
                 <input type="number" id="invoice-days-before-due" name="InvoiceDaysBeforeDue" value="{{ $settings['InvoiceDaysBeforeDue'] ?? '14' }}" class="form-control" min="0" max="365">
