@@ -150,7 +150,7 @@ return [
         'message' => "Guten Tag {client_name},\n\nHier finden Sie die Zugangsdaten für Ihre installierte Anwendung. Bewahren Sie diese Nachricht sicher auf, da sie automatisch erzeugte Passwörter enthält.\n\n{app_details}\n\nMit freundlichen Grüßen\nIhr {CompanyName}-Team",
     ],
     'Account Invitation' => [
-        'subject' => "Ihr Kundenbereich bei {CompanyName} ist bereit",
+        'subject' => 'Ihr Kundenbereich bei {CompanyName} ist bereit',
         'message' => "Guten Tag {client_name},\n\nIhr Konto bei {CompanyName} hat jetzt einen Kundenbereich: Ihre Dienste mit ihren Verlängerungsterminen, Ihre Rechnungen und Ihre Zahlungen an einem Ort.\n\nUm sich zum ersten Mal anzumelden, legen Sie hier Ihr Passwort fest:\n{invite_url}\n\nDer Link gilt {invite_days} Tage und nur einmal. Ist er abgelaufen, antworten Sie auf diese E-Mail, und wir senden Ihnen einen neuen.\n\nPrüfen Sie bei der ersten Anmeldung Ihre Rechnungsdaten: Firmenname, Anschrift und Steuernummern. Sie stehen auf jeder Rechnung, und eine Rechnung mit falschen Daten kann abgelehnt werden.\n\nBei Fragen antworten Sie einfach auf diese E-Mail.\n\n{CompanyName}",
     ],
 ];

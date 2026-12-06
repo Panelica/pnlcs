@@ -122,7 +122,7 @@ return [
         'message' => "Szanowny {client_name},\n\nOto dane połączenia zainstalowanej przez Ciebie aplikacji. Zachowaj tę wiadomość - zawiera wygenerowane hasła.\n\n{app_details}\n\n{CompanyName}",
     ],
     'Account Invitation' => [
-        'subject' => "Twój panel klienta w {CompanyName} jest gotowy",
+        'subject' => 'Twój panel klienta w {CompanyName} jest gotowy',
         'message' => "Szanowny {client_name},\n\nTwoje konto w {CompanyName} ma teraz panel klienta: usługi z datami odnowienia, faktury i płatności w jednym miejscu.\n\nAby zalogować się po raz pierwszy, ustaw hasło tutaj:\n{invite_url}\n\nLink jest ważny przez {invite_days} dni i działa tylko raz. Jeśli wygasł, odpowiedz na tę wiadomość, a wyślemy nowy.\n\nPrzy pierwszym logowaniu sprawdź dane do faktury: nazwę firmy, adres i numery podatkowe. Trafiają na każdą fakturę, a faktura z błędnymi danymi może zostać odrzucona.\n\nW razie pytań po prostu odpowiedz na tę wiadomość.\n\n{CompanyName}",
     ],
 ];
