@@ -2,6 +2,9 @@
 
 use App\Models\Admin;
 use App\Models\Client;
+use App\Models\Ticket;
+use App\Models\TicketDepartment;
+use Illuminate\Support\Facades\Mail;
 
 /*
  * The admin forms that list every client use Client::forAdminSelect():
@@ -58,4 +61,39 @@ test('the create-invoice client dropdown follows that order', function () {
         ->and($posInactive)->not->toBeFalse()
         ->and($posNamed)->toBeLessThan($posCompany)
         ->and($posCompany)->toBeLessThan($posInactive);
+});
+
+test('Create Ticket suggests the clients by name and still takes an id or an email address', function () {
+    // It was a bare text box: opening a ticket for somebody meant knowing
+    // their id or copying their address from another screen.
+    Mail::fake();
+    $admin = Admin::factory()->create();
+    $client = Client::factory()->create(['status' => 'active', 'first_name' => 'Pia', 'last_name' => 'Picked']);
+    $department = TicketDepartment::create(['name' => 'Support', 'hidden' => false, 'sort_order' => 1]);
+
+    $html = $this->actingAs($admin, 'admin')
+        ->get(route('admin.tickets.create'))
+        ->assertOk()
+        ->assertSee('name="client"', false)
+        ->assertSee('list="t-clients"', false)
+        ->getContent();
+
+    expect(preg_match('/<datalist id="t-clients">.*?<\/datalist>/s', $html, $suggestions))->toBe(1)
+        ->and($suggestions[0])->toContain("value=\"{$client->id}\"", e($client->email));
+
+    $open = fn (string $typed) => $this->actingAs($admin, 'admin')
+        ->post(route('admin.tickets.store'), [
+            'client' => $typed,
+            'department_id' => $department->id,
+            'subject' => 'Opened from the client box',
+            'message' => 'For this customer.',
+            'priority' => 'Medium',
+        ])
+        ->assertSessionHasNoErrors();
+
+    // What picking a suggestion puts in the box, and what staff could always type.
+    $open((string) $client->id);
+    $open($client->email);
+
+    expect(Ticket::where('client_id', $client->id)->count())->toBe(2);
 });

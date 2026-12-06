@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Events\TicketReplied;
 use App\Http\Controllers\Controller;
+use App\Models\Client;
 use App\Models\Ticket;
 use App\Models\TicketDepartment;
 use App\Support\ListSorting;
@@ -66,6 +67,10 @@ class TicketController extends Controller
 
         return view('admin.tickets.create', [
             'client' => $client,
+            // Suggestions for the client box, in the shared admin client
+            // order (active first, then by name), so staff can pick by name
+            // as well as type an id or an email address.
+            'clients' => Client::forAdminSelect()->get(['id', 'first_name', 'last_name', 'company_name', 'email']),
             'departments' => TicketDepartment::orderBy('sort_order')->get(['id', 'name']),
             'services' => $client ? \App\Models\Service::where('client_id', $client->id)->with('product:id,name')->orderByDesc('id')->get(['id', 'product_id', 'domain', 'module_data']) : collect(),
         ]);
