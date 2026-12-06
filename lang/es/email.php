@@ -177,6 +177,12 @@ return [
         'suspended' => 'Su servicio se ha suspendido.',
         'reason_ask_support' => 'Contacte con soporte para más detalles',
     ],
+    'service_termination_notice' => [
+        'ends_on' => 'Su servicio está suspendido por una factura impagada y termina el :date.',
+        'pay_to_keep' => 'Si la factura se paga antes del :date, el servicio se reactiva y no termina.',
+        'subject' => 'El servicio termina el :date - :product',
+        'view_invoices' => 'Ver facturas',
+    ],
     'service_termination' => [
         'data_removed' => 'Se han eliminado todos los datos asociados. Esta acción es irreversible.',
         'new_service' => 'Si quiere contratar un nuevo servicio, visite nuestro sitio web.',

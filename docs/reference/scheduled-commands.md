@@ -34,7 +34,7 @@ Times are the server's time zone.
 | Command | When | What it does |
 |---|---|---|
 | `pnlcs:auto-suspend` | daily 07:00 | Suspends services whose invoices stayed unpaid past the grace period |
-| `pnlcs:auto-terminate` | daily 08:00 | Terminates long-suspended services; does nothing until **auto-termination** is switched on (**Setup → General Settings → Automation**) |
+| `pnlcs:auto-terminate` | daily 08:00 | Terminates long-suspended services; does nothing until **auto-termination** is switched on (**Setup → General Settings → Automation**). A product with **notice days** has its customer emailed the date the service ends that many days ahead, and the service is not terminated before that date |
 | `pnlcs:process-cancellations` | daily 02:00 | Carries out cancellation requests that are due |
 | `pnlcs:module-queue` | every 5 minutes | Retries server actions that failed, with increasing delays |
 | `pnlcs:usage-polling` | hourly | Reads disk and bandwidth use from the servers, for overage billing |

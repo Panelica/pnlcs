@@ -172,6 +172,12 @@ return [
         'suspended' => 'Il tuo servizio è stato sospeso.',
         'reason_ask_support' => 'Contatta l\'assistenza per i dettagli',
     ],
+    'service_termination_notice' => [
+        'ends_on' => 'Il tuo servizio è sospeso per una fattura non pagata e cessa il :date.',
+        'pay_to_keep' => 'Se la fattura viene pagata prima del :date, il servizio viene riattivato e non cessa.',
+        'subject' => 'Il servizio cessa il :date - :product',
+        'view_invoices' => 'Vedi le fatture',
+    ],
     'service_termination' => [
         'data_removed' => 'Tutti i dati associati sono stati rimossi. Questa azione è irreversibile.',
         'new_service' => 'Se desideri attivare un nuovo servizio, visita il nostro sito web.',

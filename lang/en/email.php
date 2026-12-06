@@ -186,6 +186,12 @@ return [
         'suspended' => 'Your service has been suspended.',
         'reason_ask_support' => 'Contact support for details',
     ],
+    'service_termination_notice' => [
+        'ends_on' => 'Your service is suspended over an unpaid invoice and ends on :date.',
+        'pay_to_keep' => 'If the invoice is paid before :date, the service is switched back on and does not end.',
+        'subject' => 'Service ending on :date - :product',
+        'view_invoices' => 'View invoices',
+    ],
     'service_termination' => [
         'data_removed' => 'All associated data has been removed. This action is irreversible.',
         'new_service' => 'If you would like to sign up for a new service, please visit our website.',

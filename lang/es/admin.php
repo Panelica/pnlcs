@@ -2149,6 +2149,8 @@ return [
 		'suspend_after_days' => 'Suspender tras (días de retraso)',
 		'terminate_after_days' => 'Cancelar tras (días suspendido)',
 		'suspend_after_days_hint' => 'Vacío: el ajuste general en Automatización (ahora :days días).',
+		'terminate_notice_days' => 'Aviso antes de la cancelación (días)',
+		'terminate_notice_days_hint' => 'Vacío: sin aviso. Con valor, el cliente recibe por correo la fecha en que termina el servicio con estos días de antelación, y no se cancela antes de esa fecha.',
 		'terminate_after_days_hint' => 'Vacío: el ajuste general en Automatización. Con valor, los servicios de este producto se cancelan aunque la cancelación automática esté desactivada para los demás.',
 		'auto_setup_order' => 'Tan pronto como se realiza el pedido',
 		'auto_setup_payment' => 'Tan pronto como se reciba el primer pago',

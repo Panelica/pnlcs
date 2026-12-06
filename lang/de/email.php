@@ -185,6 +185,12 @@ return [
         'suspended' => 'Ihr Dienst wurde gesperrt.',
         'reason_ask_support' => 'Details erhalten Sie vom Support',
     ],
+    'service_termination_notice' => [
+        'ends_on' => 'Ihr Dienst ist wegen einer unbezahlten Rechnung gesperrt und endet am :date.',
+        'pay_to_keep' => 'Wird die Rechnung vor dem :date bezahlt, wird der Dienst wieder freigeschaltet und endet nicht.',
+        'subject' => 'Dienst endet am :date - :product',
+        'view_invoices' => 'Rechnungen ansehen',
+    ],
     'service_termination' => [
         'data_removed' => 'Alle zugehörigen Daten wurden entfernt. Dieser Vorgang kann nicht rückgängig gemacht werden.',
         'new_service' => 'Wenn Sie einen neuen Dienst bestellen möchten, besuchen Sie bitte unsere Website.',

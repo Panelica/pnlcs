@@ -10,7 +10,7 @@ class Service extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['client_id', 'order_id', 'product_id', 'whmcs_product_name', 'server_id', 'domain', 'payment_method', 'pay_method_id', 'qty', 'first_payment_amount', 'amount', 'billing_cycle', 'next_due_date', 'registration_date', 'status', 'username', 'password', 'disk_usage', 'disk_limit', 'bw_usage', 'bw_limit', 'suspension_date', 'suspension_reason', 'termination_date', 'notes', 'module_data', 'auto_renew', 'override_auto_suspend_date'];
+    protected $fillable = ['client_id', 'order_id', 'product_id', 'whmcs_product_name', 'server_id', 'domain', 'payment_method', 'pay_method_id', 'qty', 'first_payment_amount', 'amount', 'billing_cycle', 'next_due_date', 'registration_date', 'status', 'username', 'password', 'disk_usage', 'disk_limit', 'bw_usage', 'bw_limit', 'suspension_date', 'suspension_reason', 'termination_date', 'termination_notice_sent_at', 'termination_notice_date', 'notes', 'module_data', 'auto_renew', 'override_auto_suspend_date'];
 
     protected $hidden = ['password'];
 
@@ -128,7 +128,7 @@ class Service extends Model
 
     protected function casts(): array
     {
-        return ['next_due_date' => 'date', 'registration_date' => 'date', 'suspension_date' => 'date', 'termination_date' => 'date', 'amount' => 'decimal:2', 'first_payment_amount' => 'decimal:2', 'auto_renew' => 'boolean', 'password' => 'encrypted', 'module_data' => 'array', 'pay_method_id' => 'integer'];
+        return ['next_due_date' => 'date', 'registration_date' => 'date', 'suspension_date' => 'date', 'termination_date' => 'date', 'termination_notice_sent_at' => 'datetime', 'termination_notice_date' => 'date', 'amount' => 'decimal:2', 'first_payment_amount' => 'decimal:2', 'auto_renew' => 'boolean', 'password' => 'encrypted', 'module_data' => 'array', 'pay_method_id' => 'integer'];
     }
 
     public function client()

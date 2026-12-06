@@ -61,6 +61,10 @@ return [
         'subject' => 'Ihr Dienst wurde beendet – {CompanyName}',
         'message' => "Guten Tag {client_name},\n\nIhr Dienst {product_name} ({service_domain}) wurde beendet.\n\nMit freundlichen Grüßen\nIhr {CompanyName}-Team",
     ],
+    'Service Termination Notice' => [
+        'subject' => 'Dienst endet am {termination_date} - {product_name}',
+        'message' => "Guten Tag {client_name},\n\nIhr Dienst ist wegen einer unbezahlten Rechnung gesperrt und endet am {termination_date}.\n\nProdukt: {product_name} {service_domain}\n\nWird die Rechnung vor dem {termination_date} bezahlt, wird der Dienst wieder freigeschaltet und endet nicht.\n\nFalls Sie dies für einen Fehler halten, kontaktieren Sie bitte unseren Support.\n\nMit freundlichen Grüßen\nIhr {CompanyName}-Team",
+    ],
     'Cancellation Confirmation' => [
         'subject' => 'Kündigung bestätigt – {CompanyName}',
         'message' => "Guten Tag {client_name},\n\nIhre Kündigungsanfrage für {product_name} wurde bestätigt.\n\nMit freundlichen Grüßen\nIhr {CompanyName}-Team",

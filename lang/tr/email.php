@@ -185,6 +185,12 @@ return [
         'suspended' => 'Hizmetiniz askıya alındı.',
         'reason_ask_support' => 'Ayrıntı için destekle iletişime geçin',
     ],
+    'service_termination_notice' => [
+        'ends_on' => 'Hizmetiniz ödenmemiş bir fatura nedeniyle askıya alındı ve :date tarihinde sona erecek.',
+        'pay_to_keep' => 'Fatura :date tarihinden önce ödenirse hizmet yeniden etkinleştirilir ve sona ermez.',
+        'subject' => 'Hizmet :date tarihinde sona eriyor - :product',
+        'view_invoices' => 'Faturaları görüntüle',
+    ],
     'service_termination' => [
         'data_removed' => 'Hizmete ait tüm veriler silindi. Bu işlem geri alınamaz.',
         'new_service' => 'Yeni bir hizmet almak isterseniz lütfen web sitemizi ziyaret edin.',

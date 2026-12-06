@@ -2331,6 +2331,8 @@ return [
         'suspend_after_days' => '逾期多少天后暂停',
         'terminate_after_days' => '暂停多少天后终止',
         'suspend_after_days_hint' => '留空：使用“自动化”中的通用设置（当前 :days 天）。',
+        'terminate_notice_days' => '终止前通知（天）',
+        'terminate_notice_days_hint' => '留空：不通知。填写后，会提前这么多天通过电子邮件告知客户服务终止的日期，在该日期之前不会终止。',
         'suspend_after_days_never_hint' => '-1：永不暂停，也不发送暂停邮件。',
         'terminate_after_days_hint' => '留空：使用“自动化”中的通用设置。填写后，即使其他产品关闭了自动终止，此产品的服务也会被终止。',
         'auto_setup_order' => '下单后立即开通',
