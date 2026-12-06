@@ -24,7 +24,15 @@ use Illuminate\Support\Str;
  */
 class TicketMailImportService
 {
-    private const TID_PATTERN = '/\[?\s*Ticket\s*(?:ID\s*)?[:#]?\s*#?\s*(\d{6})\s*\]?/i';
+    // The trailing lookahead makes the six digits a whole number. Without it
+    // any longer digit run after the word Ticket - a foreign helpdesk
+    // reference, an order or invoice number - matched on its first six
+    // digits, so a subject carrying one attached the reply to the ticket that
+    // happened to own those digits. The whitespace runs are possessive
+    // because nothing that follows them can match a space: without that, a
+    // subject padded with a long run of spaces enumerates the partitions of
+    // that run and exhausts pcre.backtrack_limit.
+    private const TID_PATTERN = '/\[?\s*+Ticket\s*+(?:ID\s*+)?[:#]?\s*+#?\s*+(\d{6})(?!\d)\s*\]?/i';
 
     private const MAX_ATTACHMENTS = 5;
 
@@ -112,8 +120,8 @@ class TicketMailImportService
         $body = $mail['body_text'] !== '' ? $mail['body_text'] : '(empty message)';
 
         // Reply to an existing ticket?
-        if (preg_match(self::TID_PATTERN, $subject, $m)) {
-            $ticket = Ticket::where('tid', $m[1])->first();
+        if (($tid = self::tidInSubject($subject)) !== null) {
+            $ticket = Ticket::where('tid', $tid)->first();
 
             if ($ticket && $this->senderMayReply($ticket, $client, $mail['from_email'])) {
                 $attachment = $this->storeAttachments($ticket, $mail['attachments']);
@@ -167,6 +175,26 @@ class TicketMailImportService
         $this->log($department, $mail, "ticket_created:{$ticket->tid}");
 
         return 'created';
+    }
+
+    /**
+     * The ticket id this subject threads a reply onto, or null for none.
+     *
+     * A failed match is not the same as no ticket id: preg_match returns
+     * false when it gives up on a subject, and treating that as "no ticket
+     * id" would open a new ticket without a trace of why. Log it instead.
+     */
+    private static function tidInSubject(string $subject): ?string
+    {
+        $hit = preg_match(self::TID_PATTERN, $subject, $m);
+
+        if ($hit === false) {
+            Log::warning('Mail import: subject match aborted', ['error' => preg_last_error_msg()]);
+
+            return null;
+        }
+
+        return $hit === 1 ? $m[1] : null;
     }
 
     /**
