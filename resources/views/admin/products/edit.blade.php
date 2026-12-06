@@ -146,19 +146,15 @@
     @php $cfg = is_string($product->config_options) ? (json_decode($product->config_options, true) ?: []) : ($product->config_options ?? []); @endphp
     @foreach($serverModules as $typeKey => $typeLabel)
         @php
-            $moduleProductFields = app(\App\Services\Module\ModuleConfigService::class)->productFields(
-                $typeKey,
-                is_array($cfg['modules'][$typeKey] ?? null) ? $cfg['modules'][$typeKey] : [],
-            );
-            $moduleProductValues = [];
-            if ($moduleProductFields !== []) {
-                $moduleProductValues = is_array($cfg['modules'][$typeKey] ?? null) ? $cfg['modules'][$typeKey] : [];
-                foreach ($moduleProductFields as $moduleProductField) {
-                    if (! array_key_exists($moduleProductField['name'], $moduleProductValues) && array_key_exists($moduleProductField['name'], $cfg)) {
-                        $moduleProductValues[$moduleProductField['name']] = $cfg[$moduleProductField['name']];
-                    }
-                }
-            }
+            // The stored values first, with a flat key written before the
+            // platform as the fallback, and only then the fields: a dynamic
+            // select adds the stored value to its list, and it can only add
+            // one it has been given. Resolved from the namespaced values
+            // alone, an old flat value was shown but not in the list, so the
+            // select opened on its first option instead.
+            $moduleConfigService = app(\App\Services\Module\ModuleConfigService::class);
+            $moduleProductValues = $moduleConfigService->productValues($product, $typeKey);
+            $moduleProductFields = $moduleConfigService->productFields($typeKey, $moduleProductValues);
         @endphp
         @if($moduleProductFields !== [])
             <div class="card" data-product-module-fields="{{ $typeKey }}" style="margin-bottom:15px;display:none;">
