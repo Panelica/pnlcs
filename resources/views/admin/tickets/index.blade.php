@@ -42,12 +42,12 @@
             <tr>
                 @if($canDelete)<th style="width:30px;"><input type="checkbox" id="ticket-select-all"></th>@endif
                 <th>{{ __('admin.tickets.ticket_num') }}</th>
-                <th>{{ __('common.table.department') }}</th>
-                <th>{{ __('common.table.subject') }}</th>
+                <x-sort-heading :sorting="$sorting" column="department" :label="__('common.table.department')" />
+                <x-sort-heading :sorting="$sorting" column="subject" :label="__('common.table.subject')" />
                 <th>{{ __('common.table.client') }}</th>
-                <th>{{ __('common.table.priority') }}</th>
-                <th>{{ __('common.table.status') }}</th>
-                <th>{{ __('common.table.last_reply') }}</th>
+                <x-sort-heading :sorting="$sorting" column="priority" :label="__('common.table.priority')" />
+                <x-sort-heading :sorting="$sorting" column="status" :label="__('common.table.status')" />
+                <x-sort-heading :sorting="$sorting" column="last_reply" :label="__('common.table.last_reply')" />
             </tr>
         </thead>
         <tbody>

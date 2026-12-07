@@ -20,6 +20,7 @@ use App\Contracts\ModuleProductPanelInterface;
 use App\Services\Module\ModuleConfigService;
 use App\Services\Module\ModuleRegistry;
 use App\Support\ContentTranslations;
+use App\Support\ListSorting;
 use App\Support\UniqueSlug;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -43,15 +44,11 @@ class ProductController extends Controller
     public function invoiceItems(Request $request)
     {
         $validated = $request->validate([
-            'sort' => ['nullable', Rule::in(['name', 'group', 'price'])],
-            'direction' => ['nullable', Rule::in(['asc', 'desc'])],
             'per_page' => ['nullable', 'integer', Rule::in([25, 50, 100])],
             'group' => ['nullable', 'integer', 'exists:invoice_item_groups,id'],
             'subgroup' => ['nullable', 'integer', 'exists:invoice_item_groups,id'],
         ]);
 
-        $sort = $validated['sort'] ?? 'group';
-        $direction = $validated['direction'] ?? 'asc';
         $perPage = (int) ($validated['per_page'] ?? 25);
 
         $query = InvoiceProduct::query()
@@ -69,22 +66,27 @@ class ProductController extends Controller
             $query->where('invoice_item_group_id', (int) $validated['subgroup']);
         }
 
-        if ($sort === 'group') {
-            $query->leftJoin('invoice_item_groups as item_groups', 'item_groups.id', '=', 'invoice_products.invoice_item_group_id')
-                ->leftJoin('invoice_item_groups as parent_groups', 'parent_groups.id', '=', 'item_groups.parent_id')
-                ->orderByRaw('CASE WHEN item_groups.id IS NULL THEN 1 ELSE 0 END')
-                ->orderByRaw('COALESCE(parent_groups.name, item_groups.name) '.$direction)
-                ->orderByRaw('CASE WHEN item_groups.parent_id IS NULL THEN 0 ELSE 1 END')
-                ->orderBy('item_groups.name', $direction)
-                ->orderBy('invoice_products.name');
-        } elseif ($sort === 'price') {
-            $query->orderBy('invoice_products.price', $direction)
-                ->orderBy('invoice_products.name');
-        } else {
-            $query->orderBy('invoice_products.name', $direction);
-        }
+        // Ungrouped items last, then by top-level group, a group's own items
+        // before its subgroups', then by subgroup and name.
+        $byGroup = fn ($query, string $direction) => $query
+            ->leftJoin('invoice_item_groups as item_groups', 'item_groups.id', '=', 'invoice_products.invoice_item_group_id')
+            ->leftJoin('invoice_item_groups as parent_groups', 'parent_groups.id', '=', 'item_groups.parent_id')
+            ->orderByRaw('CASE WHEN item_groups.id IS NULL THEN 1 ELSE 0 END')
+            ->orderByRaw('COALESCE(parent_groups.name, item_groups.name) '.$direction)
+            ->orderByRaw('CASE WHEN item_groups.parent_id IS NULL THEN 0 ELSE 1 END')
+            ->orderBy('item_groups.name', $direction)
+            ->orderBy('invoice_products.name');
 
-        $invoiceProducts = $query->paginate($perPage)->withQueryString();
+        $sorting = ListSorting::for($request, 'invoice_items', [
+            'name' => 'invoice_products.name',
+            'group' => $byGroup,
+            'price' => fn ($query, string $direction) => $query
+                ->orderBy('invoice_products.price', $direction)
+                ->orderBy('invoice_products.name'),
+        ]);
+        $sorting->apply($query, fn ($query) => $byGroup($query, 'asc'));
+
+        $invoiceProducts = $sorting->paginate($query->paginate($perPage)->withQueryString());
 
         $groups = InvoiceItemGroup::whereNull('parent_id')
             ->with(['children' => fn ($children) => $children->withCount('items')])
@@ -100,8 +102,7 @@ class ProductController extends Controller
             'groups',
             'taxRateOptions',
             'defaultTaxLabel',
-            'sort',
-            'direction',
+            'sorting',
             'perPage'
         ));
     }

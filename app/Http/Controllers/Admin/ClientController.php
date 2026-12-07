@@ -26,6 +26,7 @@ use App\Services\ClientInviteService;
 use App\Services\Module\ModuleRegistry;
 use App\Services\ProvisioningService;
 use App\Support\ContactForm;
+use App\Support\ListSorting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -49,10 +50,18 @@ class ClientController extends Controller
         if ($request->filled('group_id')) {
             $query->where('group_id', $request->group_id);
         }
-        $clients = $query->orderBy('created_at', 'desc')->paginate(25);
+        $sorting = ListSorting::for($request, 'clients', [
+            'name' => ListSorting::byClientName('clients.id'),
+            'company' => 'clients.company_name',
+            'status' => 'clients.status',
+            'created' => 'clients.created_at',
+        ]);
+        $clients = $sorting->paginate(
+            $sorting->apply($query, fn ($q) => $q->orderBy('created_at', 'desc'))->paginate(25)
+        );
         $groups = ClientGroup::all();
 
-        return view('admin.clients.index', compact('clients', 'groups'));
+        return view('admin.clients.index', compact('clients', 'groups', 'sorting'));
     }
 
     public function create(Request $request)

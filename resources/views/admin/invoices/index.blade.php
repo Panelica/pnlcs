@@ -60,12 +60,12 @@
             <thead>
                 <tr>
                     <th style="width:30px;"><input type="checkbox" id="select-all"></th>
-                    <th>{{ __('common.table.invoice_num') }}</th>
-                    <th>{{ __('common.table.client') }}</th>
-                    <th>{{ __('common.table.date') }}</th>
-                    <th>{{ __('common.table.due_date') }}</th>
-                    <th style="text-align:right;">{{ __('common.table.total') }}</th>
-                    <th>{{ __('common.table.status') }}</th>
+                    <x-sort-heading :sorting="$sorting" column="number" :label="__('common.table.invoice_num')" />
+                    <x-sort-heading :sorting="$sorting" column="client" :label="__('common.table.client')" />
+                    <x-sort-heading :sorting="$sorting" column="date" :label="__('common.table.date')" />
+                    <x-sort-heading :sorting="$sorting" column="due_date" :label="__('common.table.due_date')" />
+                    <x-sort-heading :sorting="$sorting" column="total" :label="__('common.table.total')" style="text-align:right;" />
+                    <x-sort-heading :sorting="$sorting" column="status" :label="__('common.table.status')" />
                     <th>{{ __('common.table.actions') }}</th>
                 </tr>
             </thead>

@@ -4263,4 +4263,7 @@ return [
         'already_linked' => ':account ist bereits mit einem Dienst verknüpft.',
         'account_gone' => 'Das Konto :account ist nicht mehr auf dem Server.',
     ],
+    'sorting' => [
+        'sort_by' => 'Nach :column sortieren',
+    ],
 ];

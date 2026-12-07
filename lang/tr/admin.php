@@ -4267,4 +4267,7 @@ return [
         'already_linked' => ':account zaten bir hizmete bağlı.',
         'account_gone' => ':account hesabı artık sunucuda değil.',
     ],
+    'sorting' => [
+        'sort_by' => ':column sütununa göre sırala',
+    ],
 ];

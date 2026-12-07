@@ -12,13 +12,11 @@ use App\Services\DomainService;
 use App\Services\DomainSyncChanges;
 use App\Services\Module\ModuleRegistry;
 use App\Services\RdapRegistrationDate;
+use App\Support\ListSorting;
 use Illuminate\Http\Request;
 
 class DomainController extends Controller
 {
-    /** The columns the list screen offers to sort by. */
-    private const SORTABLE = ['created_at', 'expiry_date', 'registration_date', 'domain'];
-
     public function index(Request $request)
     {
         $query = Domain::with('client');
@@ -35,17 +33,20 @@ class DomainController extends Controller
         // Only the columns the screen offers. Anything else used to be handed
         // to the query builder as written, and a name that is not a column
         // came back from the database as an error the visitor saw as a broken
-        // page.
-        $sortField = in_array($request->get('sort'), self::SORTABLE, true)
-            ? $request->get('sort')
-            : 'created_at';
-        $sortDir = strtolower((string) $request->get('dir')) === 'asc' ? 'asc' : 'desc';
-        $allowedSorts = ['domain', 'expiry_date', 'registration_date', 'next_due_date', 'created_at', 'status'];
-        if (! in_array($sortField, $allowedSorts)) {
-            $sortField = 'created_at';
-        }
-
-        $domains = $query->orderBy($sortField, $sortDir)->paginate(25);
+        // page. The keys are the ones the old sort box sent, so a bookmarked
+        // address still sorts; created_at has no heading of its own, being
+        // the default order.
+        $sorting = ListSorting::for($request, 'domains', [
+            'domain' => 'domains.domain',
+            'client' => ListSorting::byClientName('domains.client_id'),
+            'registration_date' => 'domains.registration_date',
+            'expiry_date' => 'domains.expiry_date',
+            'status' => 'domains.status',
+            'created_at' => 'domains.created_at',
+        ]);
+        $domains = $sorting->paginate(
+            $sorting->apply($query, fn ($q) => $q->orderBy('created_at', 'desc'))->paginate(25)
+        );
 
         $active = $this->activeRegistrarKeys();
         $registrars = Domain::distinct()->pluck('registrar')->filter()
@@ -54,7 +55,7 @@ class DomainController extends Controller
             ->values();
         $statuses = ['active', 'pending', 'grace', 'redemption', 'expired', 'cancelled', 'transferred_away'];
 
-        return view('admin.domains.index', compact('domains', 'registrars', 'statuses'));
+        return view('admin.domains.index', compact('domains', 'registrars', 'statuses', 'sorting'));
     }
 
     /**

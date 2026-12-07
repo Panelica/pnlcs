@@ -58,12 +58,12 @@
         <thead>
             <tr>
                 <th>{{ __('common.table.id') }}</th>
-                <th>{{ __('common.table.name') }}</th>
+                <x-sort-heading :sorting="$sorting" column="name" :label="__('common.table.name')" />
                 <th>{{ __('common.table.email') }}</th>
-                <th>{{ __('common.table.company') }}</th>
+                <x-sort-heading :sorting="$sorting" column="company" :label="__('common.table.company')" />
                 <th>{{ __('admin.clients.tab_domains') }}</th>
-                <th>{{ __('common.table.status') }}</th>
-                <th>{{ __('common.table.created') }}</th>
+                <x-sort-heading :sorting="$sorting" column="status" :label="__('common.table.status')" />
+                <x-sort-heading :sorting="$sorting" column="created" :label="__('common.table.created')" />
                 <th>{{ __('common.table.actions') }}</th>
             </tr>
         </thead>
