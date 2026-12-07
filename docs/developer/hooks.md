@@ -107,6 +107,7 @@ $results = run_hook('MyCustomPoint', ['foo' => $bar]);
 |---|---|---|
 | `AfterDatabaseBackup` | file, size | the database backup was written |
 | `CurrencyRatesUpdated` | base, updated, missing | the daily exchange-rate update ran |
+| `TaxRatesUpdated` | source, changed, missing | the daily EU VAT rate update ran |
 
 ## Debugging
 

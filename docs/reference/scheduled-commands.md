@@ -28,6 +28,7 @@ Times are the server's time zone.
 | `pnlcs:cc-expiry-alerts` | monthly | Tells customers whose stored card is about to expire |
 | `pnlcs:detach-payment-methods` | every 5 minutes | Asks the gateway to forget cards customers removed |
 | `pnlcs:currency-update` | daily 05:30 | Updates exchange rates (setting `currency_auto_update`; `--force` runs it anyway) |
+| `pnlcs:tax-rates-update` | daily 05:20 | Writes the standard VAT rate of each EU country on its default tax rule, from the European Commission's database (setting `TaxRatesAutoUpdate`, off by default; `--dry-run` shows the differences, `--force` runs it anyway). The shop's own country is reported, never changed |
 
 ### Services
 

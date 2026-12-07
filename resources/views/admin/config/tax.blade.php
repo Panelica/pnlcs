@@ -22,6 +22,16 @@
                 <strong>{{ __('admin.tax.prices_include_tax') }}</strong>
             </label>
             <div style="font-size:12px;color:#777;margin:-2px 0 4px 22px;">{{ __('admin.tax.prices_include_tax_hint') }}</div>
+            <label style="font-size:13px;display:flex;align-items:center;gap:6px;cursor:pointer;">
+                <input type="hidden" name="TaxRatesAutoUpdate" value="0"><input type="checkbox" name="TaxRatesAutoUpdate" value="1" @checked((string) \App\Models\Setting::get('TaxRatesAutoUpdate', '0') === '1')>
+                <strong>{{ __('admin.tax.auto_update') }}</strong>
+            </label>
+            <div style="font-size:12px;color:#777;margin:-2px 0 4px 22px;">
+                {{ __('admin.tax.auto_update_hint') }}
+                @if(\App\Models\Setting::get('TaxRatesCheckedAt'))
+                    <br>{{ __('admin.tax.auto_update_last', ['date' => \App\Models\Setting::get('TaxRatesCheckedAt'), 'source' => \App\Models\Setting::get('TaxRatesSource')]) }}
+                @endif
+            </div>
             <label for="TaxExemptionNotice" style="font-size:13px;margin-top:6px;"><strong>{{ __('admin.tax.exemption_notice') }}</strong></label>
             <textarea id="TaxExemptionNotice" name="TaxExemptionNotice" rows="2" maxlength="500" class="form-control" style="max-width:640px;">{{ old('TaxExemptionNotice', $taxNotice ?? '') }}</textarea>
             <div style="font-size:12px;color:#777;margin:0 0 4px;">{{ __('admin.tax.exemption_notice_hint') }}</div>

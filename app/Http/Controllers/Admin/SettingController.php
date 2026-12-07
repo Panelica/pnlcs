@@ -94,7 +94,7 @@ class SettingController extends Controller
         'InvoiceNumberFormat', 'InvoiceNumberYearlyReset', 'InvoiceDueDays', 'InvoiceDueEndOfMonth', 'InvoiceDaysBeforeDue', 'ConsolidatedBillingDay', 'InvoiceRenewalsSeparately', 'InvoiceGenerateAsDraft', 'InvoiceLinePeriodDisplay',
         // The invoice document template: the built-in view or an uploaded one.
         // The tax page's two switches (#305).
-        'TaxEnabled', 'TaxInclusivePrices',
+        'TaxEnabled', 'TaxInclusivePrices', 'TaxRatesAutoUpdate',
         // The legal line printed where no tax is charged (#449, App\Support\TaxNotice).
         'TaxExemptionNotice',
         \App\Support\BillingAddressRequirement::SETTING,
