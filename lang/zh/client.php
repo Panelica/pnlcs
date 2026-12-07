@@ -1046,6 +1046,8 @@ return [
     'services.upgrade_downgrade' => '升级 / 降级',
     'services.package_does_not_fit' => '此套餐无法容纳您账户当前的内容。:problems',
     'services.package_fit_intro' => '更换到此套餐之前，请先：',
+    'services.package_change_refused' => '套餐未更改：服务器拒绝了此操作。:reason',
+    'services.plan_options_hint' => '请选择要在此套餐中保留的选项。您现有的选项已按此套餐的价格预先选中。',
     'services.upgrade_downgrade_title' => '升级 / 降级',
     'services.username' => '用户名',
     'ssl' => [

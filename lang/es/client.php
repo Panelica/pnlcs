@@ -1045,6 +1045,8 @@ return [
     'services.upgrade_downgrade' => 'Actualización / Downgrade',
     'services.package_does_not_fit' => 'Este paquete no puede contener lo que su cuenta tiene ahora. :problems',
     'services.package_fit_intro' => 'Antes de cambiarse a este paquete:',
+    'services.package_change_refused' => 'No se ha cambiado el paquete: el servidor lo ha rechazado. :reason',
+    'services.plan_options_hint' => 'Elige las opciones que quieres conservar en este plan. Las que tienes ahora ya están seleccionadas, a los precios de este plan.',
     'services.upgrade_downgrade_title' => 'Actualización / Downgrade',
     'services.username' => 'Nombre de usuario',
     'ssl' =>

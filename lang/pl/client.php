@@ -1047,6 +1047,8 @@ return [
     'services.upgrade_downgrade' => 'Ulepszenie / Ograniczenie',
     'services.package_does_not_fit' => 'Ten pakiet nie pomieści tego, co Twoje konto ma teraz. :problems',
     'services.package_fit_intro' => 'Zanim przejdziesz na ten pakiet:',
+    'services.package_change_refused' => 'Pakiet nie został zmieniony: serwer odmówił. :reason',
+    'services.plan_options_hint' => 'Wybierz opcje, które chcesz zachować w tym planie. Obecne są już zaznaczone, w cenach tego planu.',
     'services.upgrade_downgrade_title' => 'Ulepszenie / Ograniczenie',
     'services.username' => 'Nazwa użytkownika',
     'ssl' => [

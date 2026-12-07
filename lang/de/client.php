@@ -1046,6 +1046,8 @@ return [
     'services.upgrade_downgrade' => 'Tarifwechsel',
     'services.package_does_not_fit' => 'Dieses Paket kann nicht aufnehmen, was Ihr Konto derzeit hat. :problems',
     'services.package_fit_intro' => 'Bevor Sie zu diesem Paket wechseln können:',
+    'services.package_change_refused' => 'Das Paket wurde nicht geändert: Der Server hat es abgelehnt. :reason',
+    'services.plan_options_hint' => 'Wählen Sie die Optionen, die Sie in diesem Tarif behalten möchten. Ihre jetzigen sind bereits ausgewählt, zu den Preisen dieses Tarifs.',
     'services.upgrade_downgrade_title' => 'Tarifwechsel',
     'services.username' => 'Benutzername',
     'ssl' => [

@@ -390,7 +390,20 @@ class ServiceController extends Controller
         $optionGroups = strtolower((string) $service->status) === 'active'
             ? app(\App\Services\ConfigOptionService::class)->groupsFor($service->product) : collect();
 
+        // Each package's own options, with the service's present choices
+        // carried over as the starting point: the customer chooses again
+        // which to keep on the new package.
+        $planOptions = [];
+        foreach ($availableProducts as $product) {
+            $groups = app(\App\Services\ConfigOptionService::class)->groupsFor($product);
+            if ($groups->flatMap->options->filter(fn ($o) => $o->subs->isNotEmpty())->isNotEmpty()) {
+                $planOptions[$product->id] = ['groups' => $groups, 'selected' => $upgrades->carriedSelection($service, $product)];
+            }
+        }
+
         return view('client.services.upgrade', [
+            'planOptions' => $planOptions,
+            'optionRemovalWarnings' => $planOptions === [] ? [] : \App\Services\Module\ModuleScreens::for($service)->optionRemovalWarnings(),
             'service' => $service,
             'upgrades' => $availableProducts,
             'upgradePrices' => $prices,
@@ -407,11 +420,23 @@ class ServiceController extends Controller
 
         $validated = $request->validate([
             'new_product_id' => 'required|exists:products,id',
+            'plan_options' => 'nullable|array',
+            'plan_options_shown' => 'nullable|array',
         ]);
 
         $newProduct = Product::with('pricing')->findOrFail($validated['new_product_id']);
 
-        $result = app(UpgradeService::class)->requestProductChange($service, $newProduct);
+        // The options chosen for this package on the page; a package shown
+        // without options keeps the ones the service carries over.
+        $chosen = $request->has('plan_options_shown.'.$newProduct->id)
+            ? (array) $request->input('plan_options.'.$newProduct->id, [])
+            : null;
+
+        try {
+            $result = app(UpgradeService::class)->requestProductChange($service, $newProduct, $chosen);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return back()->with('error', collect($e->errors())->flatten()->first());
+        }
 
         if (! $result['success']) {
             return back()->with('error', $result['message']);

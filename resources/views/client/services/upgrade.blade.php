@@ -60,6 +60,41 @@
                     </div>
                     @endif
                 </label>
+                @if(! $blocked && isset($planOptions[$product->id]))
+                {{-- This package's own options, shown when it is the one picked: the service's choices carried over, to keep or change. --}}
+                <div class="pn-plan-options" data-product="{{ $product->id }}" style="display:none; padding:0 14px 14px 40px;">
+                    <input type="hidden" name="plan_options_shown[{{ $product->id }}]" value="1" disabled>
+                    <p style="font-size:12.5px; color:var(--muted); margin:0 0 10px;">{{ __('client.services.plan_options_hint') }}</p>
+                    @foreach($optionRemovalWarnings ?? [] as $warning)
+                    <div class="pn-alert pn-alert-warning" role="note" style="margin:0 0 10px; font-size:12.5px;">{{ $warning }}</div>
+                    @endforeach
+                    @foreach($planOptions[$product->id]['groups'] as $group)
+                        @foreach($group->options as $option)
+                            @continue($option->subs->isEmpty())
+                            @php $selected = $planOptions[$product->id]['selected'][$option->id] ?? null; @endphp
+                            <div class="form-group" style="margin-bottom:10px;">
+                                <label class="form-label" for="popt-{{ $option->id }}">{{ $option->displayName() }}</label>
+                                @if($option->isQuantity())
+                                    <input type="number" id="popt-{{ $option->id }}" name="plan_options[{{ $product->id }}][{{ $option->id }}]" class="form-control" style="max-width:160px;" disabled
+                                           value="{{ $selected ?? ($option->qty_minimum ?? 0) }}" min="{{ $option->qty_minimum ?? 0 }}" @if($option->qty_maximum) max="{{ $option->qty_maximum }}" @endif>
+                                    <small style="color:var(--muted);">{{ display_money_fmt($option->subs->first()?->priceFor($upgradeCycle) ?? 0) }} {{ __('client.cart.per_unit') }}</small>
+                                @elseif($option->isCheckbox())
+                                    <label style="display:flex; align-items:center; gap:8px; font-size:13px;">
+                                        <input type="checkbox" id="popt-{{ $option->id }}" name="plan_options[{{ $product->id }}][{{ $option->id }}]" value="1" disabled @checked($selected !== null)>
+                                        <span>{{ $option->subs->first()?->displayName() ?? $option->displayName() }} (+{{ display_money_fmt($option->subs->first()?->priceFor($upgradeCycle) ?? 0) }})</span>
+                                    </label>
+                                @else
+                                    <select id="popt-{{ $option->id }}" name="plan_options[{{ $product->id }}][{{ $option->id }}]" class="form-control" style="max-width:360px;" disabled>
+                                        @foreach($option->subs as $sub)
+                                        <option value="{{ $sub->id }}" @selected((string) $selected === (string) $sub->id)>{{ $sub->displayName() }} · {{ display_money_fmt($sub->priceFor($upgradeCycle)) }}</option>
+                                        @endforeach
+                                    </select>
+                                @endif
+                            </div>
+                        @endforeach
+                    @endforeach
+                </div>
+                @endif
                 @if($blocked)
                 <div class="pn-alert pn-alert-danger" role="note" style="display:block; margin:0 14px 14px; font-size:12.5px;">
                     <div style="font-weight:600; margin-bottom:4px;">{{ __('client.services.package_fit_intro') }}</div>
@@ -79,6 +114,24 @@
         </form>
     </div>
 </div>
+@endif
+
+@if(! empty($planOptions))
+<script>
+// Only the picked package's options are shown and sent.
+(function () {
+    var show = function () {
+        var picked = document.querySelector('input[name="new_product_id"]:checked');
+        document.querySelectorAll('.pn-plan-options').forEach(function (block) {
+            var on = picked !== null && block.dataset.product === picked.value;
+            block.style.display = on ? 'block' : 'none';
+            block.querySelectorAll('input, select').forEach(function (field) { field.disabled = ! on; });
+        });
+    };
+    document.querySelectorAll('input[name="new_product_id"]').forEach(function (radio) { radio.addEventListener('change', show); });
+    show();
+})();
+</script>
 @endif
 
 @if(($optionGroups ?? collect())->flatMap->options->filter(fn ($o) => $o->subs->isNotEmpty())->isNotEmpty())

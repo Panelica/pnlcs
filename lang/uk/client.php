@@ -1022,6 +1022,8 @@ return [
     'services.upgrade_downgrade' => 'Підвищити / Знизити тариф',
     'services.package_does_not_fit' => 'Цей тариф не вміщує те, що зараз є у вашому обліковому записі. :problems',
     'services.package_fit_intro' => 'Перш ніж перейти на цей тариф:',
+    'services.package_change_refused' => 'Тариф не змінено: сервер відхилив зміну. :reason',
+    'services.plan_options_hint' => 'Виберіть опції, які хочете залишити на цьому тарифі. Поточні вже вибрано, за цінами цього тарифу.',
     'services.upgrade_downgrade_title' => 'Підвищення / Зниження тарифу',
     'services.username' => 'Ім’я користувача',
     'ssl' => [
