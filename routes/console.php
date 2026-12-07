@@ -113,6 +113,9 @@ Schedule::command('pnlcs:mail-import')->everyFiveMinutes()->withoutOverlapping()
 // Exchange rates — daily before invoice generation
 Schedule::command('pnlcs:currency-update')->daily()->at('05:30');
 
+// EU VAT rates: daily before invoice generation (does nothing unless TaxRatesAutoUpdate is on)
+Schedule::command('pnlcs:tax-rates-update')->daily()->at('05:20')->withoutOverlapping(30);
+
 // Database backup — daily, before the billing crons
 Schedule::command('pnlcs:db-backup')->daily()->at('04:30')->withoutOverlapping();
 
