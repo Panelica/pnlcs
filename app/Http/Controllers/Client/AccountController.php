@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Mail\LoginEmailChangedMail;
 use App\Models\Client;
 use App\Models\Contact;
+use App\Support\ContactForm;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -316,31 +317,14 @@ class AccountController extends Controller
                 ->with('error', __('messages.error.client_profile_not_found'));
         }
 
-        $request->validate([
-            'first_name' => 'required|string|max:100',
-            'last_name' => 'required|string|max:100',
-            'email' => 'required|email|max:255',
-            'company_name' => 'nullable|string|max:255',
-            'phone_number' => 'nullable|string|max:50',
-        ]);
+        $request->validate(ContactForm::rules());
 
         // Only the preferences the form actually asked about. The add form has
         // no boxes for these - they are on the edit form below it - and a box
         // that is not on the form is a box nobody unticked, so writing
         // boolean() for all five made every new contact receive nothing. Left
         // alone, the columns take their own defaults, which is every kind.
-        $kinds = ['general_emails', 'product_emails', 'domain_emails', 'invoice_emails', 'support_emails'];
-        $preferences = [];
-
-        // A form that asks is answered exactly as it was ticked, unticked boxes
-        // included - the same way the edit form below is handled. A form that
-        // does not ask at all is not an answer of "none": leave the columns to
-        // their own defaults, which is every kind.
-        if (array_filter($kinds, fn ($kind) => $request->has($kind))) {
-            foreach ($kinds as $kind) {
-                $preferences[$kind] = $request->boolean($kind);
-            }
-        }
+        $preferences = ContactForm::emailPreferences($request, creating: true);
 
         Contact::create($preferences + [
             'client_id' => $client->id,
@@ -379,21 +363,9 @@ class AccountController extends Controller
 
         abort_if(! $client || $contact->client_id !== $client->id, 403);
 
-        $validated = $request->validate([
-            'first_name' => 'required|string|max:100',
-            'last_name' => 'required|string|max:100',
-            'email' => 'required|email|max:255',
-            'company_name' => 'nullable|string|max:255',
-            'phone_number' => 'nullable|string|max:50',
-        ]);
+        $validated = $request->validate(ContactForm::rules());
 
-        $contact->update($validated + [
-            'general_emails' => $request->boolean('general_emails'),
-            'product_emails' => $request->boolean('product_emails'),
-            'domain_emails' => $request->boolean('domain_emails'),
-            'invoice_emails' => $request->boolean('invoice_emails'),
-            'support_emails' => $request->boolean('support_emails'),
-        ]);
+        $contact->update($validated + ContactForm::emailPreferences($request));
 
         return redirect()->route('client.account.contacts')
             ->with('success', __('messages.success.contact_updated'));

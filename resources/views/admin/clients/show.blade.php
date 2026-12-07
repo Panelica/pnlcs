@@ -69,7 +69,7 @@
 
 {{-- Tab Navigation --}}
 @php
-$tabs = ['summary'=>__('admin.clients.tab_summary'),'services'=>__('admin.clients.tab_services'),'domains'=>__('admin.clients.tab_domains'),'invoices'=>__('admin.clients.tab_invoices'),'tickets'=>__('admin.clients.tab_tickets'),'notes'=>__('admin.clients.tab_notes'),'log'=>__('admin.clients.tab_log')];
+$tabs = ['summary'=>__('admin.clients.tab_summary'),'services'=>__('admin.clients.tab_services'),'domains'=>__('admin.clients.tab_domains'),'invoices'=>__('admin.clients.tab_invoices'),'tickets'=>__('admin.clients.tab_tickets'),'contacts'=>__('admin.clients.tab_contacts'),'users'=>__('admin.clients.tab_users'),'notes'=>__('admin.clients.tab_notes'),'log'=>__('admin.clients.tab_log')];
 @endphp
 <div style="border-bottom:2px solid #ddd;margin-bottom:15px;display:flex;gap:0;">
     @foreach($tabs as $key => $label)
@@ -713,6 +713,134 @@ $tabs = ['summary'=>__('admin.clients.tab_summary'),'services'=>__('admin.client
     });
 })();
 </script>
+
+@elseif($tab === 'contacts')
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+    <div style="font-weight:600;">{{ __('admin.clients.tab_contacts') }}</div>
+    @if($canEditContacts)
+    <button type="button" class="btn btn-primary btn-sm" onclick="openModal('add-contact')">{{ __('admin.clients.add_contact') }}</button>
+    @endif
+</div>
+@if($errors->any())
+<div class="alert alert-danger" style="font-size:13px;">{{ $errors->first() }}</div>
+@endif
+<div class="card">
+    @if($contacts->isEmpty())
+    <div class="card-body" style="text-align:center;color:#999;padding:40px;">{{ __('admin.clients.no_contacts') }}</div>
+    @else
+    <table class="data-table">
+        <thead><tr>
+            <th>{{ __('common.table.name') }}</th><th>{{ __('common.table.email') }}</th><th>{{ __('common.form.phone') }}</th><th>{{ __('client.contacts.receives') }}</th>
+            @if($canEditContacts)<th></th>@endif
+        </tr></thead>
+        <tbody>
+        @foreach($contacts as $contact)
+        <tr>
+            <td style="font-weight:500;">{{ $contact->full_name }}@if($contact->company_name)<div style="font-size:12px;color:#777;font-weight:400;">{{ $contact->company_name }}</div>@endif</td>
+            <td>{{ $contact->email }}</td>
+            <td>{{ $contact->phone_number ?: '-' }}</td>
+            <td style="font-size:12px;color:#777;">
+                {{ collect($emailKinds)->filter(fn ($label, $kind) => $contact->{$kind})->implode(', ') ?: __('client.contacts.receives_nothing') }}
+            </td>
+            @if($canEditContacts)
+            <td style="text-align:right;white-space:nowrap;">
+                <button type="button" class="btn btn-default btn-xs" onclick="openModal('edit-contact-{{ $contact->id }}')">{{ __('common.actions.edit') }}</button>
+                <form method="POST" action="{{ route('admin.clients.contacts.destroy', [$client, $contact]) }}" style="display:inline;" onsubmit="return pnConfirm(event, @js(__('client.contacts.confirm_remove')))">
+                    @csrf @method('DELETE')
+                    <button type="submit" class="btn btn-danger btn-xs">{{ __('common.actions.remove') }}</button>
+                </form>
+            </td>
+            @endif
+        </tr>
+        @endforeach
+        </tbody>
+    </table>
+    @endif
+</div>
+
+@if($canEditContacts)
+{{-- Same fields as the customer's own Contacts page. The add form has no
+     email boxes there either: a new contact gets every kind, and the boxes
+     are on the edit form. --}}
+<x-modal name="add-contact" title="{{ __('admin.clients.add_contact') }}" maxWidth="md">
+    <form method="POST" action="{{ route('admin.clients.contacts.store', $client) }}">
+        @csrf
+        <div class="form-grid-2">
+            <div class="form-group"><label class="form-label">{{ __('common.form.first_name') }} <span style="color:#d9534f;">*</span></label><input type="text" name="first_name" value="{{ old('first_name') }}" required class="form-control"></div>
+            <div class="form-group"><label class="form-label">{{ __('common.form.last_name') }} <span style="color:#d9534f;">*</span></label><input type="text" name="last_name" value="{{ old('last_name') }}" required class="form-control"></div>
+        </div>
+        <div class="form-group"><label class="form-label">{{ __('common.form.email_address') }} <span style="color:#d9534f;">*</span></label><input type="email" name="email" value="{{ old('email') }}" required class="form-control"></div>
+        <div class="form-group"><label class="form-label">{{ __('common.form.company_name') }}</label><input type="text" name="company_name" value="{{ old('company_name') }}" class="form-control"></div>
+        <div class="form-group"><label class="form-label">{{ __('common.form.phone_number') }}</label><input type="text" name="phone_number" value="{{ old('phone_number') }}" class="form-control"></div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px;">
+            <button type="button" onclick="closeModal('add-contact')" class="btn btn-default btn-sm">{{ __('common.actions.cancel') }}</button>
+            <button type="submit" class="btn btn-primary btn-sm">{{ __('admin.clients.add_contact') }}</button>
+        </div>
+    </form>
+</x-modal>
+
+@foreach($contacts as $contact)
+<x-modal name="edit-contact-{{ $contact->id }}" title="{{ __('admin.clients.edit_contact') }}" maxWidth="md">
+    <form method="POST" action="{{ route('admin.clients.contacts.update', [$client, $contact]) }}">
+        @csrf @method('PUT')
+        <div class="form-grid-2">
+            <div class="form-group"><label class="form-label">{{ __('common.form.first_name') }} <span style="color:#d9534f;">*</span></label><input type="text" name="first_name" value="{{ $contact->first_name }}" required class="form-control"></div>
+            <div class="form-group"><label class="form-label">{{ __('common.form.last_name') }} <span style="color:#d9534f;">*</span></label><input type="text" name="last_name" value="{{ $contact->last_name }}" required class="form-control"></div>
+        </div>
+        <div class="form-group"><label class="form-label">{{ __('common.form.email_address') }} <span style="color:#d9534f;">*</span></label><input type="email" name="email" value="{{ $contact->email }}" required class="form-control"></div>
+        <div class="form-group"><label class="form-label">{{ __('common.form.company_name') }}</label><input type="text" name="company_name" value="{{ $contact->company_name }}" class="form-control"></div>
+        <div class="form-group"><label class="form-label">{{ __('common.form.phone_number') }}</label><input type="text" name="phone_number" value="{{ $contact->phone_number }}" class="form-control"></div>
+        <div class="form-group">
+            <label class="form-label">{{ __('client.contacts.receives') }}</label>
+            @foreach($emailKinds as $kind => $label)
+            <label style="display:flex;align-items:center;gap:6px;font-weight:400;font-size:13px;">
+                <input type="checkbox" name="{{ $kind }}" value="1" @checked($contact->{$kind})>
+                {{ $label }}
+            </label>
+            @endforeach
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px;">
+            <button type="button" onclick="closeModal('edit-contact-{{ $contact->id }}')" class="btn btn-default btn-sm">{{ __('common.actions.cancel') }}</button>
+            <button type="submit" class="btn btn-primary btn-sm">{{ __('common.actions.save_changes') }}</button>
+        </div>
+    </form>
+</x-modal>
+@endforeach
+@endif
+
+@elseif($tab === 'users')
+<p style="color:#777;font-size:13px;margin:0 0 12px;">{{ __('admin.clients.users_intro') }}</p>
+<div class="card">
+    @if($logins->isEmpty())
+    <div class="card-body" style="text-align:center;color:#999;padding:40px;">{{ __('admin.clients.no_users') }}</div>
+    @else
+    <table class="data-table">
+        <thead><tr>
+            <th>{{ __('common.table.name') }}</th><th>{{ __('common.table.email') }}</th><th>{{ __('client.account_users.permissions') }}</th><th>{{ __('admin.clients.last_login') }}</th>
+        </tr></thead>
+        <tbody>
+        @foreach($logins as $row)
+        <tr>
+            <td style="font-weight:500;">{{ trim($row['login']->first_name.' '.$row['login']->last_name) ?: '-' }}</td>
+            <td>{{ $row['login']->email }}</td>
+            <td style="font-size:12px;">
+                @if($row['owner'])
+                <strong>{{ __('client.account_users.owner') }}</strong>
+                @elseif(count($row['permissions']) === $allPermissionCount)
+                {{ __('admin.clients.users_all_permissions') }}
+                @elseif($row['permissions'] === [])
+                <span style="color:#777;">{{ __('admin.clients.users_no_permissions') }}</span>
+                @else
+                {{ collect($row['permissions'])->map(fn ($perm) => __('client.account_users.perm_'.$perm))->implode(', ') }}
+                @endif
+            </td>
+            <td style="font-size:12px;">{{ $row['login']->last_login?->diffForHumans() ?? __('admin.clients.never') }}</td>
+        </tr>
+        @endforeach
+        </tbody>
+    </table>
+    @endif
+</div>
 
 @elseif($tab === 'log')
 <div class="card">
