@@ -24,6 +24,7 @@ Times are the server's time zone.
 | `pnlcs:auto-charge --rescue` | every 15 minutes | Finishes card charges a crashed run left halfway; does nothing while automatic payment is off |
 | `pnlcs:apply-late-fees` | daily 07:30 | Adds late fees to overdue invoices, if late fees are set up |
 | `pnlcs:payment-reminders` | daily 08:00 | Emails reminders for invoices coming due and overdue |
+| `pnlcs:renewal-notice` | daily 09:30 | On the **renewal notice day**, emails each customer what the next billing day will invoice; does nothing on other days, or without a consolidated billing day (**Setup → General Settings**). `--dry-run` lists it on any day |
 | `pnlcs:unsuspend-on-payment` | every 30 minutes | Unsuspends services whose invoice has been paid |
 | `pnlcs:cc-expiry-alerts` | monthly | Tells customers whose stored card is about to expire |
 | `pnlcs:detach-payment-methods` | every 5 minutes | Asks the gateway to forget cards customers removed |
