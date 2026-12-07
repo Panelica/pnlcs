@@ -1,5 +1,6 @@
 <?php
 namespace App\Models;
+use App\Support\SafeMarkdown;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
@@ -37,6 +38,23 @@ class Announcement extends Model {
         }
 
         return $copy;
+    }
+
+    /**
+     * The text as HTML. It is written in Markdown and turned into HTML only
+     * here, when it is shown, with every tag typed into it escaped (see
+     * SafeMarkdown). A single line break is kept, so an announcement written
+     * as plain text before Markdown reads as it always did.
+     */
+    public function bodyHtml(): string
+    {
+        return SafeMarkdown::toHtml($this->announcement, keepLineBreaks: true);
+    }
+
+    /** The text without markup, for the list excerpt, the feed and meta tags. */
+    public function bodyText(): string
+    {
+        return SafeMarkdown::toText($this->announcement);
     }
 
     /** The categories published announcements use, for a filter. */

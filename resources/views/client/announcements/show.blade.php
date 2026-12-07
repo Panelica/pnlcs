@@ -1,6 +1,6 @@
 @extends("client.layouts.app")
 @section("title", $announcement->title)
-@section("meta_description"){{ \Illuminate\Support\Str::limit(trim(strip_tags((string) $announcement->announcement)), 300) }}@endsection
+@section("meta_description"){{ \Illuminate\Support\Str::limit($announcement->bodyText(), 300) }}@endsection
 @section("og_type", "article")
 @section("content")
 
@@ -18,7 +18,7 @@
     </div>
     <div class="pn-card-body">
         <div style="font-size:14px;line-height:1.85;color:var(--text)">
-            {!! nl2br(e($announcement->announcement)) !!}
+            {!! $announcement->bodyHtml() !!}
         </div>
     </div>
 </div>

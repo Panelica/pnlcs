@@ -63,7 +63,7 @@ class AnnouncementController extends Controller
                 .'<guid isPermaLink="true">'.$esc($link).'</guid>'
                 .'<pubDate>'.$esc($item->created_at?->toRfc2822String()).'</pubDate>'
                 .($item->category ? '<category>'.$esc($item->category).'</category>' : '')
-                .'<description>'.$esc(Str::limit(trim(strip_tags($item->announcement)), 500)).'</description>'
+                .'<description>'.$esc(Str::limit($item->bodyText(), 500)).'</description>'
                 .'</item>';
         }
 

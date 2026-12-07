@@ -51,7 +51,7 @@
         @csrf
         <div class="form-group"><label class="form-label">{{ __('common.form.title') }}</label><input type="text" name="title" required class="form-control"></div>
         <div class="form-group"><label class="form-label">{{ __('admin.announcements.category') }}</label><input type="text" name="category" maxlength="60" list="announcement-categories" class="form-control" placeholder="{{ __('admin.announcements.category_hint') }}"></div>
-        <div class="form-group"><label class="form-label">{{ __('admin.announcements.content') }}</label><textarea name="body" rows="6" class="form-control" required></textarea></div>
+        <div class="form-group"><label class="form-label" for="md-ann-new">{{ __('admin.announcements.content') }}</label>@include('admin.products.partials.markdown-editor', ['name' => 'body', 'id' => 'md-ann-new', 'value' => '', 'rows' => 8])</div>
         @include('admin.partials.translation-fields', ['languages' => $translationLanguages ?? collect(), 'model' => null,
             'fields' => ['title' => [__('common.form.title'), 'input'], 'announcement' => [__('admin.announcements.content'), 'textarea']]])
         <div class="form-group">
@@ -73,7 +73,7 @@
         @csrf @method('PUT')
         <div class="form-group"><label class="form-label">{{ __('common.form.title') }}</label><input type="text" name="title" value="{{ $ann->title }}" required class="form-control"></div>
         <div class="form-group"><label class="form-label">{{ __('admin.announcements.category') }}</label><input type="text" name="category" value="{{ $ann->category }}" maxlength="60" list="announcement-categories" class="form-control"></div>
-        <div class="form-group"><label class="form-label">{{ __('admin.announcements.content') }}</label><textarea name="body" rows="6" class="form-control" required>{{ $ann->announcement }}</textarea></div>
+        <div class="form-group"><label class="form-label" for="md-ann-{{ $loop->index }}">{{ __('admin.announcements.content') }}</label>@include('admin.products.partials.markdown-editor', ['name' => 'body', 'id' => 'md-ann-'.$loop->index, 'value' => $ann->announcement, 'rows' => 8])</div>
         @include('admin.partials.translation-fields', ['languages' => $translationLanguages ?? collect(), 'model' => $ann,
             'fields' => ['title' => [__('common.form.title'), 'input'], 'announcement' => [__('admin.announcements.content'), 'textarea']]])
         <div class="form-group">

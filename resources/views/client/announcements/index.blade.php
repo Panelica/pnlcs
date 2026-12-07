@@ -38,7 +38,7 @@
                 @if($announcement->category)<div style="font-size:11.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">{{ $announcement->category }}</div>@endif
                 <div style="font-size:14.5px;font-weight:700;color:var(--primary);margin-bottom:5px">{{ $announcement->title }}</div>
                 <div style="font-size:13px;color:var(--muted);line-height:1.55;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical">
-                    {{ strip_tags($announcement->announcement) }}
+                    {{ $announcement->bodyText() }}
                 </div>
             </div>
             <time style="font-size:12px;color:var(--muted);white-space:nowrap;flex-shrink:0;margin-top:2px">{{ $announcement->created_at->format(date_fmt()) }}</time>
