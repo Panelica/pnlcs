@@ -6,6 +6,7 @@ use App\Enums\InvoiceStatus;
 use App\Events\InvoiceCancelled;
 use App\Events\InvoiceCreated;
 use App\Events\InvoicePaid;
+use App\Mail\CreditNoteMail;
 use App\Models\BillableItem;
 use App\Models\Client;
 use App\Models\Credit;
@@ -16,6 +17,8 @@ use App\Models\TaxRule;
 use App\Models\Transaction;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Modules\Gateways\BankTransfer\BankTransferModule;
 
 class InvoiceService
@@ -724,6 +727,132 @@ class InvoiceService
             // back: clearing it is enough for the balance to reflect the cancel.
             $invoice->update(['credit' => 0]);
         });
+    }
+
+    /**
+     * Issue the credit note for money given back on an invoice: the fiscal
+     * document that justifies the refund. It is an invoice of the same series
+     * with the original's lines in the negative - all of them for a full
+     * refund, each in proportion for a partial one - settled as it is born,
+     * and it names the invoice it takes back.
+     *
+     * A refund recorded on a proforma credits the VAT invoice issued from it.
+     * Nothing is issued for a document that is not a numbered VAT invoice, or
+     * beyond what the invoice was for.
+     */
+    public function createCreditNote(Invoice $refunded, float $amount, ?string $reason = null): ?Invoice
+    {
+        $original = $refunded->isProforma()
+            ? Invoice::where('source_invoice_id', $refunded->id)->where('type', 'vat')->whereNull('credited_invoice_id')->first()
+            : $refunded;
+
+        if (! $original || $original->isProforma() || $original->isCreditNote() || ! filled($original->invoice_num)
+            || strtolower((string) $original->status) === InvoiceStatus::Draft->value || (float) $original->total <= 0) {
+            return null;
+        }
+
+        $already = abs((float) $original->creditNotes()->sum('total'));
+        $amount = min(round($amount, 2), round((float) $original->total - $already, 2));
+        if ($amount <= 0.009) {
+            return null;
+        }
+
+        $full = $already < 0.005 && abs($amount - (float) $original->total) < 0.005;
+        $factor = $full ? 1.0 : $amount / (float) $original->total;
+
+        $got = DB::selectOne('SELECT GET_LOCK(?, ?) AS got', [self::numberLock(), self::$numberLockSeconds]);
+        if ((int) ($got->got ?? 0) !== 1) {
+            throw new \RuntimeException('Could not obtain the invoice numbering lock.');
+        }
+
+        try {
+            $note = DB::transaction(function () use ($original, $full, $factor, $reason) {
+                $original->loadMissing('items', 'client');
+                $buyer = $original->only(array_keys(Invoice::buyerSnapshotFrom($original->client ?? new Client)));
+                $locale = $original->language ?: app()->getLocale();
+                $notes = __($full ? 'pdf.credit_note_for' : 'pdf.credit_note_partial_for', [
+                    'num' => $original->invoice_num,
+                    'date' => $original->date?->format(date_fmt()) ?? '',
+                ], $locale).(filled($reason) ? ' — '.$reason : '');
+
+                $note = Invoice::create([
+                    'client_id' => $original->client_id,
+                    ...$buyer,
+                    'invoice_num' => $this->generateInvoiceNumber('vat'),
+                    'date' => now()->toDateString(),
+                    'due_date' => now()->toDateString(),
+                    'date_paid' => now(),
+                    'status' => InvoiceStatus::Paid->value,
+                    'type' => 'vat',
+                    'credited_invoice_id' => $original->id,
+                    'subtotal' => -1 * (float) $original->subtotal,
+                    'credit' => 0,
+                    'tax' => -1 * (float) $original->tax,
+                    'tax2' => 0,
+                    'total' => -1 * (float) $original->total,
+                    'tax_rate' => $original->tax_rate,
+                    'tax_rate2' => 0,
+                    'payment_method' => $original->payment_method,
+                    'notes' => $notes,
+                    'source_currency' => $original->source_currency,
+                    'billing_currency' => $original->billing_currency ?? $original->source_currency,
+                    'exchange_rate' => $original->exchange_rate,
+                    'exchange_rate_source' => $original->exchange_rate_source,
+                    'exchange_rate_kind' => $original->exchange_rate_kind,
+                    'exchange_rate_date' => $original->exchange_rate_date,
+                    'exchange_rate_ref' => $original->exchange_rate_ref,
+                    'tax_mode' => $original->tax_mode,
+                    'language' => $original->language,
+                ]);
+
+                foreach ($original->items as $item) {
+                    InvoiceItem::create([
+                        'invoice_id' => $note->id,
+                        'client_id' => $original->client_id,
+                        'type' => 'CreditNote',
+                        'rel_id' => $item->rel_id,
+                        'description' => $item->description,
+                        'qty' => $item->qty,
+                        'amount' => -1 * round((float) $item->amount * $factor, 2),
+                        'taxed' => $item->taxed,
+                        'tax_rate' => $item->tax_rate,
+                        'tax_label' => $item->tax_label,
+                        'tax_rule_id' => $item->tax_rule_id,
+                        'unit' => $item->unit,
+                    ]);
+                }
+
+                // A part of the invoice: the totals are those of the scaled lines.
+                if (! $full) {
+                    $note->load('items');
+                    $subtotal = (float) $note->items->sum(fn ($item) => (float) $item->amount * max(1, (int) $item->qty));
+                    $tax = round((float) $note->items->sum(fn ($item) => $note->lineTax($item)['vat']), 2);
+                    if ($note->tax_mode === Invoice::TAX_INCLUSIVE) {
+                        $subtotal -= $tax;
+                    }
+                    $note->update(['subtotal' => round($subtotal, 2), 'tax' => $tax, 'total' => round($subtotal + $tax, 2)]);
+                }
+
+                Log::info('Credit note #'.$note->id.' ('.$note->invoice_num.') issued for invoice #'.$original->id.' ('.$original->invoice_num.')');
+
+                return $note->fresh();
+            });
+
+            // The customer gets it as a PDF. A failed email never undoes the
+            // document: it stays on their invoices page.
+            try {
+                $email = $note->client?->billingEmail();
+                if ($email) {
+                    Mail::to($email)->queue(new CreditNoteMail($note));
+                }
+            } catch (\Throwable $e) {
+                Log::error('The credit note could not be emailed', ['invoice_id' => $note->id, 'error' => $e->getMessage()]);
+            }
+
+            return $note;
+        } finally {
+            DB::selectOne('SELECT RELEASE_LOCK(?) AS released', [self::numberLock()]);
+        }
     }
 
     public function cancelInvoice(Invoice $invoice): Invoice

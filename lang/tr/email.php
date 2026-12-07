@@ -130,6 +130,13 @@ return [
         'check_details' => 'İlk girişte fatura bilgilerinizi kontrol edin: şirket adı, adres ve vergi numaraları. Her faturada yer alırlar ve bilgileri yanlış bir fatura reddedilebilir.',
         'questions' => 'Sorularınız için bu e-postayı yanıtlamanız yeterli.',
     ],
+    'credit_note' => [
+        'attached' => 'İade faturası bu e-postaya PDF olarak eklenmiştir.',
+        'issued' => 'Tarihi :date olan :invoice numaralı fatura için, size iade edilen tutar kadar bir iade faturası düzenledik.',
+        'number' => 'İade faturası numarası',
+        'subject' => 'İade faturası #:number',
+        'view' => 'İade faturasını görüntüle',
+    ],
     'invoice_created' => [
         'amount' => 'Tutar',
         'generated' => 'Hesabınız için yeni bir fatura oluşturuldu.',

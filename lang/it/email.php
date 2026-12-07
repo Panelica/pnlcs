@@ -123,6 +123,13 @@ return [
         'check_details' => 'Al primo accesso controlla i tuoi dati di fatturazione: ragione sociale, indirizzo e codici fiscali. Compaiono su ogni fattura, e una fattura con dati sbagliati può essere scartata.',
         'questions' => 'Per qualsiasi domanda rispondi pure a questa email.',
     ],
+    'credit_note' => [
+        'attached' => 'La nota di credito è allegata a questa email in PDF.',
+        'issued' => 'Abbiamo emesso una nota di credito a storno della fattura :invoice del :date, per l\'importo che ti restituiamo.',
+        'number' => 'Numero della nota di credito',
+        'subject' => 'Nota di credito n. :number',
+        'view' => 'Vedi la nota di credito',
+    ],
     'invoice_created' => [
         'amount' => 'Importo',
         'generated' => 'È stata generata una nuova fattura per il tuo account.',

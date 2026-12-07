@@ -720,6 +720,7 @@ return [
     'invoices.due' => 'Термін',
     'invoices.invoice_details' => 'Дані рахунку',
     'invoices.invoice_prefix' => 'Рахунок №:id',
+    'invoices.credit_note_prefix' => 'Кредит-нота №:id',
     'invoices.issued' => 'Виставлено',
     'invoices.network_error' => 'Помилка мережі:',
     'invoices.network_error_only' => 'Не вдалося зв’язатися з платіжним провайдером. Перевірте з’єднання та спробуйте ще раз.',

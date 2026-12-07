@@ -130,6 +130,13 @@ return [
         'check_details' => 'Prüfen Sie bei der ersten Anmeldung Ihre Rechnungsdaten: Firmenname, Anschrift und Steuernummern. Sie stehen auf jeder Rechnung, und eine Rechnung mit falschen Daten kann abgelehnt werden.',
         'questions' => 'Bei Fragen antworten Sie einfach auf diese E-Mail.',
     ],
+    'credit_note' => [
+        'attached' => 'Die Gutschrift ist dieser E-Mail als PDF beigefügt.',
+        'issued' => 'Wir haben zur Rechnung :invoice vom :date eine Gutschrift über den erstatteten Betrag ausgestellt.',
+        'number' => 'Nummer der Gutschrift',
+        'subject' => 'Gutschrift Nr. :number',
+        'view' => 'Gutschrift ansehen',
+    ],
     'invoice_created' => [
         'amount' => 'Betrag',
         'generated' => 'Für Ihr Kundenkonto wurde eine neue Rechnung erstellt.',

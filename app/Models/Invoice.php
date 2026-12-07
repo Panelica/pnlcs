@@ -4,12 +4,14 @@ namespace App\Models;
 use App\Enums\InvoiceStatus;
 use App\Support\CustomerCurrency;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class Invoice extends Model {
     use HasFactory;
 
-    protected $fillable = ['client_id', 'invoice_num', 'date', 'due_date', 'date_paid', 'subtotal', 'credit', 'tax', 'tax2', 'total', 'tax_rate', 'tax_rate2', 'status', 'type', 'source_invoice_id', 'reminder_stage', 'reminder_sent_at', 'payment_method', 'pay_method_id', 'notes',
+    protected $fillable = ['client_id', 'invoice_num', 'date', 'due_date', 'date_paid', 'subtotal', 'credit', 'tax', 'tax2', 'total', 'tax_rate', 'tax_rate2', 'status', 'type', 'source_invoice_id', 'credited_invoice_id', 'reminder_stage', 'reminder_sent_at', 'payment_method', 'pay_method_id', 'notes',
         // Buyer as it stood when the invoice was issued (issue #7). The money
         // was already frozen; these keep the document itself immutable.
         'buyer_first_name', 'buyer_last_name', 'buyer_company_name', 'buyer_email',
@@ -271,6 +273,41 @@ class Invoice extends Model {
     public function isProforma(): bool
     {
         return ($this->type ?? 'vat') === 'proforma';
+    }
+
+    /**
+     * Is this document a credit note: negative amounts that take back, in
+     * whole or in part, an invoice already issued (a refund)?
+     */
+    public function isCreditNote(): bool
+    {
+        return $this->credited_invoice_id !== null;
+    }
+
+    /** Which of the three documents this is, for its heading: 'proforma', 'credit_note' or 'invoice'. */
+    public function documentKind(): string
+    {
+        return $this->isProforma() ? 'proforma' : ($this->isCreditNote() ? 'credit_note' : 'invoice');
+    }
+
+    /**
+     * The invoice a credit note takes back.
+     *
+     * @return BelongsTo<Invoice, $this>
+     */
+    public function creditedInvoice(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'credited_invoice_id');
+    }
+
+    /**
+     * The credit notes issued against this invoice.
+     *
+     * @return HasMany<Invoice, $this>
+     */
+    public function creditNotes(): HasMany
+    {
+        return $this->hasMany(self::class, 'credited_invoice_id');
     }
 
     /**

@@ -129,6 +129,13 @@ return [
         'check_details' => 'Al entrar por primera vez, revisa tus datos de facturación: razón social, dirección y números fiscales. Aparecen en cada factura, y una factura con datos erróneos puede ser rechazada.',
         'questions' => 'Si tienes cualquier pregunta, responde a este correo.',
     ],
+    'credit_note' => [
+        'attached' => 'La nota de crédito se adjunta a este correo en PDF.',
+        'issued' => 'Hemos emitido una nota de crédito de la factura :invoice del :date, por el importe que te devolvemos.',
+        'number' => 'Número de la nota de crédito',
+        'subject' => 'Nota de crédito :number',
+        'view' => 'Ver la nota de crédito',
+    ],
     'invoice_created' => [
         'amount' => 'Importe',
         'generated' => 'Se ha generado una nueva factura para su cuenta.',

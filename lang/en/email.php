@@ -131,6 +131,13 @@ return [
         'check_details' => 'When you first sign in, check your billing details: company name, address and tax numbers. They go on every invoice, and an invoice with wrong details can be rejected.',
         'questions' => 'If you have any questions, just reply to this email.',
     ],
+    'credit_note' => [
+        'attached' => 'The credit note is attached to this email as a PDF.',
+        'issued' => 'We have issued a credit note for invoice :invoice of :date, for the amount returned to you.',
+        'number' => 'Credit note number',
+        'subject' => 'Credit note :number',
+        'view' => 'View the credit note',
+    ],
     'invoice_created' => [
         'amount' => 'Amount',
         'generated' => 'A new invoice has been generated for your account.',

@@ -720,6 +720,7 @@ return [
     'invoices.due' => 'Срок',
     'invoices.invoice_details' => 'Данные счёта',
     'invoices.invoice_prefix' => 'Счёт №:id',
+    'invoices.credit_note_prefix' => 'Кредит-нота №:id',
     'invoices.issued' => 'Выставлен',
     'invoices.network_error' => 'Ошибка сети:',
     'invoices.network_error_only' => 'Не удалось связаться с платёжным провайдером. Проверьте соединение и попробуйте снова.',

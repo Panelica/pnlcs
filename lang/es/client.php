@@ -741,6 +741,7 @@ return [
     'invoices.due' => 'Vence',
     'invoices.invoice_details' => 'Detalles de facturación',
     'invoices.invoice_prefix' => 'Invocación:id',
+    'invoices.credit_note_prefix' => 'Nota de crédito #:id',
     'invoices.issued' => 'Publicada',
     'invoices.network_error' => 'Error de red:',
     'invoices.network_error_only' => 'No podíamos llegar al proveedor de pagos. Por favor revise su conexión e inténtelo de nuevo.',
