@@ -25,6 +25,9 @@ class NotificationService
             'client.created',
             'order.placed',
             'order.awaiting_acceptance',
+            // A cancelled order whose invoice was paid: the money has to go
+            // back, and only staff can send it.
+            'order.refund_due',
             'invoice.created',
             'invoice.paid',
             'payment.notification_received',

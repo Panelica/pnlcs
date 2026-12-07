@@ -2216,6 +2216,8 @@ return [
     'notifications.webhook_url' => 'URL webhook',
     'open' => 'Otwórz',
     'orders' => [
+        'refund_due' => 'To zamówienie anulowano po opłaceniu: :amount z faktury :invoice należy zwrócić klientowi.',
+        'refund_due_open' => 'Otwórz fakturę, aby zwrócić',
         'new_title' => 'Nowe zamówienie',
         'new_client' => 'Klient',
         'new_product' => 'Produkt',

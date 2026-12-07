@@ -2216,6 +2216,8 @@ return [
     'notifications.webhook_url' => 'Webhook 地址',
     'open' => '打开',
     'orders' => [
+        'refund_due' => '此订单在付款后被取消：发票 :invoice 上的 :amount 需退还给客户。',
+        'refund_due_open' => '打开发票进行退款',
         'new_title' => '新订单',
         'new_client' => '客户',
         'new_product' => '产品',

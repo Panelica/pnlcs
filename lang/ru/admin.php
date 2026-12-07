@@ -2001,6 +2001,8 @@ return [
     'notifications.webhook_url' => 'URL вебхука',
     'open' => 'Открыт',
     'orders' => [
+        'refund_due' => 'Этот заказ отменён после оплаты: :amount по счёту :invoice нужно вернуть клиенту.',
+        'refund_due_open' => 'Открыть счёт для возврата',
         'new_title' => 'Новый заказ',
         'new_client' => 'Клиент',
         'new_product' => 'Продукт',

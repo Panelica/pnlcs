@@ -39,6 +39,11 @@ Order statuses:
 | **Cancelled** | Called off; related services cancelled |
 | **Fraud** | Flagged as fraudulent; services suspended |
 
+Cancelling an order closes its invoice only when it is not paid in full. A
+paid invoice stays paid, and the money is owed back: staff are told by email
+and through the `order.refund_due` notification event, and the order page says
+how much is owed until the refund is recorded on the invoice.
+
 ## Invoice — the bill
 
 An **invoice** is generated for the order and later for each renewal. It carries

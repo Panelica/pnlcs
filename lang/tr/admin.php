@@ -2187,6 +2187,8 @@ return [
     'notifications.webhook_url' => 'Webhook Adresi',
     'open' => 'Açık',
     'orders' => [
+        'refund_due' => 'Bu sipariş ödendikten sonra iptal edildi: :invoice numaralı faturadaki :amount müşteriye iade edilmelidir.',
+        'refund_due_open' => 'İade için faturayı aç',
         'new_title' => 'Yeni sipariş',
         'new_client' => 'Müşteri',
         'new_product' => 'Ürün',

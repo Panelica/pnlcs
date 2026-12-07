@@ -6,6 +6,14 @@
     <h1>{{ __('admin.search.order_title', ['num' => $order->order_num]) }} <span class="badge-{{ strtolower($order->status) }}" style="font-size:14px;vertical-align:middle;">{{ status_label($order->status) }}</span></h1>
     <a href="{{ route('admin.orders.index') }}" class="btn btn-default btn-sm">&larr; {{ __('admin.orders.back') }}</a>
 </div>
+@php $refundDue = $order->refundDue(); @endphp
+@if($refundDue > 0.009)
+{{-- Cancelled after it was paid: the invoice stays paid until staff refund it. --}}
+<div class="alert alert-warning" role="alert" style="margin-bottom:15px;display:flex;align-items:center;justify-content:space-between;gap:12px;">
+    <span>{{ __('admin.orders.refund_due', ['amount' => money_fmt($refundDue), 'invoice' => $order->invoice->invoice_num ?: '#'.$order->invoice->id]) }}</span>
+    <a href="{{ route('admin.invoices.show', $order->invoice) }}" class="btn btn-warning btn-sm" style="white-space:nowrap;">{{ __('admin.orders.refund_due_open') }}</a>
+</div>
+@endif
 <div style="display:grid;grid-template-columns:2fr 1fr;gap:15px;">
 
     {{-- Left column --}}

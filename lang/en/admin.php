@@ -2216,6 +2216,8 @@ return [
     'notifications.webhook_url' => 'Webhook URL',
     'open' => 'Open',
     'orders' => [
+        'refund_due' => 'This order was cancelled after it was paid: :amount on invoice :invoice is to be returned to the customer.',
+        'refund_due_open' => 'Open the invoice to refund',
         'new_title' => 'New order',
         'new_client' => 'Customer',
         'new_product' => 'Product',
