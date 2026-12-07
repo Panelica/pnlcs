@@ -10,6 +10,7 @@ use App\Models\Product;
 use App\Models\ProductGroup;
 use App\Models\Service;
 use App\Models\ServiceAddon;
+use App\Models\Setting;
 use App\Services\InvoiceGenerationService;
 use App\Services\PaymentService;
 use Illuminate\Support\Facades\Mail;
@@ -289,7 +290,7 @@ test('the client page offers to invoice ticked services and domains, to those wh
 });
 
 test('an invoice raised by hand is issued even when the run makes drafts', function () {
-    \App\Models\Setting::set('InvoiceGenerateAsDraft', '1');
+    Setting::set('InvoiceGenerateAsDraft', '1');
     [$client, $service] = asiSetup();
 
     asiPost($this->actingAs(asiAdmin(), 'admin'), $client, ['services' => [$service->id]])
