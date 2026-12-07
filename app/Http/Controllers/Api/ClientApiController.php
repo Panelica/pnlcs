@@ -19,10 +19,10 @@ use App\Services\ClientLoginEmail;
 
 class ClientApiController extends BaseApiController
 {
-    /** The columns a caller may order the client list by. */
     /** The longest customfields string accepted, checked before it is decoded. */
     private const CUSTOM_FIELDS_MAX_LENGTH = 65536;
 
+    /** The columns a caller may order the client list by. */
     private const ORDERABLE = ['id', 'first_name', 'last_name', 'email', 'company_name', 'status', 'created_at'];
 
     public function getClients(Request $request)
