@@ -362,6 +362,11 @@ return [
         'was_you' => 'Si fue usted, no tiene que hacer nada.',
         'not_you' => 'Si no fue usted, cambie la contraseña y cierre las sesiones que no reconozca:',
     ],
+    'withdrawal' => [
+        'subject' => 'Hemos recibido tu desistimiento del pedido :order',
+        'received' => 'Hemos recibido tu desistimiento del pedido :order el :date a las :time.',
+        'next' => 'Cerraremos los servicios del pedido y, en un plazo de 14 días desde hoy, te devolveremos lo que pagaste, menos la parte del servicio que ya hayas recibido. Quedan excluidos los dominios ya registrados o transferidos y los certificados ya emitidos.',
+    ],
     'login_email_changed' => [
         'subject' => 'Se ha cambiado la dirección de inicio de sesión de su cuenta de :company',
         'changed' => 'La dirección que usa para iniciar sesión en su cuenta se ha cambiado de :old a :new.',

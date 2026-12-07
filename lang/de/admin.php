@@ -2530,6 +2530,8 @@ return [
     'downloads.only_for' => 'Nur für: :products',
     'settings.turkish_legal_forms' => 'Türkische Pflichtformulare veröffentlichen',
     'settings.turkish_legal_forms_hint' => 'Fernabsatzvertrag, Vorabinformation und KVKK-Hinweis. Bei Land Türkei immer aktiv; einschalten, wenn Sie von anderswo an Verbraucher in der Türkei verkaufen.',
+    'settings.online_withdrawal' => 'Online-Widerruf für Verbraucher',
+    'settings.online_withdrawal_hint' => '14 Tage lang ab jeder Bestellung sieht ein Privatkunde im Kundenbereich „Vertrag hier widerrufen" und kann in zwei Schritten widerrufen. Er erhält sofort eine E-Mail mit Datum und Uhrzeit; das Team erhält ein Ticket und entscheidet, was beendet und erstattet wird. In der EU Pflicht für Fernabsatzverträge, die ab dem 19. Juni 2026 geschlossen werden.',
     'domain_pricing.privacy_price' => 'Preis für WHOIS-Datenschutz (pro Jahr)',
     'domain_pricing.privacy_price_hint' => 'Leer: bei der Bestellung nicht angeboten. 0: kostenlos angeboten. Ein Betrag: zu diesem Jahrespreis verkauft, bei Bestellung und Verlängerung.',
     'domain_searches.title' => 'Domainsuchen',

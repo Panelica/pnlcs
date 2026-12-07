@@ -371,6 +371,11 @@ return [
         'was_you' => 'Jeśli to Ty, nie musisz nic robić.',
         'not_you' => 'Jeśli nie, zmień hasło i wyloguj sesje, których nie rozpoznajesz:',
     ],
+    'withdrawal' => [
+        'subject' => 'Otrzymaliśmy Twoje odstąpienie od zamówienia :order',
+        'received' => 'Otrzymaliśmy Twoje odstąpienie od zamówienia :order dnia :date o :time.',
+        'next' => 'Zamkniemy usługi z zamówienia i w ciągu 14 dni od dziś zwrócimy zapłaconą kwotę, pomniejszoną o część usługi, którą już otrzymałeś. Wyłączone są domeny już zarejestrowane lub przeniesione oraz certyfikaty już wystawione.',
+    ],
     'login_email_changed' => [
         'subject' => 'Adres logowania do konta :company został zmieniony',
         'changed' => 'Adres używany do logowania na Twoje konto został zmieniony z :old na :new.',

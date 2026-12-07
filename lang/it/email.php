@@ -357,6 +357,11 @@ return [
         'was_you' => 'Se sei stato tu, non devi fare nulla.',
         'not_you' => 'Se non sei stato tu, cambia la password e disconnetti le sessioni che non riconosci:',
     ],
+    'withdrawal' => [
+        'subject' => 'Abbiamo ricevuto il tuo recesso dall\'ordine :order',
+        'received' => 'Abbiamo ricevuto il tuo recesso dall\'ordine :order il :date alle :time.',
+        'next' => 'Chiuderemo i servizi dell\'ordine e, entro 14 giorni da oggi, ti rimborseremo quanto hai pagato, meno la parte di servizio che hai già ricevuto. Sono esclusi i domini già registrati o trasferiti e i certificati già emessi.',
+    ],
     'login_email_changed' => [
         'subject' => 'L\'indirizzo di accesso al tuo account :company è stato cambiato',
         'changed' => 'L\'indirizzo usato per accedere al tuo account è stato cambiato da :old a :new.',

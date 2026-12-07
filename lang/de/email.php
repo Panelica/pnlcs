@@ -370,6 +370,11 @@ return [
         'was_you' => 'Wenn Sie das waren, müssen Sie nichts tun.',
         'not_you' => 'Wenn nicht, ändern Sie Ihr Passwort und melden Sie die Sitzungen ab, die Sie nicht kennen:',
     ],
+    'withdrawal' => [
+        'subject' => 'Wir haben Ihren Widerruf der Bestellung :order erhalten',
+        'received' => 'Wir haben Ihren Widerruf der Bestellung :order am :date um :time erhalten.',
+        'next' => 'Wir beenden die Dienste der Bestellung und erstatten Ihnen innerhalb von 14 Tagen ab heute den gezahlten Betrag, abzüglich des Teils der Leistung, den Sie bereits erhalten haben. Bereits registrierte oder transferierte Domains und bereits ausgestellte Zertifikate sind ausgenommen.',
+    ],
     'login_email_changed' => [
         'subject' => 'Die Anmeldeadresse Ihres :company-Kontos wurde geändert',
         'changed' => 'Die Adresse, mit der Sie sich bei Ihrem Konto anmelden, wurde von :old in :new geändert.',

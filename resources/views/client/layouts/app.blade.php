@@ -655,6 +655,19 @@
         </div>
     @endif
 
+    {{-- A private customer's online withdrawal, always in view for 14 days
+         from each order while OnlineWithdrawal is on (WithdrawalController). --}}
+    @auth
+        @foreach(app(\App\Http\Controllers\Client\WithdrawalController::class)->openOrders() as $withdrawable)
+            <div class="pn-alert pn-alert-info">
+                <span>
+                    {{ __('client.withdrawal.banner', ['order' => $withdrawable->order_num, 'date' => $withdrawable->created_at->format(date_fmt()), 'until' => $withdrawable->created_at->copy()->addDays(\App\Http\Controllers\Client\WithdrawalController::DAYS)->format(date_fmt())]) }}
+                    <a href="{{ route('client.withdrawal.show', $withdrawable) }}" style="text-decoration:underline;font-weight:600;">{{ __('client.withdrawal.link') }}</a>
+                </span>
+            </div>
+        @endforeach
+    @endauth
+
     @yield("content")
 </div>
 

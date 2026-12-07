@@ -371,6 +371,11 @@ return [
         'was_you' => 'If this was you, there is nothing to do.',
         'not_you' => 'If it was not, change your password and sign out the sessions you do not recognise:',
     ],
+    'withdrawal' => [
+        'subject' => 'We received your withdrawal from order :order',
+        'received' => 'We received your withdrawal from order :order on :date at :time.',
+        'next' => 'We will close the services of the order and, within 14 days from today, refund what you paid, less the part of the service you have already received. Domains already registered or transferred and certificates already issued are excluded.',
+    ],
     'login_email_changed' => [
         'subject' => 'The sign-in address on your :company account was changed',
         'changed' => 'The address used to sign in to your account has been changed from :old to :new.',

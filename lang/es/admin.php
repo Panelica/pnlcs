@@ -2330,6 +2330,8 @@ return [
 	'downloads.only_for' => 'Sólo para: :products',
 	'settings.turkish_legal_forms' => 'Publicar los formularios legales turcos.',
 	'settings.turkish_legal_forms_hint' => 'Contrato de venta a distancia, formulario de información preliminar y aviso KVKK. Siempre está activado si el país es Turquía; actívelo si vende a consumidores en Turquía desde otro país.',
+	'settings.online_withdrawal' => 'Desistimiento en línea para consumidores',
+	'settings.online_withdrawal_hint' => 'Durante 14 días desde cada pedido, un cliente particular ve "desistir del contrato aquí" en el área de clientes y puede desistir en dos pasos. Recibe al momento un correo con la fecha y la hora; el equipo recibe un ticket y decide qué cerrar y reembolsar. Obligatorio en la UE para los contratos a distancia celebrados desde el 19 de junio de 2026.',
 	'domain_pricing.privacy_price' => 'Precio de privacidad de WHOIS (por año)',
 	'domain_pricing.privacy_price_hint' => 'Vacío: no se ofrece al solicitar el dominio. 0: se ofrece gratis. Un importe: se vende a ese precio por año, tanto al solicitarlo como en las renovaciones.',
 	'domain_searches.title' => 'Búsquedas de dominio',

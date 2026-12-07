@@ -2499,6 +2499,8 @@ return [
     'downloads.only_for' => 'Yalnız: :products',
     'settings.turkish_legal_forms' => 'Türkçe yasal formları yayınla',
     'settings.turkish_legal_forms_hint' => 'Mesafeli satış sözleşmesi, ön bilgilendirme formu ve KVKK aydınlatma metni. Ülke Türkiye ise her zaman açıktır; başka bir ülkeden Türkiye\'deki tüketicilere satış yapıyorsanız açın.',
+    'settings.online_withdrawal' => 'Tüketiciler için çevrimiçi cayma',
+    'settings.online_withdrawal_hint' => 'Her siparişten itibaren 14 gün boyunca bireysel müşteri, müşteri panelinde "sözleşmeden buradan cayın" bağlantısını görür ve iki adımda cayabilir. Tarih ve saati içeren bir e-postayı hemen alır; ekip bir destek talebi alır ve neyin kapatılıp iade edileceğine karar verir. AB\'de 19 Haziran 2026\'dan itibaren kurulan mesafeli sözleşmeler için zorunludur.',
     'domain_pricing.privacy_price' => 'Whois gizliliği fiyatı (yıllık)',
     'domain_pricing.privacy_price_hint' => 'Boş: alan adı alınırken sunulmaz. 0: ücretsiz sunulur. Tutar: yıllık bu fiyata satılır, siparişte ve yenilemelerde.',
     'domain_searches.title' => 'Alan adı aramaları',

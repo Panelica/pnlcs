@@ -370,6 +370,11 @@ return [
         'was_you' => 'Giriş yapan sizseniz bir şey yapmanıza gerek yok.',
         'not_you' => 'Siz değilseniz parolanızı değiştirin ve tanımadığınız oturumları kapatın:',
     ],
+    'withdrawal' => [
+        'subject' => ':order numaralı siparişten cayma bildiriminizi aldık',
+        'received' => ':order numaralı siparişten cayma bildiriminizi :date tarihinde saat :time itibarıyla aldık.',
+        'next' => 'Siparişteki hizmetleri kapatacağız ve bugünden itibaren 14 gün içinde, aldığınız hizmet kısmı düşülerek ödediğiniz tutarı iade edeceğiz. Kaydı veya transferi yapılmış alan adları ile düzenlenmiş sertifikalar kapsam dışıdır.',
+    ],
     'login_email_changed' => [
         'subject' => ':company hesabınızın giriş adresi değiştirildi',
         'changed' => 'Hesabınıza giriş için kullanılan e-posta adresi :old adresinden :new adresine değiştirildi.',

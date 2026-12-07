@@ -53,6 +53,9 @@ class ApplyEmailTemplate
         // The code in front of a domain's transfer code and lock: switched
         // off, it would lock every customer out of both for good.
         'ConfirmationCodeMail',
+        // A consumer who withdraws from an order must be told at once that
+        // the withdrawal was received; a switch must not undo that.
+        'OrderWithdrawalReceivedMail',
     ];
 
     /** The setting holding the addresses every email is copied to. */

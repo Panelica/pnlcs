@@ -2530,6 +2530,8 @@ return [
     'downloads.only_for' => 'Tylko dla: :products',
     'settings.turkish_legal_forms' => 'Publikuj tureckie formularze ustawowe',
     'settings.turkish_legal_forms_hint' => 'Umowa sprzedaży na odległość, formularz informacji wstępnej i klauzula KVKK. Zawsze włączone, gdy krajem jest Turcja; włącz, jeśli sprzedajesz konsumentom w Turcji z innego kraju.',
+    'settings.online_withdrawal' => 'Odstąpienie online dla konsumentów',
+    'settings.online_withdrawal_hint' => 'Przez 14 dni od każdego zamówienia klient indywidualny widzi w panelu klienta „odstąp od umowy tutaj" i może odstąpić w dwóch krokach. Od razu dostaje e-mail z datą i godziną; zespół dostaje zgłoszenie i decyduje, co zamknąć i zwrócić. W UE obowiązkowe dla umów zawieranych na odległość od 19 czerwca 2026.',
     'domain_pricing.privacy_price' => 'Cena ochrony prywatności WHOIS (rocznie)',
     'domain_pricing.privacy_price_hint' => 'Puste: nie oferowane przy zamówieniu domeny. 0: oferowane bezpłatnie. Kwota: sprzedawane w tej cenie rocznie, przy zamówieniu i odnowieniach.',
     'domain_searches.title' => 'Wyszukiwania domen',

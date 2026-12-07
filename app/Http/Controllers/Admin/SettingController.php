@@ -145,6 +145,8 @@ class SettingController extends Controller
         'OfficialRateProviders', 'OfficialRateApiKey',
         // Orders from these addresses are accepted without payment (testing).
         'AutoApproveOrderEmails',
+        // The consumer's online withdrawal from an order (WithdrawalController).
+        'OnlineWithdrawal',
         // The registrar float watch.
         'BalanceWatchRegistrar', 'RegistrarBalanceThreshold', 'RegistrarBalanceCurrency', 'RegistrarBalanceAlertEmail',
         // Which endings the domain search suggests next to the one searched,
