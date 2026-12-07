@@ -1046,6 +1046,8 @@ return [
     'services.upgrade_downgrade' => 'Yükselt / Düşür',
     'services.package_does_not_fit' => 'Bu paket hesabınızda şu an olanları taşıyamıyor. :problems',
     'services.package_fit_intro' => 'Bu pakete geçebilmeniz için önce:',
+    'services.package_change_refused' => 'Paket değiştirilmedi: sunucu reddetti. :reason',
+    'services.plan_options_hint' => 'Bu planda tutmak istediğiniz seçenekleri belirleyin. Şu an sahip olduklarınız, bu planın fiyatlarıyla seçili gelir.',
     'services.upgrade_downgrade_title' => 'Yükselt / Düşür',
     'services.username' => 'Kullanıcı Adı',
     'ssl' => [

@@ -1029,6 +1029,8 @@ return [
     'services.upgrade_downgrade' => 'Upgrade / Downgrade',
     'services.package_does_not_fit' => 'Questo pacchetto non può contenere ciò che il tuo account ha ora. :problems',
     'services.package_fit_intro' => 'Prima di poter passare a questo pacchetto:',
+    'services.package_change_refused' => 'Il pacchetto non è stato cambiato: il server ha rifiutato. :reason',
+    'services.plan_options_hint' => 'Scegli le opzioni da tenere su questo piano. Quelle che hai ora sono già selezionate, ai prezzi di questo piano.',
     'services.upgrade_downgrade_title' => 'Upgrade / Downgrade',
     'services.username' => 'Nome utente',
     'ssl' => [

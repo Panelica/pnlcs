@@ -1022,6 +1022,8 @@ return [
     'services.upgrade_downgrade' => 'Смена тарифа',
     'services.package_does_not_fit' => 'Этот тариф не вмещает то, что сейчас есть в вашем аккаунте. :problems',
     'services.package_fit_intro' => 'Прежде чем перейти на этот тариф:',
+    'services.package_change_refused' => 'Тариф не изменён: сервер отклонил изменение. :reason',
+    'services.plan_options_hint' => 'Выберите опции, которые хотите сохранить на этом тарифе. Текущие уже выбраны, по ценам этого тарифа.',
     'services.upgrade_downgrade_title' => 'Смена тарифа',
     'services.username' => 'Имя пользователя',
     'ssl' => [

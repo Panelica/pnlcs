@@ -61,6 +61,23 @@ Panelica applies a plan's limits to what is created, not to what exists: a
 smaller plan removes nothing, and the account's apps share the smaller plan's
 CPU and memory. Staff can still change a service's product on its admin page.
 
+**Configurable options follow the move.** An option the new package sells, or
+sells under the same name (plans that price their options by plan each have
+their own "Remote copy"), is carried over at the new package's price; a choice
+the new package has no match for is left out. When the new package has options
+of its own, the page shows them under it, with the service's present choices
+selected, and the customer decides which to keep. The price of the change and
+the new recurring amount count the options chosen. The selection is kept on
+the upgrade and applied before the module is told, so what the server provides
+follows what the service sells.
+
+**A downgrade the server refuses changes nothing.** A move that costs nothing
+happens at once; when the service is on a server and its module refuses the
+package change (what the account holds does not fit the smaller package), the
+service keeps its product, price and options, and the customer is told why. A
+paid upgrade is applied as before, even if the module call fails, since the
+customer has paid.
+
 ## Reliable provisioning
 
 PNLCS only marks a service **Active** *after* the module confirms the account

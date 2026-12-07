@@ -31,6 +31,8 @@ use Illuminate\Support\HtmlString;
  *   accountOnServer(Service): ?bool       whether the account still exists on the server
  *                                         (null: it cannot tell, e.g. the server did not answer)
  *   emailMergeFields(Service): array      extra {fields} for the service's mail
+ *   optionRemovalWarnings(Service): array  what giving up an option the service has would lose for good,
+ *                                         shown where the customer chooses options again (a plan change)
  *
  * A function named in customFunctions() or clientFunctions() takes the service
  * and answers like any module action: ['success' => bool, 'message' => string].
@@ -192,6 +194,21 @@ final class ModuleScreens
 
         return is_array($fields)
             ? array_map(fn ($value) => (string) $value, array_filter($fields, fn ($value) => is_scalar($value)))
+            : [];
+    }
+
+    /**
+     * What the customer would lose for good by giving up an option the
+     * service has now, in the module's words.
+     *
+     * @return list<string>
+     */
+    public function optionRemovalWarnings(): array
+    {
+        $warnings = $this->ask('optionRemovalWarnings', [], [$this->service]);
+
+        return is_array($warnings)
+            ? array_values(array_filter(array_map(fn ($line) => is_scalar($line) ? trim((string) $line) : '', $warnings), fn ($line) => $line !== ''))
             : [];
     }
 
