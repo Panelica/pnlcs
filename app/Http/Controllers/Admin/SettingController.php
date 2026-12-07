@@ -105,6 +105,7 @@ class SettingController extends Controller
         'WhatsappVerifyEnabled', 'WhatsappBusinessNumber', 'WhatsappAppSecret', 'WhatsappWebhookVerifyToken',
         'ProformaEnabled', 'ProformaOrdersOnly', 'ProformaNumberFormat', 'HidePaidProformas', 'ProformaCombinedPaidEmail',
         'LateFeeAmount', 'LateFeeMinDays', 'LateFeeType',
+        'CreditNoteOnRefund',
         'MailEnabled', 'MailType', 'MaintenanceMode', 'PhoneNumber',
         'SMTPHost', 'SMTPPassword', 'SMTPPort', 'SMTPSecurity', 'SMTPUsername',
         'PrivacyUrl', 'SystemEmailAddress', 'TaxID', 'Timezone', 'TOSUrl',

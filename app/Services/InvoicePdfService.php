@@ -344,7 +344,7 @@ class InvoicePdfService
             'client_email' => $buyer('email'),
 
             'invoice_number' => (string) ($invoice->invoice_num ?? $invoice->id),
-            'invoice_type' => $invoice->isProforma() ? __('pdf.proforma') : __('pdf.invoice'),
+            'invoice_type' => __('pdf.'.$invoice->documentKind()),
             'is_proforma' => $invoice->isProforma() ? '1' : '',
             'invoice_date' => $invoice->date?->format(date_fmt()) ?? '',
             'due_date' => $invoice->due_date?->format(date_fmt()) ?? '',

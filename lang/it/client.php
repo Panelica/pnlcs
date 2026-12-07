@@ -726,6 +726,7 @@ return [
     'invoices.invoice_details' => 'Dettagli fattura',
     'invoices.invoice_prefix' => 'Fattura n. :id',
     'invoices.proforma_prefix' => 'Proforma n. :id',
+    'invoices.credit_note_prefix' => 'Nota di credito n. :id',
     'invoices.issued' => 'Emessa',
     'invoices.network_error' => 'Errore di rete:',
     'invoices.network_error_only' => 'Non siamo riusciti a raggiungere il provider di pagamento. Controlla la connessione e riprova.',

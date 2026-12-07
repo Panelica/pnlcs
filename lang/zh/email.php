@@ -130,6 +130,13 @@ return [
         'check_details' => '首次登录时，请核对您的开票信息：公司名称、地址和税号。这些信息会出现在每张发票上，信息有误的发票可能会被拒收。',
         'questions' => '如有任何问题，直接回复此邮件即可。',
     ],
+    'credit_note' => [
+        'attached' => '贷项通知单已作为 PDF 附在本邮件中。',
+        'issued' => '我们已针对 :date 开具的发票 :invoice 就退还给您的金额开具了贷项通知单。',
+        'number' => '贷项通知单编号',
+        'subject' => '贷项通知单 #:number',
+        'view' => '查看贷项通知单',
+    ],
     'renewal_notice' => [
         'subject' => ':account：我们将于 :date 开票的续费项目 - :company',
         'intro' => '以下服务和域名即将续费。我们将于 :date 开具发票。',

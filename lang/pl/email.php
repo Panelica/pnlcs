@@ -131,6 +131,13 @@ return [
         'check_details' => 'Przy pierwszym logowaniu sprawdź dane do faktury: nazwę firmy, adres i numery podatkowe. Trafiają na każdą fakturę, a faktura z błędnymi danymi może zostać odrzucona.',
         'questions' => 'W razie pytań po prostu odpowiedz na tę wiadomość.',
     ],
+    'credit_note' => [
+        'attached' => 'Faktura korygująca jest załączona do tej wiadomości w formacie PDF.',
+        'issued' => 'Wystawiliśmy fakturę korygującą do faktury :invoice z dnia :date na kwotę, którą Ci zwracamy.',
+        'number' => 'Numer faktury korygującej',
+        'subject' => 'Faktura korygująca nr :number',
+        'view' => 'Zobacz fakturę korygującą',
+    ],
     'renewal_notice' => [
         'subject' => ':account: odnowienia, które zafakturujemy :date - :company',
         'intro' => 'Te usługi i domeny zbliżają się do odnowienia. Zafakturujemy je :date.',

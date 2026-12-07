@@ -6,6 +6,7 @@ use App\Enums\InvoiceStatus;
 use App\Events\InvoicePaid;
 use App\Models\Credit;
 use App\Models\Invoice;
+use App\Models\Setting;
 use App\Models\Transaction;
 use App\Services\Module\ModuleRegistry;
 use Illuminate\Database\Eloquent\Builder;
@@ -421,6 +422,18 @@ class PaymentService
             ]);
         });
 
+        // The fiscal side of the refund, where the operator asks for it: a
+        // credit note against the invoice. It never undoes a refund already
+        // made; a failure is logged.
+        $creditNote = null;
+        if (Setting::get('CreditNoteOnRefund', '0') === '1') {
+            try {
+                $creditNote = app(InvoiceService::class)->createCreditNote($invoice->fresh(), $amount, $options['reason'] ?? null);
+            } catch (\Throwable $e) {
+                Log::error('PaymentService: the credit note for a refund could not be issued', ['invoice_id' => $invoice->id, 'amount' => $amount, 'error' => $e->getMessage()]);
+            }
+        }
+
         run_hook('RefundIssued', [
             'invoice' => $invoice->fresh(),
             'amount' => $amount,
@@ -432,7 +445,9 @@ class PaymentService
 
         return [
             'success' => true,
-            'message' => __('admin.invoices.refund_done', ['amount' => number_format($amount, 2)]),
+            'message' => __('admin.invoices.refund_done', ['amount' => number_format($amount, 2)])
+                .($creditNote ? ' '.__('admin.invoices.credit_note').' '.$creditNote->invoice_num.'.' : ''),
+            'credit_note' => $creditNote,
             'amount' => $amount,
             'status' => $invoice->fresh()->status,
         ];

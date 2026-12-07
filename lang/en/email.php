@@ -131,6 +131,13 @@ return [
         'check_details' => 'When you first sign in, check your billing details: company name, address and tax numbers. They go on every invoice, and an invoice with wrong details can be rejected.',
         'questions' => 'If you have any questions, just reply to this email.',
     ],
+    'credit_note' => [
+        'attached' => 'The credit note is attached to this email as a PDF.',
+        'issued' => 'We have issued a credit note for invoice :invoice of :date, for the amount returned to you.',
+        'number' => 'Credit note number',
+        'subject' => 'Credit note :number',
+        'view' => 'View the credit note',
+    ],
     'renewal_notice' => [
         'subject' => ':account: renewals we will invoice on :date - :company',
         'intro' => 'These services and domains are coming up for renewal. We will invoice them on :date.',

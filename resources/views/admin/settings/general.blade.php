@@ -731,6 +731,11 @@
                 </label>
                 <div style="font-size:12px;color:#777;margin-top:4px;">{{ __('admin.settings.proforma_combined_paid_email_hint') }}</div>
             </div>
+            <label style="font-size:13px;display:flex;align-items:center;gap:6px;cursor:pointer;margin-top:14px;font-weight:600;">
+                <input type="hidden" name="CreditNoteOnRefund" value="0"><input type="checkbox" name="CreditNoteOnRefund" value="1" {{ ($settings['CreditNoteOnRefund'] ?? '0') == '1' ? 'checked' : '' }}>
+                {{ __('admin.settings.credit_note_on_refund') }}
+            </label>
+            <div style="font-size:12px;color:#777;margin-top:4px;">{{ __('admin.settings.credit_note_on_refund_hint') }}</div>
 
             <div style="margin-top:16px;padding-top:16px;border-top:1px solid #eee;">
                 <div style="font-size:13px;font-weight:600;margin-bottom:10px;">{{ __('admin.settings.invoice_template_languages') }}</div>

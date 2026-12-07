@@ -29,6 +29,10 @@ return [
         'subject' => 'Faktura #{invoice_num} - otrzymano płatność - {CompanyName}',
         'message' => "Szanowny {client_name},\n\nDziękujemy za płatność.\n\nFaktura: #{invoice_num}\nKwota: {invoice_total}\n\n{CompanyName}",
     ],
+    'Credit Note' => [
+        'subject' => 'Faktura korygująca nr {credit_note_num}',
+        'message' => "Szanowny {client_name},\n\nWystawiliśmy fakturę korygującą do faktury {invoice_num} z dnia {invoice_date} na kwotę, którą Ci zwracamy.\n\nNumer faktury korygującej: {credit_note_num}\nKwota: {credit_note_total}\n\nFaktura korygująca jest załączona do tej wiadomości w formacie PDF.\n\n{CompanyName}",
+    ],
     'Invoice Reminder' => [
         'subject' => 'Przypomnienie o fakturze #{invoice_num} - {CompanyName}',
         'message' => "Szanowny {client_name},\n\nTo przypomnienie, że faktura #{invoice_num} na kwotę {invoice_total} ma termin płatności {invoice_due_date}.\n\n{CompanyName}",

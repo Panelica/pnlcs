@@ -1,9 +1,9 @@
 @extends('admin.layouts.app')
-@section('title', __($invoice->isProforma() ? 'admin.search.proforma_title' : 'admin.search.invoice_title', ['num' => $invoice->invoice_num ?: __('admin.invoices.draft_number')]))
+@section('title', __('admin.search.'.$invoice->documentKind().'_title', ['num' => $invoice->invoice_num ?: __('admin.invoices.draft_number')]))
 @section('content')
 
 <div class="page-header" style="display:flex;align-items:center;justify-content:space-between;">
-    <h1>{{ __($invoice->isProforma() ? 'admin.search.proforma_title' : 'admin.search.invoice_title', ['num' => $invoice->invoice_num ?: __('admin.invoices.draft_number')]) }} <span class="badge-{{ strtolower($invoice->status) }}" style="font-size:14px;vertical-align:middle;">{{ invoice_status_label($invoice->status) }}</span></h1>
+    <h1>{{ __('admin.search.'.$invoice->documentKind().'_title', ['num' => $invoice->invoice_num ?: __('admin.invoices.draft_number')]) }} <span class="badge-{{ strtolower($invoice->status) }}" style="font-size:14px;vertical-align:middle;">{{ invoice_status_label($invoice->status) }}</span></h1>
     @php $st = strtolower((string) $invoice->status); @endphp
     <div style="display:flex;gap:6px;align-items:center;">
         @if(in_array($st, ['unpaid', 'overdue', 'partially_paid', 'payment_pending']))
@@ -320,6 +320,12 @@
             <div class="panel-body">
                 <table style="width:100%;font-size:13px;border-collapse:collapse;">
                     <tr><td style="padding:4px 0;color:#777;width:45%;">{{ __('admin.invoices.invoice_hash') }}</td><td style="padding:4px 0;font-family:monospace;font-weight:600;">{{ $invoice->invoice_num }}</td></tr>
+                    @if($invoice->creditedInvoice)
+                    <tr><td style="padding:4px 0;color:#777;">{{ __('admin.invoices.credited_invoice') }}</td><td style="padding:4px 0;"><a href="{{ route('admin.invoices.show', $invoice->creditedInvoice) }}" style="color:#337ab7;font-family:monospace;">{{ $invoice->creditedInvoice->invoice_num }}</a></td></tr>
+                    @endif
+                    @foreach($invoice->creditNotes as $creditNote)
+                    <tr><td style="padding:4px 0;color:#777;">{{ __('admin.invoices.credit_note') }}</td><td style="padding:4px 0;"><a href="{{ route('admin.invoices.show', $creditNote) }}" style="color:#337ab7;font-family:monospace;">{{ $creditNote->invoice_num }}</a> · {{ money_fmt($creditNote->total) }}</td></tr>
+                    @endforeach
                     @if($invoice->sourceInvoice)
                     <tr><td style="padding:4px 0;color:#777;">{{ __('admin.invoices.source_proforma') }}</td><td style="padding:4px 0;"><a href="{{ route('admin.invoices.show', $invoice->sourceInvoice) }}" style="color:#337ab7;font-family:monospace;">{{ $invoice->sourceInvoice->invoice_num }}</a></td></tr>
                     @endif

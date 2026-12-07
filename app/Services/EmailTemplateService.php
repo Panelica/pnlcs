@@ -52,6 +52,7 @@ class EmailTemplateService
         'ServiceUnsuspensionMail' => 'Service Unsuspension',
         'ServiceWelcomeMail' => 'Service Welcome Email',
         'CreditCardExpiryMail' => 'Credit Card Expiry Notice',
+        'CreditNoteMail' => 'Credit Note',
         'LoginEmailChangedMail' => 'Login Email Changed',
         'NewDeviceLoginMail' => 'New Device Sign-in',
         'PaymentNotificationRejectedMail' => 'Payment Notification Rejected',
@@ -104,7 +105,7 @@ class EmailTemplateService
     /** The client an email is about, taken from whatever the mailable carries. */
     public function clientFrom(array $data): ?Client
     {
-        foreach (['invoice', 'service', 'order', 'domain', 'ticket', 'client'] as $property) {
+        foreach (['invoice', 'creditNote', 'service', 'order', 'domain', 'ticket', 'client'] as $property) {
             $model = $data[$property] ?? null;
 
             if (! is_object($model)) {
@@ -164,7 +165,7 @@ class EmailTemplateService
 
         $client = null;
 
-        foreach (['invoice', 'service', 'order', 'domain', 'ticket', 'client'] as $property) {
+        foreach (['invoice', 'creditNote', 'service', 'order', 'domain', 'ticket', 'client'] as $property) {
             $model = $data[$property] ?? null;
 
             if (! is_object($model)) {
@@ -176,6 +177,13 @@ class EmailTemplateService
                     'invoice_num' => $model->invoice_num ?? $model->id,
                     'invoice_total' => number_format((float) $model->total, 2),
                     'invoice_due_date' => $model->due_date?->format(date_fmt()) ?? '',
+                    'invoice_date' => $model->date?->format(date_fmt()) ?? '',
+                ],
+                // The credit note travels beside the invoice it credits, so a
+                // template can name both.
+                'creditNote' => $vars += [
+                    'credit_note_num' => $model->invoice_num ?? $model->id,
+                    'credit_note_total' => number_format(abs((float) $model->total), 2),
                 ],
                 'service' => $vars += [
                     'service_domain' => $model->domain ?? '',

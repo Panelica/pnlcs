@@ -37,6 +37,10 @@ return [
         'subject' => 'Zahlung für Rechnung #{invoice_num} erhalten – {CompanyName}',
         'message' => "Guten Tag {client_name},\n\nVielen Dank für Ihre Zahlung!\n\nRechnung: #{invoice_num}\nBetrag: {invoice_total}\n\nWir haben Ihre Zahlung erhalten.\n\nMit freundlichen Grüßen\nIhr {CompanyName}-Team",
     ],
+    'Credit Note' => [
+        'subject' => 'Gutschrift Nr. {credit_note_num}',
+        'message' => "Guten Tag {client_name},\n\nWir haben zur Rechnung {invoice_num} vom {invoice_date} eine Gutschrift über den erstatteten Betrag ausgestellt.\n\nNummer der Gutschrift: {credit_note_num}\nBetrag: {credit_note_total}\n\nDie Gutschrift ist dieser E-Mail als PDF beigefügt.\n\nMit freundlichen Grüßen\nIhr {CompanyName}-Team",
+    ],
     'Invoice Reminder' => [
         'subject' => 'Zahlungserinnerung: Rechnung #{invoice_num} – {CompanyName}',
         'message' => "Guten Tag {client_name},\n\nDies ist eine Erinnerung, dass die Rechnung #{invoice_num} über {invoice_total} am {invoice_due_date} fällig ist.\n\nFalls Sie bereits bezahlt haben, betrachten Sie diese Nachricht bitte als gegenstandslos.\n\nMit freundlichen Grüßen\nIhr {CompanyName}-Team",

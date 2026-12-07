@@ -125,3 +125,14 @@ stored card.
 A paid invoice can be refunded, fully or in part, from its page in the admin
 area. Gateway payments go back through the gateway; bank transfers are
 refunded outside PNLCS and recorded.
+
+With **Issue a credit note on refund** on (**Setup → General Settings**,
+`CreditNoteOnRefund`, off by default), a refund on a numbered VAT invoice also
+issues its credit note: an invoice in the same series with the invoice's lines
+in the negative (each in proportion for a partial refund), paid as it is
+issued, naming the invoice it credits in its notes and linked to it on both
+admin pages. The credit notes on one invoice never add up to more than the
+invoice. A refund on a paid proforma credits the VAT invoice issued from it;
+a proforma with no VAT invoice gets none. The customer receives the credit
+note by email as a PDF, through the **Credit Note** email template. If the
+credit note cannot be issued, the refund still stands and the error is logged.
