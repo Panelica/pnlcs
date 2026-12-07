@@ -69,7 +69,7 @@ class InvoiceGenerationService
         // invoiced, which the paid-domain guard below looks back over.
         [$cutoff, $daysAhead] = $this->billingWindow();
 
-        ['services' => $services, 'addons' => $addons, 'domains' => $domains, 'charges' => $charges] = $this->dueItems($cutoff, $daysAhead);
+        ['services' => $services, 'addons' => $addons, 'domains' => $domains, 'charges' => $charges] = $this->dueItems($cutoff, $daysAhead, $clientId);
 
         $grouped = $services->groupBy('client_id');
         $groupedAddons = $addons->groupBy('client_id');
@@ -129,9 +129,12 @@ class InvoiceGenerationService
      * question for the next billing day, so the list a customer is sent is the
      * list they are invoiced for.
      *
+     * With a client id only that client's items are looked at, for a run staff
+     * started for one customer; everything else about the question is the same.
+     *
      * @return array{services: Collection<int, Service>, addons: Collection<int, ServiceAddon>, domains: Collection<int, Domain>, charges: Collection<int, BillableItem>}
      */
-    public function dueItems(Carbon $cutoff, int $daysAhead): array
+    public function dueItems(Carbon $cutoff, int $daysAhead, ?int $clientId = null): array
     {
         // Only active services that are due for renewal and not already
         // invoiced. The dedup guard used to be missing entirely despite what
