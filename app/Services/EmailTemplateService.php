@@ -45,6 +45,7 @@ class EmailTemplateService
         'OrderConfirmationMail' => 'Order Confirmation',
         'PasswordResetMail' => 'Password Reset Confirmation',
         'PaymentReminderMail' => 'Invoice Reminder',
+        'RenewalNoticeMail' => 'Renewal Notice',
         'ServiceSuspensionMail' => 'Service Suspension',
         'ServiceTerminationMail' => 'Service Termination',
         'ServiceTerminationNoticeMail' => 'Service Termination Notice',
@@ -286,6 +287,13 @@ class EmailTemplateService
             // how many days it works for.
             'inviteUrl' => 'invite_url',
             'validDays' => 'invite_days',
+            // The renewal notice: the billing day, the last day to cancel, whose
+            // renewals they are, and the list as plain text for a template the
+            // operator rewrote.
+            'billingDate' => 'billing_date',
+            'deadline' => 'cancel_by',
+            'renewalList' => 'renewal_list',
+            'accountName' => 'account_name',
         ] as $property => $name) {
             $value = $data[$property] ?? null;
 

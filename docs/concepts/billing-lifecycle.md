@@ -35,6 +35,27 @@ Between billing days PNLCS raises only what would otherwise be invoiced late:
 a renewal due before the next billing day that was not there on the last one,
 such as a service ordered since. It is invoiced at the usual lead, no earlier.
 
+**Billing day reaches ahead (months)** counts in whole calendar months instead
+of days, since months are not all the same length: with the 1st and 1 month,
+the invoice raised on 1 February covers everything due up to 31 March.
+
+### Renewal notice
+
+Set **Renewal notice day** (1–28, with a consolidated billing day) to email
+each customer, on that day of the month, the list of what the next billing day
+will invoice them for: each service, addon and domain with its renewal date
+and amount, and the total with the tax the invoice will add. The customer has
+until the day before the billing day to cancel a service or switch a domain's
+automatic renewal off; what they keep needs nothing from them. The list comes
+from the same query the billing run uses, so it is what they are invoiced for,
+less what they cancel in between.
+
+The notice goes out once a month (`pnlcs:renewal-notice`, daily at 09:30, does
+nothing on other days). `php artisan pnlcs:renewal-notice --dry-run` prints
+what it would send, on any day. The wording is the **Renewal Notice** email
+template, with `{billing_date}`, `{cancel_by}`, `{account_name}` and
+`{renewal_list}`.
+
 ## Payment reminders
 
 As the due date approaches and passes, the customer receives **reminder
