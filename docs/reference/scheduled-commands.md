@@ -18,6 +18,7 @@ Times are the server's time zone.
 
 | Command | When | What it does |
 |---|---|---|
+| `pnlcs:included-domains` | daily 05:50 | Renews at the registrar the domains a product renews free (14 days before they are due), and gives a domain its list price back once its service no longer qualifies |
 | `pnlcs:generate-invoices` | daily 06:00 | Raises renewal invoices for services, addons and domains coming due |
 | `pnlcs:mark-overdue` | daily 06:30 | Marks unpaid invoices past their due date as overdue |
 | `pnlcs:auto-charge` | daily 06:45 | Charges stored cards for due invoices; does nothing until **Automatic Payment** is switched on (**Setup → General Settings**) |

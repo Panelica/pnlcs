@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Casts\EncryptedValue;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Domain extends Model
 {
@@ -18,7 +19,7 @@ class Domain extends Model
      */
     protected $hidden = ['epp_code'];
 
-    protected $fillable = ['client_id', 'order_id', 'type', 'domain', 'epp_code', 'registrar', 'registrar_contact_id', 'registration_period', 'registration_date', 'expiry_date', 'next_due_date', 'status', 'dns_management', 'email_forwarding', 'id_protection', 'is_premium', 'payment_method', 'first_payment_amount', 'recurring_amount', 'nameservers', 'notes', 'last_sync_at', 'last_sync_status', 'renewal_reminder_stage', 'renewal_reminder_sent_at'];
+    protected $fillable = ['client_id', 'order_id', 'included_with_service_id', 'type', 'domain', 'epp_code', 'registrar', 'registrar_contact_id', 'registration_period', 'registration_date', 'expiry_date', 'next_due_date', 'status', 'dns_management', 'email_forwarding', 'id_protection', 'is_premium', 'payment_method', 'first_payment_amount', 'recurring_amount', 'nameservers', 'notes', 'last_sync_at', 'last_sync_status', 'renewal_reminder_stage', 'renewal_reminder_sent_at'];
 
     protected function casts(): array
     {
@@ -108,5 +109,15 @@ class Domain extends Model
     public function order()
     {
         return $this->belongsTo(Order::class);
+    }
+
+    /**
+     * The service this domain renews free with, while it does.
+     *
+     * @return BelongsTo<Service, $this>
+     */
+    public function includedWith(): BelongsTo
+    {
+        return $this->belongsTo(Service::class, 'included_with_service_id');
     }
 }

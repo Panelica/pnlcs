@@ -179,6 +179,7 @@
         <div class="card-body" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
             <label style="font-weight:400;display:flex;gap:6px;align-items:center;"><input type="checkbox" name="show_domain_options" value="1" @checked(old('show_domain_options', $product->show_domain_options))> {{ __('admin.products.show_domain_options') }}</label>
             <label style="font-weight:400;display:flex;gap:6px;align-items:center;"><input type="checkbox" name="free_domain" value="1" @checked(old('free_domain', $product->free_domain))> {{ __('admin.products.free_domain') }}</label>
+            <label style="font-weight:400;display:flex;gap:6px;align-items:center;"><input type="checkbox" name="free_domain_renewals" value="1" @checked(old('free_domain_renewals', $product->free_domain_renewals))> {{ __('admin.products.free_domain_renewals') }}</label>
             <div class="form-group" style="margin:0;"><label class="form-label" for="fd-tlds">{{ __('admin.products.free_domain_tlds') }}</label><input type="text" id="fd-tlds" name="free_domain_tlds" value="{{ old('free_domain_tlds', implode(', ', $product->freeDomainTlds())) }}" class="form-control"></div>
             <div class="form-group" style="margin:0;"><label class="form-label">{{ __('admin.products.free_domain_cycles') }}</label>
                 @php($fdChosen = (array) old('free_domain_cycles', $product->freeDomainCycles()))
@@ -189,7 +190,7 @@
                 </div>
             </div>
         </div>
-        <p style="font-size:12px;color:#777;margin:0 15px 12px;">{{ __('admin.products.free_domain_hint') }}</p>
+        <p style="font-size:12px;color:#777;margin:0 15px 12px;">{{ __('admin.products.free_domain_hint') }} {{ __('admin.products.free_domain_renewals_hint') }}</p>
     </div>
 
     <div style="display:flex;gap:8px;">

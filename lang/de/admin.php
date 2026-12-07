@@ -216,6 +216,8 @@ return [
     'products.free_domain_tlds' => 'Kostenlos für diese Endungen',
     'products.free_domain_cycles' => 'Bei diesen Abrechnungszeiträumen',
     'products.free_domain_hint' => 'Das erste Jahr einer mit diesem Produkt registrierten oder transferierten Domain ist kostenlos; sie verlängert sich zum normalen Preis. Ohne markierten Zeitraum gilt es für alle.',
+    'products.free_domain_renewals' => 'Auch Verlängerungen kostenlos, solange der Dienst auf einem dieser Zyklen bleibt',
+    'products.free_domain_renewals_hint' => 'Mit kostenlosen Verlängerungen wird die Domain kostenlos verlängert, solange der Dienst auf einem der angehakten Zyklen aktiv ist: eine tägliche Aufgabe verlängert sie 14 Tage vor Fälligkeit beim Registrar und setzt ab der nächsten Verlängerung den Listenpreis, sobald der Dienst endet oder auf einen anderen Zyklus wechselt.',
     'products.server_module_none' => 'Keine – auf einem Server wird nichts erstellt',
     'products.server_module_hint' => 'Welches Panel erstellt das Konto, wenn dieses Produkt gekauft wird?',
     'products.server_group' => 'Servergruppe',

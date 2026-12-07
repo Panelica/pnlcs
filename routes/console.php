@@ -8,6 +8,9 @@ use Illuminate\Support\Facades\Schedule;
 // a connection error in the log every minute.
 Schedule::command('queue:work --stop-when-empty --max-time=55 --sleep=3 --tries=3')->everyMinute()->withoutOverlapping();
 
+// Domains that renew free with a product: renewed at the registrar, or given
+// back their price before the invoice run once the service no longer qualifies.
+Schedule::command('pnlcs:included-domains')->daily()->at('05:50')->withoutOverlapping(30);
 Schedule::command('pnlcs:generate-invoices')->daily()->at('06:00');
 Schedule::command('pnlcs:mark-overdue')->daily()->at('06:30');
 // Collect with stored cards before anything punishes the customer for not
