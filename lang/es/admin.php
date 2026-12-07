@@ -2032,6 +2032,8 @@ return [
 	'notifications.webhook_url' => 'URL de webhook',
 	'open' => 'Abierto',
 	'orders' => [
+		'refund_due' => 'Este pedido se canceló después de pagarse: :amount de la factura :invoice deben devolverse al cliente.',
+		'refund_due_open' => 'Abrir la factura para reembolsar',
 		'new_title' => 'Nueva orden',
 		'new_client' => 'Cliente',
 		'new_product' => 'Producto',

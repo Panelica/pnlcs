@@ -689,6 +689,11 @@ class OrderService
             return $order->fresh();
         });
 
+        // Paid in full and now not happening: the money goes back, and it is
+        // staff who send it (a gateway refund or a bank transfer, from the
+        // invoice page). They are told here so it is not forgotten.
+        $this->notifyRefundDue($order);
+
         // A refusal is queued for retry by ProvisioningService; the service
         // keeps its status until the panel has actually let go of the account.
         foreach ($live as $service) {
@@ -705,6 +710,52 @@ class OrderService
         }
 
         return $order->fresh();
+    }
+
+    /** Tell staff that a cancelled order was paid and what is owed back. */
+    private function notifyRefundDue(Order $order): void
+    {
+        $due = $order->refundDue();
+        if ($due <= 0.009) {
+            return;
+        }
+
+        $invoice = $order->invoice;
+        $subject = 'REFUND DUE - order #'.$order->order_num.' was cancelled after it was paid';
+        $lines = [
+            'The order was cancelled and its invoice is paid: what the customer paid has to be returned.',
+            'Refund it from the invoice page (through the gateway, or record a bank transfer made by hand).',
+            '',
+            'Order   : #'.$order->order_num,
+            'Invoice : '.($invoice->invoice_num ?: '#'.$invoice->id),
+            'Client  : '.($order->client_id ?? '-'),
+            'Paid    : '.number_format($due, 2, '.', '').' '.$order->currencyCode(),
+            'Invoice page: '.route('admin.invoices.show', $invoice),
+        ];
+
+        try {
+            app(NotificationService::class)->dispatch('order.refund_due', [
+                'event_type' => 'order.refund_due',
+                'subject' => $subject,
+                'message' => implode("\n", $lines),
+                'order_id' => $order->id,
+                'order_num' => $order->order_num,
+            ]);
+        } catch (\Throwable $e) {
+            Log::error('A refund due could not be announced', ['order_id' => $order->id, 'error' => $e->getMessage()]);
+        }
+
+        try {
+            $adminEmail = Setting::get('Email', null);
+
+            if ($adminEmail) {
+                Mail::raw(implode("\n", $lines), function ($m) use ($adminEmail, $subject) {
+                    $m->to($adminEmail)->subject($subject);
+                });
+            }
+        } catch (\Throwable $e) {
+            Log::error('A refund due email could not be sent', ['order_id' => $order->id, 'error' => $e->getMessage()]);
+        }
     }
 
     /**

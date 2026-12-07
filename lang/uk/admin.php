@@ -2006,6 +2006,8 @@ return [
     'notifications.webhook_url' => 'URL вебхука',
     'open' => 'Відкрити',
     'orders' => [
+        'refund_due' => 'Це замовлення скасовано після оплати: :amount за рахунком :invoice потрібно повернути клієнту.',
+        'refund_due_open' => 'Відкрити рахунок для повернення',
         'new_title' => 'Нове замовлення',
         'new_client' => 'Клієнт',
         'new_product' => 'Продукт',

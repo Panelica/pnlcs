@@ -2216,6 +2216,8 @@ return [
     'notifications.webhook_url' => 'Webhook-URL',
     'open' => 'Offen',
     'orders' => [
+        'refund_due' => 'Diese Bestellung wurde nach der Zahlung storniert: :amount aus Rechnung :invoice sind dem Kunden zu erstatten.',
+        'refund_due_open' => 'Rechnung öffnen und erstatten',
         'new_title' => 'Neue Bestellung',
         'new_client' => 'Kunde',
         'new_product' => 'Produkt',

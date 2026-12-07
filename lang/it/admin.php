@@ -2034,6 +2034,8 @@ return [
     'notifications.webhook_url' => 'URL webhook',
     'open' => 'Aperto',
     'orders' => [
+        'refund_due' => 'Questo ordine è stato annullato dopo il pagamento: :amount sulla fattura :invoice vanno restituiti al cliente.',
+        'refund_due_open' => 'Apri la fattura per rimborsare',
         'new_title' => 'Nuovo ordine',
         'new_client' => 'Cliente',
         'new_product' => 'Prodotto',
