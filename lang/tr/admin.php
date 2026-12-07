@@ -2926,6 +2926,8 @@ return [
         'proforma_number_format' => 'Proforma numaralandırma düzeni',
         'proforma_number_last' => 'Son proforma',
         'proforma_enabled' => 'Proforma düzenini etkinleştir',
+        'proforma_orders_only' => 'Proforma yalnızca yeni siparişler için',
+        'proforma_orders_only_hint' => 'Siparişler ve bakiye yüklemeleri proforma oluşturur; yenilemeler, plan değişiklikleri ve personelin yazdığı faturalar hemen KDV faturası olarak kesilir.',
         'appearance' => 'Görünüm',
         'appearance_settings' => 'Görünüm Ayarları',
         'change_password' => 'Parolayı değiştir',

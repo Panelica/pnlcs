@@ -2770,6 +2770,8 @@ return [
 		'homepage_builder' => 'Creador de páginas de inicio',
 		'invoice_number_format' => 'Esquema de numeración de facturas',
 		'proforma_enabled' => 'Habilitar esquema Proforma',
+		'proforma_orders_only' => 'Proforma solo para pedidos nuevos',
+		'proforma_orders_only_hint' => 'Los pedidos y las recargas generan una proforma; las renovaciones, los cambios de plan y las facturas creadas por el personal son facturas con IVA emitidas de inmediato.',
 		'proforma_number_format' => 'Esquema de numeración proforma',
 		'proforma_number_last' => 'Última proforma',
 		'hide_paid_proformas' => 'Ocultar formularios pagados',

@@ -2787,6 +2787,8 @@ return [
         'homepage_builder' => 'Costruttore home page',
         'invoice_number_format' => 'Schema di numerazione delle fatture',
         'proforma_enabled' => 'Abilita lo schema proforma',
+        'proforma_orders_only' => 'Proforma solo per i nuovi ordini',
+        'proforma_orders_only_hint' => 'Ordini e ricariche nascono come proforma; rinnovi, cambi di piano e fatture scritte dallo staff sono fatture emesse subito.',
         'proforma_number_format' => 'Schema di numerazione delle proforma',
         'proforma_number_last' => 'Ultima proforma',
         'hide_paid_proformas' => 'Nascondi le proforma pagate',

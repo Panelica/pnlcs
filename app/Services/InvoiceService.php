@@ -591,11 +591,32 @@ class InvoiceService
 
     /**
      * The default invoice type for new invoices: proforma when the proforma
-     * scheme is enabled, otherwise VAT.
+     * scheme is enabled (and not limited to new purchases), otherwise VAT.
      */
     public function defaultType(): string
     {
+        return Setting::get('ProformaEnabled', '0') === '1' && ! $this->proformaForOrdersOnly() ? 'proforma' : 'vat';
+    }
+
+    /**
+     * The type of the document a new purchase raises - an order, a top-up:
+     * a proforma whenever the scheme is on. A sale that is called off before
+     * it is paid then leaves no VAT invoice behind to take back.
+     */
+    public function orderType(): string
+    {
         return Setting::get('ProformaEnabled', '0') === '1' ? 'proforma' : 'vat';
+    }
+
+    /**
+     * Whether the proforma scheme covers new purchases only
+     * (ProformaOrdersOnly): renewals, plan changes and the invoices staff
+     * write stay VAT invoices issued at once, the way customers used to
+     * receiving an invoice before paying expect them.
+     */
+    public function proformaForOrdersOnly(): bool
+    {
+        return Setting::get('ProformaOrdersOnly', '0') === '1';
     }
 
     /**

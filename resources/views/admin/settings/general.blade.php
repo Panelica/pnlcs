@@ -697,6 +697,11 @@
                     </div>
                 </div>
                 <label style="font-size:13px;display:flex;align-items:center;gap:6px;cursor:pointer;margin-top:10px;">
+                    <input type="hidden" name="ProformaOrdersOnly" value="0"><input type="checkbox" name="ProformaOrdersOnly" value="1" {{ ($settings['ProformaOrdersOnly'] ?? '0') == '1' ? 'checked' : '' }}>
+                    {{ __('admin.settings.proforma_orders_only') }}
+                </label>
+                <div style="color:#777;font-size:12px;margin:2px 0 0 22px;">{{ __('admin.settings.proforma_orders_only_hint') }}</div>
+                <label style="font-size:13px;display:flex;align-items:center;gap:6px;cursor:pointer;margin-top:10px;">
                     <input type="hidden" name="HidePaidProformas" value="0"><input type="checkbox" name="HidePaidProformas" value="1" {{ ($settings['HidePaidProformas'] ?? '1') == '1' ? 'checked' : '' }}>
                     {{ __('admin.settings.hide_paid_proformas') }}
                 </label>

@@ -3026,6 +3026,8 @@ return [
         'billing_address_required_clients' => '客户自己的表单（注册、结账、个人资料）',
         'billing_address_required_nowhere' => '任何地方都不需要',
         'proforma_enabled' => '启用形式发票方案',
+        'proforma_orders_only' => '仅对新订单使用形式发票',
+        'proforma_orders_only_hint' => '订单和充值生成形式发票；续费、套餐变更以及员工开具的发票直接开具为增值税发票。',
         'proforma_number_format' => '形式发票编号方案',
         'proforma_number_last' => '最后一张形式发票',
         'hide_paid_proformas' => '隐藏已付形式发票',

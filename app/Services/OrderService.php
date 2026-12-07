@@ -234,6 +234,7 @@ class OrderService
 
             // Generate invoice for the order
             $invoice = $this->invoiceService->createInvoice($client, $invoiceItems, [
+                'type' => $this->invoiceService->orderType(),
                 'payment_method' => $paymentMethod,
                 'notes' => "Order #{$orderNum}",
             ]);
