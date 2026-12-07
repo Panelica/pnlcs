@@ -511,6 +511,7 @@ class ProductController extends Controller
         if ($request->boolean('domain_section')) {
             $validated['show_domain_options'] = $request->boolean('show_domain_options');
             $validated['free_domain'] = $request->boolean('free_domain');
+            $validated['free_domain_renewals'] = $request->boolean('free_domain_renewals');
             $validated['free_domain_tlds'] = collect(preg_split('/[\s,]+/', strtolower((string) ($validated['free_domain_tlds'] ?? ''))))
                 ->filter()->map(fn ($tld) => '.'.ltrim($tld, '.'))->unique()->implode(',') ?: null;
             $validated['free_domain_cycles'] = implode(',', (array) ($validated['free_domain_cycles'] ?? [])) ?: null;

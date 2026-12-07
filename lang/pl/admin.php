@@ -216,6 +216,8 @@ return [
     'products.free_domain_tlds' => 'Darmowa dla tych rozszerzeń',
     'products.free_domain_cycles' => 'Przy tych okresach rozliczeniowych',
     'products.free_domain_hint' => 'Pierwszy rok domeny zarejestrowanej lub przeniesionej z tym produktem jest bezpłatny; odnawia się po zwykłej cenie. Bez zaznaczonego okresu dotyczy wszystkich.',
+    'products.free_domain_renewals' => 'Również bezpłatne odnowienia, dopóki usługa pozostaje na jednym z tych cykli',
+    'products.free_domain_renewals_hint' => 'Przy bezpłatnych odnowieniach domena odnawia się za darmo, dopóki usługa jest aktywna na jednym z zaznaczonych cykli: codzienne zadanie odnawia ją u rejestratora 14 dni przed terminem, a gdy usługa się kończy lub przechodzi na inny cykl, od następnego odnowienia przywraca cenę katalogową.',
     'products.server_module_none' => 'Brak — nic nie jest tworzone na serwerze',
     'products.server_module_hint' => 'Który panel tworzy konto, gdy produkt zostanie zakupiony.',
     'products.server_group' => 'Grupa serwerów',

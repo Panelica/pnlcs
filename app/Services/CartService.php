@@ -345,8 +345,9 @@ class CartService
     /**
      * Make the first year of a domain in the cart free, because it was ordered
      * with a product that gives one (Product::givesFreeDomain()). Only the
-     * registration or transfer is free; the renewal stays at its price. Once
-     * per domain line.
+     * registration or transfer is free, unless the product also renews it free
+     * (Product::renewsFreeDomain()): the order then ties the domain to that
+     * service (IncludedDomainsCommand). Once per domain line.
      */
     public function makeDomainFree(Cart $cart, string $domain, int $productId): Cart
     {
@@ -768,6 +769,9 @@ class CartService
                     'amount' => (float) ($item['price'] ?? 0),
                     'renewal_amount' => (float) ($item['renewal_amount'] ?? $item['price'] ?? 0),
                     'id_protection' => ! empty($item['privacy']),
+                    // The product it came free with: with free renewals on,
+                    // they stay free while that service does (IncludedDomainsCommand).
+                    'free_with' => isset($item['free_with']) ? (int) $item['free_with'] : null,
                 ];
 
                 continue;

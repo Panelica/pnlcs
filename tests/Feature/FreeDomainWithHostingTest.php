@@ -11,6 +11,7 @@ use App\Models\InvoiceItem;
 use App\Models\Pricing;
 use App\Models\Product;
 use App\Models\ProductGroup;
+use App\Models\Service;
 use App\Models\User;
 use App\Services\CartService;
 use App\Services\DomainAvailability;
@@ -69,6 +70,19 @@ it('gives the first year free for a listed extension on a listed cycle, and rene
         ->and((float) $domain->recurring_amount)->toBe(14.0);
 });
 
+it('ties the domain to its service and renews it free when the product renews it free too', function () {
+    $fx = fdwFixture(['free_domain_renewals' => true]);
+
+    test()->actingAs($fx['user'])->post(route('client.cart.add'), ['product_id' => $fx['p']->id, 'billing_cycle' => 'annually', 'domain' => 'free-shop.com', 'domain_option' => 'register'])
+        ->assertSessionHasNoErrors();
+
+    $cart = app(CartService::class);
+    $order = $cart->checkout($cart->getOrCreateCart($fx['client']->id), $fx['client']->id, 'banktransfer');
+    $domain = Domain::where('order_id', $order->id)->firstOrFail();
+    expect((float) $domain->recurring_amount)->toBe(0.0)
+        ->and($domain->included_with_service_id)->toBe(Service::where('order_id', $order->id)->value('id'));
+});
+
 it('charges the domain on a cycle or an extension that is not listed', function () {
     $fx = fdwFixture();
     test()->actingAs($fx['user'])->post(route('client.cart.add'), ['product_id' => $fx['p']->id, 'billing_cycle' => 'monthly', 'domain' => 'monthly-shop.com', 'domain_option' => 'register']);
@@ -86,13 +100,13 @@ it('lets staff set it, and turn the domain question off, on the product page', f
 
     test()->actingAs($admin, 'admin')->put(route('admin.products.update', $p), [
         'name' => $p->name, 'group_id' => $p->group_id, 'type' => 'hosting', 'pay_type' => 'recurring',
-        'domain_section' => 1, 'show_domain_options' => 1, 'free_domain' => 1, 'free_domain_tlds' => 'COM, .com.tr', 'free_domain_cycles' => ['annually', 'biennially'],
+        'domain_section' => 1, 'show_domain_options' => 1, 'free_domain' => 1, 'free_domain_tlds' => 'COM, .com.tr', 'free_domain_cycles' => ['annually', 'biennially'], 'free_domain_renewals' => 1,
     ])->assertSessionHasNoErrors();
     $p->refresh();
-    expect($p->free_domain)->toBeTrue()->and($p->freeDomainTlds())->toBe(['.com', '.com.tr'])->and($p->freeDomainCycles())->toBe(['annually', 'biennially']);
+    expect($p->free_domain)->toBeTrue()->and($p->freeDomainTlds())->toBe(['.com', '.com.tr'])->and($p->freeDomainCycles())->toBe(['annually', 'biennially'])->and($p->free_domain_renewals)->toBeTrue();
 
     test()->actingAs($admin, 'admin')->put(route('admin.products.update', $p), [
         'name' => $p->name, 'group_id' => $p->group_id, 'type' => 'hosting', 'pay_type' => 'recurring', 'domain_section' => 1,
     ])->assertSessionHasNoErrors();
-    expect($p->fresh()->show_domain_options)->toBeFalsy()->and($p->fresh()->free_domain)->toBeFalse();
+    expect($p->fresh()->show_domain_options)->toBeFalsy()->and($p->fresh()->free_domain)->toBeFalse()->and($p->fresh()->free_domain_renewals)->toBeFalse();
 });

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Console\Commands\IncludedDomainsCommand;
 use App\Enums\DomainStatus;
 use App\Enums\InvoiceStatus;
 use App\Enums\OrderStatus;
@@ -98,12 +99,18 @@ class OrderService
             ] + $this->termsAcceptance());
 
             $invoiceItems = [];
+            // Domains ordered free with a product that renews them free, to be
+            // tied to the service that product becomes once every line exists.
+            $includedDomains = [];
 
             foreach ($items as $item) {
                 $type = strtolower($item['type'] ?? 'service');
 
                 if ($type === 'domain') {
                     $domain = $this->createDomainForOrder($order, $client, $item);
+                    if (! empty($item['free_with'])) {
+                        $includedDomains[] = [$domain, (int) $item['free_with']];
+                    }
                     $action = strtolower((string) ($item['domain_type'] ?? 'register')) === 'transfer'
                         ? 'transfer'
                         : 'register';
@@ -231,6 +238,7 @@ class OrderService
                     }
                 }
             }
+            $this->tieIncludedDomains($order, $includedDomains);
 
             // Generate invoice for the order
             $invoice = $this->invoiceService->createInvoice($client, $invoiceItems, [
@@ -1349,6 +1357,26 @@ class OrderService
         $default = (string) Setting::get('default_registrar', '');
 
         return $default !== '' && strtolower($default) !== 'manual' ? $default : null;
+    }
+
+    /**
+     * A domain ordered free with a product that renews it free stays free
+     * while that service is active on a qualifying cycle (IncludedDomainsCommand):
+     * tie it to the service of that product in this order, the one for the
+     * same name first, and make its renewal cost nothing for now.
+     *
+     * @param  list<array{0: Domain, 1: int}>  $includedDomains
+     */
+    private function tieIncludedDomains(Order $order, array $includedDomains): void
+    {
+        foreach ($includedDomains as [$domain, $productId]) {
+            $service = Service::where('order_id', $order->id)->where('product_id', $productId)
+                ->orderByRaw('domain = ? desc', [$domain->domain])->orderBy('id')->first();
+
+            if ($service && IncludedDomainsCommand::stillIncluded($domain, $service)) {
+                $domain->update(['included_with_service_id' => $service->id, 'recurring_amount' => 0]);
+            }
+        }
     }
 
     private function createDomainForOrder(Order $order, Client $client, array $item): Domain

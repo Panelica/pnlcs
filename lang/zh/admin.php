@@ -216,6 +216,8 @@ return [
     'products.free_domain_tlds' => '以下后缀免费',
     'products.free_domain_cycles' => '适用的计费周期',
     'products.free_domain_hint' => '随此产品注册或转入的域名首年免费，续费按正常价格。未勾选周期表示所有周期均适用。',
+    'products.free_domain_renewals' => '续费也免费（服务保持在以下周期之一时）',
+    'products.free_domain_renewals_hint' => '启用续费免费后，只要服务在勾选的周期之一上保持有效，域名即可免费续费：每日任务会在到期前 14 天向注册商续费；服务结束或改为其他周期后，从下一次续费起恢复标价。',
     'products.server_module_none' => '无——不会在服务器上创建任何内容',
     'products.server_module_hint' => '客户购买此产品后，由哪个控制面板创建账户。',
     'products.server_group' => '服务器组',

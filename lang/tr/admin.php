@@ -213,6 +213,8 @@ return [
     'products.free_domain_tlds' => 'Ücretsiz uzantılar',
     'products.free_domain_cycles' => 'Geçerli ödeme dönemleri',
     'products.free_domain_hint' => 'Bu ürünle kaydedilen ya da transfer edilen alan adının ilk yılı ücretsizdir; normal fiyattan yenilenir. Hiç dönem işaretlenmezse her dönemde geçerlidir.',
+    'products.free_domain_renewals' => 'Yenilemeler de ücretsiz, hizmet bu dönemlerden birinde kaldıkça',
+    'products.free_domain_renewals_hint' => 'Ücretsiz yenilemelerle alan adı, hizmet işaretli dönemlerden birinde etkin kaldıkça ücretsiz yenilenir: günlük bir görev onu vadesinden 14 gün önce kayıt kuruluşunda yeniler; hizmet sona erdiğinde veya başka bir döneme geçtiğinde bir sonraki yenilemeden itibaren liste fiyatını uygular.',
     'products.server_module_none' => 'Yok - sunucuda hiçbir şey oluşturulmaz',
     'products.server_module_hint' => 'Bu ürün satın alındığında hesabı hangi panel oluşturur.',
     'products.server_group' => 'Sunucu grubu',

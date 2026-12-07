@@ -216,6 +216,8 @@ return [
     'products.free_domain_tlds' => 'Free for these extensions',
     'products.free_domain_cycles' => 'On these billing cycles',
     'products.free_domain_hint' => 'The first year of a domain registered or transferred with this product is free; it renews at the normal price. No cycle ticked means every cycle.',
+    'products.free_domain_renewals' => 'Renewals free too, while the service stays on one of these cycles',
+    'products.free_domain_renewals_hint' => 'With renewals free too, the domain renews free while the service is active on one of the ticked cycles: a daily task renews it at the registrar 14 days before it is due, and gives it its list price from the next renewal once the service ends or moves to another cycle.',
     'products.server_module_none' => 'None - nothing is created on a server',
     'products.server_module_hint' => 'Which panel creates the account when this product is bought.',
     'products.server_group' => 'Server group',

@@ -95,6 +95,8 @@ return [
     'products.free_domain_tlds' => 'Gratuito per queste estensioni',
     'products.free_domain_cycles' => 'Su questi cicli di fatturazione',
     'products.free_domain_hint' => 'Il primo anno di un dominio registrato o trasferito con questo prodotto è gratuito; si rinnova al prezzo normale. Nessun ciclo spuntato significa tutti i cicli.',
+    'products.free_domain_renewals' => 'Rinnovi gratuiti anche, finché il servizio resta su uno di questi cicli',
+    'products.free_domain_renewals_hint' => 'Con i rinnovi gratuiti, il dominio si rinnova gratis finché il servizio è attivo su uno dei cicli spuntati: un\'operazione giornaliera lo rinnova presso il registrar 14 giorni prima della scadenza e, se il servizio termina o passa a un altro ciclo, gli riapplica il prezzo di listino dal rinnovo successivo.',
     'products.server_module_none' => 'Nessuno - non viene creato nulla su un server',
     'products.server_module_hint' => 'Quale pannello crea l\'account quando questo prodotto viene acquistato.',
     'products.server_group' => 'Gruppo di server',
