@@ -4,10 +4,19 @@
 
 <div class="page-header">
     <h1>{{ __('admin.invoices.title') }}</h1>
+    <div style="display:flex;gap:8px;align-items:center;">
+    @if(auth('admin')->user()?->hasPermission('create_invoices'))
+    {{-- The run the scheduler starts every morning, started now (#562). --}}
+    <form method="POST" action="{{ route('admin.invoices.generate-due') }}" style="display:inline;" title="{{ __('admin.invoices.generate_due_hint') }}">
+        @csrf
+        <button type="submit" class="btn btn-default" onclick="return pnConfirm(event, @js(__('admin.invoices.generate_due_confirm_all')))">{{ __('admin.invoices.generate_due') }}</button>
+    </form>
+    @endif
     <a href="{{ route("admin.invoices.create") }}" class="btn btn-primary">
         <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
         {{ __('admin.invoices.create_invoice') }}
     </a>
+    </div>
 </div>
 
 <!-- Status Filter Tabs -->

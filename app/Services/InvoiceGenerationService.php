@@ -13,6 +13,7 @@ use App\Models\Service;
 use App\Models\ServiceAddon;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -22,13 +23,45 @@ class InvoiceGenerationService
         protected InvoiceService $invoiceService
     ) {}
 
+    /** Held while a due-invoice run is going, by whoever started it. */
+    public const RUN_LOCK = 'pnlcs:generate-due-invoices';
+
+    /**
+     * generateDueInvoices(), unless another run is going: null then.
+     *
+     * The run checks for an open invoice before it makes one, but two runs at
+     * once can both pass that check and bill the same renewal twice. With a
+     * button in the admin next to the 06:00 schedule and the API, two at once
+     * is no longer far-fetched, so every entry point takes the same lock.
+     *
+     * @return array{generated: int, skipped: int, errors: int, invoice_ids: int[]}|null
+     */
+    public function generateDueInvoicesOnce(?int $clientId = null): ?array
+    {
+        $lock = Cache::lock(self::RUN_LOCK, 900);
+        if (! $lock->get()) {
+            return null;
+        }
+
+        try {
+            return $this->generateDueInvoices($clientId);
+        } finally {
+            $lock->release();
+        }
+    }
+
     /**
      * Scan services where next_due_date is within the generation window,
      * group by client, and create one invoice per client for all due items.
      *
+     * With a client id only that client's due items are looked at; everything
+     * else about the run (the window, the guards, how invoices are split) is
+     * the same, so staff running it for one customer get exactly what the
+     * scheduler would have made for them.
+     *
      * @return array{generated: int, skipped: int, errors: int, invoice_ids: int[]}
      */
-    public function generateDueInvoices(): array
+    public function generateDueInvoices(?int $clientId = null): array
     {
         // How far ahead this run invoices: InvoiceDaysBeforeDue, or the
         // month to come on a consolidated billing day (see billingWindow).
@@ -121,6 +154,7 @@ class InvoiceGenerationService
             ->whereNotNull('next_due_date')
             ->where('next_due_date', '<=', $cutoff)
             ->where('amount', '>', 0)
+            ->when($clientId !== null, fn ($q) => $q->where('client_id', $clientId))
             ->whereHas('client')
             ->whereDoesntHave('client.invoices', fn ($q) => $q
                 ->whereNotIn('status', InvoiceStatus::settled())
@@ -129,7 +163,9 @@ class InvoiceGenerationService
 
         // Addons renew on their own dates, so they are collected separately and
         // then billed on the same invoice as the client's due services.
-        $addons = app(AddonService::class)->dueQuery($cutoff)->get();
+        $addons = app(AddonService::class)->dueQuery($cutoff)
+            ->when($clientId !== null, fn ($q) => $q->where('service_addons.client_id', $clientId))
+            ->get();
 
         $domains = Domain::with('client')
             // Grace counts as billable: the registry still renews at the
@@ -143,6 +179,7 @@ class InvoiceGenerationService
             ->whereNotNull('next_due_date')
             ->where('next_due_date', '<=', $cutoff)
             ->where('recurring_amount', '>', 0)
+            ->when($clientId !== null, fn ($q) => $q->where('client_id', $clientId))
             ->whereHas('client')
             ->whereDoesntHave('client.invoices', fn ($q) => $q
                 ->whereNotIn('status', InvoiceStatus::settled())
@@ -164,6 +201,7 @@ class InvoiceGenerationService
         $charges = BillableItem::with('client')
             ->whereNull('invoice_id')
             ->where(fn ($q) => $q->whereNull('due_date')->orWhere('due_date', '<=', $cutoff))
+            ->when($clientId !== null, fn ($q) => $q->where('client_id', $clientId))
             ->whereHas('client')
             ->get();
 

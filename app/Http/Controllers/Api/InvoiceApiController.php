@@ -335,7 +335,10 @@ class InvoiceApiController extends BaseApiController
             return $this->error('geninvoices runs for every due service; filtering by client, service, domain or addon is not supported. Call it without filters, or create the invoice with createinvoice.', 422);
         }
 
-        $summary = app(InvoiceGenerationService::class)->generateDueInvoices();
+        $summary = app(InvoiceGenerationService::class)->generateDueInvoicesOnce();
+        if ($summary === null) {
+            return $this->error('Another invoice run is in progress. Try again in a few minutes.', 409);
+        }
 
         return $this->success([
             'generated' => $summary['generated'] ?? 0,
