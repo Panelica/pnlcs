@@ -215,6 +215,10 @@ class ClientController extends Controller
 
         $data = ['client' => $client, 'tab' => $tab];
 
+        // The Services and Domains tabs let staff tick items and open the
+        // create-invoice screen with them chosen (#564).
+        $data['canInvoiceItems'] = (bool) auth('admin')->user()?->hasPermission('create_invoices');
+
         // Custom fields (shown in the summary tab)
         $data['customFields'] = CustomField::clientFields()
             ->with(['values' => fn ($q) => $q->where('rel_id', $client->id)])

@@ -418,13 +418,20 @@ $tabs = ['summary'=>__('admin.clients.tab_summary'),'services'=>__('admin.client
     @if($services->isEmpty())
     <div class="card-body" style="text-align:center;color:#999;padding:40px;">{{ __('admin.services.no_services') }}</div>
     @else
+    @if($canInvoiceItems)
+    <form method="GET" action="{{ route('admin.invoices.create') }}" id="invoice-services-form">
+        <input type="hidden" name="client_id" value="{{ $client->id }}">
+    </form>
+    @endif
     <table class="data-table">
         <thead><tr>
+            @if($canInvoiceItems)<th style="width:30px;"></th>@endif
             <th>{{ __('common.table.product') }}</th><th>{{ __('common.table.domain') }}</th><th>{{ __('common.table.billing_cycle') }}</th><th>{{ __('common.table.amount') }}</th><th>{{ __('admin.clients.next_due') }}</th><th>{{ __('common.table.status') }}</th>
         </tr></thead>
         <tbody>
         @foreach($services as $service)
         <tr>
+            @if($canInvoiceItems)<td><input type="checkbox" name="services[]" value="{{ $service->id }}" form="invoice-services-form"></td>@endif
             <td><a href="{{ route('admin.services.show', $service) }}" style="color:#337ab7;">{{ $service->product?->name ?? 'N/A' }}</a></td>
             <td>{{ $service->domain ?? '-' }}</td>
             <td>{{ cycle_label($service->billing_cycle) }}</td>
@@ -435,6 +442,9 @@ $tabs = ['summary'=>__('admin.clients.tab_summary'),'services'=>__('admin.client
         @endforeach
         </tbody>
     </table>
+    @if($canInvoiceItems)
+    <div style="padding:10px 15px 0;"><button type="submit" form="invoice-services-form" class="btn btn-default btn-sm">{{ __('admin.invoices.invoice_selected_items') }}</button></div>
+    @endif
     <div style="padding:10px 15px;">{{ $services->appends(['tab' => 'services'])->links() }}</div>
     @endif
 </div>
@@ -510,13 +520,20 @@ $tabs = ['summary'=>__('admin.clients.tab_summary'),'services'=>__('admin.client
     @if($domains->isEmpty())
     <div class="card-body" style="text-align:center;color:#999;padding:40px;">{{ __('admin.domains.no_domains') }}</div>
     @else
+    @if($canInvoiceItems)
+    <form method="GET" action="{{ route('admin.invoices.create') }}" id="invoice-domains-form">
+        <input type="hidden" name="client_id" value="{{ $client->id }}">
+    </form>
+    @endif
     <table class="data-table">
         <thead><tr>
+            @if($canInvoiceItems)<th style="width:30px;"></th>@endif
             <th>{{ __('common.table.domain') }}</th><th>{{ __('common.table.registrar') }}</th><th>{{ __('admin.clients.registered') }}</th><th>{{ __('admin.domains.expiry_date') }}</th><th>{{ __('common.table.status') }}</th><th style="text-align:right;">{{ __('common.table.actions') }}</th>
         </tr></thead>
         <tbody>
         @foreach($domains as $domain)
         <tr>
+            @if($canInvoiceItems)<td><input type="checkbox" name="domains[]" value="{{ $domain->id }}" form="invoice-domains-form"></td>@endif
             <td style="font-weight:600;"><a href="{{ route('admin.domains.show', $domain) }}" style="text-decoration:none;color:inherit;">{{ $domain->domain }}</a></td>
             <td>{{ $domain->registrar ?? '-' }}</td>
             <td>{{ $domain->registration_date?->format(date_fmt()) ?? '-' }}</td>
@@ -529,6 +546,9 @@ $tabs = ['summary'=>__('admin.clients.tab_summary'),'services'=>__('admin.client
         @endforeach
         </tbody>
     </table>
+    @if($canInvoiceItems)
+    <div style="padding:10px 15px 0;"><button type="submit" form="invoice-domains-form" class="btn btn-default btn-sm">{{ __('admin.invoices.invoice_selected_items') }}</button></div>
+    @endif
     <div style="padding:10px 15px;">{{ $domains->appends(['tab' => 'domains'])->links() }}</div>
     @endif
 </div>

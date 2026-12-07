@@ -200,6 +200,7 @@ Route::middleware(['admin.auth', 'admin.2fa'])->prefix('admin')->name('admin.')-
         Route::get('invoices/create', [InvoiceController::class, 'create'])->name('invoices.create');
         Route::post('invoices', [InvoiceController::class, 'store'])->name('invoices.store');
         Route::post('invoices/generate-due', [InvoiceController::class, 'generateDue'])->middleware('throttle:6,1')->name('invoices.generate-due');
+        Route::get('invoices/client-items/{client}', [InvoiceController::class, 'clientItems'])->name('invoices.client-items');
     });
     Route::middleware('admin.permission:view_invoices')->group(function () {
         Route::get('invoices/{invoice}', [InvoiceController::class, 'show'])->name('invoices.show');
