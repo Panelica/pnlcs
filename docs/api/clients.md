@@ -807,7 +807,7 @@ Update an existing client's details.
 | `phonenumber` | string | no | Phone number. |
 | `status` | string | no | active, inactive or closed. |
 | `taxexempt` | boolean | no | No tax on the client's invoices, as the tax exempt box on the client page. |
-| `customfields` | string | no | Client custom fields to set, keyed by field id or field name: as WHMCS sends it (base64 of a serialised array), JSON, or a form array (customfields[Department]=...). An empty value removes the field's value. |
+| `customfields` | string | no | Client custom fields to set, keyed by field id or field name: as WHMCS sends it (base64 of a serialised array), JSON, or a form array (customfields[Department]=...). An empty value removes the field's value. A string longer than 65536 characters is refused. |
 
 **Response**
 

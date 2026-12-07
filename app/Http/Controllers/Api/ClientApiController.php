@@ -20,6 +20,9 @@ use App\Services\ClientLoginEmail;
 class ClientApiController extends BaseApiController
 {
     /** The columns a caller may order the client list by. */
+    /** The longest customfields string accepted, checked before it is decoded. */
+    private const CUSTOM_FIELDS_MAX_LENGTH = 65536;
+
     private const ORDERABLE = ['id', 'first_name', 'last_name', 'email', 'company_name', 'status', 'created_at'];
 
     public function getClients(Request $request)
@@ -146,7 +149,7 @@ class ClientApiController extends BaseApiController
         // value its type refuses, stops the whole update.
         [$customFields, $customValues] = $this->customFieldsFrom($request);
         if ($customFields === null) {
-            return $this->error('Unknown custom field: '.$customValues.'.', 422);
+            return $this->error($customValues, 422);
         }
         if ($customFields->isNotEmpty()) {
             [$rules, $names] = CustomField::rulesFor($customFields);
@@ -186,7 +189,7 @@ class ClientApiController extends BaseApiController
      * array) or as JSON or an ordinary form array; each key is a field id or
      * a field name. Only plain values are unserialised, never objects.
      *
-     * @return array{0: \Illuminate\Support\Collection<int, CustomField>|null, 1: array<int, string>|string} the fields and their values by field id, or null and the name that matched no field
+     * @return array{0: \Illuminate\Support\Collection<int, CustomField>|null, 1: array<int, string>|string} the fields and their values by field id, or null and the reason the parameter is refused
      */
     private function customFieldsFrom(Request $request): array
     {
@@ -196,13 +199,18 @@ class ClientApiController extends BaseApiController
         }
 
         if (is_string($raw)) {
+            // Far longer than any client's fields, short enough that decoding
+            // and unserialising it costs nothing: checked before either runs.
+            if (strlen($raw) > self::CUSTOM_FIELDS_MAX_LENGTH) {
+                return [null, 'customfields is longer than '.self::CUSTOM_FIELDS_MAX_LENGTH.' characters.'];
+            }
             $decoded = base64_decode($raw, true);
             $raw = $decoded !== false && ($array = @unserialize($decoded, ['allowed_classes' => false])) !== false && is_array($array)
                 ? $array
                 : json_decode($raw, true);
         }
         if (! is_array($raw)) {
-            return [null, 'customfields is not an array'];
+            return [null, 'customfields is not an array.'];
         }
 
         $all = CustomField::clientFields()->get();
@@ -211,7 +219,7 @@ class ClientApiController extends BaseApiController
         foreach ($raw as $key => $value) {
             $field = is_int($key) || ctype_digit((string) $key) ? $all->firstWhere('id', (int) $key) : $all->firstWhere('field_name', (string) $key);
             if (! $field) {
-                return [null, (string) $key];
+                return [null, 'Unknown custom field: '.$key.'.'];
             }
             $fields->put($field->id, $field);
             $values[$field->id] = is_scalar($value) || $value === null ? trim((string) $value) : $value;

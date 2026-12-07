@@ -400,7 +400,7 @@ return [
             'phonenumber' => ['string', 'Phone number.'],
             'status' => ['string', 'active, inactive or closed.'],
             'taxexempt' => ['boolean', 'No tax on the client\'s invoices, as the tax exempt box on the client page.'],
-            'customfields' => ['string', 'Client custom fields to set, keyed by field id or field name: as WHMCS sends it (base64 of a serialised array), JSON, or a form array (customfields[Department]=...). An empty value removes the field\'s value.'],
+            'customfields' => ['string', 'Client custom fields to set, keyed by field id or field name: as WHMCS sends it (base64 of a serialised array), JSON, or a form array (customfields[Department]=...). An empty value removes the field\'s value. A string longer than 65536 characters is refused.'],
         ],
         'returns' => ['clientid' => 'integer'],
         'errors' => [404 => 'No such client.', 422 => 'The address belongs to another client, or another login already signs in with it; an unknown status; a custom field that does not exist, or a value its type refuses (then nothing is saved).'],
