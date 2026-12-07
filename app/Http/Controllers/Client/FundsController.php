@@ -124,7 +124,7 @@ class FundsController extends Controller
         // default type, so an invoice left on the column default ('vat') got a
         // PRO- number while rendering as an ordinary VAT invoice. A top-up is a
         // payment on account, so under the proforma scheme it is a proforma.
-        $type = app(InvoiceService::class)->defaultType();
+        $type = app(InvoiceService::class)->orderType();
 
         $invoice = Invoice::create([
             'client_id'      => $client->id,

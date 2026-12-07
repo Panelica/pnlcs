@@ -3023,6 +3023,8 @@ return [
         'billing_address_required_clients' => 'In den Formularen des Kunden (Registrierung, Kasse, Profil)',
         'billing_address_required_nowhere' => 'Nirgends',
         'proforma_enabled' => 'Aktivieren Sie das Proforma-System',
+        'proforma_orders_only' => 'Proforma nur für neue Bestellungen',
+        'proforma_orders_only_hint' => 'Bestellungen und Aufladungen erzeugen eine Proforma; Verlängerungen, Tarifwechsel und vom Personal erstellte Rechnungen werden sofort als Rechnung ausgestellt.',
         'proforma_number_format' => 'Proforma-Nummerierungsschema',
         'proforma_number_last' => 'Letzte Proforma',
         'hide_paid_proformas' => 'Bezahlte Proformas ausblenden',

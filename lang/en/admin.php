@@ -3023,6 +3023,8 @@ return [
         'billing_address_required_clients' => 'On the client\'s own forms (registration, checkout, profile)',
         'billing_address_required_nowhere' => 'Nowhere',
         'proforma_enabled' => 'Enable Proforma scheme',
+        'proforma_orders_only' => 'Proforma for new orders only',
+        'proforma_orders_only_hint' => 'Orders and top-ups raise a proforma; renewals, plan changes and invoices written by staff are VAT invoices issued at once.',
         'proforma_number_format' => 'Proforma numbering scheme',
         'proforma_number_last' => 'Last proforma',
         'hide_paid_proformas' => 'Hide paid proformas',

@@ -3023,6 +3023,8 @@ return [
         'billing_address_required_clients' => 'W formularzach klienta (rejestracja, kasa, profil)',
         'billing_address_required_nowhere' => 'Nigdzie',
         'proforma_enabled' => 'Włącz schemat proform',
+        'proforma_orders_only' => 'Proforma tylko dla nowych zamówień',
+        'proforma_orders_only_hint' => 'Zamówienia i doładowania tworzą proformę; odnowienia, zmiany planu i faktury wystawiane przez obsługę są od razu fakturami VAT.',
         'proforma_number_format' => 'Schemat numeracji proform',
         'proforma_number_last' => 'Ostatnia proforma',
         'hide_paid_proformas' => 'Nie pokazuj opłaconych proform',
