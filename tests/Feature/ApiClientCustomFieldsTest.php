@@ -78,3 +78,15 @@ test('a serialised object is never brought to life', function () {
         'clientid' => $client->id, 'customfields' => base64_encode(serialize(new ArrayObject(['Department' => 'Accounts']))),
     ])->assertStatus(422);
 });
+
+test('a customfields string too long to be honest is refused before it is decoded', function () {
+    cfField('Department');
+    $client = Client::factory()->create();
+    $tooLong = base64_encode(serialize(['Department' => str_repeat('a', 60000)]));
+
+    $this->withHeaders(cfApiHeaders())->post('/api/v1/updateclient', [
+        'clientid' => $client->id, 'customfields' => $tooLong,
+    ])->assertStatus(422)->assertJsonFragment(['message' => 'customfields is longer than 65536 characters.']);
+
+    expect(CustomFieldValue::where('rel_id', $client->id)->count())->toBe(0);
+});

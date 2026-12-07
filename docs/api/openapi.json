@@ -9677,7 +9677,7 @@
                     },
                     "customfields": {
                         "type": "string",
-                        "description": "Client custom fields to set, keyed by field id or field name: as WHMCS sends it (base64 of a serialised array), JSON, or a form array (customfields[Department]=...). An empty value removes the field's value."
+                        "description": "Client custom fields to set, keyed by field id or field name: as WHMCS sends it (base64 of a serialised array), JSON, or a form array (customfields[Department]=...). An empty value removes the field's value. A string longer than 65536 characters is refused."
                     }
                 },
                 "required": [
