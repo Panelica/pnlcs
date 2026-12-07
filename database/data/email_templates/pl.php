@@ -85,6 +85,10 @@ return [
         'subject' => 'Potwierdzenie zamówienia #{order_num} - {CompanyName}',
         'message' => "Szanowny {client_name},\n\nDziękujemy za zamówienie #{order_num}.\n\nSuma zamówienia: {order_total}\n\n{CompanyName}",
     ],
+    'Withdrawal Received' => [
+        'subject' => 'Otrzymaliśmy Twoje odstąpienie od zamówienia {order_num}',
+        'message' => "Szanowny {client_name},\n\nOtrzymaliśmy Twoje odstąpienie od zamówienia {order_num} dnia {withdrawal_date} o {withdrawal_time}.\n\nZamkniemy usługi z zamówienia i w ciągu 14 dni od dziś zwrócimy zapłaconą kwotę, pomniejszoną o część usługi, którą już otrzymałeś. Wyłączone są domeny już zarejestrowane lub przeniesione oraz certyfikaty już wystawione.\n\n{CompanyName}",
+    ],
     'Card Setup Request' => [
         'subject' => 'Dodaj kartę do swojego konta - {CompanyName}',
         'message' => "Szanowny {client_name},\n\nDodaj kartę do swojego konta, aby można było nią opłacać faktury. Kartę możesz dodać tylko Ty: wpisujesz ją samodzielnie w bezpiecznym formularzu naszego operatora płatności, a nasi pracownicy nigdy jej nie widzą.\n\n{add_card_url}\n\nJeśli nie spodziewałeś się tej wiadomości, możesz ją zignorować; na Twoim koncie nic się nie zmieni.\n\n{CompanyName}",

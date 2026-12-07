@@ -33,6 +33,7 @@ class EmailTemplateService
         'AutoChargeActionRequiredMail' => 'Automatic Payment Authentication Required',
         'AutoChargeFailedMail' => 'Automatic Payment Failed',
         'CancellationConfirmMail' => 'Cancellation Confirmation',
+        'OrderWithdrawalReceivedMail' => 'Withdrawal Received',
         'CardSetupRequestMail' => 'Card Setup Request',
         'ConfirmationCodeMail' => 'Confirmation Code',
         'DomainRegistrationMail' => 'Domain Registration Confirmation',
@@ -203,6 +204,10 @@ class EmailTemplateService
                     : [
                         'order_num' => $model->order_num ?? $model->id,
                         'order_total' => number_format((float) $model->amount, 2),
+                        // When the customer withdrew from the order: the
+                        // receipt has to state the day and the time.
+                        'withdrawal_date' => $model->withdrawal_requested_at?->format(date_fmt()) ?? '',
+                        'withdrawal_time' => $model->withdrawal_requested_at?->format('H:i') ?? '',
                     ],
                 'domain' => $vars += [
                     'domain_name' => $model->domain ?? '',

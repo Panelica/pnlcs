@@ -30,6 +30,18 @@ When a customer checks out, PNLCS creates an **order**. The order:
 - Creates a **pending service** for each hosting/VPS item and a **pending
   domain** for each domain item
 
+In the EU a consumer can withdraw from a distance contract within 14 days, and
+for contracts concluded from 19 June 2026 the seller must offer an online way
+to do it (Directive (EU) 2023/2673). With **Online withdrawal for consumers**
+on (Settings → General → Terms and Privacy, off by default), a private customer sees
+"withdraw from the contract here" in the client area for 14 days from each
+order, until midnight of the fourteenth day. A page names the order and what
+it covers; confirming records when and from which IP address the withdrawal
+arrived, opens a high-priority ticket for staff, and emails the customer at
+once with the date and time (the **Withdrawal Received** template, which
+cannot be switched off). Nothing is closed or refunded by itself: staff decide
+what the withdrawal covers and act on the ticket.
+
 Order statuses:
 
 | Status | Meaning |

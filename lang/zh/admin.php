@@ -2523,6 +2523,8 @@ return [
     'downloads.only_for' => '仅限：:products',
     'settings.turkish_legal_forms' => '发布土耳其法定表格',
     'settings.turkish_legal_forms_hint' => '远程销售合同、预先告知表和 KVKK 告知书。国家为土耳其时始终启用；如您从其他国家向土耳其消费者销售，请开启。',
+    'settings.online_withdrawal' => '消费者在线撤销',
+    'settings.online_withdrawal_hint' => '每个订单起 14 天内，个人客户会在客户区看到"在此撤销合同"，并可分两步撤销。客户会立即收到注明日期和时间的电子邮件；工作人员会收到工单，并决定关闭和退款的内容。在欧盟，自 2026 年 6 月 19 日起订立的远程合同必须提供此功能。',
     'domain_pricing.privacy_price' => 'WHOIS 隐私保护价格（每年）',
     'domain_pricing.privacy_price_hint' => '留空：订购域名时不提供。0：免费提供。金额：按此年价出售，适用于订单和续费。',
     'domain_searches.title' => '域名搜索',

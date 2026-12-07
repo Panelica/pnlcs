@@ -132,6 +132,11 @@ Route::prefix('client')->name('client.')->middleware(['banned.ip', 'client.permi
     Route::middleware(['auth', '2fa'])->group(function () {
         Route::get('/', [HomeController::class, 'index'])->name('home');
 
+        // A consumer's online withdrawal from an order, for 14 days (EU
+        // Directive 2023/2673): a page that names it, then the confirmation.
+        Route::get('orders/{order}/withdraw', [\App\Http\Controllers\Client\WithdrawalController::class, 'show'])->name('withdrawal.show');
+        Route::post('orders/{order}/withdraw', [\App\Http\Controllers\Client\WithdrawalController::class, 'store'])->middleware('throttle:6,1')->name('withdrawal.store');
+
         // The waiting page and its "send it again" button. Three a minute:
         // enough for a customer whose mail is slow, not enough to point at
         // somebody else's inbox.

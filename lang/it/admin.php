@@ -2326,6 +2326,8 @@ return [
     'downloads.only_for' => 'Solo per: :products',
     'settings.turkish_legal_forms' => 'Pubblica i moduli legali obbligatori turchi',
     'settings.turkish_legal_forms_hint' => 'Contratto di vendita a distanza, modulo informativo preliminare e informativa KVKK. Sempre attivo quando il paese è la Turchia; attivalo se vendi a consumatori in Turchia da un altro paese.',
+    'settings.online_withdrawal' => 'Recesso online per i consumatori',
+    'settings.online_withdrawal_hint' => 'Per 14 giorni da ogni ordine, un cliente privato vede "recedere dal contratto qui" nell\'area clienti e può recedere in due passaggi. Riceve subito un\'email con data e ora; lo staff riceve un ticket e decide cosa chiudere e rimborsare. Obbligatorio nell\'UE per i contratti a distanza conclusi dal 19 giugno 2026.',
     'domain_pricing.privacy_price' => 'Prezzo della privacy WHOIS (all\'anno)',
     'domain_pricing.privacy_price_hint' => 'Vuoto: non offerta all\'ordine del dominio. 0: offerta gratis. Un importo: venduta a quel prezzo all\'anno, all\'ordine e ai rinnovi.',
     'domain_searches.title' => 'Ricerche di domini',

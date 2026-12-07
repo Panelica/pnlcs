@@ -112,6 +112,9 @@
             <div class="form-group" style="margin-top:14px;margin-bottom:0;"><label style="font-size:13px;display:flex;gap:6px;align-items:flex-start;">
                 <input type="hidden" name="TurkishLegalForms" value="0"><input type="checkbox" name="TurkishLegalForms" value="1" {{ !empty($settings['TurkishLegalForms']) ? 'checked' : '' }} style="margin-top:3px;">
                 <span>{{ __('admin.settings.turkish_legal_forms') }}<br><small style="color:#777;">{{ __('admin.settings.turkish_legal_forms_hint') }}</small></span></label></div>
+            <div class="form-group" style="margin-top:14px;margin-bottom:0;"><label style="font-size:13px;display:flex;gap:6px;align-items:flex-start;">
+                <input type="hidden" name="OnlineWithdrawal" value="0"><input type="checkbox" name="OnlineWithdrawal" value="1" {{ ($settings['OnlineWithdrawal'] ?? '0') === '1' ? 'checked' : '' }} style="margin-top:3px;">
+                <span>{{ __('admin.settings.online_withdrawal') }}<br><small style="color:#777;">{{ __('admin.settings.online_withdrawal_hint') }}</small></span></label></div>
             <div style="font-size:12px;color:#777;">{{ __('admin.settings.legal_hint') }}</div>
         </div>
     </div>

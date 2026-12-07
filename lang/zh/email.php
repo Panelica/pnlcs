@@ -347,6 +347,11 @@ return [
         'was_you' => '如果是您本人登录，无需任何操作。',
         'not_you' => '如果不是您，请修改密码并退出您不认识的会话：',
     ],
+    'withdrawal' => [
+        'subject' => '我们已收到您对订单 :order 的撤销',
+        'received' => '我们已于 :date :time 收到您对订单 :order 的撤销。',
+        'next' => '我们将关闭该订单的服务，并自今日起 14 天内退还您已支付的款项，扣除您已获得的服务部分。已注册或已转入的域名以及已签发的证书除外。',
+    ],
     'login_email_changed' => [
         'subject' => '您的 :company 账户登录邮箱已更改',
         'changed' => '您账户的登录邮箱已从 :old 更改为 :new。',
