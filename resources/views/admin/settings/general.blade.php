@@ -705,6 +705,11 @@
                 <div style="font-size:12px;color:#777;margin-top:4px;">{{ __('admin.settings.billing_address_required_hint') }}</div>
             </div>
             <label style="font-size:13px;display:flex;align-items:center;gap:6px;cursor:pointer;margin-top:14px;font-weight:600;">
+                <input type="hidden" name="{{ \App\Services\ClientMergeService::SETTING }}" value="0"><input type="checkbox" name="{{ \App\Services\ClientMergeService::SETTING }}" value="1" @checked(\App\Services\ClientMergeService::enabled())>
+                {{ __('admin.settings.client_merge_enabled') }}
+            </label>
+            <div style="font-size:12px;color:#777;margin-top:4px;">{{ __('admin.settings.client_merge_enabled_hint') }}</div>
+            <label style="font-size:13px;display:flex;align-items:center;gap:6px;cursor:pointer;margin-top:14px;font-weight:600;">
                 <input type="hidden" name="ProformaEnabled" value="0"><input type="checkbox" id="proforma-enabled" name="ProformaEnabled" value="1" onchange="document.getElementById('proforma-scheme').style.display = this.checked ? '' : 'none';" {{ $proformaEnabled ? 'checked' : '' }}>
                 {{ __('admin.settings.proforma_enabled') }}
             </label>

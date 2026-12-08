@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\BulkActionController;
 use App\Http\Controllers\Admin\CalendarController;
 use App\Http\Controllers\Admin\ClientContactController;
 use App\Http\Controllers\Admin\ClientController;
+use App\Http\Controllers\Admin\ClientMergeController;
 use App\Http\Controllers\Admin\ClientCreditController;
 use App\Http\Controllers\Admin\ConfigController;
 use App\Http\Controllers\Admin\DashboardController;
@@ -119,6 +120,9 @@ Route::middleware(['admin.auth', 'admin.2fa'])->prefix('admin')->name('admin.')-
     });
     Route::middleware('admin.permission:delete_clients')->group(function () {
         Route::delete('clients/{client}', [ClientController::class, 'destroy'])->name('clients.destroy');
+        // Merging empties an account into another (#563); off until enabled in Settings.
+        Route::get('clients/{client}/merge', [ClientMergeController::class, 'show'])->name('clients.merge');
+        Route::post('clients/{client}/merge', [ClientMergeController::class, 'store'])->middleware('throttle:10,1')->name('clients.merge.store');
     });
 
     // =============================================

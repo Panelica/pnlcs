@@ -16,6 +16,9 @@
             <button type="submit" class="btn btn-default btn-sm">{{ __('admin.clients.personal_data') }}</button>
         </form>
         <a href="{{ route('admin.clients.index') }}" class="btn btn-default btn-sm">{{ __('common.actions.close') }}</a>
+        @if(\App\Services\ClientMergeService::enabled() && auth('admin')->user()?->hasPermission('delete_clients'))
+        <a href="{{ route('admin.clients.merge', $client) }}" class="btn btn-default btn-sm">{{ __('admin.clients.merge_button') }}</a>
+        @endif
         <form method="POST" action="{{ route('admin.clients.destroy', $client) }}" style="display:inline;" onsubmit="return pnConfirm(event, @js(__('admin.clients.confirm_delete')))">
             @csrf @method('DELETE')
             <button type="submit" class="btn btn-danger btn-sm">{{ __('common.actions.delete') }}</button>
