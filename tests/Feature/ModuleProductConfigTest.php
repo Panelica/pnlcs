@@ -216,6 +216,26 @@ final class ModuleProductConfigTest extends TestCase
             ->assertSee('<option value="us"', false);
     }
 
+    public function test_a_legacy_flat_value_outside_the_live_options_stays_selected_on_the_edit_form(): void
+    {
+        // Written before the platform, at the top level, and no longer in the
+        // list the module returns. It has to be offered and selected, or the
+        // next save silently swaps it for the first option.
+        $group = ProductGroup::factory()->create();
+        $product = Product::factory()->create([
+            'group_id' => $group->id,
+            'server_type' => 'acmecloud',
+            'config_options' => ['plan' => 'legacy', 'limits' => ['quota_bytes' => 4096], 'region' => 'apac'],
+        ]);
+
+        $this->actingAs($this->admin())
+            ->get(route('admin.products.edit', $product))
+            ->assertOk()
+            ->assertSee('<option value="apac" selected', false)
+            ->assertSee('<option value="eu"', false)
+            ->assertSee('value="4096"', false);
+    }
+
     public function test_the_create_form_shows_the_module_product_fields(): void
     {
         $this->actingAs($this->admin())
