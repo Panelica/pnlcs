@@ -6,11 +6,14 @@ namespace App\Services\Module;
 
 use App\Contracts\ModuleCapabilitiesInterface;
 use App\Contracts\ModuleConfigProviderInterface;
+use App\Contracts\ModuleManifestInterface;
 use App\Support\Module\ConfigScope;
 use App\Support\Module\ModuleConfigSchema;
 use App\Support\Module\ModuleCredential;
+use App\Support\Module\ModuleManifest;
 use App\Support\Module\ModulePlatform;
 use Illuminate\Support\ServiceProvider;
+use ReflectionMethod;
 use Throwable;
 
 /**
@@ -153,6 +156,42 @@ final class ModuleChecker
                 $module->capabilities();
             } catch (Throwable $exception) {
                 $issues[] = 'capabilities: '.$exception::class;
+            }
+        }
+
+        if ($module instanceof ModuleManifestInterface) {
+            try {
+                $declared = $module->manifest();
+            } catch (Throwable $exception) {
+                $issues[] = 'manifest(): '.$exception::class;
+                $declared = null;
+            }
+
+            if ($declared !== null && ! $declared instanceof ModuleManifest) {
+                $issues[] = 'manifest() must return '.ModuleManifest::class;
+            } elseif ($declared instanceof ModuleManifest) {
+                foreach ($declared->optionSources as $source) {
+                    if (! is_string($source) || trim($source) === '') {
+                        $issues[] = 'manifest option source is not a method name';
+
+                        continue;
+                    }
+                    if (! method_exists($module, $source)) {
+                        $issues[] = "manifest option source [{$source}] does not exist";
+
+                        continue;
+                    }
+                    try {
+                        $method = new ReflectionMethod($module, $source);
+                    } catch (\ReflectionException) {
+                        $issues[] = "manifest option source [{$source}] is not readable";
+
+                        continue;
+                    }
+                    if (! $method->isPublic() || $method->isStatic() || $method->getNumberOfRequiredParameters() > 0) {
+                        $issues[] = "manifest option source [{$source}] has an unsafe shape";
+                    }
+                }
             }
         }
 

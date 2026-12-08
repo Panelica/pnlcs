@@ -2,7 +2,6 @@
 
 namespace App\Services\Module;
 
-use App\Contracts\ModuleOptionSourceInterface;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use ReflectionException;
@@ -19,6 +18,8 @@ use Throwable;
  */
 final class ModuleOptionsResolver
 {
+    public function __construct(private readonly ?ModuleManifestResolver $manifests = null) {}
+
     public const MAX_OPTIONS = 200;
 
     public const TTL_SECONDS = 300;
@@ -95,21 +96,12 @@ final class ModuleOptionsResolver
      */
     private function allowed(object $module, string $source): bool
     {
-        if (! $module instanceof ModuleOptionSourceInterface) {
+        $declared = ($this->manifests ?? app(ModuleManifestResolver::class))->for($module)->optionSources;
+
+        if ($declared === []) {
             Log::warning('Module does not declare option sources', [
                 'module' => $module::class,
                 'source' => $source,
-            ]);
-
-            return false;
-        }
-
-        try {
-            $declared = array_map('strval', $module->optionSources());
-        } catch (Throwable $exception) {
-            Log::warning('Module option source declaration failed', [
-                'module' => $module::class,
-                'error' => $exception::class,
             ]);
 
             return false;

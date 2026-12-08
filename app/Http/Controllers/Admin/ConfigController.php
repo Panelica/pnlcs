@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Constants\Permissions;
-use App\Contracts\ModuleServerFormInterface;
 use App\Contracts\TokenizableGatewayInterface;
 use App\Enums\AddonOperation;
 use App\Http\Controllers\Api\ClientApiController;
@@ -66,10 +65,11 @@ use App\Models\TodoItem;
 use App\Models\Transaction;
 use App\Rules\EmailList;
 use App\Services\Module\ModuleConfigService;
+use App\Services\Module\ModuleManifestResolver;
 use App\Services\Module\ModuleRegistry;
-use App\Services\PaymentFeeService;
 use App\Services\Module\ModuleSwitchboard;
 use App\Services\NotificationService;
+use App\Services\PaymentFeeService;
 use App\Services\ServerAccountSync;
 use App\Support\Addons\AddonPayloadSanitizer;
 use App\Support\ApiReference;
@@ -879,8 +879,9 @@ class ConfigController extends Controller
 
     /**
      * Standard-form hints declared by modules. The core keeps no module name:
-     * a module implements ModuleServerFormInterface and the page hides the
-     * fields it does not use.
+     * the module manifest (or the legacy ModuleServerFormInterface, adapted by
+     * the resolver) says which fields its type uses, and the page hides the
+     * rest.
      *
      * @return array<string, array<string, mixed>>
      */
@@ -895,16 +896,12 @@ class ConfigController extends Controller
             } catch (\Throwable) {
                 continue;
             }
-            if (! $module instanceof ModuleServerFormInterface) {
-                continue;
-            }
+            $profile = app(ModuleManifestResolver::class)
+                ->for($module)
+                ->serverForm
+                ?->toArray();
 
-            try {
-                $profile = $module->serverFormProfile();
-            } catch (\Throwable) {
-                continue;
-            }
-            if (! is_array($profile)) {
+            if ($profile === null || $profile === []) {
                 continue;
             }
 
@@ -1319,10 +1316,10 @@ class ConfigController extends Controller
     {
         $choices = collect(app(ModuleRegistry::class)->getRegistrarModules())
             ->reject(fn ($name) => $name === 'manual')
-            ->filter(fn ($name) => app(\App\Services\Module\ModuleSwitchboard::class)->isActive('registrar', $name))
+            ->filter(fn ($name) => app(ModuleSwitchboard::class)->isActive('registrar', $name))
             ->values()->all();
 
-        $data = $request->validate(['default_registrar' => ['nullable', 'string', \Illuminate\Validation\Rule::in($choices)]]);
+        $data = $request->validate(['default_registrar' => ['nullable', 'string', Rule::in($choices)]]);
         $value = (string) ($data['default_registrar'] ?? '');
 
         Setting::set('default_registrar', $value);
