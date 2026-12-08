@@ -72,6 +72,14 @@ it('charges the list price from the next renewal once the service no longer qual
     'free renewals switched off on the product' => [[], ['free_domain_renewals' => false]],
 ]);
 
+it('finds the list price of a domain stored with capitals', function () {
+    $domain = includedDomain(includedHosting(['status' => 'terminated']), ['domain' => 'Shop.EXAMPLE', 'next_due_date' => now()->addMonths(2)->toDateString()]);
+
+    $this->artisan('pnlcs:included-domains')->expectsOutputToContain('renewal at the list price 14')->assertSuccessful();
+
+    expect($domain->fresh()->recurring_amount)->toEqual('14.00');
+});
+
 it('changes nothing on a dry run', function () {
     $domain = includedDomain(includedHosting(['status' => 'terminated']));
 
