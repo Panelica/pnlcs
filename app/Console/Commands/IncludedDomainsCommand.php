@@ -99,16 +99,13 @@ class IncludedDomainsCommand extends Command
             return false;
         }
 
-        $tld = '.'.implode('.', array_slice(explode('.', strtolower($domain->domain)), 1));
-
-        return (bool) $service->product?->renewsFreeDomain($tld, str_replace(['-', ' ', '_'], '', (string) $service->billing_cycle));
+        return (bool) $service->product?->renewsFreeDomain(self::extensionOf($domain), str_replace(['-', ' ', '_'], '', (string) $service->billing_cycle));
     }
 
     /** What the renewal costs at the list price: the extension's renewal, and the privacy it carries, for its term. */
     public static function listPrice(Domain $domain): ?float
     {
-        $extension = '.'.implode('.', array_slice(explode('.', $domain->domain), 1));
-        $pricing = DomainPricing::where('extension', $extension)->first();
+        $pricing = DomainPricing::where('extension', self::extensionOf($domain))->first();
         if (! $pricing || (float) $pricing->renew_price <= 0) {
             return null;
         }
@@ -117,5 +114,11 @@ class IncludedDomainsCommand extends Command
         $privacy = $domain->id_protection ? (float) $pricing->privacy_price : 0.0;
 
         return round(((float) $pricing->renew_price + $privacy) * $years, 2);
+    }
+
+    /** The domain's extension, lowercased: a name stored as "Shop.COM" is a .com like any other. */
+    private static function extensionOf(Domain $domain): string
+    {
+        return '.'.implode('.', array_slice(explode('.', strtolower((string) $domain->domain)), 1));
     }
 }
