@@ -90,15 +90,21 @@ class Domain extends Model
     }
 
     /**
-     * A paid registration still waiting for its registrar: pending, not a
-     * transfer (that needs the EPP code, started by hand), and naming a
-     * registrar to send it to.
+     * A paid registration or transfer still waiting for its registrar: pending
+     * and naming a registrar to send it to. A transfer held because its
+     * registrar could not be used, or refused by the registrar, stays pending
+     * too and is sent again the same way; one the registrar has accepted is
+     * pending_transfer, not pending, so it is never sent twice.
      */
     public function awaitsRegistration(): bool
     {
         return strtolower((string) $this->status) === \App\Enums\DomainStatus::Pending->value
-            && strtolower((string) $this->type) !== 'transfer'
             && trim((string) $this->registrar) !== '';
+    }
+
+    public function isTransfer(): bool
+    {
+        return strtolower((string) $this->type) === 'transfer';
     }
 
     public function client()
