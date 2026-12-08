@@ -8,9 +8,25 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Modules\Servers\AbstractServerModule;
+use App\Contracts\ModuleManifestInterface;
+use App\Support\Module\ModuleManifest;
+use App\Support\Module\ServerFormProfile;
 
-class DirectAdminModule extends AbstractServerModule
+class DirectAdminModule extends AbstractServerModule implements ModuleManifestInterface
 {
+    public function manifest(): ModuleManifest
+    {
+        return new ModuleManifest(serverForm: new ServerFormProfile(
+            username: true,
+            passwordLabel: 'Password',
+            passwordPlaceholder: 'DirectAdmin admin password',
+            hashLabel: 'Login Key',
+            hashPlaceholder: 'Optional - used instead of the password when set',
+            hint: '<strong>DirectAdmin:</strong> username is the admin account, with its password or a login key (the login key wins when both are set), on port 2222.',
+            port: 2222,
+        ));
+    }
+
     public function getModuleName(): string
     {
         return 'directadmin';

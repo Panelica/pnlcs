@@ -7,9 +7,25 @@ use App\Models\Service;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Modules\Servers\AbstractServerModule;
+use App\Contracts\ModuleManifestInterface;
+use App\Support\Module\ModuleManifest;
+use App\Support\Module\ServerFormProfile;
 
-class CPanelModule extends AbstractServerModule
+class CPanelModule extends AbstractServerModule implements ModuleManifestInterface
 {
+    public function manifest(): ModuleManifest
+    {
+        return new ModuleManifest(serverForm: new ServerFormProfile(
+            username: true,
+            passwordLabel: 'Password',
+            passwordPlaceholder: 'Not needed - the API token is used',
+            hashLabel: 'API Token',
+            hashPlaceholder: 'WHM → Development → Manage API Tokens',
+            hint: '<strong>cPanel/WHM:</strong> username is the WHM account (usually <code>root</code>); create the token under <em>WHM → Development → Manage API Tokens</em> and paste it into the API Token field. Port 2087.',
+            port: 2087,
+        ));
+    }
+
     public function getModuleName(): string
     {
         return 'cpanel';
