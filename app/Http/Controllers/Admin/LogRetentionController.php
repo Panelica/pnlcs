@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Console\Commands\PruneLogsCommand;
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
+use App\Services\ClosedTicketPruner;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -36,7 +37,16 @@ class LogRetentionController extends Controller
             ];
         }
 
-        return view('admin.settings.log-retention', compact('rows'));
+        $pruner = app(ClosedTicketPruner::class);
+        $tickets = [
+            'mode' => $pruner->mode(),
+            'days' => $pruner->days(),
+            'closed' => \App\Models\Ticket::whereRaw('LOWER(status) = ?', ['closed'])->count(),
+            // What a run would remove now: shown before anything is removed.
+            'preview' => $pruner->preview(),
+        ];
+
+        return view('admin.settings.log-retention', compact('rows', 'tickets'));
     }
 
     public function update(Request $request)
@@ -51,6 +61,33 @@ class LogRetentionController extends Controller
         }
 
         return back()->with('success', __('admin.log_retention.saved'));
+    }
+
+    /** The closed tickets' retention: a mode and an age. */
+    public function updateTickets(Request $request)
+    {
+        $v = $request->validate([
+            'mode' => ['required', \Illuminate\Validation\Rule::in(ClosedTicketPruner::MODES)],
+            'days' => 'required|integer|min:0|max:3650',
+        ]);
+
+        Setting::set(ClosedTicketPruner::MODE_KEY, $v['mode'], 'general');
+        Setting::set(ClosedTicketPruner::DAYS_KEY, (string) (int) $v['days'], 'general');
+
+        return back()->with('success', __('admin.log_retention.saved'));
+    }
+
+    /** Apply the closed tickets' retention now, as the page previewed it. */
+    public function pruneTickets()
+    {
+        $pruner = app(ClosedTicketPruner::class);
+        abort_unless($pruner->enabled(), 404);
+
+        $r = $pruner->prune(auth('admin')->user()->username);
+
+        return back()->with('success', $r['mode'] === 'tickets'
+            ? trans_choice('admin.log_retention.tickets_deleted', $r['tickets'], ['count' => $r['tickets']])
+            : trans_choice('admin.log_retention.tickets_files_removed', $r['files'], ['count' => $r['files'], 'tickets' => $r['tickets']]));
     }
 
     /** Apply the retention to one table now, rather than at night. */

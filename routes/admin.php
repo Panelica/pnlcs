@@ -340,6 +340,8 @@ Route::middleware(['admin.auth', 'admin.2fa'])->prefix('admin')->name('admin.')-
         Route::get('settings/log-retention', [LogRetentionController::class, 'index'])->name('settings.log-retention');
         Route::put('settings/log-retention', [LogRetentionController::class, 'update'])->name('settings.log-retention.update');
         Route::post('settings/log-retention/prune', [LogRetentionController::class, 'prune'])->middleware('throttle:10,1')->name('settings.log-retention.prune');
+        Route::put('settings/log-retention/tickets', [LogRetentionController::class, 'updateTickets'])->name('settings.log-retention.tickets');
+        Route::post('settings/log-retention/tickets/prune', [LogRetentionController::class, 'pruneTickets'])->middleware('throttle:10,1')->name('settings.log-retention.tickets.prune');
 
         // Appearance / Theme
         Route::get('settings/appearance', [SettingController::class, 'appearance'])->name('settings.appearance');

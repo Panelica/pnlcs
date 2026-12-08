@@ -117,6 +117,19 @@ class PruneLogsCommand extends Command
             $totalDeleted += $deleted;
         }
 
+        // Closed tickets have their own retention: a mode as well as an age,
+        // and files on disk besides the rows (ClosedTicketPruner).
+        if (! $only || $only === 'tickets') {
+            $pruner = app(\App\Services\ClosedTicketPruner::class);
+            if (! $pruner->enabled()) {
+                $this->line('tickets: retention off, skipped.');
+            } else {
+                $r = $dryRun ? $pruner->preview() : $pruner->prune();
+                $what = $r['mode'] === 'tickets' ? 'closed ticket(s)' : 'closed ticket(s), attachments only';
+                $this->line(sprintf('tickets: %s %d %s, %d file(s), older than %dd.', $dryRun ? 'would remove' : 'removed', $r['tickets'], $what, $r['files'], $r['days']));
+            }
+        }
+
         if (!$dryRun && $totalDeleted > 0) {
             Log::info("Log pruning complete", ['deleted' => $totalDeleted]);
         }
