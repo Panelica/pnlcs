@@ -20,6 +20,8 @@ test and the documentation.
 - **Idempotent and observable.** Deterministic idempotency keys, queue
   claim/lease, retry policy, structured logs.
 
+The decision that produced this shape is recorded in [ADR 0001](adr/0001-module-manifest.md).
+
 ## Contracts
 
 | Contract | Purpose |
