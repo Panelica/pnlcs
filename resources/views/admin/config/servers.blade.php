@@ -233,17 +233,10 @@
 var serverRouteBase = "{{ url('admin/config/servers') }}";
 // Which fields matter for which panel, said in that panel's own words.
 //
-// The Panelica module reads Password as the API Key (pk_live_...) and Access
-// Hash as the API Secret (sk_live_...) - see modules/Servers/Panelica. The
-// generic form put seven fields in front of someone holding exactly those two
-// strings, and nothing said which went where.
+// Proxmox, Panelica and HestiaCP declare their profile on the module manifest
+// (ServerFormProfile) and are merged into this table below; the entries that
+// remain here are the modules that have not moved onto the platform yet.
 const SERVER_TYPE_TUNING = {
-    panelica: {
-        port: 8443, username: false,
-        passwordLabel: 'API Key', passwordPlaceholder: 'pk_live_...',
-        hashLabel: 'API Secret', hashPlaceholder: 'sk_live_...',
-        hint: '<strong>Panelica:</strong> in the Panelica panel open <em>Settings → API Keys</em> and create a key. Paste the <strong>API Key</strong> (pk_live_…) and the <strong>API Secret</strong> (sk_live_…) below — the secret is shown only once over there. Username is not used; the port is the panel port (8443).',
-    },
     cpanel: {
         port: 2087, username: true,
         passwordLabel: 'Password', passwordPlaceholder: 'Not needed - the API token is used',
@@ -267,19 +260,6 @@ const SERVER_TYPE_TUNING = {
         passwordLabel: @json(__('aapanel.password_label')), passwordPlaceholder: @json(__('aapanel.password_unused')),
         hashLabel: @json(__('aapanel.api_key')), hashPlaceholder: @json(__('aapanel.api_key_hint')),
         hint: @json(__('aapanel.server_hint')),
-    },
-    hestiacp: {
-        port: 8083, username: true,
-        passwordLabel: 'Admin Password', passwordPlaceholder: 'HestiaCP admin password — legacy login only',
-        hashLabel: 'Access Key', hashPlaceholder: 'ACCESS_KEY_ID:SECRET_ACCESS_KEY',
-        hint: '<strong>HestiaCP:</strong> run <code>v-add-access-key \'admin\' \'*\'</code> on the server. Paste the two values it prints — the <strong>Access Key ID</strong> and the <strong>Secret Access Key</strong> — joined by a colon (<code>ID:Secret</code>) into the Access Key field. Username/password is only the legacy login fallback. Port 8083.',
-    },
-    proxmox: {
-        port: 8006, username: true, nameservers: false, proxmox: true,
-        usernameLabel: @json(__('proxmox.admin.token_id')), usernamePlaceholder: 'pnlcs@pve!billing',
-        passwordLabel: @json(__('proxmox.admin.password_fallback')), passwordPlaceholder: @json(__('proxmox.admin.password_fallback_hint')),
-        hashLabel: @json(__('proxmox.admin.token_secret')), hashPlaceholder: 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx',
-        hint: @json((string) trans_markup('proxmox.admin.type_hint')),
     },
     vultr: {
         port: 443, username: false, nameservers: false,

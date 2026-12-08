@@ -912,6 +912,10 @@ class ConfigController extends Controller
                 }
             }
             foreach ([
+                'username_label' => 'usernameLabel',
+                'username_placeholder' => 'usernamePlaceholder',
+                'hash_label' => 'hashLabel',
+                'hash_placeholder' => 'hashPlaceholder',
                 'password_label' => 'passwordLabel',
                 'password_placeholder' => 'passwordPlaceholder',
                 'hint' => 'hint',

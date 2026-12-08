@@ -91,6 +91,11 @@ A module can keep the legacy methods while it migrates, so the change can be
 one capability per pull request. The interfaces are removed in 2.0, after the
 deprecation window.
 
+The built-in Proxmox, Panelica and HestiaCP modules declare their server-form
+profile on the manifest this way; the core keeps no entry for them. The
+remaining built-ins still use the table in the server form and migrate one at a
+time.
+
 The operational contract of each type stays unchanged: `ServerModuleInterface`,
 `GatewayModuleInterface`, `RegistrarModuleInterface`, `SslModuleInterface`,
 `AddonModuleInterface`.

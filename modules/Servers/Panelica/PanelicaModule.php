@@ -19,8 +19,11 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Modules\Servers\AbstractServerModule;
+use App\Contracts\ModuleManifestInterface;
+use App\Support\Module\ModuleManifest;
+use App\Support\Module\ServerFormProfile;
 
-class PanelicaModule extends AbstractServerModule implements HostsAccountDomains, ServiceAddonModuleInterface, ModuleConfigProviderInterface, ModuleProductPanelInterface
+class PanelicaModule extends AbstractServerModule implements HostsAccountDomains, ServiceAddonModuleInterface, ModuleConfigProviderInterface, ModuleProductPanelInterface, ModuleManifestInterface
 {
     /**
      * Seconds to wait for the panel to accept a connection. A customer's page
@@ -59,6 +62,19 @@ class PanelicaModule extends AbstractServerModule implements HostsAccountDomains
 
     /** Installing an app pulls images; a multi-container template takes minutes. */
     private const DEPLOY_TIMEOUT = 300;
+
+    public function manifest(): ModuleManifest
+    {
+        return new ModuleManifest(serverForm: new ServerFormProfile(
+            username: false,
+            passwordLabel: 'API Key',
+            passwordPlaceholder: 'pk_live_...',
+            hashLabel: 'API Secret',
+            hashPlaceholder: 'sk_live_...',
+            hint: '<strong>Panelica:</strong> in the Panelica panel open <em>Settings → API Keys</em> and create a key. Paste the <strong>API Key</strong> (pk_live_…) and the <strong>API Secret</strong> (sk_live_…) below — the secret is shown only once over there. Username is not used; the port is the panel port (8443).',
+            port: 8443,
+        ));
+    }
 
     public function getModuleName(): string
     {

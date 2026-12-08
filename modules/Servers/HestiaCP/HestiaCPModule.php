@@ -8,11 +8,27 @@ use App\Models\Service;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Modules\Servers\AbstractServerModule;
+use App\Contracts\ModuleManifestInterface;
+use App\Support\Module\ModuleManifest;
+use App\Support\Module\ServerFormProfile;
 
-class HestiaCPModule extends AbstractServerModule implements ModuleConfigProviderInterface
+class HestiaCPModule extends AbstractServerModule implements ModuleConfigProviderInterface, ModuleManifestInterface
 {
     /** HestiaCP's exit code for "already exists" (E_EXISTS). */
     private const E_EXISTS = 4;
+
+    public function manifest(): ModuleManifest
+    {
+        return new ModuleManifest(serverForm: new ServerFormProfile(
+            username: true,
+            passwordLabel: 'Admin Password',
+            passwordPlaceholder: 'HestiaCP admin password — legacy login only',
+            hashLabel: 'Access Key',
+            hashPlaceholder: 'ACCESS_KEY_ID:SECRET_ACCESS_KEY',
+            hint: '<strong>HestiaCP:</strong> run <code>v-add-access-key \'admin\' \'*\'</code> on the server. Paste the two values it prints — the <strong>Access Key ID</strong> and the <strong>Secret Access Key</strong> — joined by a colon (<code>ID:Secret</code>) into the Access Key field. Username/password is only the legacy login fallback. Port 8083.',
+            port: 8083,
+        ));
+    }
 
     public function getModuleName(): string
     {
