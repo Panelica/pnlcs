@@ -40,6 +40,7 @@ so it is deliberately not done.
 | W4 | gateways | `gateway` scope, full payment parity before cutover |
 | W5 | registrars, ssl | `registrar` / `ssl` scope |
 | W6 | addons, widgets, reports | addon settings and capabilities |
+| W7 | built-in modules | adopt the module manifest capability by capability (server-form profile, option sources, usage), after [ADR 0001](adr/0001-module-manifest.md) |
 
 ## Mechanism
 

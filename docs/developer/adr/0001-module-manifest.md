@@ -117,6 +117,33 @@ cheap to adopt.
 - The manifest is data: it composes small typed values and can be serialised,
   cached and checked without calling a module's I/O.
 
+## Follow-up work
+
+Phase 1 is the manifest, the adapter resolver and the usage rework. What
+remains, in order:
+
+1. **Land the ADR and the usage rework.** This document merges first; #552
+   then merges on the manifest, with `ModuleUsageInterface` as the shim.
+2. **Adopt the manifest in the built-in modules**, one capability at a time
+   and one reviewable change per module: server-form profile, then option
+   sources, then usage. Each change keeps the parity tests that prove the
+   behaviour did not move (the Proxmox, Panelica and HestiaCP migrations are
+   the shape to follow).
+3. **Deprecate the rest.** `ModuleUsageInterface` is deprecated in 1.x.
+   `ModuleServerFormInterface` and `ModuleOptionSourceInterface` follow once
+   the built-ins answer on the manifest. Removal is 2.0 work, after a
+   deprecation window; nothing is removed in 1.x.
+4. **Settle the settings schema producer.** The manifest carries a reference;
+   who builds the schema, and how it reaches `ModuleSettings`, is a separate
+   decision and does not change the manifest's shape.
+5. **Ship a contract test kit for third-party modules.** The phase-1 fixture is
+   the seed: a module can prove its manifest matches the legacy behaviour
+   before removing the legacy methods.
+6. **Move the remaining scopes.** Gateways, registrars and SSL providers adopt
+   the same manifest when their storage is settled (the waves in
+   [Module migration](../modules-migration.md)). The registrar scope is the
+   next one, with HRD and OVH as the first candidates.
+
 ## Non-goals
 
 - Removing the existing interfaces in 1.x.
