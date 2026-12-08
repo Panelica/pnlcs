@@ -87,3 +87,17 @@ it('lets an order that names its own registrar keep it', function () {
 
     expect(strtolower((string) $domain->registrar))->toBe('namecheap');
 });
+
+it('reads a tld set to manual as the form does, with the default registrar the lookup uses', function () {
+    Mail::fake();
+    \App\Models\Setting::set('default_registrar', 'enom');
+
+    // The pricing form saves '' for Manual; a CSV import writes "manual".
+    // The availability check took both to the default registrar while the
+    // order took "manual" to the Manual module.
+    $viaForm = domainOrderVia('.formmanual', '');
+    $viaImport = domainOrderVia('.csvmanual', 'manual');
+
+    expect(strtolower((string) $viaForm->registrar))->toBe('enom')
+        ->and(strtolower((string) $viaImport->registrar))->toBe('enom');
+});
