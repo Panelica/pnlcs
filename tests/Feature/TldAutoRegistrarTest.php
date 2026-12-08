@@ -3,6 +3,7 @@
 use App\Models\Client;
 use App\Models\Domain;
 use App\Models\DomainPricing;
+use App\Models\Setting;
 use App\Services\CartService;
 use App\Services\OrderService;
 use Illuminate\Support\Facades\Mail;
@@ -90,7 +91,7 @@ it('lets an order that names its own registrar keep it', function () {
 
 it('reads a tld set to manual as the form does, with the default registrar the lookup uses', function () {
     Mail::fake();
-    \App\Models\Setting::set('default_registrar', 'enom');
+    Setting::set('default_registrar', 'enom');
 
     // The pricing form saves '' for Manual; a CSV import writes "manual".
     // The availability check took both to the default registrar while the
