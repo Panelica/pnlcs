@@ -14,7 +14,7 @@ use App\Services\Module\ModuleRegistry;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
 
-final class UsageMetricsTestModule implements ServerModuleInterface, ModuleUsageInterface
+final class UsageMetricsTestModule implements ModuleUsageInterface, ServerModuleInterface
 {
     public function create(Service $service): array
     {
