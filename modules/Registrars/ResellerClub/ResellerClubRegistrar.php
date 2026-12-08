@@ -15,6 +15,8 @@ class ResellerClubRegistrar implements RegistrarModuleInterface, SyncsDomainData
 {
     protected string $apiUrl;
 
+    protected string $availabilityUrl;
+
     protected string $resellerId;
 
     protected string $apiKey;
@@ -26,6 +28,8 @@ class ResellerClubRegistrar implements RegistrarModuleInterface, SyncsDomainData
         $this->apiUrl = $testMode
             ? 'https://test.httpapi.com/api'
             : 'https://httpapi.com/api';
+        // In production domains/available.json has a host of its own.
+        $this->availabilityUrl = $testMode ? $this->apiUrl : 'https://domaincheck.httpapi.com/api';
         $this->resellerId = $settings['reseller_id'] ?? '';
         $this->apiKey = $settings['api_key'] ?? '';
     }
@@ -268,18 +272,26 @@ class ResellerClubRegistrar implements RegistrarModuleInterface, SyncsDomainData
         $parts = $this->splitDomain($domain);
 
         $response = $this->call('domains/available.json', [
-            'domain-name' => [$parts['sld']],
-            'tlds' => [$parts['tld']],
+            // Scalars: an array is sent as domain-name[0], which the API does not read.
+            'domain-name' => $parts['sld'],
+            'tlds' => $parts['tld'],
         ]);
 
-        $key = "{$domain}";
-        $status = $response[$key]['status'] ?? 'unknown';
+        $status = $response[$domain]['status'] ?? 'unknown';
 
-        return [
+        $result = [
             'available' => $status === 'available',
             'domain' => $domain,
             'method' => 'resellerclub_api',
         ];
+
+        // A failed or unknown lookup is not a registration; with an error set
+        // DomainAvailability asks the registry instead.
+        if (! in_array($status, ['available', 'regthroughus', 'regthroughothers'], true)) {
+            $result['error'] = $response['message'] ?? "ResellerClub availability status: {$status}";
+        }
+
+        return $result;
     }
 
     protected function call(string $endpoint, array $params = [], string $method = 'GET'): array
@@ -287,7 +299,8 @@ class ResellerClubRegistrar implements RegistrarModuleInterface, SyncsDomainData
         $params['auth-userid'] = $this->resellerId;
         $params['api-key'] = $this->apiKey;
 
-        $url = "{$this->apiUrl}/{$endpoint}";
+        $base = $endpoint === 'domains/available.json' ? $this->availabilityUrl : $this->apiUrl;
+        $url = "{$base}/{$endpoint}";
 
         try {
             $response = $method === 'POST'
