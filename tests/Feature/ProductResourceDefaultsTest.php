@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Admin;
+use App\Models\Language;
 use App\Models\Product;
 
 /*
@@ -98,4 +99,17 @@ test('saving an SSL product clears its server module and Panelica limits', funct
         ->and($cfg)->not->toHaveKey('res_memory_mb')
         ->and($cfg)->not->toHaveKey('panelica_plan_id')
         ->and($cfg['f1'] ?? null)->toBe('Keep me');
+});
+
+test('the Panelica resources card reads in the admin\'s language', function () {
+    Language::updateOrCreate(['code' => 'tr'], ['name' => 'Turkish', 'native_name' => 'Türkçe', 'is_active' => true, 'is_default' => false]);
+    $product = Product::factory()->create(['server_type' => 'panelica', 'config_options' => null]);
+
+    $this->actingAs(Admin::factory()->create(['language' => 'tr']), 'admin')->get(route('admin.products.edit', $product).'?lang=tr')
+        ->assertOk()
+        ->assertSee('CPU sınırı (%) &mdash; 100 = 1 çekirdek', false)
+        ->assertSee('En fazla web sitesi')
+        ->assertSee('<option value="jailed" >Kısıtlı</option>', false)
+        ->assertSee('<option value="oversell" >Fazla satış</option>', false)
+        ->assertDontSee('Max Websites');
 });
