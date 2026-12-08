@@ -1349,6 +1349,8 @@ return [
     'tickets.before_submit' => 'Zanim wyślesz zgłoszenie',
     'tickets.check_resources' => 'Sprawdź zasoby, które mogą pomóc:',
     'tickets.download_attachment' => 'Pobierz załącznik',
+    'tickets.message_edited' => 'Edytowano',
+    'tickets.message_removed' => 'Ta wiadomość została usunięta.',
     'tickets.general_dept' => 'Ogólne',
     'tickets.high' => 'Wysoki',
     'tickets.high_priority' => 'Wysoki priorytet',

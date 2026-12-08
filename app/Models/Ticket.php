@@ -11,7 +11,7 @@ class Ticket extends Model
     use HasAttachmentPaths;
     use HasFactory;
 
-    protected $fillable = ['tid', 'department_id', 'client_id', 'contact_id', 'name', 'email', 'cc', 'title', 'message', 'status', 'priority', 'admin', 'attachment', 'last_reply', 'flag', 'escalated_at', 'service', 'merged_ticket_id', 'editor'];
+    protected $fillable = ['tid', 'department_id', 'client_id', 'contact_id', 'name', 'email', 'cc', 'title', 'message', 'status', 'priority', 'admin', 'attachment', 'last_reply', 'flag', 'escalated_at', 'service', 'merged_ticket_id', 'editor', 'edited_at'];
 
     /**
      * Somebody has replied: the clock starts again.
@@ -32,7 +32,13 @@ class Ticket extends Model
 
     protected function casts(): array
     {
-        return ['last_reply' => 'datetime', 'escalated_at' => 'datetime'];
+        return ['last_reply' => 'datetime', 'escalated_at' => 'datetime', 'edited_at' => 'datetime'];
+    }
+
+    /** The texts the opening message had before each edit, newest first. */
+    public function revisions()
+    {
+        return $this->hasMany(TicketMessageRevision::class)->whereNull('ticket_reply_id')->latest('id');
     }
 
     public function department()

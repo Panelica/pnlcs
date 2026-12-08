@@ -22,6 +22,16 @@
             <button type="submit" class="btn btn-primary btn-sm">{{ __('common.actions.save') }}</button>
         </form>
         <p style="font-size:12px;color:#777;margin:8px 0 0;">{{ __('admin.ticket_statuses.auto_close_hint') }}</p>
+        <form method="POST" action="{{ route('admin.config.ticket-statuses.edit-marks') }}" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:14px;">
+            @csrf
+            <label style="display:flex;align-items:center;gap:6px;font-weight:400;margin:0;">
+                <input type="hidden" name="show" value="0">
+                <input type="checkbox" name="show" value="1" @checked(\App\Services\TicketMessageEditor::marksShownToClients())>
+                {{ __('admin.ticket_statuses.edit_marks') }}
+            </label>
+            <button type="submit" class="btn btn-default btn-sm">{{ __('common.actions.save') }}</button>
+        </form>
+        <p style="font-size:12px;color:#777;margin:8px 0 0;">{{ __('admin.ticket_statuses.edit_marks_hint') }}</p>
     </div>
 </div>
 

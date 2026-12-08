@@ -124,7 +124,7 @@ class TicketController extends Controller
 
     public function show(Ticket $ticket)
     {
-        $ticket->load('department', 'client', 'replies', 'notes', 'feedback');
+        $ticket->load('department', 'client', 'replies.revisions', 'revisions', 'notes', 'feedback');
 
         // For the options panel.
         $options = auth('admin')->user()?->hasPermission('manage_tickets') ? [
@@ -255,6 +255,34 @@ class TicketController extends Controller
         app(\App\Services\TicketService::class)->deleteTicket($ticket, auth('admin')->user()->username);
 
         return redirect()->route('admin.tickets.index')->with('success', __('admin.tickets.deleted', ['tid' => $tid]));
+    }
+
+    /** Correct the ticket's opening message; the text it replaces is kept. */
+    public function updateMessage(Request $request, Ticket $ticket)
+    {
+        $message = $request->validate(['message' => 'required|string|max:65000'])['message'];
+        app(\App\Services\TicketMessageEditor::class)->edit($ticket, null, $message, auth('admin')->user()->username);
+
+        return back()->with('success', __('admin.tickets.message_edited'));
+    }
+
+    /** Correct one reply; the text it replaces is kept. */
+    public function updateReply(Request $request, Ticket $ticket, \App\Models\TicketReply $reply)
+    {
+        abort_unless($reply->ticket_id === $ticket->id && $reply->removed_at === null, 404);
+        $message = $request->validate(['message' => 'required|string|max:65000'])['message'];
+        app(\App\Services\TicketMessageEditor::class)->edit($ticket, $reply, $message, auth('admin')->user()->username);
+
+        return back()->with('success', __('admin.tickets.message_edited'));
+    }
+
+    /** Remove one reply with its files; a line stays where it was. */
+    public function destroyReply(Ticket $ticket, \App\Models\TicketReply $reply)
+    {
+        abort_unless($reply->ticket_id === $ticket->id, 404);
+        app(\App\Services\TicketMessageEditor::class)->remove($ticket, $reply, auth('admin')->user()->username);
+
+        return back()->with('success', __('admin.tickets.message_removed_done'));
     }
 
     /** Delete the tickets ticked on the list. */

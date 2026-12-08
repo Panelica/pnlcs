@@ -8,6 +8,14 @@ class TicketReply extends Model {
     use HasAttachmentPaths;
     use HasFactory;
 
-    protected $fillable = ["ticket_id", "client_id", "contact_id", "message", "admin", "attachment", "rating", "editor"];
+    protected $fillable = ["ticket_id", "client_id", "contact_id", "message", "admin", "attachment", "rating", "editor", "edited_at", "removed_at"];
+
+    protected function casts(): array
+    {
+        return ['edited_at' => 'datetime', 'removed_at' => 'datetime'];
+    }
+
+    /** The texts this reply had before each edit, newest first. */
+    public function revisions() { return $this->hasMany(TicketMessageRevision::class)->latest('id'); }
     public function ticket() { return $this->belongsTo(Ticket::class); }
 }

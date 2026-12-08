@@ -320,6 +320,11 @@ Route::middleware(['admin.auth', 'admin.2fa'])->prefix('admin')->name('admin.')-
         Route::delete('tickets/{ticket}', [TicketController::class, 'destroy'])->name('tickets.destroy');
         Route::post('tickets/bulk-delete', [TicketController::class, 'bulkDestroy'])->name('tickets.bulk-delete');
     });
+    Route::middleware('admin.permission:edit_ticket_messages')->group(function () {
+        Route::put('tickets/{ticket}/message', [TicketController::class, 'updateMessage'])->name('tickets.message.update');
+        Route::put('tickets/{ticket}/replies/{reply}', [TicketController::class, 'updateReply'])->name('tickets.replies.update');
+        Route::delete('tickets/{ticket}/replies/{reply}', [TicketController::class, 'destroyReply'])->name('tickets.replies.destroy');
+    });
     Route::middleware('admin.permission:reply_tickets')->group(function () {
         Route::post('tickets/{ticket}/reply', [TicketController::class, 'reply'])->name('tickets.reply');
         // Staff-only notes on a ticket: never shown to the customer, never mailed.
@@ -521,6 +526,7 @@ Route::middleware(['admin.auth', 'admin.2fa'])->prefix('admin')->name('admin.')-
             Route::post('ticket-statuses', [ConfigController::class, 'storeTicketStatus'])->name('ticket-statuses.store');
             Route::put('ticket-statuses/{status}', [ConfigController::class, 'updateTicketStatus'])->name('ticket-statuses.update');
             Route::post('ticket-statuses/auto-close', [ConfigController::class, 'saveTicketAutoClose'])->name('ticket-statuses.auto-close');
+            Route::post('ticket-statuses/edit-marks', [ConfigController::class, 'saveTicketEditMarks'])->name('ticket-statuses.edit-marks');
             Route::delete('ticket-statuses/{status}', [ConfigController::class, 'destroyTicketStatus'])->name('ticket-statuses.destroy');
 
             Route::get('predefined-replies', [PredefinedReplyController::class, 'index'])->name('predefined-replies');
