@@ -45,9 +45,14 @@ class Ticket extends Model
         return $this->belongsTo(Client::class);
     }
 
+    /**
+     * In time order, then as written. A merge or a split moves replies between
+     * tickets with their own dates (#560), so the order they were stored in is
+     * no longer the order they were sent in.
+     */
     public function replies()
     {
-        return $this->hasMany(TicketReply::class);
+        return $this->hasMany(TicketReply::class)->orderBy('created_at')->orderBy('id');
     }
 
     public function notes()

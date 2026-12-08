@@ -257,6 +257,60 @@ class TicketController extends Controller
         return redirect()->route('admin.tickets.index')->with('success', __('admin.tickets.deleted', ['tid' => $tid]));
     }
 
+    /**
+     * Merge this ticket into another of the same customer (#560). The other
+     * one survives with its status, department and assignee.
+     */
+    public function merge(Request $request, Ticket $ticket)
+    {
+        $number = trim((string) $request->validate(['into' => 'required|string|max:32'])['into'], " #\t");
+        $into = Ticket::where('tid', $number)->first();
+
+        if (! $into || $into->id === $ticket->id) {
+            return back()->withErrors(['into' => __('admin.tickets.merge_not_found')]);
+        }
+        // Another customer's ticket would show them this conversation.
+        if (! $this->sameCustomer($ticket, $into)) {
+            return back()->withErrors(['into' => __('admin.tickets.merge_other_client')]);
+        }
+
+        app(\App\Services\TicketMergeService::class)->merge($ticket, $into, auth('admin')->user()->username);
+
+        return redirect()->route('admin.tickets.show', $into)->with('success', __('admin.tickets.merge_done', ['from' => $ticket->tid, 'into' => $into->tid]));
+    }
+
+    /** Move the chosen replies into a new ticket of the same customer (#560). */
+    public function split(Request $request, Ticket $ticket)
+    {
+        $v = $request->validate([
+            'reply_ids' => 'required|array|min:1',
+            'reply_ids.*' => 'integer',
+            'title' => 'required|string|max:255',
+            'department_id' => 'required|exists:ticket_departments,id',
+            'priority' => 'required|in:Low,Medium,High',
+            'notify' => 'nullable|boolean',
+        ]);
+
+        $replies = $ticket->replies()->whereIn('id', $v['reply_ids'])->get();
+        if ($replies->count() !== count(array_unique($v['reply_ids']))) {
+            return back()->withErrors(['reply_ids' => __('admin.tickets.split_not_this_ticket')]);
+        }
+
+        $new = app(\App\Services\TicketMergeService::class)->split($ticket, $replies, $v, auth('admin')->user()->username, $request->boolean('notify'));
+
+        return redirect()->route('admin.tickets.show', $new)->with('success', __('admin.tickets.split_done', ['tid' => $new->tid, 'from' => $ticket->tid]));
+    }
+
+    private function sameCustomer(Ticket $a, Ticket $b): bool
+    {
+        if ($a->client_id || $b->client_id) {
+            return (int) $a->client_id === (int) $b->client_id;
+        }
+
+        // Guest tickets: the address they came from.
+        return $a->email !== null && strcasecmp(trim((string) $a->email), trim((string) $b->email)) === 0;
+    }
+
     /** Delete the tickets ticked on the list. */
     public function bulkDestroy(Request $request)
     {
