@@ -129,4 +129,18 @@ final class ModuleServerFormProfileTest extends TestCase
         self::assertStringContainsString('"passwordLabel":"API Key"', $page);
         self::assertStringContainsString('"port":444', $page);
     }
+
+    public function test_a_profile_is_laid_over_the_defaults_rather_than_replacing_them(): void
+    {
+        // A profile names only what it changes. Assigning it over the whole
+        // entry dropped Username and the labels it did not name.
+        $admin = Admin::factory()->create([
+            'role_id' => AdminRole::factory()->fullAdmin()->create()->id,
+        ]);
+
+        $page = $this->actingAs($admin)->get(route('admin.config.servers'))->getContent();
+
+        self::assertStringContainsString('SERVER_TYPE_TUNING[type] = Object.assign({}, SERVER_TYPE_TUNING.custom, SERVER_TYPE_TUNING[type] || {}, profile);', $page);
+        self::assertStringNotContainsString('Object.assign(SERVER_TYPE_TUNING, ', $page);
+    }
 }
