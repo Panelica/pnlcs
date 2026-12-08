@@ -32,6 +32,9 @@ test and the documentation.
 | `ModuleProductPanelInterface` | `productPanel`, `productPanelAppliesTo`, `validateProductPanel`, `saveProductPanel` |
 | `ModuleOptionSourceInterface` | `optionSources(): list<string>` — methods usable as `options_source` |
 | `ModuleServerFormInterface` | `serverFormProfile(): array` — standard server fields a type uses |
+| `ModuleManifestInterface` | `manifest(): ModuleManifest` — one place for the capabilities below |
+| `UsageProvider` | `metrics()` (declaration) and `snapshot(Service)` (reading; poller only) |
+| `ModuleUsageInterface` | deprecated shim: `usageMetrics()` / `usageSnapshot()` |
 
 The core does not call `ModuleLifecycleInterface` yet: `install()`, `upgrade()`
 and `uninstall()` are not run on any event, so a module that needs tables or
@@ -47,6 +50,44 @@ more than its own type — the Panelica card also serves products without a
 module and `custom`), and the controller validates and saves every applicable
 panel in the same request. The card renders itself, so a module can keep a
 composed UI rather than one field per schema entry.
+
+### The manifest
+
+`ModuleManifestInterface` is the preferred entry point: a module answers once
+with a `ModuleManifest`, which composes a `ServerFormProfile`, its option
+sources, a `UsageProvider` and a reference to a settings schema (a class name or
+key, not the schema itself). The manifest wins member by member; the legacy
+contracts still answer for what it does not declare, so a module can adopt one
+capability at a time.
+
+The platform reads every capability through `ModuleManifestResolver`, so a
+manifest module and a legacy module behave the same. Adapter rules: only
+declared capabilities are called, their shape is checked (`module:check`
+reports an unsafe one), and a declaration that throws counts as absent rather
+than breaking a form.
+
+`ModuleUsageInterface` is a thin deprecated shim in 1.x. `UsageProvider`
+separates the declaration (`metrics()`, safe at render time) from the reading
+(`snapshot()`, called by the poller and the live-usage endpoint only), which
+also makes the reading dependency-injectable.
+
+To adopt it, a module answers with the capabilities it wants and leaves the
+rest on the legacy contracts:
+
+- **Server form**: return a `ServerFormProfile` from `manifest()` instead of
+  implementing `ModuleServerFormInterface`.
+- **Option sources**: list the methods in `ModuleManifest::optionSources`;
+  `module:check` verifies they are public, non-static and take no required
+  arguments.
+- **Usage**: return a `UsageProvider` whose `metrics()` declares and whose
+  `snapshot()` reads. The poller and the live-usage endpoint are the only
+  callers of `snapshot()`.
+- **Settings**: point `settingsSchema` at the schema reference; the values
+  still live in `ModuleSettings`.
+
+A module can keep the legacy methods while it migrates, so the change can be
+one capability per pull request. The interfaces are removed in 2.0, after the
+deprecation window.
 
 The operational contract of each type stays unchanged: `ServerModuleInterface`,
 `GatewayModuleInterface`, `RegistrarModuleInterface`, `SslModuleInterface`,

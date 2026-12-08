@@ -2,26 +2,42 @@
 
 namespace App\Http\Controllers\Client;
 
-use App\Contracts\ModuleUsageInterface;
 use App\Contracts\ServerModuleInterface;
 use App\Http\Controllers\Concerns\ResolvesClient;
 use App\Http\Controllers\Controller;
 use App\Mail\CancellationConfirmMail;
+use App\Mail\ContainerAccessDetailsMail;
+use App\Models\ActivityLog;
 use App\Models\CancellationRequest;
+use App\Models\CustomField;
+use App\Models\DockerApp;
+use App\Models\DockerAppCredential;
+use App\Models\Download;
+use App\Models\Invoice;
+use App\Models\ModuleQueue;
 use App\Models\Product;
 use App\Models\ProductAddon;
 use App\Models\Service;
 use App\Models\ServiceAddon;
 use App\Services\AddonService;
-use App\Services\ProvisioningService;
-use App\Services\UpgradeService;
-use App\Models\Invoice;
+use App\Services\BillingCycleChange;
+use App\Services\ConfigOptionService;
 use App\Services\InvoiceGenerationService;
 use App\Services\Module\ModuleScreens;
 use App\Services\Module\ModuleUsage;
+use App\Services\OptionUpgradeService;
+use App\Services\ProvisioningService;
+use App\Services\ServicePayMethod;
+use App\Services\UpgradeService;
+use App\Support\AutoCharge;
+use App\Support\ClientPermissions;
+use App\Support\Impersonation;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\ValidationException;
+use Modules\Servers\Proxmox\ProxmoxPlan;
 
 class ServiceController extends Controller
 {
@@ -99,7 +115,7 @@ class ServiceController extends Controller
             $module = app(ProvisioningService::class)->resolveModule($service);
             if ($module && method_exists($module, 'vpsFeatures')) {
                 $vpsFeatures = $module->vpsFeatures($service);
-                $reinstallChoices = \Modules\Servers\Proxmox\ProxmoxPlan::forService($service)->reinstallChoices();
+                $reinstallChoices = ProxmoxPlan::forService($service)->reinstallChoices();
             }
         }
 
@@ -108,20 +124,20 @@ class ServiceController extends Controller
 
         // Other billing cycles this service can move to, with their amounts.
         $cycleOptions = strtolower((string) $service->status) === 'active'
-            ? app(\App\Services\BillingCycleChange::class)->options($service) : [];
+            ? app(BillingCycleChange::class)->options($service) : [];
 
         // The files kept to this product's owners (Downloads), shown where the
         // customer looks for what they bought. Open downloads stay on the
         // Downloads page; availableTo() already wants an active service.
         $downloads = $service->product_id
-            ? \App\Models\Download::availableTo($this->getClientId())
+            ? Download::availableTo($this->getClientId())
                 ->whereHas('products', fn ($q) => $q->where('products.id', $service->product_id))
                 ->orderBy('title')->get()
             : collect();
 
         // What the customer answered to the product's own questions.
         $orderAnswers = $service->product_id
-            ? \App\Models\CustomField::productFields((int) $service->product_id)->where('admin_only', false)->get()
+            ? CustomField::productFields((int) $service->product_id)->where('admin_only', false)->get()
                 ->map(fn ($field) => ['name' => $field->field_name, 'value' => $field->valueFor($service->id)])
                 ->filter(fn ($row) => filled($row['value']))->values()
             : collect();
@@ -137,7 +153,7 @@ class ServiceController extends Controller
         // it is in hand, not left with a bare "Pending" (#212). Not the reason:
         // that is the server's wording, for staff.
         $setupDelayed = strtolower((string) $service->status) === 'pending'
-            && \App\Models\ModuleQueue::where('service_id', $service->id)->where('action', 'create')
+            && ModuleQueue::where('service_id', $service->id)->where('action', 'create')
                 ->whereIn('status', ['pending', 'failed'])->exists();
 
         // Upgrade/Downgrade is offered unless the product keeps its customers
@@ -145,17 +161,17 @@ class ServiceController extends Controller
         // page would have nothing to offer.
         $upgradeOffered = ! $service->product
             || $service->product->allow_upgrades !== false
-            || app(\App\Services\ConfigOptionService::class)->groupsFor($service->product)->isNotEmpty();
+            || app(ConfigOptionService::class)->groupsFor($service->product)->isNotEmpty();
 
         // The cards this service can be charged to. Offered only when there is
         // a choice to make: two cards or more, or a pin already set.
-        $payMethods = \App\Support\AutoCharge::enabled()
-            ? app(\App\Services\ServicePayMethod::class)->choices((int) $service->client_id)
+        $payMethods = AutoCharge::enabled()
+            ? app(ServicePayMethod::class)->choices((int) $service->client_id)
             : collect();
         // Only for a login that may manage the account's cards (invoices).
-        $offerPayMethod = ($payMethods->count() > 1 || ($service->pay_method_id && \App\Support\AutoCharge::enabled()))
+        $offerPayMethod = ($payMethods->count() > 1 || ($service->pay_method_id && AutoCharge::enabled()))
             && auth()->user() && $service->client
-            && \App\Support\ClientPermissions::allows(auth()->user(), $service->client, 'invoices');
+            && ClientPermissions::allows(auth()->user(), $service->client, 'invoices');
 
         return view('client.services.show', compact('payMethods', 'offerPayMethod', 'service', 'availableAddons', 'addonQuotes', 'canAddAddons', 'hostingFeatures', 'vpsFeatures', 'reinstallChoices', 'canRenewEarly', 'cycleOptions', 'downloads', 'orderAnswers', 'modulePanel', 'showServerDetails', 'setupDelayed', 'upgradeOffered'));
     }
@@ -225,8 +241,9 @@ class ServiceController extends Controller
         }
 
         $module = app(ProvisioningService::class)->resolveModule($service);
-        if ($module instanceof ModuleUsageInterface) {
-            return response()->json(app(ModuleUsage::class)->livePayload($module, $service));
+        $usage = app(ModuleUsage::class);
+        if ($module !== null && $usage->provider($module) !== null) {
+            return response()->json($usage->livePayload($module, $service));
         }
         if (! $module || ! method_exists($module, 'liveUsage')) {
             return response()->json(['available' => false]);
@@ -393,14 +410,14 @@ class ServiceController extends Controller
 
         // The product's configurable options, to raise without changing product.
         $optionGroups = strtolower((string) $service->status) === 'active'
-            ? app(\App\Services\ConfigOptionService::class)->groupsFor($service->product) : collect();
+            ? app(ConfigOptionService::class)->groupsFor($service->product) : collect();
 
         // Each package's own options, with the service's present choices
         // carried over as the starting point: the customer chooses again
         // which to keep on the new package.
         $planOptions = [];
         foreach ($availableProducts as $product) {
-            $groups = app(\App\Services\ConfigOptionService::class)->groupsFor($product);
+            $groups = app(ConfigOptionService::class)->groupsFor($product);
             if ($groups->flatMap->options->filter(fn ($o) => $o->subs->isNotEmpty())->isNotEmpty()) {
                 $planOptions[$product->id] = ['groups' => $groups, 'selected' => $upgrades->carriedSelection($service, $product)];
             }
@@ -408,14 +425,14 @@ class ServiceController extends Controller
 
         return view('client.services.upgrade', [
             'planOptions' => $planOptions,
-            'optionRemovalWarnings' => $planOptions === [] ? [] : \App\Services\Module\ModuleScreens::for($service)->optionRemovalWarnings(),
+            'optionRemovalWarnings' => $planOptions === [] ? [] : ModuleScreens::for($service)->optionRemovalWarnings(),
             'service' => $service,
             'upgrades' => $availableProducts,
             'upgradePrices' => $prices,
             'upgradeCycle' => $cycle,
             'packageFits' => $packageFits,
             'optionGroups' => $optionGroups,
-            'currentOptions' => app(\App\Services\OptionUpgradeService::class)->current($service),
+            'currentOptions' => app(OptionUpgradeService::class)->current($service),
         ]);
     }
 
@@ -439,7 +456,7 @@ class ServiceController extends Controller
 
         try {
             $result = app(UpgradeService::class)->requestProductChange($service, $newProduct, $chosen);
-        } catch (\Illuminate\Validation\ValidationException $e) {
+        } catch (ValidationException $e) {
             return back()->with('error', collect($e->errors())->flatten()->first());
         }
 
@@ -500,7 +517,7 @@ class ServiceController extends Controller
         abort_if($service->client_id !== $this->getClientId(), 403);
 
         $request->validate(['billing_cycle' => 'required|string|max:20']);
-        $result = app(\App\Services\BillingCycleChange::class)->change($service, (string) $request->input('billing_cycle'));
+        $result = app(BillingCycleChange::class)->change($service, (string) $request->input('billing_cycle'));
 
         return back()->with($result['ok'] ? 'success' : 'error', $result['message']);
     }
@@ -510,7 +527,7 @@ class ServiceController extends Controller
     {
         abort_if($service->client_id !== $this->getClientId(), 403);
 
-        $result = app(\App\Services\OptionUpgradeService::class)->request($service, (array) $request->input('config_options', []));
+        $result = app(OptionUpgradeService::class)->request($service, (array) $request->input('config_options', []));
 
         if (! $result['success']) {
             return back()->with('error', $result['message']);
@@ -545,20 +562,20 @@ class ServiceController extends Controller
     public function payMethod(Request $request, Service $service)
     {
         abort_if($service->client_id !== $this->getClientId(), 403);
-        abort_unless(\App\Support\AutoCharge::enabled(), 404);
+        abort_unless(AutoCharge::enabled(), 404);
 
-        if (\App\Support\Impersonation::active()) {
+        if (Impersonation::active()) {
             return back()->with('error', __('client.payment_methods.staff_cannot_consent'));
         }
 
         $validated = $request->validate(['pay_method_id' => ['nullable', 'integer']]);
         $cardId = isset($validated['pay_method_id']) ? (int) $validated['pay_method_id'] : null;
 
-        if (! app(\App\Services\ServicePayMethod::class)->assign($service, $cardId)) {
+        if (! app(ServicePayMethod::class)->assign($service, $cardId)) {
             return back()->with('error', __('client.services.pay_method_invalid'));
         }
 
-        \App\Models\ActivityLog::log("Service #{$service->id} card set to ".($cardId ? "#{$cardId}" : 'the default'), null, $service->client_id);
+        ActivityLog::log("Service #{$service->id} card set to ".($cardId ? "#{$cardId}" : 'the default'), null, $service->client_id);
 
         return back()->with('success', __('client.services.pay_method_saved'));
     }
@@ -612,7 +629,7 @@ class ServiceController extends Controller
         }
         // Every tab action that is not a read changes the account on the panel.
         if (! request()->isMethodSafe() && ($refusal = $this->refuseChange($service))) {
-            throw new \Illuminate\Http\Exceptions\HttpResponseException(request()->expectsJson()
+            throw new HttpResponseException(request()->expectsJson()
                 ? response()->json(['success' => false, 'message' => $refusal], 409)
                 : back()->with('error', $refusal));
         }
@@ -1203,7 +1220,7 @@ class ServiceController extends Controller
         $groups = $this->groupTemplates($templates);
         // Our own images, one query for the page. The panel's logo_url is not
         // used: most apps have none and half the rest are dead links.
-        $logos = \App\Models\DockerApp::urlMap();
+        $logos = DockerApp::urlMap();
         // Which domains this account has, and which are already serving an app -
         // installing something is only half the job if it cannot be reached on
         // the customer's own address.
@@ -1222,7 +1239,7 @@ class ServiceController extends Controller
         $live = method_exists($module, 'liveContainerAccess')
             ? $optional(fn () => $module->liveContainerAccess($service, $containers), [], 'the live access details')
             : [];
-        $access = \App\Models\DockerAppCredential::withLive($stored, $live, $containers);
+        $access = DockerAppCredential::withLive($stored, $live, $containers);
 
         // One card per APP, not per container. A template deploys the app plus
         // its helpers (mysql, redis) under a shared stack label; showing the
@@ -1403,7 +1420,7 @@ class ServiceController extends Controller
 
         $stored = method_exists($module, 'containerAccessDetails') ? $module->containerAccessDetails($service) : [];
         $live = method_exists($module, 'liveContainerAccess') ? $module->liveContainerAccess($service, $containers) : [];
-        $access = \App\Models\DockerAppCredential::withLive($stored, $live, $containers)[$id] ?? null;
+        $access = DockerAppCredential::withLive($stored, $live, $containers)[$id] ?? null;
         if (! $access || ($access->items() === [] && $access->notes() === '')) {
             return back()->with('error', __('client.hosting.containers.email_not_found'));
         }
@@ -1414,7 +1431,7 @@ class ServiceController extends Controller
 
         $client = $service->client;
         try {
-            Mail::to($client->email)->send(new \App\Mail\ContainerAccessDetailsMail(
+            Mail::to($client->email)->send(new ContainerAccessDetailsMail(
                 (string) ($container['template'] ?: $container['name']),
                 $access->items(),
                 $access->notes(),
@@ -1425,7 +1442,7 @@ class ServiceController extends Controller
             // A transport that cannot deliver - sendmail behind a disabled
             // proc_open, an SMTP host that will not verify - is the operator's
             // problem to hear about, not a server-error page for the customer.
-            \Illuminate\Support\Facades\Log::error('Connection-details email failed to send', [
+            Log::error('Connection-details email failed to send', [
                 'service_id' => $service->id, 'error' => $e->getMessage(),
             ]);
 

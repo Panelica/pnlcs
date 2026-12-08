@@ -2,7 +2,6 @@
 
 namespace App\Console\Commands;
 
-use App\Contracts\ModuleUsageInterface;
 use App\Models\Server;
 use App\Models\Service;
 use App\Services\Module\ModuleRegistry;
@@ -54,7 +53,7 @@ class UsagePollingCommand extends Command
                 $errors = (int) ($result['errors'] ?? 0);
 
                 $metricServices = 0;
-                if ($module instanceof ModuleUsageInterface) {
+                if ($usage->provider($module) !== null) {
                     $metrics = $usage->metrics($module);
                     if ($metrics !== []) {
                         $services = Service::where('server_id', $server->id)
@@ -64,6 +63,7 @@ class UsagePollingCommand extends Command
                             $snapshot = $usage->snapshot($module, $service);
                             if ($snapshot === []) {
                                 $errors++;
+
                                 continue;
                             }
                             $usage->persist($service, $metrics, $snapshot);

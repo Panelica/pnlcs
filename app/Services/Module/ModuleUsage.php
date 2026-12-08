@@ -2,7 +2,7 @@
 
 namespace App\Services\Module;
 
-use App\Contracts\ModuleUsageInterface;
+use App\Contracts\UsageProvider;
 use App\Models\Service;
 use App\Models\ServiceUsageMetric;
 use Illuminate\Support\Facades\Lang;
@@ -23,17 +23,29 @@ final class ModuleUsage
 
     private const LEGACY_COLUMNS = ['disk_usage', 'disk_limit', 'bw_usage', 'bw_limit'];
 
+    public function __construct(private readonly ModuleManifestResolver $manifests) {}
+
+    /**
+     * The usage declaration a module exposes, whether it comes from its
+     * manifest or from the legacy ModuleUsageInterface shim.
+     */
+    public function provider(object $module): ?UsageProvider
+    {
+        return $this->manifests->for($module)->usage;
+    }
+
     /**
      * @return list<array<string, mixed>>
      */
     public function metrics(object $module): array
     {
-        if (! $module instanceof ModuleUsageInterface) {
+        $provider = $this->provider($module);
+        if ($provider === null) {
             return [];
         }
 
         try {
-            $declared = $module->usageMetrics();
+            $declared = $provider->metrics();
         } catch (Throwable) {
             return [];
         }
@@ -84,12 +96,13 @@ final class ModuleUsage
      */
     public function snapshot(object $module, Service $service): array
     {
-        if (! $module instanceof ModuleUsageInterface) {
+        $provider = $this->provider($module);
+        if ($provider === null) {
             return [];
         }
 
         try {
-            $snapshot = $module->usageSnapshot($service);
+            $snapshot = $provider->snapshot($service);
         } catch (Throwable) {
             return [];
         }
