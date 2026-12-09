@@ -5,11 +5,13 @@ namespace App\Http\Controllers\Admin;
 use App\Console\Commands\PruneLogsCommand;
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
+use App\Models\Ticket;
 use App\Services\ClosedTicketPruner;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\Rule;
 
 /**
  * How long each log table is kept, and pruning one now.
@@ -41,7 +43,7 @@ class LogRetentionController extends Controller
         $tickets = [
             'mode' => $pruner->mode(),
             'days' => $pruner->days(),
-            'closed' => \App\Models\Ticket::whereRaw('LOWER(status) = ?', ['closed'])->count(),
+            'closed' => Ticket::whereRaw('LOWER(status) = ?', ['closed'])->count(),
             // What a run would remove now: shown before anything is removed.
             'preview' => $pruner->preview(),
         ];
@@ -67,7 +69,7 @@ class LogRetentionController extends Controller
     public function updateTickets(Request $request)
     {
         $v = $request->validate([
-            'mode' => ['required', \Illuminate\Validation\Rule::in(ClosedTicketPruner::MODES)],
+            'mode' => ['required', Rule::in(ClosedTicketPruner::MODES)],
             'days' => 'required|integer|min:0|max:3650',
         ]);
 

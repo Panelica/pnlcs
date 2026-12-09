@@ -71,6 +71,7 @@ use App\Services\Module\ModuleSwitchboard;
 use App\Services\NotificationService;
 use App\Services\PaymentFeeService;
 use App\Services\ServerAccountSync;
+use App\Services\TicketMessageEditor;
 use App\Support\Addons\AddonPayloadSanitizer;
 use App\Support\ApiReference;
 use App\Support\AutoCharge;
@@ -1649,7 +1650,7 @@ class ConfigController extends Controller
     /** Whether customers see that staff edited or removed a ticket message (#559). */
     public function saveTicketEditMarks(Request $request)
     {
-        Setting::set(\App\Services\TicketMessageEditor::SHOW_MARKS_KEY, $request->boolean('show') ? '1' : '0', 'tickets');
+        Setting::set(TicketMessageEditor::SHOW_MARKS_KEY, $request->boolean('show') ? '1' : '0', 'tickets');
 
         return back()->with('success', __('admin.ticket_statuses.edit_marks_saved'));
     }
