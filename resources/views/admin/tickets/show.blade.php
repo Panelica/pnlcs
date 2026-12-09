@@ -97,7 +97,9 @@
 @foreach($ticket->replies as $reply)
 <div style="margin-bottom:10px;border-radius:4px;overflow:hidden;border:1px solid {{ $reply->admin ? '#bce8f1' : '#ddd' }};border-left:4px solid {{ $reply->admin ? '#31708f' : '#ccc' }};">
     <div style="padding:8px 15px;background:{{ $reply->admin ? '#d9edf7' : '#f9f9f9' }};display:flex;justify-content:space-between;align-items:center;">
-        <strong style="font-size:13px;">{{ $reply->admin ? 'Staff: '.$reply->admin : ($ticket->client?->full_name ?? $ticket->name ?? $ticket->email) }}</strong>
+        <strong style="font-size:13px;">
+            @if($options ?? null)<input type="checkbox" name="reply_ids[]" value="{{ $reply->id }}" form="split-form" aria-label="{{ __('admin.tickets.split_choose') }}" style="margin:0 6px 0 0;vertical-align:-2px;">@endif
+            {{ $reply->admin ? 'Staff: '.$reply->admin : ($ticket->client?->full_name ?? $ticket->name ?? $ticket->email) }}</strong>
         <span style="font-size:12px;color:#777;">{{ $reply->created_at->timezone(display_tz())->format(datetime_fmt()) }}</span>
     </div>
     <div style="padding:12px 15px;font-size:13px;line-height:1.6;color:#333;background:#fff;">{!! nl2br(e($reply->message)) !!}
@@ -107,6 +109,43 @@
     </div>
 </div>
 @endforeach
+
+@if($options ?? null)
+{{-- Split the ticked replies off into a new ticket, or merge this one into another (#560). --}}
+<div class="card" style="margin-bottom:15px;" id="ticket-merge-split">
+    <div class="card-body" style="display:flex;gap:30px;flex-wrap:wrap;font-size:13px;">
+        @if($ticket->replies->isNotEmpty())
+        <form method="POST" action="{{ route('admin.tickets.split', $ticket) }}" id="split-form" style="flex:2;min-width:320px;">
+            @csrf
+            <strong>{{ __('admin.tickets.split_title') }}</strong>
+            <p style="color:#777;margin:4px 0 8px;">{{ __('admin.tickets.split_hint') }}</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;">
+                <label>{{ __('admin.tickets.split_subject') }}<br><input type="text" name="title" required maxlength="255" value="{{ $ticket->title }}" class="form-control input-sm"></label>
+                <label>{{ __('admin.tickets.department_label') }}<br>
+                    <select name="department_id" class="form-control input-sm">
+                        @foreach($options['departments'] as $dep)<option value="{{ $dep->id }}" @selected($dep->id === $ticket->department_id)>{{ $dep->name }}</option>@endforeach
+                    </select></label>
+                <label>{{ __('common.table.priority') }}<br>
+                    <select name="priority" class="form-control input-sm">
+                        @foreach(['Low', 'Medium', 'High'] as $p)<option value="{{ $p }}" @selected(strcasecmp($p, (string) $ticket->priority) === 0)>{{ __('admin.tickets.priority_'.strtolower($p)) }}</option>@endforeach
+                    </select></label>
+                <label style="font-weight:400;"><input type="checkbox" name="notify" value="1"> {{ __('admin.tickets.split_notify') }}</label>
+                <button type="submit" class="btn btn-default btn-sm">{{ __('admin.tickets.split_button') }}</button>
+            </div>
+        </form>
+        @endif
+        <form method="POST" action="{{ route('admin.tickets.merge', $ticket) }}" style="flex:1;min-width:220px;" onsubmit="return pnConfirm(event, @js(__('admin.tickets.merge_confirm')))">
+            @csrf
+            <strong>{{ __('admin.tickets.merge_title') }}</strong>
+            <p style="color:#777;margin:4px 0 8px;">{{ __('admin.tickets.merge_hint') }}</p>
+            <div style="display:flex;gap:8px;align-items:flex-end;">
+                <label>{{ __('admin.tickets.merge_into') }}<br><input type="text" name="into" required maxlength="32" placeholder="123456" class="form-control input-sm" style="width:120px;"></label>
+                <button type="submit" class="btn btn-default btn-sm">{{ __('admin.tickets.merge_button') }}</button>
+            </div>
+        </form>
+    </div>
+</div>
+@endif
 
 @if($ticket->feedback)
 {{-- The customer's rating of the closed ticket. --}}

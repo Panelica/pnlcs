@@ -143,19 +143,10 @@ class TicketApiController extends BaseApiController
         if (!$ticket || !$mergeInto) return $this->error('Ticket Not Found', 404);
         // Merging a ticket into itself closed it and moved nothing.
         if ($ticket->id === $mergeInto->id) return $this->error('A ticket cannot be merged into itself.', 422);
-        // The notes go with the replies - staff's own record of the
-        // conversation was left behind on a closed ticket - and the move
-        // happens whole or not at all.
-        $wasClosed = strtolower((string) $ticket->status) === 'closed';
-        DB::transaction(function () use ($ticket, $mergeInto) {
-            TicketReply::where('ticket_id', $ticket->id)->update(['ticket_id' => $mergeInto->id]);
-            \App\Models\TicketNote::where('ticket_id', $ticket->id)->update(['ticket_id' => $mergeInto->id]);
-            $ticket->update(['status' => 'Closed', 'merged_ticket_id' => $mergeInto->id]);
-        });
-        // The merged ticket is closed like any other: TicketClosed fires.
-        if (! $wasClosed) {
-            event(new \App\Events\TicketClosed($ticket->fresh()));
-        }
+        // The opening message, the replies and the notes go with it, whole or
+        // not at all, and the merged ticket is closed like any other
+        // (TicketMergeService, shared with the ticket page).
+        app(\App\Services\TicketMergeService::class)->merge($ticket, $mergeInto, 'API');
         return $this->success(['ticketid'=>$mergeInto->id]);
     }
     public function getTicketNotes(Request $request)
