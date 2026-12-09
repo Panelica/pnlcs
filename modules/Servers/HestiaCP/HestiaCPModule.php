@@ -4,6 +4,7 @@ namespace Modules\Servers\HestiaCP;
 
 use App\Contracts\ModuleConfigProviderInterface;
 use App\Contracts\ModuleManifestInterface;
+use App\Contracts\UsageProvider;
 use App\Models\Server;
 use App\Models\Service;
 use App\Support\Module\ModuleManifest;
@@ -12,10 +13,13 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Modules\Servers\AbstractServerModule;
 
-class HestiaCPModule extends AbstractServerModule implements ModuleConfigProviderInterface, ModuleManifestInterface
+class HestiaCPModule extends AbstractServerModule implements ModuleConfigProviderInterface, ModuleManifestInterface, UsageProvider
 {
     /** HestiaCP's exit code for "already exists" (E_EXISTS). */
     private const E_EXISTS = 4;
+
+    /** @var array<int, array<string, array<string, mixed>>> */
+    private array $usageAccounts = [];
 
     public function manifest(): ModuleManifest
     {
@@ -27,7 +31,71 @@ class HestiaCPModule extends AbstractServerModule implements ModuleConfigProvide
             hashPlaceholder: 'ACCESS_KEY_ID:SECRET_ACCESS_KEY',
             hint: '<strong>HestiaCP:</strong> run <code>v-add-access-key \'admin\' \'*\'</code> on the server. Paste the two values it prints — the <strong>Access Key ID</strong> and the <strong>Secret Access Key</strong> — joined by a colon (<code>ID:Secret</code>) into the Access Key field. Username/password is only the legacy login fallback. Port 8083.',
             port: 8083,
+        ), usage: $this);
+    }
+
+    /**
+     * Disk and bandwidth, in the units the platform stores and the legacy
+     * billing columns keep using (bytes in, MB out through persist()).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function metrics(): array
+    {
+        return [
+            [
+                'key' => 'disk',
+                'label' => 'client.services.disk_usage',
+                'unit' => 'bytes',
+                'icon' => 'fa-hard-drive',
+                'icon_client' => 'ri-hard-drive-2-line',
+                'legacy_used' => 'disk_usage',
+                'legacy_limit' => 'disk_limit',
+            ],
+            [
+                'key' => 'bandwidth',
+                'label' => 'client.services.bandwidth_usage',
+                'unit' => 'bytes',
+                'icon' => 'fa-exchange-alt',
+                'icon_client' => 'ri-exchange-line',
+                'legacy_used' => 'bw_usage',
+                'legacy_limit' => 'bw_limit',
+            ],
+        ];
+    }
+
+    /**
+     * What one account is using right now. The account list is read once per
+     * server per poll (v-list-users) and cached here, so polling a server with
+     * many accounts is still one call, as usageUpdate() was.
+     *
+     * @return array<string, array{used: int|null, limit: int|null}>
+     */
+    public function snapshot(Service $service): array
+    {
+        $server = $this->getServer($service);
+        if (! $server) {
+            return [];
+        }
+
+        $username = strtolower((string) (
+            $this->getModuleData($service)['hestia_username'] ?? $service->username ?? ''
         ));
+        $account = $username !== '' ? ($this->usageAccounts($server)[$username] ?? null) : null;
+        if (! is_array($account)) {
+            return [];
+        }
+
+        // Hestia reports megabytes; the platform stores bytes and persists the
+        // legacy columns back in megabytes.
+        $bytes = static fn (string $field): ?int => is_numeric($account[$field] ?? null)
+            ? (int) $account[$field] * 1048576
+            : null;
+
+        return [
+            'disk' => ['used' => $bytes('U_DISK'), 'limit' => $bytes('DISK_QUOTA')],
+            'bandwidth' => ['used' => $bytes('U_BANDWIDTH'), 'limit' => $bytes('BANDWIDTH')],
+        ];
     }
 
     public function getModuleName(): string
@@ -379,6 +447,41 @@ class HestiaCPModule extends AbstractServerModule implements ModuleConfigProvide
      * no disk figure was ever recorded - and BANDWIDTH for usage, so every
      * account was shown using its whole allowance from the day it was made.
      */
+    /**
+     * The accounts Hestia listed for a server, read once per poll.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    private function usageAccounts(Server $server): array
+    {
+        $id = (int) $server->id;
+        if (! array_key_exists($id, $this->usageAccounts)) {
+            $result = $this->call($server, 'v-list-users', ['arg1' => 'json'], json: true);
+            $this->usageAccounts[$id] = $result['success'] && is_array($result['raw'] ?? null)
+                ? $this->accountsFrom($result['raw'])
+                : [];
+        }
+
+        return $this->usageAccounts[$id];
+    }
+
+    /**
+     * @param  array<string, mixed>  $raw
+     * @return array<string, array<string, mixed>>
+     */
+    private function accountsFrom(array $raw): array
+    {
+        $accounts = [];
+
+        foreach ($raw as $username => $account) {
+            if (is_array($account)) {
+                $accounts[strtolower((string) $username)] = $account;
+            }
+        }
+
+        return $accounts;
+    }
+
     public function usageUpdate(Server $server): array
     {
         $result = $this->call($server, 'v-list-users', ['arg1' => 'json'], json: true);
@@ -387,13 +490,7 @@ class HestiaCPModule extends AbstractServerModule implements ModuleConfigProvide
             return ['updated' => 0, 'errors' => 1];
         }
 
-        $accounts = [];
-
-        foreach ($result['raw'] as $username => $account) {
-            if (is_array($account)) {
-                $accounts[strtolower((string) $username)] = $account;
-            }
-        }
+        $accounts = $this->accountsFrom($result['raw']);
 
         $services = Service::where('server_id', $server->id)
             ->where('status', 'active')
