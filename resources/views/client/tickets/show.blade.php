@@ -37,6 +37,7 @@
         <span class="pn-msg-date">{{ $ticket->created_at->timezone(display_tz())->format(datetime_fmt()) }}</span>
     </div>
     <div class="pn-msg-body">{{ $ticket->message }}</div>
+    @if($ticket->edited_at && $showEditMarks)<div class="pn-msg-edited text-muted text-sm" style="margin-top:4px;">{{ __('client.tickets.message_edited') }}</div>@endif
     @if($ticket->attachmentPaths())
     {{-- Mail import puts several files on one message: one link each. --}}
     <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border, #eee);display:flex;flex-direction:column;gap:4px">
@@ -52,6 +53,11 @@
 
 {{-- Replies --}}
 @foreach($ticket->replies as $reply)
+@if($reply->removed_at)
+    {{-- Staff removed it: a line where it was, or nothing if the operator hides the marks. --}}
+    @if($showEditMarks)<div class="pn-msg pn-msg-removed text-muted text-sm" style="font-style:italic;">{{ __('client.tickets.message_removed') }}</div>@endif
+    @continue
+@endif
 <div class="pn-msg {{ $reply->admin ? "staff" : "" }}">
     <div class="pn-msg-head">
         <span class="pn-msg-author">
@@ -65,6 +71,7 @@
         <span class="pn-msg-date">{{ $reply->created_at->timezone(display_tz())->format(datetime_fmt()) }}</span>
     </div>
     <div class="pn-msg-body">{{ $reply->message }}</div>
+    @if($reply->edited_at && $showEditMarks)<div class="pn-msg-edited text-muted text-sm" style="margin-top:4px;">{{ __('client.tickets.message_edited') }}</div>@endif
     @if($reply->attachmentPaths())
     {{-- Mail import puts several files on one message: one link each. --}}
     <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border, #eee);display:flex;flex-direction:column;gap:4px">

@@ -27,6 +27,8 @@ class Permissions
     const VIEW_TICKETS = 'view_tickets';
     const REPLY_TICKETS = 'reply_tickets';
     const MANAGE_TICKETS = 'manage_tickets';
+    // Correcting or removing a single message of a ticket (#559).
+    const EDIT_TICKET_MESSAGES = 'edit_ticket_messages';
     const MANAGE_STAFF = 'manage_staff';
     const MANAGE_ROLES = 'manage_roles';
     const MANAGE_CURRENCIES = 'manage_currencies';
@@ -62,7 +64,7 @@ class Permissions
             'Products' => [self::LIST_PRODUCTS, self::MANAGE_PRODUCTS],
             'Services' => [self::LIST_SERVICES, self::VIEW_SERVICES, self::MANAGE_SERVICES],
             'Domains' => [self::LIST_DOMAINS, self::MANAGE_DOMAINS],
-            'Tickets' => [self::LIST_TICKETS, self::VIEW_TICKETS, self::REPLY_TICKETS, self::MANAGE_TICKETS],
+            'Tickets' => [self::LIST_TICKETS, self::VIEW_TICKETS, self::REPLY_TICKETS, self::MANAGE_TICKETS, self::EDIT_TICKET_MESSAGES],
             'Configuration' => [self::MANAGE_STAFF, self::MANAGE_ROLES, self::MANAGE_CURRENCIES, self::MANAGE_TAX, self::MANAGE_SERVERS, self::MANAGE_GATEWAYS, self::MANAGE_REGISTRARS, self::MANAGE_PROMOTIONS, self::MANAGE_EMAIL_TEMPLATES, self::MANAGE_TICKET_CONFIG, self::MANAGE_ANNOUNCEMENTS, self::MANAGE_KB, self::MANAGE_SECURITY, self::MANAGE_AFFILIATES],
             'Reports & System' => [self::VIEW_REPORTS, self::MANAGE_SETTINGS, self::VIEW_ACTIVITY_LOG, self::VIEW_SYSTEM, self::MANAGE_UPDATES],
             'Quotes & Projects' => [self::LIST_QUOTES, self::MANAGE_QUOTES, self::LIST_PROJECTS, self::MANAGE_PROJECTS],

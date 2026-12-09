@@ -1349,6 +1349,8 @@ return [
     'tickets.before_submit' => 'Before You Submit',
     'tickets.check_resources' => 'Check these resources that might help:',
     'tickets.download_attachment' => 'Download Attachment',
+    'tickets.message_edited' => 'Edited',
+    'tickets.message_removed' => 'This message was removed.',
     'tickets.general_dept' => 'General',
     'tickets.high' => 'High',
     'tickets.high_priority' => 'High Priority',

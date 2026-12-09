@@ -1348,6 +1348,8 @@ return [
     'tickets.before_submit' => 'Göndermeden Önce',
     'tickets.check_resources' => 'İşinize yarayabilecek kaynaklar:',
     'tickets.download_attachment' => 'Eki İndir',
+    'tickets.message_edited' => 'Düzenlendi',
+    'tickets.message_removed' => 'Bu mesaj kaldırıldı.',
     'tickets.general_dept' => 'Genel',
     'tickets.high' => 'Yüksek',
     'tickets.high_priority' => 'Yüksek Öncelik',

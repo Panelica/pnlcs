@@ -1348,6 +1348,8 @@ return [
     'tickets.before_submit' => '提交前',
     'tickets.check_resources' => '请先查看以下资源：',
     'tickets.download_attachment' => '下载附件',
+    'tickets.message_edited' => '已编辑',
+    'tickets.message_removed' => '此消息已被删除。',
     'tickets.general_dept' => '常规',
     'tickets.high' => '高',
     'tickets.high_priority' => '高优先级',

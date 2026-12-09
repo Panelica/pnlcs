@@ -1646,6 +1646,14 @@ class ConfigController extends Controller
         return back()->with('success', __('admin.ticket_statuses.auto_close_saved'));
     }
 
+    /** Whether customers see that staff edited or removed a ticket message (#559). */
+    public function saveTicketEditMarks(Request $request)
+    {
+        Setting::set(\App\Services\TicketMessageEditor::SHOW_MARKS_KEY, $request->boolean('show') ? '1' : '0', 'tickets');
+
+        return back()->with('success', __('admin.ticket_statuses.edit_marks_saved'));
+    }
+
     public function updateTicketStatus(Request $request, TicketStatus $status)
     {
         $v = $request->validate(['title' => 'required', 'color' => 'nullable|string', 'sort_order' => 'nullable|integer', 'show_active' => 'boolean', 'show_awaiting' => 'boolean', 'auto_close' => 'boolean']);

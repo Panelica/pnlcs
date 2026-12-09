@@ -90,6 +90,7 @@
         @if($ticket->attachmentPaths())
         @include('admin.tickets.attachments', ['paths' => $ticket->attachmentPaths(), 'url' => fn ($i) => route('admin.tickets.attachment', [$ticket, $i])])
         @endif
+        @include('admin.tickets.message-edit', ['message' => $ticket, 'updateUrl' => route('admin.tickets.message.update', $ticket), 'removeUrl' => null])
     </div>
 </div>
 
@@ -102,11 +103,16 @@
             {{ $reply->admin ? 'Staff: '.$reply->admin : ($ticket->client?->full_name ?? $ticket->name ?? $ticket->email) }}</strong>
         <span style="font-size:12px;color:#777;">{{ $reply->created_at->timezone(display_tz())->format(datetime_fmt()) }}</span>
     </div>
+    @if($reply->removed_at)
+    <div class="ticket-message-removed" style="padding:12px 15px;font-size:13px;color:#999;font-style:italic;background:#fff;">{{ __('admin.tickets.message_removed_mark', ['time' => $reply->removed_at->timezone(display_tz())->format(datetime_fmt()), 'admin' => $reply->editor]) }}</div>
+    @else
     <div style="padding:12px 15px;font-size:13px;line-height:1.6;color:#333;background:#fff;">{!! nl2br(e($reply->message)) !!}
         @if($reply->attachmentPaths())
         @include('admin.tickets.attachments', ['paths' => $reply->attachmentPaths(), 'url' => fn ($i) => route('admin.tickets.reply.attachment', [$ticket, $reply->id, $i])])
         @endif
+        @include('admin.tickets.message-edit', ['message' => $reply, 'updateUrl' => route('admin.tickets.replies.update', [$ticket, $reply]), 'removeUrl' => route('admin.tickets.replies.destroy', [$ticket, $reply])])
     </div>
+    @endif
 </div>
 @endforeach
 

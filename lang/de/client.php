@@ -1348,6 +1348,8 @@ return [
     'tickets.before_submit' => 'Vor dem Absenden',
     'tickets.check_resources' => 'Diese Informationen könnten Ihnen helfen:',
     'tickets.download_attachment' => 'Anhang herunterladen',
+    'tickets.message_edited' => 'Bearbeitet',
+    'tickets.message_removed' => 'Diese Nachricht wurde entfernt.',
     'tickets.general_dept' => 'Allgemein',
     'tickets.high' => 'Hoch',
     'tickets.high_priority' => 'Hohe Priorität',

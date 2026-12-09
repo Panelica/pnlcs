@@ -129,7 +129,10 @@ class TicketController extends Controller
         $staffNames = Admin::whereIn('username', $ticket->replies->pluck('admin')->filter()->unique())
             ->pluck('first_name', 'username');
 
-        return view('client.tickets.show', compact('ticket', 'staffNames'));
+        // Whether the customer sees that staff edited or removed a message (#559).
+        $showEditMarks = \App\Services\TicketMessageEditor::marksShownToClients();
+
+        return view('client.tickets.show', compact('ticket', 'staffNames', 'showEditMarks'));
     }
 
     /**
