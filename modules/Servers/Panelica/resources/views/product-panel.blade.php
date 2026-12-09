@@ -45,16 +45,16 @@
                 <strong>{{ __('admin.products.container_plan') }}</strong> &mdash; {{ __('admin.products.container_plan_hint') }}
             </label>
             @php $numFields = [
-                'res_cpu_percent'=>['CPU Limit (%) &mdash; 100 = 1 core',100],'res_memory_mb'=>['RAM (MB)',1024],
-                'res_inode_quota'=>['Inode Quota (-1 = unlimited)',-1],'res_iops'=>['IOPS (0 = unlimited)',0],
-                'res_io_mbs'=>['Disk I/O (MB/s)',0],'res_disk_mb'=>['Disk (MB)',5120],
-                'res_bandwidth_mb'=>['Bandwidth (MB)',51200],'res_process_limit'=>['Max Processes',100],
-                'res_max_domains'=>['Max Websites',1],'res_max_subdomains'=>['Max Subdomains',10],
-                'res_max_email'=>['Max Email',10],'res_max_db'=>['Max Databases',5],
-                'res_max_ftp'=>['Max FTP',5],'res_max_cron'=>['Max Cron',5],
-                'res_max_containers'=>['Max Containers',0],'res_network_mbit'=>['Network (Mbit/s)',0],
-                'res_php_memory_mb'=>['PHP Memory (MB)',256],'res_php_exec'=>['PHP Exec (s)',30],
-                'res_php_upload'=>['PHP Upload (MB)',64],
+                'res_cpu_percent'=>[__('panelica.product.cpu_limit'),100,__('panelica.product.cpu_limit_hint')],'res_memory_mb'=>[__('panelica.product.ram_mb'),1024],
+                'res_inode_quota'=>[__('panelica.product.inode_quota'),-1],'res_iops'=>[__('panelica.product.iops'),0],
+                'res_io_mbs'=>[__('panelica.product.disk_io'),0],'res_disk_mb'=>[__('panelica.product.disk_mb'),5120],
+                'res_bandwidth_mb'=>[__('panelica.product.bandwidth_mb'),51200],'res_process_limit'=>[__('panelica.product.max_processes'),100],
+                'res_max_domains'=>[__('panelica.product.max_websites'),1],'res_max_subdomains'=>[__('panelica.product.max_subdomains'),10],
+                'res_max_email'=>[__('panelica.product.max_email'),10],'res_max_db'=>[__('panelica.product.max_databases'),5],
+                'res_max_ftp'=>[__('panelica.product.max_ftp'),5],'res_max_cron'=>[__('panelica.product.max_cron'),5],
+                'res_max_containers'=>[__('panelica.product.max_containers'),0],'res_network_mbit'=>[__('panelica.product.network_mbit'),0],
+                'res_php_memory_mb'=>[__('panelica.product.php_memory_mb'),256],'res_php_exec'=>[__('panelica.product.php_exec_s'),30],
+                'res_php_upload'=>[__('panelica.product.php_upload_mb'),64],
             ];
             // The panel's defaults are filled in only for a Panelica product. On
             // a product without a module they were saved with every edit nobody
@@ -65,20 +65,20 @@
             <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;">
                 @foreach($numFields as $k => $meta)
                 <div>
-                    <label class="form-label" style="font-size:11px;">{!! $meta[0] !!}</label>
+                    <label class="form-label" style="font-size:11px;">{{ $meta[0] }}@isset($meta[2]) &mdash; {{ $meta[2] }}@endisset</label>
                     <input type="number" name="{{ $k }}" value="{{ $cfg[$k] ?? ($resDefaults ? $meta[1] : '') }}" placeholder="{{ $meta[1] }}" class="form-control" style="font-size:12px;">
                 </div>
                 @endforeach
                 <div>
                     <label class="form-label" style="font-size:11px;">{{ __('admin.products.ssh_access') }}</label>
                     <select name="res_ssh_level" class="form-control" style="font-size:12px;">
-                        @foreach(['none','jailed','full'] as $o)<option value="{{ $o }}" {{ ($cfg['res_ssh_level'] ?? 'none')===$o?'selected':'' }}>{{ ucfirst($o) }}</option>@endforeach
+                        @foreach(['none' => __('panelica.product.ssh_none'), 'jailed' => __('panelica.product.ssh_jailed'), 'full' => __('panelica.product.ssh_full')] as $o => $label)<option value="{{ $o }}" {{ ($cfg['res_ssh_level'] ?? 'none')===$o?'selected':'' }}>{{ $label }}</option>@endforeach
                     </select>
                 </div>
                 <div>
                     <label class="form-label" style="font-size:11px;">{{ __('admin.products.quota_mode') }}</label>
                     <select name="res_quota_mode" class="form-control" style="font-size:12px;">
-                        @foreach(['strict','monitor','oversell'] as $o)<option value="{{ $o }}" {{ ($cfg['res_quota_mode'] ?? 'strict')===$o?'selected':'' }}>{{ ucfirst($o) }}</option>@endforeach
+                        @foreach(['strict' => __('panelica.product.quota_strict'), 'monitor' => __('panelica.product.quota_monitor'), 'oversell' => __('panelica.product.quota_oversell')] as $o => $label)<option value="{{ $o }}" {{ ($cfg['res_quota_mode'] ?? 'strict')===$o?'selected':'' }}>{{ $label }}</option>@endforeach
                     </select>
                 </div>
                 <div>
