@@ -2,6 +2,307 @@
 
 All notable changes to PNLCS are documented here. Newest first.
 
+## 1.36.0 — 2026-12-09
+
+A feature release of sixty-seven reviewed pull requests, the largest so far.
+Three themes run through it. Billing gained the terms a business customer
+expects: a due date that can land at the end of the month, payment terms per
+client, renewal invoices prepared as drafts for staff to check, a credit note
+for a refund, and a run staff can start themselves for one customer or for
+all. Support gained the things an operator does every day and had to do in the
+database: edit or remove a single message, split a thread, merge two tickets,
+and a retention rule for closed ones. And the module platform grew up: one
+manifest where a module declares what it can do, with the old interfaces
+adapted behind it, so nothing written against 1.35 has to change.
+
+Alongside those, a mail-import hardening worth calling out on its own: a
+folded header line could be read as a field of its own, and because the
+importer trusts `From` to say who is writing, a crafted message could have a
+reply appended to another customer's ticket (#585).
+
+Everything new in this release is off until an operator turns it on, except
+where a default was already the behaviour. Sign-in records older than a year
+are the one exception that begins on its own; it is under *For operators*.
+
+### Added
+
+- **Payment terms per client, and due dates at the end of the month.** A
+  general switch moves an invoice's due date to the last day of the month it
+  lands in - "30 days end of month", an invoice of 1 February due on 31 March -
+  and a client can carry its own days and its own end-of-month answer, each
+  falling back to the general setting. Read in one place, so renewals, invoices
+  raised by hand, the admin's new-invoice form, addon invoices and a reopened
+  order all agree (#588).
+- **Staff can move the due date of an invoice still to be paid**, with the
+  reminder stages reset so the new date gets its reminders, and an overdue
+  invoice given a date ahead stops being overdue (#589).
+- **Renewal invoices can be prepared as drafts.** With the switch on, the
+  nightly run leaves drafts without a number; staff check them, delete the
+  wrong ones and issue the rest, which is when they are numbered, dated and
+  mailed. A deleted draft leaves no hole in the number series (#590).
+- **A refund can issue its credit note**: an invoice of the same series with
+  the original's lines in the negative, in proportion for a partial refund,
+  settled as it is born, naming the invoice it takes back and mailed as a PDF.
+  Off by default (#601).
+- **The due-invoice run from the admin**, for every client or for one, with a
+  summary of what it created. The button, the nightly command and the API now
+  share one lock, so two runs can no longer bill the same renewal twice
+  (#608).
+- **An invoice can bill a client's own services, add-ons and domains**, chosen
+  on the create screen and priced by the renewal run's own code, so paying a
+  hand-made invoice renews them exactly as a renewal invoice would. An item
+  already on an open invoice is refused, naming that invoice (#609).
+- **Whole calendar months on the billing day**, for a shop that bills a month
+  at a time, and **a renewal notice before it** that lists what the next run
+  will invoice (#597).
+- **The standard VAT rates of the EU member states, kept up to date** from the
+  Commission's own database with a public list as a fallback. Off by default,
+  with a dry run, rates believed only between 15% and 30%, and the shop's own
+  country never written by the cron - only reported to staff (#602).
+- **Consumers can withdraw from an order online**, as Directive (EU) 2023/2673
+  requires for distance contracts: for fourteen days a private customer finds
+  the form in the client area, gets an immediate confirmation by email, and
+  staff get a high-priority ticket. The panel records and tells; it cancels and
+  refunds nothing by itself. Off by default (#604).
+- **A plan change keeps or chooses its configurable options**, at the new
+  product's prices, with a choice the service already has keeping the price it
+  has - and a change nobody has paid for is not forced through when the server
+  refuses it (#598).
+- **A product can renew its free domain free too**, renewing it at the
+  registrar directly, because a domain at no charge never reaches a renewal
+  invoice and so never renewed at all (#606).
+- **First-login invitations for accounts brought in from another system**: a
+  command that mails every active account with no login, or a link staff hand
+  over themselves, and the first login accepted becomes the account's owner
+  (#595).
+- **Contacts and logins on the admin client page.** Staff can see and edit a
+  client's contacts, with the client area's own rules; the logins are listed
+  read-only, because what each may do is the account owner's grant (#611).
+- **Two client accounts can be merged** into the one the customer keeps, off by
+  default, showing what would move with a count per type, asking staff to type
+  the id of the account being emptied, and running in one transaction. Stored
+  cards do not move and references to them are cleared, so nothing charges the
+  old account's card for the kept one (#626).
+- **Staff can edit or remove a single ticket message.** An edit keeps the text
+  it replaced and shows who changed it and when; removing takes the text, its
+  earlier versions and its files and leaves a line where the message was -
+  which is how a password a customer pasted leaves the thread. Behind a new
+  `edit_ticket_messages` permission (#624).
+- **Split a ticket, merge two tickets**, from the ticket page: replies move
+  into a new ticket with their files and dates, or this ticket folds into
+  another of the same customer, which survives with its status, department and
+  assignee (#625).
+- **A retention rule for closed tickets**: nothing, only the attachments, or
+  the whole ticket, a chosen number of days after it was last touched, with
+  the card saying what a run would remove before anything is removed (#623).
+- **Markdown in announcements**, converted when shown with every typed tag
+  escaped and `javascript:`, `data:`, `vbscript:` and `file:` links dropped
+  (#607).
+- **Admin lists sort by clicking a column heading** - clients, services,
+  invoices, domains and tickets - with one `?sort=&dir=` convention, an
+  allow-list of sortable columns per list and the order remembered per list
+  (#610).
+- **Support departments in the customer's language** (#591), and **the
+  Panelica resource card on the product page translated** in the five complete
+  languages (#622, issue #587).
+- **A payment fee per gateway**, charged as its own line and dropped when the
+  invoice is paid by other means (#584).
+- **A setting for who has to give a billing address** - everybody, customers
+  only, or nobody (#583).
+- **A notice before a service is terminated**, with the date, and a product
+  that can promise that notice (#582).
+- **A bank transfer reference can be the invoice number** instead of the short
+  prefix-and-id code, for a shop whose numbers are already short (#594).
+- **The proforma scheme can cover new purchases only**, leaving renewals and
+  invoices staff write as VAT invoices (#599).
+- **A switch for the domain renewal reminders** (#593), and **the default
+  registrar is set on the registrars page** (#569).
+- **A number format that follows the language of the page**, so a shop billing
+  in euro and selling in several languages prints each reader's own format
+  (#553).
+- **A product can be set never to suspend automatically** (#555), and **a paid
+  service is unsuspended as soon as the payment is recorded** rather than at
+  the next sweep (#556).
+- **`updateclient` takes `taxexempt` and client custom fields, `addproduct`
+  takes `hidden`**, as the WHMCS API does, with the custom fields accepted in
+  WHMCS's own encoding (#592, #600).
+- **Sign-ins are pruned with the other logs** after a year (#605).
+- **One module manifest.** A module declares its server-form profile, its
+  dynamic option sources, its usage provider and a reference to its settings
+  schema on a single contract; a resolver adapts whatever interfaces a module
+  implements today, member by member, so a module written against 1.35 keeps
+  working untouched. Usage is declared with `metrics()` and read with
+  `snapshot()`, which only the poller and the live-usage endpoint call.
+  Proxmox, Panelica and HestiaCP now declare their server form on the manifest
+  (#546, #550, #552, #620, #621).
+
+### Changed
+
+- The three built-in server-form profiles left the admin page's script table
+  and are declared by their modules; the modules that have not moved keep
+  theirs (#621).
+- `Ticket::replies()` reads in time order, then by id, so a merged or split
+  thread reads in the order it was written (#625).
+- A draft invoice is no longer mailed, and neither bulk nor single actions
+  treat a draft as an ordinary invoice (#590).
+- The admin service page's status actions are grouped and icon-led, with Delete
+  out of "Manage Status" (#551).
+- `geninvoices` answers 409 while another run is in progress (#608).
+
+### Fixed
+
+- **A folded header line could be read as a field of its own.** After a
+  repeated header the importer fell through and read a continuation line -
+  which begins with a space - as a new field, so a crafted message could put a
+  `From` the panel trusts where the mail server never saw one. Because `From`
+  decides who may reply to a ticket, that allowed a reply on another
+  customer's thread. Seven tests cover it (#585).
+- **Every file on a ticket downloads.** Mail import keeps several paths in one
+  column; the client page handed the whole column to the disk, so a message
+  with more than one file showed a link that never worked (#613). Staff could
+  not see or add ticket attachments at all (#581).
+- **ResellerClub reported every domain as registered.** Availability went to
+  the wrong host and sent `domain-name[0]` instead of `domain-name`, and an
+  unanswered lookup was read as a registration rather than as no answer
+  (#618, issue #617).
+- A held or refused domain transfer can be retried from the admin, as a
+  registration already could (#612, #568).
+- A TLD saved as "manual" by a CSV import is read the way the pricing form
+  means it, so lookup and order no longer name different registrars (#616).
+- A legacy module value stays selected on the product edit form instead of the
+  select opening on its first option and overwriting what was stored (#615).
+- A module's server-form profile is laid over the defaults, so a profile that
+  names only what it changes no longer hides the Username field (#614).
+- A module's product settings appear on the product create form, not only when
+  editing (#572); a module field's label and description are translated when
+  they name a translation key (#573); a read-only field is not taken from the
+  form (#574); and a credential declaration that throws falls back to the
+  legacy check instead of being cached as "no credentials" (#576).
+- A server's module credentials are removed when the server is deleted (#575).
+- A promotion's usage cap is re-checked as the discount is written, in one
+  statement (#578).
+- Choosing which stored card pays a service needs the invoices permission
+  (#579).
+- A catalog line without a VAT label no longer leaves the select at 0% while
+  the summary adds the shop rate (#580).
+- The product feed answers a bad query with JSON and reads the language in
+  lower case (#577).
+- Copying a product copies its relations, and the copy can stay visible (#557).
+- A Panelica reseller product with no plan is refused once instead of being
+  retried (#570), and reseller accounts are marked in the list of accounts to
+  link (#571).
+- `updateclient` refuses an over-long `customfields` string before decoding it
+  (#600).
+- A cancelled paid order tells staff what is owed back (#603).
+
+### Database changes
+
+Seventeen migrations, all additive and safe to run twice:
+
+- `domains.included_with_service_id`, for a free domain that renews with its
+  service (#606).
+- `service_usage_metrics`, with `icon` and `icon_client`, for the metrics a
+  module declares (#552).
+- `products.suspend_after_days` widened to a signed integer so `-1` can mean
+  "never"; its rollback puts negative values back to null first (#555).
+- `products.terminate_notice_days`, `services.termination_notice_sent_at` and
+  `services.termination_notice_date`, with the notice's email template (#582).
+- `clients.payment_terms_days` and `clients.payment_terms_end_of_month` (#588).
+- `ticket_department_translations`, one row per department and language (#591).
+- `upgrades.options`, the selection a plan change carries (#598).
+- `invoices.credited_invoice_id`, pointing a credit note at what it takes back
+  (#601).
+- `orders.withdrawal_requested_at`, `withdrawal_ip` and `withdrawal_ticket_id`
+  (#604).
+- `products.free_domain_renewals` (#606).
+- `ticket_message_revisions`, with `edited_at`, `editor` and `removed_at` on
+  `tickets` and `ticket_replies` (#624).
+- Email templates created through the model, so the shipped translations are
+  copied into every language an installation has: Account Invitation, Renewal
+  Notice, Credit Note, Withdrawal Received and the termination notice.
+
+### For operators
+
+- **Sign-in records older than a year are deleted from the first nightly run
+  after this release.** They hold the IP address and browser a login came
+  from, which is why a year is the default; `retention_user_logins_days` on
+  *Logs > Log retention* changes it, and 0 keeps them for ever (#605).
+- Everything else new is off until it is switched on: end-of-month due dates,
+  draft renewal invoices, credit notes on refund, the EU VAT update, online
+  withdrawal, proforma for new purchases only, client merging, the closed-ticket
+  retention, and whole-month billing. The domain renewal reminders and the
+  bank-transfer reference keep their present behaviour unless changed.
+- Merging two client accounts cannot be undone and is off by default
+  (`ClientMergeEnabled`). It needs the *delete clients* permission, shows what
+  would move before it moves anything, and asks staff to type the id of the
+  account being emptied. Stored cards stay with the emptied account; the
+  customer adds the card again on the account that was kept. The emptied
+  account is closed, not deleted, and keeps its activity log (#626).
+- The closed-ticket retention deletes customer conversations or their files
+  when it is on. The card says what a run would remove before anything is
+  removed, and `pnlcs:prune-logs --dry-run` prints the same (#623).
+- A new admin permission, `edit_ticket_messages`, allows editing and removing
+  single ticket messages. Full administrators have it; every other role has to
+  be given it. *Support > Ticket statuses* decides whether customers see that
+  a message was edited or removed; it is on (#624).
+- The EU VAT update is a scheduled command and asks the Commission's database,
+  with a public list as a fallback. It never writes the shop's own country's
+  rate - it tells staff instead, once per published value (#602).
+
+### For theme and module authors
+
+- **`ModuleManifestInterface` is the way to declare a capability from now on.**
+  `ModuleServerFormInterface`, `ModuleOptionSourceInterface` and
+  `ModuleUsageInterface` all still work and are adapted into the manifest;
+  `ModuleUsageInterface` is deprecated and will be removed in 2.0. A module
+  migrates one capability at a time. The decision and its reasons are in
+  `docs/developer/adr/0001-module-manifest.md` (#552, #620, #621).
+- `UsageProvider` splits declaration from reading: `metrics()` is safe to call
+  while a page renders, `snapshot(Service)` performs I/O and is called only by
+  the poller and the live-usage endpoint. A metric may still name
+  `legacy_used` / `legacy_limit` to keep feeding the disk and bandwidth columns
+  billing reads; only those four columns are accepted (#552).
+- `App\Support\SafeMarkdown` is the one place Markdown becomes HTML, shared by
+  announcements and product descriptions, with input HTML escaped and unsafe
+  link schemes dropped (#607).
+- `App\Support\ListSorting` is the shared sorting piece: an allow-list per
+  list, a tie-breaker on the primary key, and the order carried on the
+  pagination links (#610).
+- `App\Support\ContactForm` holds the contact rules both the client area and
+  the admin side use (#611).
+- `docs/developer/modules-platform.md` and `modules-migration.md` were
+  corrected to describe what the code does rather than what was planned: the
+  lifecycle contract is not called yet, only the server and product scopes are
+  stored, `visible_if` applies on validation and save but the form still shows
+  every field, and nothing redacts secrets on the way to logs (#586).
+
+### Views a theme may override that changed
+
+- `client/tickets/show.blade.php` lists each attachment by name, and shows the
+  edited and removed marks (#613, #624). A theme that has not adopted the marks
+  shows a removed reply as an empty message.
+- `client/tickets/index.blade.php`, `client/tickets/create.blade.php` and
+  `client/contact.blade.php` read the department's translated name (#591).
+- `client/announcements/index.blade.php` and `show.blade.php` render Markdown
+  (#607).
+- `client/services/show.blade.php` gains the declared usage tiles (#552) and
+  `client/services/upgrade.blade.php` the configurable options of a plan change
+  (#598).
+- `client/invoices/show.blade.php` and `pdf/invoice.blade.php` show a credit
+  note as what it is (#601).
+- `client/layouts/app.blade.php` carries the withdrawal notice while online
+  withdrawal is on, and `client/withdrawal/show.blade.php` is new (#604).
+- `client/cart/checkout.blade.php`, `client/account/profile.blade.php` and
+  `client/partials/billing-address-fields.blade.php` follow the billing-address
+  setting (#583).
+- New emails: `emails/account-invitation.blade.php` (#595),
+  `emails/credit-note.blade.php` (#601),
+  `emails/renewal-notice.blade.php` (#597),
+  `emails/service-termination-notice.blade.php` (#582) and
+  `emails/withdrawal-received.blade.php` (#604).
+  `emails/ticket-opened.blade.php` reads the department's translated name
+  (#591).
+
 ## 1.35.0 — 2026-12-02
 
 A feature release of twenty-four reviewed pull requests: the first module to
