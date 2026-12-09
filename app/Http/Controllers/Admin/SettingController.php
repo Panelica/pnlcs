@@ -98,6 +98,8 @@ class SettingController extends Controller
         // The legal line printed where no tax is charged (#449, App\Support\TaxNotice).
         'TaxExemptionNotice',
         \App\Support\BillingAddressRequirement::SETTING,
+        // Merging two client accounts (#563); off by default.
+        \App\Services\ClientMergeService::SETTING,
         'AutoSuspensionDays', 'AutoSuspendInvoicedOnly', 'AutoTerminationDays', 'AutoTerminationEnabled',
         'FraudLabsApiKey', 'FraudLabsEnabled',
         'MaxMindAccountId', 'MaxMindEnabled', 'MaxMindLicenseKey',
