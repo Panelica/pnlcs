@@ -14,6 +14,9 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Modules\Servers\AbstractServerModule;
+use App\Contracts\ModuleManifestInterface;
+use App\Support\Module\ModuleManifest;
+use App\Support\Module\ServerFormProfile;
 
 /**
  * Proxmox VE: KVM virtual machines and LXC containers.
@@ -24,7 +27,7 @@ use Modules\Servers\AbstractServerModule;
  * stale VM id in the billing records can never touch a guest the operator runs
  * for other reasons.
  */
-class ProxmoxModule extends AbstractServerModule implements ModuleConfigProviderInterface, ModuleValidationInterface, ModuleProductPanelInterface
+class ProxmoxModule extends AbstractServerModule implements ModuleConfigProviderInterface, ModuleValidationInterface, ModuleProductPanelInterface, ModuleManifestInterface
 {
     use Concerns\ManagesBackups;
     use Concerns\ManagesSnapshots;
@@ -34,6 +37,22 @@ class ProxmoxModule extends AbstractServerModule implements ModuleConfigProvider
 
     /** Power actions a customer may run from the client area. */
     public const CLIENT_POWER_ACTIONS = ['start', 'shutdown', 'reboot', 'stop', 'reset'];
+
+    public function manifest(): ModuleManifest
+    {
+        return new ModuleManifest(serverForm: new ServerFormProfile(
+            username: true,
+            nameservers: false,
+            usernameLabel: __('proxmox.admin.token_id'),
+            usernamePlaceholder: 'pnlcs@pve!billing',
+            passwordLabel: __('proxmox.admin.password_fallback'),
+            passwordPlaceholder: __('proxmox.admin.password_fallback_hint'),
+            hashLabel: __('proxmox.admin.token_secret'),
+            hashPlaceholder: 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx',
+            hint: (string) trans_markup('proxmox.admin.type_hint'),
+            port: 8006,
+        ));
+    }
 
     public function getModuleName(): string
     {

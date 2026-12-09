@@ -23,8 +23,11 @@ test('the modal knows what each panel type calls its credentials', function () {
     // The tuning map and the handles it needs. If a field loses its data-role
     // the tuning silently stops applying to it, so the markup is the contract.
     expect($html)->toContain('SERVER_TYPE_TUNING')
-        ->and($html)->toContain("passwordPlaceholder: 'pk_live_...'")
-        ->and($html)->toContain("hashPlaceholder: 'sk_live_...'")
+        // Panelica declares its profile on the module manifest now; it reaches
+        // the form as the merged JSON, not as a hardcoded entry.
+        ->and($html)->toContain('"panelica":{')
+        ->and($html)->toContain('"passwordPlaceholder":"pk_live_..."')
+        ->and($html)->toContain('"hashPlaceholder":"sk_live_..."')
         ->and($html)->toContain('data-role="username-group"')
         ->and($html)->toContain('data-role="password-label"')
         ->and($html)->toContain('data-role="hash-label"')
