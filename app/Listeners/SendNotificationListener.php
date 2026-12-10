@@ -21,9 +21,11 @@ use App\Mail\ServiceWelcomeMail;
 use App\Mail\TicketOpenedMail;
 use App\Mail\TicketReplyMail;
 use App\Models\Admin;
+use App\Models\Client;
 use App\Models\Invoice;
 use App\Models\Setting;
 use App\Models\Ticket;
+use App\Models\User;
 use App\Services\AddonManager;
 use App\Services\NotificationService;
 use Illuminate\Support\Facades\Log;
@@ -33,8 +35,16 @@ class SendNotificationListener
 {
     public function handleClientCreated(ClientCreated $event): void
     {
+        // A sign-up whose address is not proven yet gets the verification mail
+        // only: anyone can type a stranger's address into the form. The welcome
+        // goes out when the address is verified (sendDeferredWelcome).
+        $awaitingVerification = $event->client->users()
+            ->where('signup_verification_pending', true)
+            ->whereNull('email_verified_at')
+            ->exists();
+
         try {
-            if ($event->client->email) {
+            if ($event->client->email && ! $awaitingVerification) {
                 Mail::to($event->client->email)->queue(new AccountSignupMail($event->client));
             }
         } catch (\Throwable $e) {
@@ -47,6 +57,24 @@ class SendNotificationListener
             'message' => "New client registered: {$event->client->first_name} {$event->client->last_name} ({$event->client->email})",
             'client_id' => $event->client->id,
         ]);
+    }
+
+    /** The welcome held back at sign-up, sent once the login's address is proven. */
+    public function sendDeferredWelcome(User $user): void
+    {
+        $user->forceFill(['signup_verification_pending' => false])->saveQuietly();
+
+        $owned = Client::whereHas('users', fn ($login) => $login->where('users.id', $user->id)->where('user_client.owner', true))->get();
+
+        foreach ($owned as $client) {
+            try {
+                if ($client->email) {
+                    Mail::to($client->email)->queue(new AccountSignupMail($client));
+                }
+            } catch (\Throwable $e) {
+                Log::error('SendNotification: deferred welcome email failed', ['error' => $e->getMessage()]);
+            }
+        }
     }
 
     public function handleOrderPlaced(OrderPlaced $event): void

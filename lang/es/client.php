@@ -21,6 +21,7 @@ return [
     'email_verify.verified' => 'Su dirección de correo electrónico está confirmada.',
     'email_verify.link_invalid' => 'El enlace de confirmación no es válido o ha caducado. Inicie sesión y solicite uno nuevo.',
     'email_verify.needed_for_order' => 'Confirme su dirección de correo electrónico antes de hacer un pedido.',
+    'email_verify.needed_for_ticket' => 'Confirme su dirección de correo electrónico antes de abrir un ticket.',
     'email_verify.banner' => 'Su dirección de correo electrónico (:email) aún no está confirmada.',
     'email_verify.banner_link' => 'Confirme ahora',
     'withdrawal.title' => 'Desistimiento del contrato',

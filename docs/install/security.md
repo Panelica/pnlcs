@@ -46,7 +46,10 @@ server.
 ## Customers and orders
 
 - [ ] **Email verification for sign-ups** is on (**Setup → General Settings →
-  Email Verification**; on by default).
+  Email Verification**; on by default). Besides stopping the order and the
+  ticket form, it keeps bots from using your sign-up and reset forms to mail
+  strangers: an unproven address gets the verification mail only, and the
+  reset form mails it once a day at most.
 - [ ] **Fraud screening** is set up if you sell to people you do not know:
   MaxMind or FraudLabs Pro under **Setup → General Settings → Fraud
   Screening**. Orders it holds wait in **Orders → Fraud**.

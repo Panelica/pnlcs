@@ -21,6 +21,7 @@ return [
     'email_verify.verified' => 'Your email address is confirmed.',
     'email_verify.link_invalid' => 'That confirmation link is invalid or has expired. Sign in and ask for a new one.',
     'email_verify.needed_for_order' => 'Please confirm your email address before placing an order.',
+    'email_verify.needed_for_ticket' => 'Please confirm your email address before opening a ticket.',
     'email_verify.banner' => 'Your email address (:email) is not confirmed yet.',
     'email_verify.banner_link' => 'Confirm it now',
     'withdrawal.title' => 'Withdrawal from the contract',

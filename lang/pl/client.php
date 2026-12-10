@@ -21,6 +21,7 @@ return [
     'email_verify.verified' => 'Twój adres e-mail został potwierdzony.',
     'email_verify.link_invalid' => 'Ten link jest nieprawidłowy lub wygasł. Zaloguj się i poproś o nowy.',
     'email_verify.needed_for_order' => 'Potwierdź adres e-mail przed złożeniem zamówienia.',
+    'email_verify.needed_for_ticket' => 'Potwierdź adres e-mail przed otwarciem zgłoszenia.',
     'email_verify.banner' => 'Twój adres e-mail (:email) nie został jeszcze potwierdzony.',
     'email_verify.banner_link' => 'Potwierdź teraz',
     'withdrawal.title' => 'Odstąpienie od umowy',

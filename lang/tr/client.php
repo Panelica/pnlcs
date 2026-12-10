@@ -21,6 +21,7 @@ return [
     'email_verify.verified' => 'E-posta adresiniz onaylandı.',
     'email_verify.link_invalid' => 'Bu onay bağlantısı geçersiz ya da süresi dolmuş. Giriş yapıp yenisini isteyin.',
     'email_verify.needed_for_order' => 'Sipariş vermeden önce lütfen e-posta adresinizi onaylayın.',
+    'email_verify.needed_for_ticket' => 'Destek talebi açmadan önce lütfen e-posta adresinizi onaylayın.',
     'email_verify.banner' => 'E-posta adresiniz (:email) henüz onaylanmadı.',
     'email_verify.banner_link' => 'Şimdi onaylayın',
     'withdrawal.title' => 'Sözleşmeden cayma',

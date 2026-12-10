@@ -34,6 +34,9 @@ class ClientRegistrationService
             // reset link that quietly turns a Google account into a local one.
             'password' => isset($validated['password']) ? Hash::make($validated['password']) : null,
             'google_id' => $validated['google_id'] ?? null,
+            // Until the address is proven it gets the verification mail and
+            // nothing else (see the users migration of the same name).
+            'signup_verification_pending' => \App\Http\Controllers\Client\EmailVerificationController::required(),
         ]);
 
         $client = Client::create([

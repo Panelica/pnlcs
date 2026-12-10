@@ -84,6 +84,7 @@ class EmailVerificationController extends Controller
                 (string) $user->first_name,
                 self::newCode($user),
             ));
+            Cache::put(self::recentMailKey($user), true, now()->addDay());
 
             return true;
         } catch (\Throwable $e) {
@@ -134,6 +135,22 @@ class EmailVerificationController extends Controller
         Cache::forget(self::codeKey($user));
 
         return true;
+    }
+
+    /**
+     * Whether a sign-up nobody has proven yet may be mailed once more now, and
+     * if so, take today's turn. Bots type a stranger's address into the form
+     * and then into the reset form: one mail a day at most is what that
+     * stranger gets, the verification mail included.
+     */
+    public static function claimDailyMail(User $user): bool
+    {
+        return Cache::add(self::recentMailKey($user), true, now()->addDay());
+    }
+
+    private static function recentMailKey(User $user): string
+    {
+        return 'email-verification-recent-mail:'.$user->id;
     }
 
     private static function codeKey(User $user): string
