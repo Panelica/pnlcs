@@ -2,14 +2,14 @@
 
 namespace Modules\Servers\AaPanel;
 
+use App\Contracts\ModuleManifestInterface;
 use App\Models\Client;
 use App\Models\Server;
 use App\Models\Service;
-use Illuminate\Support\Facades\Cache;
-use Modules\Servers\AbstractServerModule;
-use App\Contracts\ModuleManifestInterface;
 use App\Support\Module\ModuleManifest;
 use App\Support\Module\ServerFormProfile;
+use Illuminate\Support\Facades\Cache;
+use Modules\Servers\AbstractServerModule;
 
 /** Provision Sub aaPanel accounts, not websites on the administrator's account. */
 class AaPanelModule extends AbstractServerModule implements ModuleManifestInterface
