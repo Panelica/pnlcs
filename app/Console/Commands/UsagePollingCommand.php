@@ -47,13 +47,23 @@ class UsagePollingCommand extends Command
                     continue;
                 }
 
-                $result = $module->usageUpdate($server);
+                $provider = $usage->provider($module);
 
-                $updated = (int) ($result['updated'] ?? 0);
-                $errors = (int) ($result['errors'] ?? 0);
+                $updated = 0;
+                $errors = 0;
+
+                // A module that declares a usage provider is polled through it;
+                // the legacy bulk call is skipped so the server is asked once,
+                // in one shape.
+                if ($provider === null) {
+                    $result = $module->usageUpdate($server);
+
+                    $updated = (int) ($result['updated'] ?? 0);
+                    $errors = (int) ($result['errors'] ?? 0);
+                }
 
                 $metricServices = 0;
-                if ($usage->provider($module) !== null) {
+                if ($provider !== null) {
                     $metrics = $usage->metrics($module);
                     if ($metrics !== []) {
                         $services = Service::where('server_id', $server->id)
