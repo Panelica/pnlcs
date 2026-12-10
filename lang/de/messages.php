@@ -81,6 +81,7 @@ Der API-Zugriff ist möglicherweise unterbrochen. Während der Kontostand nicht 
         'withdrawal_not_possible' => 'Dieser Rückzug konnte nicht erfolgen. Der kleinste Betrag, den wir auszahlen können, ist :minimum und kann nicht höher sein als Ihr Guthaben.',
         'cannot_remove_own_role_management' => 'Das Rollenmanagement kann man der eigenen Rolle nicht entziehen – niemand könnte es zurückgeben.',
         'ip_banned' => 'Zugriff verweigert: Ihre IP-Adresse wurde von dieser Website gesperrt.',
+        'tor_refused' => 'Dieses Formular nimmt keine Anfragen aus dem Tor-Netzwerk an. Bitte verbinden Sie sich ohne Tor und versuchen Sie es erneut.',
         'invoice_not_awaiting_payment' => 'Diese Rechnung wartet nicht auf Zahlung.',
         '2fa_invalid' => 'Ungültiger Authentifizierungscode.',
         'account_disabled' => 'Ihr Konto wurde deaktiviert.',

@@ -83,6 +83,7 @@ API 访问可能已中断。在无法读取余额期间，也无法发出余额�
         'withdrawal_not_possible' => '无法完成提现。最低提现金额为 :minimum，且提现金额不能超过可用余额。',
         'cannot_remove_own_role_management' => '不能撤销您自身角色的角色管理权限，否则将无人能够重新授予该权限。',
         'ip_banned' => '拒绝访问：您的 IP 地址已被本站封禁。',
+        'tor_refused' => '此表单不接受来自 Tor 网络的请求。请不使用 Tor 连接后重试。',
         'invoice_not_awaiting_payment' => '此发票不处于等待付款状态。',
         '2fa_invalid' => '认证码无效。',
         'account_disabled' => '您的账户已被禁用。',

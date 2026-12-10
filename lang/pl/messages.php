@@ -83,6 +83,7 @@ Dostęp do API może być uszkodzony. Dopóki saldo jest nieczytelne, ostrzeżen
         'withdrawal_not_possible' => 'Ta wypłata nie mogła zostać zrealizowana. Najmniejsza kwota, jaką możemy wypłacić, to :minimum i nie może ona przekraczać Twojego salda.',
         'cannot_remove_own_role_management' => 'Nie możesz odebrać uprawnień do zarządzania rolami własnej roli — nikt nie mógłby ich później przyznać.',
         'ip_banned' => 'Odmowa dostępu: Twój adres IP został zablokowany na tej stronie.',
+        'tor_refused' => 'Ten formularz nie przyjmuje żądań z sieci Tor. Połącz się bez Tor i spróbuj ponownie.',
         'invoice_not_awaiting_payment' => 'Ta faktura nie oczekuje na płatność.',
         '2fa_invalid' => 'Nieprawidłowy kod uwierzytelniający.',
         'account_disabled' => 'Twoje konto zostało zablokowane.',

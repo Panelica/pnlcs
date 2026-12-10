@@ -83,6 +83,7 @@ API access may be broken. While the balance cannot be read, no low-balance warni
         'withdrawal_not_possible' => 'That withdrawal could not be made. The smallest amount we can pay out is :minimum, and it cannot be more than your balance.',
         'cannot_remove_own_role_management' => 'You cannot take role management away from your own role - nobody would be able to grant it back.',
         'ip_banned' => 'Access denied: your IP address has been banned from this site.',
+        'tor_refused' => 'This form does not accept requests from the Tor network. Please connect without Tor and try again.',
         'invoice_not_awaiting_payment' => 'This invoice is not awaiting payment.',
         '2fa_invalid' => 'Invalid authentication code.',
         'account_disabled' => 'Your account has been disabled.',

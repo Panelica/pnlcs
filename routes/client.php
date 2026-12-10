@@ -29,7 +29,7 @@ Route::prefix('client')->name('client.')->middleware(['banned.ip', 'client.permi
     Route::get('register', [AuthController::class, 'showRegister'])->name('register');
     // Signing up makes an account and sends mail; the contact form next to
     // it has been counted all along.
-    Route::post('register', [AuthController::class, 'register'])->middleware('throttle:5,1')->name('register.submit');
+    Route::post('register', [AuthController::class, 'register'])->middleware(['throttle:5,1', 'tor.exits'])->name('register.submit');
 
     // One-time sign-in links (the API's createssotoken) and account
     // invitations (createclientinvite). Both are opened from an email or an
@@ -67,7 +67,7 @@ Route::prefix('client')->name('client.')->middleware(['banned.ip', 'client.permi
     // Password Reset
     Route::get('forgot-password', [AuthController::class, 'showForgotPassword'])->name('password.request');
     // Unthrottled, this is a mail bomb aimed at any address the attacker likes.
-    Route::post('forgot-password', [AuthController::class, 'sendResetLink'])->middleware('throttle:5,1')->name('password.email');
+    Route::post('forgot-password', [AuthController::class, 'sendResetLink'])->middleware(['throttle:5,1', 'tor.exits'])->name('password.email');
     Route::get('reset-password/{token}', [AuthController::class, 'showResetForm'])->name('password.reset');
     Route::post('reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:10,1')->name('password.update.reset');
 
@@ -84,7 +84,7 @@ Route::prefix('client')->name('client.')->middleware(['banned.ip', 'client.permi
 
     // Contact (public)
     Route::get('contact', [ContactController::class, 'show'])->name('contact');
-    Route::post('contact', [ContactController::class, 'submit'])->middleware('throttle:5,1')->name('contact.submit');
+    Route::post('contact', [ContactController::class, 'submit'])->middleware(['throttle:5,1', 'tor.exits'])->name('contact.submit');
 
     // Domain Search (public — no auth required)
     Route::get('domain-search', [DomainSearchController::class, 'index'])->name('domain.search');
@@ -117,7 +117,7 @@ Route::prefix('client')->name('client.')->middleware(['banned.ip', 'client.permi
         Route::post('cart/privacy/{index}', [CartController::class, 'domainPrivacy'])->name('cart.privacy');
         Route::post('cart/promo', [CartController::class, 'applyPromo'])->name('cart.promo');
         Route::get('cart/checkout', [CartController::class, 'checkout'])->name('cart.checkout');
-        Route::post('cart/checkout', [CartController::class, 'processCheckout'])->middleware('throttle:10,1')->name('cart.process');
+        Route::post('cart/checkout', [CartController::class, 'processCheckout'])->middleware(['throttle:10,1', 'tor.exits:guests'])->name('cart.process');
     });
 
     // 2FA verification (requires login but not 2FA yet)
@@ -303,7 +303,7 @@ Route::prefix('client')->name('client.')->middleware(['banned.ip', 'client.permi
         // Tickets
         Route::get('tickets', [TicketController::class, 'index'])->name('tickets.index');
         Route::get('tickets/create', [TicketController::class, 'create'])->name('tickets.create');
-        Route::post('tickets', [TicketController::class, 'store'])->name('tickets.store');
+        Route::post('tickets', [TicketController::class, 'store'])->middleware('tor.exits')->name('tickets.store');
         Route::get('tickets/{ticket}', [TicketController::class, 'show'])->name('tickets.show');
         Route::post('tickets/{ticket}/reply', [TicketController::class, 'reply'])->name('tickets.reply');
         Route::post('tickets/{ticket}/close', [TicketController::class, 'close'])->name('tickets.close');

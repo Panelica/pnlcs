@@ -83,6 +83,7 @@ API erişimi bozulmuş olabilir. Bakiye okunamadığı sürece düşük bakiye u
         'withdrawal_not_possible' => 'Bu çekim yapılamadı. Ödenebilecek en düşük tutar :minimum; tutar bakiyenizden de fazla olamaz.',
         'cannot_remove_own_role_management' => 'Kendi rolünüzden rol yönetimini alamazsınız - kimse bunu geri veremez.',
         'ip_banned' => 'Erişim reddedildi: IP adresiniz bu siteden yasaklandı.',
+        'tor_refused' => 'Bu form Tor ağından gelen istekleri kabul etmez. Lütfen Tor olmadan bağlanıp tekrar deneyin.',
         'invoice_not_awaiting_payment' => 'Bu fatura ödeme bekleyen durumda değil.',
         '2fa_invalid' => 'Doğrulama kodu geçersiz.',
         'account_disabled' => 'Hesabınız devre dışı bırakıldı.',

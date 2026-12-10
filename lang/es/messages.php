@@ -86,6 +86,7 @@ Es posible que el acceso a la API no funcione. Mientras no se pueda leer el sald
         'withdrawal_not_possible' => 'No se puede realizar ese retiro. El importe mínimo que podemos pagar es :minimum y no puede superar su saldo.',
         'cannot_remove_own_role_management' => 'No puede quitar la gestión de roles a su propio rol, ya que nadie podría volver a concederla.',
         'ip_banned' => 'Acceso negado: su dirección IP ha sido bloqueada en este sitio.',
+        'tor_refused' => 'Este formulario no acepta solicitudes desde la red Tor. Conéctese sin Tor e inténtelo de nuevo.',
         'invoice_not_awaiting_payment' => 'Esta factura no está pendiente de pago.',
         '2fa_invalid' => 'Código de autenticación inválido.',
         'account_disabled' => 'Su cuenta ha sido desactivada.',
