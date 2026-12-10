@@ -101,6 +101,7 @@ $results = run_hook('MyCustomPoint', ['foo' => $bar]);
 | `ClientCreated` / `ClientAdd` | client | new client registered |
 | `TicketOpened` / `TicketOpen` | ticket, isAdmin | ticket opened (isAdmin: opened by staff) |
 | `TicketReplied` | ticket, replyMessage, isStaffReply | ticket reply added |
+| `AfterClientMerge` | from, into, fromUserID, toUserID | staff merged client `from` into `into`, after the core records moved; a module moves the rows it keeps per client in its own tables here |
 
 ### System
 | Hook | Params | When |

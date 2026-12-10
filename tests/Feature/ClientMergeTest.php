@@ -128,6 +128,25 @@ test('nothing moves without the emptied account\'s id typed', function () {
     expect($service->fresh()->client_id)->toBe($from->id);
 });
 
+test('AfterClientMerge runs once the records moved, so a module can move its own rows', function () {
+    cmOn();
+    [$from, $into] = cmPair();
+    Service::factory()->create(['client_id' => $from->id]);
+    $runs = [];
+    add_hook('AfterClientMerge', function ($vars) use (&$runs) {
+        $runs[] = [$vars['fromUserID'], $vars['toUserID'], $vars['from']->id, $vars['into']->id, Service::where('client_id', $vars['fromUserID'])->count()];
+    });
+
+    $this->actingAs(cmAdmin(), 'admin')->post(route('admin.clients.merge.store', $from), ['into' => $into->id, 'confirm_id' => (string) $into->id])
+        ->assertSessionHasErrors('confirm_id');
+    expect($runs)->toBe([]);
+
+    $this->actingAs(cmAdmin(), 'admin')->post(route('admin.clients.merge.store', $from), ['into' => $into->id, 'confirm_id' => (string) $from->id])
+        ->assertRedirect(route('admin.clients.show', $into));
+
+    expect($runs)->toBe([[$from->id, $into->id, $from->id, $into->id, 0]]);
+});
+
 test('accounts in different currencies, the same account, and staff who may not delete clients are refused', function () {
     cmOn();
     [$from] = cmPair();
