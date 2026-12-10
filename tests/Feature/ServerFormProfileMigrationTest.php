@@ -6,9 +6,14 @@ namespace Tests\Feature;
 
 use App\Models\Admin;
 use App\Models\AdminRole;
+use Modules\Servers\AaPanel\AaPanelModule;
+use Modules\Servers\CPanel\CPanelModule;
+use Modules\Servers\DirectAdmin\DirectAdminModule;
 use Modules\Servers\HestiaCP\HestiaCPModule;
 use Modules\Servers\Panelica\PanelicaModule;
+use Modules\Servers\Plesk\PleskModule;
 use Modules\Servers\Proxmox\ProxmoxModule;
+use Modules\Servers\Vultr\VultrModule;
 use Tests\TestCase;
 
 final class ServerFormProfileMigrationTest extends TestCase
@@ -36,6 +41,34 @@ final class ServerFormProfileMigrationTest extends TestCase
         self::assertSame(8083, $hestia?->port);
         self::assertTrue($hestia?->username);
         self::assertSame('Access Key', $hestia?->hashLabel);
+
+        $cpanel = (new CPanelModule)->manifest()->serverForm;
+
+        self::assertSame(2087, $cpanel?->port);
+        self::assertTrue($cpanel?->username);
+        self::assertSame('API Token', $cpanel?->hashLabel);
+
+        $plesk = (new PleskModule)->manifest()->serverForm;
+
+        self::assertSame(8443, $plesk?->port);
+        self::assertSame('API Key', $plesk?->hashLabel);
+
+        $directadmin = (new DirectAdminModule)->manifest()->serverForm;
+
+        self::assertSame(2222, $directadmin?->port);
+        self::assertSame('Login Key', $directadmin?->hashLabel);
+
+        $aapanel = (new AaPanelModule)->manifest()->serverForm;
+
+        self::assertSame(8888, $aapanel?->port);
+        self::assertFalse($aapanel?->username);
+        self::assertFalse($aapanel?->nameservers);
+
+        $vultr = (new VultrModule)->manifest()->serverForm;
+
+        self::assertSame(443, $vultr?->port);
+        self::assertFalse($vultr?->username);
+        self::assertSame('API Key', $vultr?->hashLabel);
     }
 
     public function test_the_server_form_merges_the_declared_profiles_and_drops_the_hardcoded_ones(): void
@@ -56,9 +89,13 @@ final class ServerFormProfileMigrationTest extends TestCase
         self::assertStringContainsString('"passwordLabel":"API Key"', $page);
         self::assertStringContainsString('"hashLabel":"Access Key"', $page);
 
+        foreach (['cpanel', 'plesk', 'directadmin', 'aapanel', 'vultr'] as $type) {
+            self::assertStringContainsString('"'.$type.'":{', $page);
+        }
+
         // The old hardcoded entries are gone; the core no longer names them.
-        self::assertStringNotContainsString('panelica: {', $page);
-        self::assertStringNotContainsString('proxmox: {', $page);
-        self::assertStringNotContainsString('hestiacp: {', $page);
+        foreach (['panelica', 'proxmox', 'hestiacp', 'cpanel', 'plesk', 'directadmin', 'aapanel', 'vultr'] as $type) {
+            self::assertStringNotContainsString($type.': {', $page);
+        }
     }
 }

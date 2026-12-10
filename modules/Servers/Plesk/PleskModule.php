@@ -8,6 +8,9 @@ use App\Support\ServerAddress;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Modules\Servers\AbstractServerModule;
+use App\Contracts\ModuleManifestInterface;
+use App\Support\Module\ModuleManifest;
+use App\Support\Module\ServerFormProfile;
 
 /**
  * Plesk Obsidian REST API (/api/v2) module.
@@ -29,10 +32,23 @@ use Modules\Servers\AbstractServerModule;
  *  - PUT    /domains/{id}                 update (plan change)
  *  - GET    /clients/{id}/statistics      disk/traffic usage
  */
-class PleskModule extends AbstractServerModule
+class PleskModule extends AbstractServerModule implements ModuleManifestInterface
 {
     /** Marks a reseller plan in a product's package, and a reseller in an account id. */
     public const RESELLER_PREFIX = 'reseller:';
+
+    public function manifest(): ModuleManifest
+    {
+        return new ModuleManifest(serverForm: new ServerFormProfile(
+            username: true,
+            passwordLabel: 'Admin Password',
+            passwordPlaceholder: 'Not needed - the API key is used',
+            hashLabel: 'API Key',
+            hashPlaceholder: 'Plesk API key (secret key)',
+            hint: '<strong>Plesk:</strong> username is the Plesk administrator (usually <code>admin</code>). Paste a Plesk API key into the API Key field; port 8443.',
+            port: 8443,
+        ));
+    }
 
     public function getModuleName(): string
     {

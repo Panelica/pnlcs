@@ -7,11 +7,28 @@ use App\Models\Server;
 use App\Models\Service;
 use Illuminate\Support\Facades\Cache;
 use Modules\Servers\AbstractServerModule;
+use App\Contracts\ModuleManifestInterface;
+use App\Support\Module\ModuleManifest;
+use App\Support\Module\ServerFormProfile;
 
 /** Provision Sub aaPanel accounts, not websites on the administrator's account. */
-class AaPanelModule extends AbstractServerModule
+class AaPanelModule extends AbstractServerModule implements ModuleManifestInterface
 {
     private const LIMITS = ['disk_space_quota', 'monthly_bandwidth_limit', 'max_site_limit', 'max_database', 'php_start_children', 'php_max_children'];
+
+    public function manifest(): ModuleManifest
+    {
+        return new ModuleManifest(serverForm: new ServerFormProfile(
+            username: false,
+            nameservers: false,
+            passwordLabel: __('aapanel.password_label'),
+            passwordPlaceholder: __('aapanel.password_unused'),
+            hashLabel: __('aapanel.api_key'),
+            hashPlaceholder: __('aapanel.api_key_hint'),
+            hint: __('aapanel.server_hint'),
+            port: 8888,
+        ));
+    }
 
     public function getModuleName(): string
     {

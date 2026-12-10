@@ -231,43 +231,10 @@
 @push("scripts")
 <script>
 var serverRouteBase = "{{ url('admin/config/servers') }}";
-// Which fields matter for which panel, said in that panel's own words.
-//
-// Proxmox, Panelica and HestiaCP declare their profile on the module manifest
-// (ServerFormProfile) and are merged into this table below; the entries that
-// remain here are the modules that have not moved onto the platform yet.
+// The generic fallback. Every module declares its own profile on the manifest
+// (ServerFormProfile) and is merged into this table below, so the core keeps no
+// entry per module; what remains here is what an unknown type gets.
 const SERVER_TYPE_TUNING = {
-    cpanel: {
-        port: 2087, username: true,
-        passwordLabel: 'Password', passwordPlaceholder: 'Not needed - the API token is used',
-        hashLabel: 'API Token', hashPlaceholder: 'WHM → Development → Manage API Tokens',
-        hint: '<strong>cPanel/WHM:</strong> username is the WHM account (usually <code>root</code>); create the token under <em>WHM → Development → Manage API Tokens</em> and paste it into the API Token field. Port 2087.',
-    },
-    plesk: {
-        port: 8443, username: true,
-        passwordLabel: 'Admin Password', passwordPlaceholder: 'Not needed - the API key is used',
-        hashLabel: 'API Key', hashPlaceholder: 'Plesk API key (secret key)',
-        hint: '<strong>Plesk:</strong> username is the Plesk administrator (usually <code>admin</code>). Paste a Plesk API key into the API Key field; port 8443.',
-    },
-    directadmin: {
-        port: 2222, username: true,
-        passwordLabel: 'Password', passwordPlaceholder: 'DirectAdmin admin password',
-        hashLabel: 'Login Key', hashPlaceholder: 'Optional - used instead of the password when set',
-        hint: '<strong>DirectAdmin:</strong> username is the admin account, with its password or a login key (the login key wins when both are set), on port 2222.',
-    },
-    aapanel: {
-        port: 8888, username: false, nameservers: false,
-        passwordLabel: @json(__('aapanel.password_label')), passwordPlaceholder: @json(__('aapanel.password_unused')),
-        hashLabel: @json(__('aapanel.api_key')), hashPlaceholder: @json(__('aapanel.api_key_hint')),
-        hint: @json(__('aapanel.server_hint')),
-    },
-    vultr: {
-        port: 443, username: false, nameservers: false,
-        passwordLabel: 'Password', passwordPlaceholder: 'Not used by Vultr',
-        hashLabel: 'API Key', hashPlaceholder: 'Vultr account → API',
-        hint: '',
-    },
-    cyberpanel: { port: 8090, username: true, passwordLabel: 'Password', passwordPlaceholder: '', hashLabel: 'Access Hash', hashPlaceholder: '', hint: '' },
     custom: { port: 8443, username: true, passwordLabel: 'Password / API Token', passwordPlaceholder: '', hashLabel: 'Access Hash / API Key', hashPlaceholder: '', hint: '' },
 };
 

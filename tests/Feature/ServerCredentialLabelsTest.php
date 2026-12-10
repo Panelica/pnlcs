@@ -44,9 +44,13 @@ it('accepts a cPanel server with the token in the API Token field', function () 
 it('labels the second field as the key each panel reads', function () {
     $page = $this->actingAs(credentialAdmin(), 'admin')->get(route('admin.config.servers'))->assertOk()->getContent();
 
-    expect($page)->toContain("hashLabel: 'API Token', hashPlaceholder: 'WHM")
-        ->and($page)->toContain("hashLabel: 'API Key', hashPlaceholder: 'Plesk")
-        ->and($page)->toContain("hashLabel: 'Login Key'")
+    // The modules declare these on the manifest now; the form receives them as
+    // the merged JSON instead of the core's hardcoded entries.
+    expect($page)->toContain('"hashLabel":"API Token"')
+        ->and($page)->toContain('"hashPlaceholder":"WHM')
+        ->and($page)->toContain('"hashLabel":"API Key"')
+        ->and($page)->toContain('"hashPlaceholder":"Plesk')
+        ->and($page)->toContain('"hashLabel":"Login Key"')
         ->and($page)->not->toContain('Not used by Plesk')
         ->and($page)->not->toContain('Not used by DirectAdmin');
 });
