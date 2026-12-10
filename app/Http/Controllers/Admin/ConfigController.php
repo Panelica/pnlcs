@@ -891,7 +891,12 @@ class ConfigController extends Controller
         $profiles = [];
         $registry = app(ModuleRegistry::class);
 
-        foreach (array_keys($registry->serverModuleNames()) as $type) {
+        // Switched-off modules are described too. A type stays choosable while
+        // a server carries it, so switching the module off and then editing
+        // that server used to fall back to the generic entry: port 8443 and
+        // "Access Hash / API Key" for a cPanel record. Which fields a type
+        // uses is not a capability; the page offers no switched-off type.
+        foreach (array_keys($registry->serverModuleNames(true)) as $type) {
             try {
                 $module = $registry->getServerModule((string) $type);
             } catch (\Throwable) {

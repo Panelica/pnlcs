@@ -234,7 +234,14 @@ var serverRouteBase = "{{ url('admin/config/servers') }}";
 // The generic fallback. Every module declares its own profile on the manifest
 // (ServerFormProfile) and is merged into this table below, so the core keeps no
 // entry per module; what remains here is what an unknown type gets.
+//
+// CyberPanel is not a module and has nothing to declare, but a server created
+// before the type list came from the modules still carries it, and such a type
+// stays choosable while a server holds it. Its entry stays here so editing that
+// server shows the port the connection test actually knocks on
+// (ConfigController::defaultServerPort) instead of the generic 8443.
 const SERVER_TYPE_TUNING = {
+    cyberpanel: { port: 8090, username: true, passwordLabel: 'Password', passwordPlaceholder: '', hashLabel: 'Access Hash', hashPlaceholder: '', hint: '' },
     custom: { port: 8443, username: true, passwordLabel: 'Password / API Token', passwordPlaceholder: '', hashLabel: 'Access Hash / API Key', hashPlaceholder: '', hint: '' },
 };
 

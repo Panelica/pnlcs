@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\Admin\ConfigController;
 use App\Models\Admin;
 use App\Models\AdminRole;
+use App\Models\Server;
+use App\Services\Module\ModuleRegistry;
 use Modules\Servers\AaPanel\AaPanelModule;
 use Modules\Servers\CPanel\CPanelModule;
 use Modules\Servers\DirectAdmin\DirectAdminModule;
@@ -97,5 +100,34 @@ final class ServerFormProfileMigrationTest extends TestCase
         foreach (['panelica', 'proxmox', 'hestiacp', 'cpanel', 'plesk', 'directadmin', 'aapanel', 'vultr'] as $type) {
             self::assertStringNotContainsString($type.': {', $page);
         }
+
+        // CyberPanel has no module to declare anything, and the form still has
+        // to describe it for a server created before the type list came from
+        // the modules.
+        self::assertStringContainsString('cyberpanel: { port: 8090', $page);
+        self::assertSame(8090, ConfigController::defaultServerPort('cyberpanel'));
+    }
+
+    public function test_a_switched_off_module_still_describes_its_fields(): void
+    {
+        $admin = Admin::factory()->create([
+            'role_id' => AdminRole::factory()->fullAdmin()->create()->id,
+        ]);
+
+        // A server keeps its type choosable, so the page has to label its
+        // fields even once the module behind it is switched off; otherwise
+        // editing it offered port 8443 and the generic hash label.
+        Server::factory()->create(['type' => 'cpanel']);
+        app(ModuleRegistry::class)->switchOff('server', 'cpanel', true);
+
+        $page = $this->actingAs($admin, 'admin')
+            ->get(route('admin.config.servers'))
+            ->assertOk()
+            ->getContent();
+
+        // Still choosable, because the server holds the type.
+        self::assertStringContainsString('<option value="cpanel"', $page);
+        self::assertStringContainsString('"cpanel":{', $page);
+        self::assertStringContainsString('"hashLabel":"API Token"', $page);
     }
 }
