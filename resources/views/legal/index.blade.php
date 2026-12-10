@@ -22,12 +22,12 @@
             <a href="{{ route('legal.show', $slug) }}" class="legal-card">
                 <i class="{{ $doc['icon'] }}"></i>
                 <b>
-                    {{ $doc[$legalLocale][0] }}
+                    {{ ($doc[$legalLocale] ?? $doc['en'] ?? $doc['tr'])[0] }}
                     @if(!empty($doc['tr_only']))
                         <span class="legal-tag">{{ $tr ? 'Türkiye' : 'Türkiye' }}</span>
                     @endif
                 </b>
-                <span>{{ $doc[$legalLocale][1] }}</span>
+                <span>{{ ($doc[$legalLocale] ?? $doc['en'] ?? $doc['tr'])[1] }}</span>
             </a>
         @endforeach
     </div>

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Setting;
+use App\Support\LegalDocuments;
 use Illuminate\Http\Request;
 
 /**
@@ -142,6 +143,7 @@ class LegalController extends Controller
             abort(404);
         }
 
+        $documents = LegalDocuments::merge(self::DOCUMENTS, LegalDocuments::theme());
         $locale = $this->locale();
         $view = "legal.{$locale}.{$document}";
 
@@ -160,7 +162,7 @@ class LegalController extends Controller
         return view('legal.document', $this->shared() + [
             'document' => $document,
             'body' => $view,
-            'meta' => self::DOCUMENTS[$document],
+            'meta' => $documents[$document],
         ]);
     }
 
@@ -171,7 +173,13 @@ class LegalController extends Controller
      */
     private function locale(): string
     {
-        return app()->getLocale() === 'tr' ? 'tr' : 'en';
+        return LegalDocuments::locale(app()->getLocale(), LegalDocuments::theme());
+    }
+
+    /** The effective date the documents carry, theme override included. */
+    public static function revised(): string
+    {
+        return LegalDocuments::revised(self::REVISED, LegalDocuments::theme());
     }
 
     /**
@@ -186,8 +194,8 @@ class LegalController extends Controller
     {
         return [
             'legalLocale' => $this->locale(),
-            'documents' => self::published(),
-            'revised' => self::REVISED,
+            'documents' => LegalDocuments::merge(self::published(), LegalDocuments::theme()),
+            'revised' => self::revised(),
             'company' => $this->company(),
             'vatRate' => self::vatRate(),
             'money' => self::money($this->locale()),
@@ -237,8 +245,10 @@ class LegalController extends Controller
         $names = [
             'tr' => ['USD' => 'ABD doları', 'EUR' => 'euro', 'GBP' => 'İngiliz sterlini', 'TRY' => 'Türk lirası', 'PLN' => 'Polonya zlotisi', 'CHF' => 'İsviçre frangı'],
             'en' => ['USD' => 'US dollars', 'EUR' => 'euros', 'GBP' => 'pounds sterling', 'TRY' => 'Turkish lira', 'PLN' => 'Polish złoty', 'CHF' => 'Swiss francs'],
+            'pl' => ['USD' => 'dolary amerykańskie', 'EUR' => 'euro', 'GBP' => 'funty szterlingi', 'TRY' => 'liry tureckie', 'PLN' => 'złote polskie', 'CHF' => 'franki szwajcarskie'],
         ];
-        $name = $names[$locale === 'tr' ? 'tr' : 'en'][$code] ?? null;
+        $map = $names[$locale] ?? $names['en'];
+        $name = $map[$code] ?? $names['en'][$code] ?? null;
 
         return $name ? $name.' ('.$code.')' : $code;
     }
@@ -310,6 +320,7 @@ class LegalController extends Controller
             'website' => $get('SystemURL', url('/')),
             'abuse_email' => $get('AbuseEmail', $get('Email')),
             'kvkk_email' => $get('DpoEmail', $get('Email')),
+            'privacy_email' => $get('DpoEmail', $get('Email')),
         ];
     }
 }
