@@ -43,6 +43,25 @@ it('sorts the client list by each offered heading', function () {
         ->and(listedIds($get(['sort' => 'created', 'dir' => 'desc']), 'clients'))->toBe([$anna->id, $bert->id]);
 });
 
+it('sorts the client list by the name itself, not by the order it already had', function () {
+    $admin = listSortingAdmin();
+    // Inserted in an order that is neither the ascending nor the descending
+    // answer, and created in a third order, so a sort that quietly falls back
+    // to the list's own order cannot satisfy both directions by luck. Two
+    // clients share a first name, which only the second column separates.
+    $mia = Client::factory()->create(['first_name' => 'Mia', 'last_name' => 'Brown', 'status' => 'active', 'created_at' => now()->subDays(2)]);
+    $alanYoung = Client::factory()->create(['first_name' => 'Alan', 'last_name' => 'Young', 'status' => 'active', 'created_at' => now()->subDays(4)]);
+    $zoe = Client::factory()->create(['first_name' => 'Zoe', 'last_name' => 'Adams', 'status' => 'active', 'created_at' => now()->subDays(1)]);
+    $alanAbbott = Client::factory()->create(['first_name' => 'Alan', 'last_name' => 'Abbott', 'status' => 'active', 'created_at' => now()->subDays(3)]);
+
+    $get = fn (array $q) => $this->actingAs($admin, 'admin')->get(route('admin.clients.index', $q))->assertOk();
+
+    expect(listedIds($get(['sort' => 'name', 'dir' => 'asc']), 'clients'))
+        ->toBe([$alanAbbott->id, $alanYoung->id, $mia->id, $zoe->id])
+        ->and(listedIds($get(['sort' => 'name', 'dir' => 'desc']), 'clients'))
+        ->toBe([$zoe->id, $mia->id, $alanYoung->id, $alanAbbott->id]);
+});
+
 it('sorts the service list by product, client, due date, amount and status', function () {
     $admin = listSortingAdmin();
     $zed = Client::factory()->create(['first_name' => 'Zed', 'last_name' => 'One']);
