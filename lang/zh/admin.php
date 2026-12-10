@@ -1613,6 +1613,8 @@ return [
     'inactive' => '未启用',
     'invoices' => [
         'client_items' => '服务、附加项和域名',
+        'show_client_items' => '显示',
+        'hide_client_items' => '隐藏',
         'client_items_help' => '按续费开票：支付发票后，勾选的项目将续费，其下次到期日随之顺延。',
         'client_items_pick_client' => '选择客户以查看其服务、附加项和域名。',
         'client_items_loading' => '加载中...',

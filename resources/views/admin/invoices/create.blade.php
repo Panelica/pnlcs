@@ -39,9 +39,16 @@
             </div>
 
             {{-- #564: the client's own services, addons and domains, billed by the renewal run's code --}}
-            <div class="card" style="margin-bottom:15px;">
-                <div class="card-header"><strong>{{ __('admin.invoices.client_items') }}</strong></div>
-                <div class="card-body">
+            <div class="card" style="margin-bottom:15px;" x-data="{ itemsOpen: false }">
+                <div class="card-header" style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;" @click="itemsOpen = !itemsOpen" :aria-expanded="itemsOpen.toString()" aria-controls="client-items-body" role="button" tabindex="0" @keydown.enter.prevent="itemsOpen = !itemsOpen" @keydown.space.prevent="itemsOpen = !itemsOpen">
+                    <strong>{{ __('admin.invoices.client_items') }}</strong>
+                    <span style="font-size:12px;color:#666;">
+                        <span x-show="!itemsOpen">{{ __('admin.invoices.show_client_items') }}</span>
+                        <span x-show="itemsOpen" x-cloak>{{ __('admin.invoices.hide_client_items') }}</span>
+                        <span aria-hidden="true" :style="'display:inline-block;margin-left:6px;transition:transform .15s;transform:rotate(' + (itemsOpen ? 180 : 0) + 'deg)'">&#9662;</span>
+                    </span>
+                </div>
+                <div class="card-body" id="client-items-body" x-show="itemsOpen" x-cloak>
                     <p style="margin:0 0 10px;font-size:12px;color:#777;">{{ __('admin.invoices.client_items_help') }}</p>
                     <div x-show="itemsState === 'idle'" style="font-size:13px;color:#999;">{{ __('admin.invoices.client_items_pick_client') }}</div>
                     <div x-show="itemsState === 'loading'" x-cloak style="font-size:13px;color:#999;">{{ __('admin.invoices.client_items_loading') }}</div>

@@ -1613,6 +1613,8 @@ return [
     'inactive' => 'Inaktiv',
     'invoices' => [
         'client_items' => 'Dienste, Zusatzleistungen und Domänen',
+        'show_client_items' => 'Anzeigen',
+        'hide_client_items' => 'Ausblenden',
         'client_items_help' => 'Wird als Verlängerung abgerechnet: Mit der Zahlung der Rechnung wird das Angekreuzte verlängert und das nächste Fälligkeitsdatum verschoben.',
         'client_items_pick_client' => 'Wählen Sie einen Kunden, um seine Dienste, Zusatzleistungen und Domänen zu sehen.',
         'client_items_loading' => 'Wird geladen...',
