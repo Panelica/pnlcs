@@ -70,8 +70,10 @@ it('reports the services the module actually updated', function () {
     $server = pollingServer();
     $service = polledService($server, 'shopuser');
 
+    // cPanel declares a usage provider, so the run polls it through the
+    // provider and reports the metric sets rather than the legacy bulk update.
     $this->artisan('pnlcs:usage-polling')
-        ->expectsOutputToContain('updated 1')
+        ->expectsOutputToContain('1 service metric set')
         ->assertSuccessful();
 
     expect($service->fresh()->disk_usage)->toBe(512);

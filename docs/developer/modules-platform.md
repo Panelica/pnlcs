@@ -73,11 +73,11 @@ separates the declaration (`metrics()`, safe at render time) from the reading
 (`snapshot()`, called by the poller and the live-usage endpoint only), which
 also makes the reading dependency-injectable.
 
-HestiaCP is the first built-in module on the usage provider: it declares disk
-and bandwidth there, reads them with one account listing per server per poll,
-and the poller writes both the metric rows and the legacy
-`disk_usage`/`bw_usage` columns. A module on the provider is polled through it
-instead of the legacy bulk `usageUpdate()`.
+HestiaCP and cPanel are on the usage provider: they declare disk and bandwidth
+there, read them with one bulk listing per server per poll, and the poller
+writes both the metric rows and the legacy `disk_usage`/`bw_usage` columns. A
+module on the provider is polled through it instead of the legacy bulk
+`usageUpdate()`.
 
 To adopt it, a module answers with the capabilities it wants and leaves the
 rest on the legacy contracts:
