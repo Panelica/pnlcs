@@ -27,6 +27,10 @@ use Illuminate\Support\Facades\Schema;
  *
  * The emptied account stays, closed, with its activity log: the record of
  * what happened to it.
+ *
+ * Rows a module keeps per client in tables of its own are not in the lists
+ * below. After a merge the AfterClientMerge hook runs (as in WHMCS, with
+ * fromUserID and toUserID), so a module moves its own rows there.
  */
 class ClientMergeService
 {
@@ -167,6 +171,8 @@ class ClientMergeService
         $summary = collect($counts)->filter()->map(fn ($n, $type) => "{$type}: {$n}")->implode(', ') ?: 'nothing';
         ActivityLog::log("Client #{$from->id} merged into #{$into->id} ({$summary})", $by, $into->id);
         ActivityLog::log("Client #{$from->id} merged into #{$into->id} ({$summary})", $by, $from->id);
+
+        run_hook('AfterClientMerge', ['from' => $from, 'into' => $into, 'fromUserID' => $from->id, 'toUserID' => $into->id]);
 
         return $counts;
     }
