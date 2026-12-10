@@ -100,6 +100,7 @@ return Application::configure(basePath: dirname(__DIR__))
             // Counted per route, not one counter per user for every route.
             'throttle' => \App\Http\Middleware\ThrottleRequests::class,
             'banned.ip' => BlockBannedIp::class,
+            'tor.exits' => \App\Http\Middleware\BlockTorExits::class,
             'admin.auth' => AdminAuthenticate::class,
             'admin.2fa' => AdminTwoFactorVerify::class,
             '2fa' => TwoFactorVerify::class,

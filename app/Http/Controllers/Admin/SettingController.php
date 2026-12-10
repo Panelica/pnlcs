@@ -129,6 +129,8 @@ class SettingController extends Controller
         'DomainSearchLog', 'DomainRenewalReminders',
         'RecaptchaEnabled', 'RecaptchaTicketsEnabled', 'RecaptchaSignupEnabled', 'RecaptchaLoginEnabled', 'RecaptchaPasswordEnabled', 'RecaptchaSiteKey', 'RecaptchaSecretKey',
         'EmailVerificationRequired',
+        // Refuse sign-ups and the forms that mail somebody from Tor exits (App\Services\TorExitList).
+        'TorExitBlock',
         // Seller identity beyond the basics: what a contract, an official
         // invoice and the contact page name. Optional everywhere, required by
         // law in some places.
@@ -313,6 +315,13 @@ class SettingController extends Controller
 
         foreach ($data as $key => $value) {
             Setting::set($key, $value, 'general');
+        }
+
+        // Switched on with no list yet: fetch it now rather than at the next
+        // hourly run, so the switch works from the moment it is saved.
+        $torExits = app(\App\Services\TorExitList::class);
+        if (\App\Services\TorExitList::enabled() && $torExits->stale()) {
+            $torExits->refresh();
         }
 
         return back()->with('success', __('messages.success.settings_updated'));

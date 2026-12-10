@@ -355,6 +355,31 @@
         </div>
     </div>
 
+    {{-- Tor exits refused at sign-up, password reset, contact form, new ticket
+         and a visitor's checkout: bots open accounts with a stranger's address
+         from a fresh exit each time. Off by default; the list comes from the
+         Tor Project and is fetched every hour while on. --}}
+    @php
+        $torExitStatus = app(\App\Services\TorExitList::class)->status();
+    @endphp
+    <div class="card" data-tab="security" id="settings-tor_exits" style="margin-bottom:15px;">
+        <div class="card-header"><strong>{{ __('admin.settings.tor_exits') }}</strong></div>
+        <div class="card-body">
+            <label style="font-size:13px;display:flex;align-items:center;gap:6px;cursor:pointer;">
+                <input type="hidden" name="TorExitBlock" value="0"><input type="checkbox" name="TorExitBlock" value="1" {{ !empty($settings['TorExitBlock']) ? 'checked' : '' }}>
+                {{ __('admin.settings.tor_exit_block') }}
+            </label>
+            <div style="font-size:12px;color:#777;margin-top:6px;">{{ __('admin.settings.tor_exit_block_hint') }}</div>
+            <div style="font-size:12px;color:#777;margin-top:6px;" data-tor-exit-status>
+                @if($torExitStatus['updated_at'])
+                    {{ __('admin.settings.tor_exit_status', ['count' => $torExitStatus['count'], 'time' => $torExitStatus['updated_at']->diffForHumans()]) }}
+                @else
+                    {{ __('admin.settings.tor_exit_status_none') }}
+                @endif
+            </div>
+        </div>
+    </div>
+
     {{-- Google reCAPTCHA in front of the forms that open tickets: the public
          contact form, the one door anyone can use, and the signed-in ticket
          form, each with its own switch. Off until an operator registers their

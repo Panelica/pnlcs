@@ -146,3 +146,8 @@ Schedule::command('pnlcs:update-rollback --abandoned')->everyMinute()->evenInMai
 // process that dies, which is exactly the case these exist for. One update at
 // a time is the updater's own file lock, released by the system when its
 // process dies, and a request is claimed by exactly one process.
+
+// The Tor exits the sign-up and mailing forms refuse while TorExitBlock is on.
+// The Tor Project's list changes during the day; nothing is fetched while off.
+Schedule::command('pnlcs:tor-exit-list')->hourlyAt(17)->withoutOverlapping(10)
+    ->when(fn () => \App\Services\TorExitList::enabled());

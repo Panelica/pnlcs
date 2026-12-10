@@ -83,6 +83,7 @@ L\'accesso API potrebbe non funzionare. Finché il saldo non si può leggere, no
         'withdrawal_not_possible' => 'Questo prelievo non può essere effettuato. L\'importo minimo che possiamo pagare è :minimum e non può superare il tuo saldo.',
         'cannot_remove_own_role_management' => 'Non puoi togliere la gestione dei ruoli al tuo stesso ruolo: nessuno potrebbe più restituirla.',
         'ip_banned' => 'Accesso negato: il tuo indirizzo IP è stato bloccato su questo sito.',
+        'tor_refused' => 'Questo modulo non accetta richieste dalla rete Tor. Collegati senza Tor e riprova.',
         'invoice_not_awaiting_payment' => 'Questa fattura non è in attesa di pagamento.',
         '2fa_invalid' => 'Codice di autenticazione non valido.',
         'account_disabled' => 'Il tuo account è stato disabilitato.',

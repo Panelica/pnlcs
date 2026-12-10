@@ -57,6 +57,14 @@ server.
   from their **Security** page in the client area.
 - [ ] Abusive addresses and domains go on **Setup → Banned IPs** and
   **Setup → Banned Emails**.
+- [ ] If bots open accounts through Tor, switch on **Setup → General
+  Settings → Security → Tor network**. Sign-up, password reset, the contact
+  form, new tickets and a visitor's checkout then refuse Tor exits, with a
+  message saying why; signing in, browsing and paying stay open. The list of
+  exits is the Tor Project's (`check.torproject.org/torbulkexitlist`, IPv4
+  only), fetched when the switch is saved and every hour after
+  (`php artisan pnlcs:tor-exit-list` fetches it by hand). A download that is
+  not the list keeps the previous one.
 
 ## What PNLCS does on its own
 
