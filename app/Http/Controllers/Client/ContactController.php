@@ -29,6 +29,13 @@ class ContactController extends Controller
 
     public function submit(Request $request)
     {
+        // Signed in, the form opens a ticket for the account and mails the
+        // address typed in: the same door the ticket form closes to an
+        // address nobody has proven.
+        if ($stop = EmailVerificationController::stopUnverifiedTicket()) {
+            return $stop;
+        }
+
         // Honeypot spam protection
         if ($request->filled('website_url')) {
             return back()->with('success', __('messages.success.thank_you'));

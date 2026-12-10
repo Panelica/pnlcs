@@ -21,6 +21,7 @@ return [
     'email_verify.verified' => 'Ihre E-Mail-Adresse wurde bestätigt.',
     'email_verify.link_invalid' => 'Dieser Bestätigungslink ist ungültig oder abgelaufen. Melden Sie sich an und fordern Sie einen neuen an.',
     'email_verify.needed_for_order' => 'Bitte bestätigen Sie vor Ihrer Bestellung Ihre E-Mail-Adresse.',
+    'email_verify.needed_for_ticket' => 'Bitte bestätigen Sie Ihre E-Mail-Adresse, bevor Sie ein Ticket eröffnen.',
     'email_verify.banner' => 'Ihre E-Mail-Adresse (:email) wurde noch nicht bestätigt.',
     'email_verify.banner_link' => 'Jetzt bestätigen',
     'withdrawal.title' => 'Widerruf des Vertrags',

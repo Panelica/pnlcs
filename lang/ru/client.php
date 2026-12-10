@@ -21,6 +21,7 @@ return [
     'email_verify.verified' => 'Ваш email подтверждён.',
     'email_verify.link_invalid' => 'Ссылка для подтверждения недействительна или устарела. Войдите и запросите новую.',
     'email_verify.needed_for_order' => 'Подтвердите email перед оформлением заказа.',
+    'email_verify.needed_for_ticket' => 'Подтвердите email перед созданием обращения.',
     'email_verify.banner' => 'Ваш email (:email) ещё не подтверждён.',
     'email_verify.banner_link' => 'Подтвердить сейчас',
     'withdrawal.title' => 'Отказ от договора',

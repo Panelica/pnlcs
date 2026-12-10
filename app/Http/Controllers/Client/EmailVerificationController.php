@@ -7,6 +7,7 @@ use App\Mail\EmailVerificationMail;
 use App\Models\Setting;
 use App\Models\User;
 use App\Support\MailLink;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
@@ -84,6 +85,7 @@ class EmailVerificationController extends Controller
                 (string) $user->first_name,
                 self::newCode($user),
             ));
+            Cache::put(self::recentMailKey($user), true, now()->addDay());
 
             return true;
         } catch (\Throwable $e) {
@@ -134,6 +136,40 @@ class EmailVerificationController extends Controller
         Cache::forget(self::codeKey($user));
 
         return true;
+    }
+
+    /**
+     * Whether a sign-up nobody has proven yet may be mailed once more now, and
+     * if so, take today's turn. Bots type a stranger's address into the form
+     * and then into the reset form: one mail a day at most is what that
+     * stranger gets, the verification mail included.
+     */
+    public static function claimDailyMail(User $user): bool
+    {
+        return Cache::add(self::recentMailKey($user), true, now()->addDay());
+    }
+
+    /**
+     * A ticket mails its opener, so an address nobody has proven cannot open
+     * one: bots sign up with a stranger's address and open a ticket for one
+     * mail more, from the ticket form or from the contact form while signed
+     * in. Stopped like the checkout, with the way to verify.
+     */
+    public static function stopUnverifiedTicket(): ?RedirectResponse
+    {
+        $user = Auth::user();
+
+        if ($user && self::required() && ! $user->hasVerifiedEmail()) {
+            return redirect()->route('client.verification.notice')
+                ->with('warning', __('client.email_verify.needed_for_ticket'));
+        }
+
+        return null;
+    }
+
+    private static function recentMailKey(User $user): string
+    {
+        return 'email-verification-recent-mail:'.$user->id;
     }
 
     private static function codeKey(User $user): string

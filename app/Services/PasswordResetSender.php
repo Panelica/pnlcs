@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Http\Controllers\Client\EmailVerificationController;
 use App\Mail\PasswordResetMail;
 use App\Models\User;
 use App\Support\MailLink;
@@ -23,8 +24,19 @@ class PasswordResetSender
     /** Returns false when no login has that address; nothing is sent then. */
     public function send(string $email): bool
     {
-        if (! User::where('email', $email)->exists()) {
+        $user = User::where('email', $email)->first();
+        if (! $user) {
             return false;
+        }
+
+        // A sign-up whose address nobody has proven: at most one mail a day
+        // reaches it, so a bot that typed a stranger's address cannot turn
+        // this form on them. The reset link proves the mailbox as the
+        // verification does, so a customer who signed up and forgot the
+        // password still gets in, the next day at the latest.
+        if ($user->signup_verification_pending && ! $user->hasVerifiedEmail()
+            && ! EmailVerificationController::claimDailyMail($user)) {
+            return true;
         }
 
         $token = Str::random(64);

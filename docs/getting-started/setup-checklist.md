@@ -79,7 +79,9 @@ permissions each job needs, then the people.
 ## 9. Sign-up checks *(recommended)*
 
 - **Setup → General Settings → Email Verification**: new customers confirm
-  their address before they can order. On by default.
+  their address before they can order or open a ticket. Until they do, the
+  address gets the verification mail only: the welcome follows the
+  verification, and the reset form mails it once a day at most. On by default.
 - **Setup → General Settings → Fraud Screening**: MaxMind or FraudLabs Pro
   scores each order; a risky one is held under **Orders → Fraud**.
 

@@ -21,6 +21,7 @@ return [
     'email_verify.verified' => 'Il tuo indirizzo email è confermato.',
     'email_verify.link_invalid' => 'Questo link di conferma non è valido o è scaduto. Accedi e richiedine uno nuovo.',
     'email_verify.needed_for_order' => 'Conferma il tuo indirizzo email prima di effettuare un ordine.',
+    'email_verify.needed_for_ticket' => 'Conferma il tuo indirizzo email prima di aprire un ticket.',
     'email_verify.banner' => 'Il tuo indirizzo email (:email) non è ancora confermato.',
     'email_verify.banner_link' => 'Confermalo ora',
     'withdrawal.title' => 'Recesso dal contratto',

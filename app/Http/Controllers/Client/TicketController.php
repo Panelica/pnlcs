@@ -31,6 +31,10 @@ class TicketController extends Controller
 
     public function create()
     {
+        if ($stop = EmailVerificationController::stopUnverifiedTicket()) {
+            return $stop;
+        }
+
         $departments = TicketDepartment::with('translations')->where('hidden', false)->orderBy('sort_order')->get();
 
         // The form has always had a picker for the service the ticket is
@@ -46,6 +50,10 @@ class TicketController extends Controller
 
     public function store(Request $request)
     {
+        if ($stop = EmailVerificationController::stopUnverifiedTicket()) {
+            return $stop;
+        }
+
         $validated = $request->validate([
             // Not merely a department that exists: one the customer was
             // actually offered. Hidden ones are not for them to post into.

@@ -38,6 +38,7 @@ class User extends Authenticatable implements MustVerifyEmail
         "last_login",
         "last_login_ip",
         "is_active",
+        "signup_verification_pending",
     ];
 
     protected $hidden = [
@@ -54,8 +55,23 @@ class User extends Authenticatable implements MustVerifyEmail
             "password" => "hashed",
             "last_login" => "datetime",
             "is_active" => "boolean",
+            "signup_verification_pending" => "boolean",
             "backup_codes" => "encrypted:array",
         ];
+    }
+
+    /**
+     * A sign-up's welcome waits until its address is proven (see
+     * SendNotificationListener::handleClientCreated). Whichever door proves it
+     * - the link, the code, a reset link, Google or GitHub - sends it then.
+     */
+    protected static function booted(): void
+    {
+        static::updated(function (User $user): void {
+            if ($user->signup_verification_pending && $user->email_verified_at !== null && $user->wasChanged('email_verified_at')) {
+                app(\App\Listeners\SendNotificationListener::class)->sendDeferredWelcome($user);
+            }
+        });
     }
 
     public function getFullNameAttribute(): string

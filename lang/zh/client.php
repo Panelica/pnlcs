@@ -21,6 +21,7 @@ return [
     'email_verify.verified' => '您的电子邮件地址已确认。',
     'email_verify.link_invalid' => '该确认链接无效或已过期。请登录后重新获取。',
     'email_verify.needed_for_order' => '下单前请先确认您的电子邮件地址。',
+    'email_verify.needed_for_ticket' => '提交工单前请先确认您的电子邮件地址。',
     'email_verify.banner' => '您的电子邮件地址（:email）尚未确认。',
     'email_verify.banner_link' => '立即确认',
     'withdrawal.title' => '撤销合同',
