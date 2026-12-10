@@ -31,7 +31,7 @@ class TicketController extends Controller
 
     public function create()
     {
-        if ($stop = $this->stopUnverified()) {
+        if ($stop = EmailVerificationController::stopUnverifiedTicket()) {
             return $stop;
         }
 
@@ -50,7 +50,7 @@ class TicketController extends Controller
 
     public function store(Request $request)
     {
-        if ($stop = $this->stopUnverified()) {
+        if ($stop = EmailVerificationController::stopUnverifiedTicket()) {
             return $stop;
         }
 
@@ -233,22 +233,5 @@ class TicketController extends Controller
         abort_if(! $path || ! Storage::disk('local')->exists($path), 404);
 
         return Storage::disk('local')->download($path, basename($path));
-    }
-
-    /**
-     * A ticket mails its opener, so an address nobody has proven cannot open
-     * one: bots sign up with a stranger's address and open a ticket for one
-     * mail more. Stopped like the checkout, with the way to verify.
-     */
-    private function stopUnverified(): ?\Illuminate\Http\RedirectResponse
-    {
-        $user = auth()->user();
-
-        if ($user && \App\Http\Controllers\Client\EmailVerificationController::required() && ! $user->hasVerifiedEmail()) {
-            return redirect()->route('client.verification.notice')
-                ->with('warning', __('client.email_verify.needed_for_ticket'));
-        }
-
-        return null;
     }
 }

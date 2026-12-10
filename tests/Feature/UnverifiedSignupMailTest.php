@@ -7,6 +7,7 @@ use App\Mail\PasswordResetMail;
 use App\Models\Client;
 use App\Models\Setting;
 use App\Models\Ticket;
+use App\Models\TicketDepartment;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -128,4 +129,26 @@ test('an unproven address cannot open a ticket; a verified one can', function ()
 
     $user->markEmailAsVerified();
     $this->actingAs($user)->get(route('client.tickets.create'))->assertOk();
+});
+
+test('signed in with an unproven address, the contact form opens no ticket either', function () {
+    Mail::fake();
+    $department = TicketDepartment::create(['name' => 'Sales', 'email' => 'sales@example.com', 'hidden' => false]);
+    $user = User::factory()->create(['email_verified_at' => null]);
+    $client = Client::factory()->create();
+    $user->clients()->attach($client->id, ['owner' => true]);
+    $form = [
+        'name' => 'Ada Lovelace', 'email' => 'stranger@example.test', 'department_id' => $department->id,
+        'subject' => 'Hello', 'message' => 'Text',
+    ];
+
+    $this->actingAs($user)->post(route('client.contact.submit'), $form)
+        ->assertRedirect(route('client.verification.notice'))
+        ->assertSessionHas('warning', __('client.email_verify.needed_for_ticket'));
+    expect(Ticket::count())->toBe(0);
+    Mail::assertNothingOutgoing();
+
+    auth()->logout();
+    $this->post(route('client.contact.submit'), $form)->assertRedirect();
+    expect(Ticket::whereNull('client_id')->count())->toBe(1);
 });
