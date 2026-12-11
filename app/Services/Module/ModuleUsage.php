@@ -203,6 +203,8 @@ final class ModuleUsage
         }
 
         $payload = ['available' => true, 'metrics' => []];
+        $counts = [];
+
         foreach ($metrics as $metric) {
             $key = (string) $metric['key'];
             if (! array_key_exists($key, $snapshot)) {
@@ -232,6 +234,29 @@ final class ModuleUsage
             if ($key === 'bandwidth' && $metric['unit'] === 'bytes') {
                 $payload['bandwidth'] = ['used_mb' => $this->toMegabytes((int) ($used ?? 0), true)];
             }
+
+            // The strip's legacy keys, derived from the same metrics, so a
+            // module that moved onto the provider keeps the response shape the
+            // page and older clients already read.
+            if ($metric['unit'] === 'count' && in_array($key, ['domains', 'emails', 'ftp', 'databases'], true)) {
+                $counts[$key] = $used;
+            }
+            if ($key === 'cpu' && $metric['unit'] === 'percent') {
+                $payload['cpu'] = ['percent' => $used];
+            }
+            if ($key === 'ram' && $metric['unit'] === 'bytes') {
+                $payload['ram'] = [
+                    'used_mb' => $this->toMegabytes((int) ($used ?? 0), true),
+                    'limit_mb' => $this->toMegabytes((int) ($limit ?? 0), false),
+                    'percent' => $used !== null && $limit !== null && $limit > 0
+                        ? round($used / $limit * 100, 1)
+                        : 0,
+                ];
+            }
+        }
+
+        if ($counts !== []) {
+            $payload['counts'] = $counts;
         }
 
         return $payload;

@@ -241,15 +241,21 @@ class ServiceController extends Controller
         }
 
         $module = app(ProvisioningService::class)->resolveModule($service);
+
+        // A module with its own live payload keeps it: the enriched dashboards
+        // (Panelica's CPU/RAM and domain list, HestiaCP's figures) are richer
+        // than the metric strip. The provider still drives polling and the
+        // server-side tiles.
+        if ($module && method_exists($module, 'liveUsage')) {
+            return response()->json($module->liveUsage($service));
+        }
+
         $usage = app(ModuleUsage::class);
         if ($module !== null && $usage->provider($module) !== null) {
             return response()->json($usage->livePayload($module, $service));
         }
-        if (! $module || ! method_exists($module, 'liveUsage')) {
-            return response()->json(['available' => false]);
-        }
 
-        return response()->json($module->liveUsage($service));
+        return response()->json(['available' => false]);
     }
 
     /**
