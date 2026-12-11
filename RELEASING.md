@@ -57,9 +57,11 @@ Every release, and the updater that applies it, keeps these:
 2. **Stable releases** are cut from `main` when a maintainer decides. What had
    time on the beta channel and what did not is said in the release notes.
    Every gate below holds for both, and for every release.
-3. **Ring 0 first.** Every release is applied to our own installations with
-   the updater (**Setup → Updates**) right after it is published; a problem
-   there withdraws it (5).
+3. **The beta channel is where a release meets real installations first.** We
+   run no installation of our own, so nothing is held back for an internal
+   update: what stands between `main` and an operator is the gates below, run
+   on the tagged commit and on the package that is published. A problem found
+   after publishing withdraws the release (5).
 4. **Security fixes** go out as a patch release as soon as they pass the gates.
    The gates are never shortened.
 5. **Withdrawal.** A release found to be harmful is turned back into a draft on
@@ -178,8 +180,7 @@ What a maintainer does with every pull request, ours and contributed alike.
    package, its release statement and signature, check that the uploaded files
    are byte for byte the built ones, and only then publish it: updaters never
    see a release without its files.
-6. Apply it to ring 0 with the updater itself, never by hand.
-7. Set `VERSION` on `main` by the rule above.
+6. Set `VERSION` on `main` by the rule above.
 
 Publishing a release, a Docker image or a tag is always an explicit decision of
 a maintainer, made for that release.
