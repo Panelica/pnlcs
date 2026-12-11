@@ -72,7 +72,7 @@
 </div>
 
 @if(empty($domains))
-<div class="em-card"><div class="em-empty">{{ __('client.hosting.email.no_domains') }}</div></div>
+<div class="em-card"><div class="em-empty">{{ $mailNotice ?? __('client.hosting.email.no_domains') }}</div></div>
 @else
 <div class="em-card">
     <div class="em-card-h">{{ __('client.hosting.email.create_title') }}</div>
