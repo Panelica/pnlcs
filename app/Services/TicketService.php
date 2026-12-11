@@ -66,9 +66,9 @@ class TicketService
         $tid = $ticket->tid;
         $clientId = $ticket->client_id;
 
-        $files = $ticket->replies()->pluck('attachment')
-            ->push($ticket->attachment)
-            ->filter()
+        $files = $ticket->replies()->get(['id', 'attachment'])
+            ->flatMap(fn ($reply) => $reply->attachmentPaths())
+            ->merge($ticket->attachmentPaths())
             ->unique()
             ->values();
 

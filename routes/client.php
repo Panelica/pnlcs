@@ -308,6 +308,8 @@ Route::prefix('client')->name('client.')->middleware(['banned.ip', 'client.permi
         Route::post('tickets/{ticket}/reply', [TicketController::class, 'reply'])->name('tickets.reply');
         Route::post('tickets/{ticket}/close', [TicketController::class, 'close'])->name('tickets.close');
         Route::post('tickets/{ticket}/feedback', [TicketController::class, 'feedback'])->middleware('throttle:10,1')->name('tickets.feedback');
+        // A file is picked with ?file=N; left out it means the first, as the older
+        // single-file links did.
         Route::get('tickets/{ticket}/attachment', [TicketController::class, 'downloadAttachment'])->name('tickets.attachment');
         Route::get('tickets/{ticket}/reply/{replyId}/attachment', [TicketController::class, 'downloadAttachment'])->name('tickets.reply.attachment');
 
