@@ -1603,6 +1603,8 @@ return [
     'inactive' => 'Pasif',
     'invoices' => [
         'client_items' => 'Hizmetler, eklentiler ve alan adları',
+        'show_client_items' => 'Göster',
+        'hide_client_items' => 'Gizle',
         'client_items_help' => 'Yenileme olarak faturalanır: fatura ödenince işaretlenenler yenilenir ve sonraki ödeme tarihleri ilerler.',
         'client_items_pick_client' => 'Hizmetlerini, eklentilerini ve alan adlarını görmek için bir müşteri seçin.',
         'client_items_loading' => 'Yükleniyor...',

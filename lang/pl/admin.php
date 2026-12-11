@@ -1613,6 +1613,8 @@ return [
     'inactive' => 'Nieaktywny',
     'invoices' => [
         'client_items' => 'Usługi, dodatki i domeny',
+        'show_client_items' => 'Pokaż',
+        'hide_client_items' => 'Ukryj',
         'client_items_help' => 'Rozliczane jako odnowienie: opłacenie faktury odnawia zaznaczone pozycje i przesuwa ich następny termin płatności.',
         'client_items_pick_client' => 'Wybierz klienta, aby zobaczyć jego usługi, dodatki i domeny.',
         'client_items_loading' => 'Ładowanie...',

@@ -1613,6 +1613,8 @@ return [
     'inactive' => 'Inactive',
     'invoices' => [
         'client_items' => 'Services, add-ons and domains',
+        'show_client_items' => 'Show',
+        'hide_client_items' => 'Hide',
         'client_items_help' => 'Billed as a renewal: paying the invoice renews what is ticked and moves its next due date.',
         'client_items_pick_client' => 'Choose a client to see their services, add-ons and domains.',
         'client_items_loading' => 'Loading...',
