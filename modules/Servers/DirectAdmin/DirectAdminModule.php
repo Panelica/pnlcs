@@ -3,6 +3,7 @@
 namespace Modules\Servers\DirectAdmin;
 
 use App\Contracts\ModuleManifestInterface;
+use App\Contracts\UsageProvider;
 use App\Models\Server;
 use App\Models\Service;
 use App\Support\Module\ModuleManifest;
@@ -12,7 +13,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Modules\Servers\AbstractServerModule;
 
-class DirectAdminModule extends AbstractServerModule implements ModuleManifestInterface
+class DirectAdminModule extends AbstractServerModule implements ModuleManifestInterface, UsageProvider
 {
     public function manifest(): ModuleManifest
     {
@@ -24,7 +25,71 @@ class DirectAdminModule extends AbstractServerModule implements ModuleManifestIn
             hashPlaceholder: 'Optional - used instead of the password when set',
             hint: '<strong>DirectAdmin:</strong> username is the admin account, with its password or a login key (the login key wins when both are set), on port 2222.',
             port: 2222,
-        ));
+        ), usage: $this);
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function metrics(): array
+    {
+        return [
+            [
+                'key' => 'disk',
+                'label' => 'client.services.disk_usage',
+                'unit' => 'bytes',
+                'icon' => 'fa-hard-drive',
+                'icon_client' => 'ri-hard-drive-2-line',
+                'legacy_used' => 'disk_usage',
+                'legacy_limit' => 'disk_limit',
+            ],
+            [
+                'key' => 'bandwidth',
+                'label' => 'client.services.bandwidth_usage',
+                'unit' => 'bytes',
+                'icon' => 'fa-exchange-alt',
+                'icon_client' => 'ri-exchange-line',
+                'legacy_used' => 'bw_usage',
+                'legacy_limit' => 'bw_limit',
+            ],
+        ];
+    }
+
+    /**
+     * DirectAdmin answers in megabytes for both the usage and the allowance;
+     * "unlimited" is not a number and stays no limit.
+     *
+     * @return array<string, array{used: int|null, limit: int|null}>
+     */
+    public function snapshot(Service $service): array
+    {
+        $server = $this->getServer($service);
+        $username = $this->getUsername($service);
+
+        if (! $server || ! $username) {
+            return [];
+        }
+
+        $usage = $this->parseDA($this->http($server)->get(
+            "{$this->baseUrl($server)}/CMD_API_SHOW_USER_USAGE",
+            ['user' => $username]
+        )->body());
+
+        if (($usage['error'] ?? '0') !== '0' || ! isset($usage['quota'], $usage['bandwidth'])) {
+            return [];
+        }
+
+        $config = $this->parseDA($this->http($server)->get(
+            "{$this->baseUrl($server)}/CMD_API_SHOW_USER_CONFIG",
+            ['user' => $username]
+        )->body());
+
+        $toBytes = static fn ($megabytes): ?int => is_numeric($megabytes) ? (int) $megabytes * 1048576 : null;
+
+        return [
+            'disk' => ['used' => $toBytes($usage['quota']), 'limit' => $toBytes($config['quota'] ?? null)],
+            'bandwidth' => ['used' => $toBytes($usage['bandwidth']), 'limit' => $toBytes($config['bandwidth'] ?? null)],
+        ];
     }
 
     public function getModuleName(): string

@@ -73,10 +73,11 @@ separates the declaration (`metrics()`, safe at render time) from the reading
 (`snapshot()`, called by the poller and the live-usage endpoint only), which
 also makes the reading dependency-injectable.
 
-HestiaCP, cPanel and Plesk are on the usage provider: they declare disk and
+HestiaCP, cPanel, Plesk and DirectAdmin are on the usage provider: they declare disk and
 bandwidth there and the poller writes both the metric rows and the legacy
 `disk_usage`/`bw_usage` columns. HestiaCP and cPanel read one bulk listing per
-server per poll; Plesk's API reports per client, so it is one call per service.
+server per poll; Plesk and DirectAdmin report per client, so they are one or two calls
+per service.
 A module on the provider is polled through it instead of the legacy
 `usageUpdate()`.
 
