@@ -126,6 +126,26 @@ A paid invoice can be refunded, fully or in part, from its page in the admin
 area. Gateway payments go back through the gateway; bank transfers are
 refunded outside PNLCS and recorded.
 
+**Refunds and disputes made at the gateway** are picked up by the webhook, so
+the invoice does not stay *Paid* when you refund from the gateway's own
+dashboard. This works for Stripe (`charge.refunded`, `charge.dispute.created`,
+`charge.dispute.closed`), PayPal (`PAYMENT.CAPTURE.REFUNDED`, plus alerts for
+reversals and disputes), Mollie (refunds and chargebacks, sent to the webhook
+it already calls) and Razorpay (`refund.processed`, `payment.dispute.lost`).
+
+- In Stripe, add `charge.refunded`, `charge.dispute.created` and
+  `charge.dispute.closed` to the events your webhook endpoint listens to. In
+  PayPal, subscribe the webhook to `PAYMENT.CAPTURE.REFUNDED`,
+  `PAYMENT.CAPTURE.REVERSED` and `CUSTOMER.DISPUTE.CREATED`. In Razorpay,
+  enable `refund.processed` and `payment.dispute.lost`.
+- A refund is recorded once, by the gateway's refund id, so a refund started
+  from PNLCS and then announced by the gateway is not counted twice.
+- A dispute that is opened only notifies staff (event **payment.disputed**,
+  under **Setup → Notifications**). The books change when it is lost, and the
+  amount is then recorded as a refund. A dispute that is won changes nothing.
+- Authorize.Net, Tpay and iyzico do not report refunds this way; refund those
+  from PNLCS.
+
 With **Issue a credit note on refund** on (**Setup → General Settings**,
 `CreditNoteOnRefund`, off by default), a refund on a numbered VAT invoice also
 issues its credit note: an invoice in the same series with the invoice's lines

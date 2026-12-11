@@ -41,6 +41,10 @@ class NotificationService
             // say what became of the money. Nothing automatic will touch that
             // invoice again, so somebody has to open the gateway and look.
             'payment.charge_needs_review',
+            // A customer disputed a payment with their bank or the gateway.
+            // The gateway holds the money until it is decided, and only
+            // somebody with the gateway's dashboard can answer it.
+            'payment.disputed',
             'ticket.opened',
             'ticket.replied',
             // An escalation rule with "Send notification" ticked fired; the

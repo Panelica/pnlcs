@@ -436,6 +436,35 @@ HTML;
         }
 
         $event = $data['event'] ?? '';
+
+        // Money that went back at Razorpay. The body is signed, and it carries
+        // both the refund (or dispute) and the payment it belongs to, so the
+        // share that returned is worked out from the same payload.
+        if (in_array($event, ['refund.processed', 'payment.dispute.lost'], true)) {
+            $isRefund = $event === 'refund.processed';
+            $item = (array) ($data['payload'][$isRefund ? 'refund' : 'dispute']['entity'] ?? []);
+            $paid = (array) ($data['payload']['payment']['entity'] ?? []);
+            $paymentId = (string) ($item['payment_id'] ?? $paid['id'] ?? '');
+            $paidAmount = (int) ($paid['amount'] ?? 0);
+
+            if ($paymentId === '' || empty($item['id']) || $paidAmount <= 0) {
+                return ['success' => true, 'message' => "Event ignored: {$event} names no payment that can be matched."];
+            }
+
+            Log::info("Razorpay webhook: {$event}", ['payment_id' => $paymentId, 'id' => $item['id']]);
+
+            return [
+                'success' => true,
+                'gateway' => 'razorpay',
+                'external_refunds' => [[
+                    'payment_transaction_id' => $paymentId,
+                    'refund_id' => (string) $item['id'],
+                    'fraction' => min(1.0, (int) ($item['amount'] ?? 0) / $paidAmount),
+                    'reason' => $isRefund ? 'Refunded at Razorpay' : 'Dispute lost at Razorpay',
+                ]],
+            ];
+        }
+
         if ($event !== 'payment.captured') {
             return ['success' => true, 'message' => "Event ignored: {$event}"];
         }

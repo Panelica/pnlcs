@@ -33,7 +33,11 @@ Route::middleware(['web', EnsureNotInstalled::class, InstallLocale::class])->pre
 Route::middleware(['web', InstallLocale::class])->get('/install/finish', [InstallController::class, 'finish']);
 
 // ===== Gateway Webhooks (no CSRF — verified by signature) =====
-Route::withoutMiddleware([\Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class])->group(function () {
+// Rate limited per address: the gateways call from a handful of addresses and a
+// busy shop gets a few events a second at most, so the ceiling is far above
+// any real traffic and only stops a flood of forged calls, which for Mollie
+// (unsigned, answered by asking Mollie's API) would be a flood of API calls.
+Route::withoutMiddleware([\Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class])->middleware('throttle:300,1')->group(function () {
     Route::post('gateway/paypal/webhook',    [GatewayWebhookController::class, 'paypal'])->name('gateway.paypal.webhook');
     Route::post('gateway/stripe/webhook',    [GatewayWebhookController::class, 'stripe'])->name('gateway.stripe.webhook');
     Route::post('gateway/authorize/webhook', [GatewayWebhookController::class, 'authorize'])->name('gateway.authorize.webhook');
@@ -75,6 +79,7 @@ Route::get('guides/mail-setup', [App\Http\Controllers\PageController::class, 'ma
 // over a request signed with our own keys.
 Route::post('gateway/iyzico/callback', [GatewayWebhookController::class, 'iyzicoCallback'])
     ->name('gateway.iyzico.callback')
+    ->middleware('throttle:120,1')
     ->withoutMiddleware([
         \Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class,
         \Illuminate\Session\Middleware\StartSession::class,
@@ -89,13 +94,15 @@ Route::post('gateway/iyzico/callback', [GatewayWebhookController::class, 'iyzico
 Route::match(['get', 'post'], 'gateway/{gateway}/callback', [GatewayWebhookController::class, 'callback'])
     ->where('gateway', '[a-z0-9_-]+')
     ->name('gateway.callback')
+    ->middleware('throttle:120,1')
     ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class]);
 
 // ===== Gateway JS-SDK Capture Endpoints (authenticated, CSRF-protected) =====
 // The comment was true of CSRF only: the group had no auth middleware, so
 // these ran for anyone who knew an invoice id. Behind the second factor too,
 // like the invoice pages they are called from.
-Route::middleware(['web', 'auth', '2fa'])->group(function () {
+// Throttled per signed-in user: paying is a few requests, not sixty a minute.
+Route::middleware(['web', 'auth', '2fa', 'throttle:60,1'])->group(function () {
     Route::post('gateway/paypal/capture/{invoice}',    [GatewayWebhookController::class, 'paypalCapture'])->name('gateway.paypal.capture');
     Route::post('gateway/stripe/intent/{invoice}',     [GatewayWebhookController::class, 'stripeIntent'])->name('gateway.stripe.intent');
     Route::post('gateway/stripe/confirm/{invoice}',    [GatewayWebhookController::class, 'stripeConfirm'])->name('gateway.stripe.confirm');

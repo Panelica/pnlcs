@@ -4,12 +4,15 @@ namespace App\Services;
 
 use App\Enums\InvoiceStatus;
 use App\Events\InvoicePaid;
+use App\Models\ActivityLog;
 use App\Models\Credit;
 use App\Models\Invoice;
 use App\Models\Setting;
 use App\Models\Transaction;
 use App\Services\Module\ModuleRegistry;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -258,6 +261,106 @@ class PaymentService
      */
     public function refundInvoice(Invoice $invoice, ?float $amount = null, array $options = []): array
     {
+        // One refund on an invoice at a time. The gateway's own "refunded"
+        // webhook can arrive while this request is still writing its row, and
+        // recordExternalRefund() takes the same lock so that it then finds the
+        // refund id this call recorded instead of recording the money twice.
+        try {
+            return Cache::lock('refund-invoice-'.$invoice->id, 60)->block(15, fn () => $this->performRefund($invoice, $amount, $options));
+        } catch (LockTimeoutException) {
+            return ['success' => false, 'message' => __('admin.invoices.refund_gateway_failed')];
+        }
+    }
+
+    /**
+     * Record a refund or lost dispute that happened at the gateway.
+     *
+     * The money has already gone back, so nothing is sent to the gateway; the
+     * books are brought in line through the same path an admin refund takes
+     * (refund transaction, invoice status, affiliate reversal, credit note,
+     * RefundIssued hook). Safe to call again for the same refund: it is
+     * recognised by the gateway's refund id, which is also the id an admin
+     * refund stores.
+     *
+     * @param  string  $gateway  Gateway key
+     * @param  string  $paymentTransactionId  Transaction id the original payment was recorded under
+     * @param  string  $refundId  The gateway's id for this refund or dispute
+     * @param  float  $fraction  Share of the original payment that went back, 0..1. A
+     *                           share rather than an amount so that a payment charged
+     *                           in a billing currency is converted by what was recorded
+     *                           for it, not by today's rate.
+     * @param  array  $options  ['reason' => string]
+     * @return array{success: bool, status: string, amount?: float}
+     */
+    public function recordExternalRefund(string $gateway, string $paymentTransactionId, string $refundId, float $fraction, array $options = []): array
+    {
+        if ($refundId === '' || $paymentTransactionId === '') {
+            return ['success' => false, 'status' => 'missing_reference'];
+        }
+
+        $payment = Transaction::query()
+            ->where('gateway', $gateway)
+            ->where('transaction_id', $paymentTransactionId)
+            ->where('amount_in', '>', 0)
+            ->whereNotNull('invoice_id')
+            ->latest('id')
+            ->first();
+        $invoice = $payment ? Invoice::find($payment->invoice_id) : null;
+
+        if (! $payment || ! $invoice) {
+            Log::warning('PaymentService: a gateway refund names a payment this shop has no record of', [
+                'gateway' => $gateway, 'payment' => $paymentTransactionId, 'refund' => $refundId,
+            ]);
+
+            return ['success' => false, 'status' => 'unknown_payment'];
+        }
+
+        return Cache::lock('refund-invoice-'.$invoice->id, 60)->block(15, function () use ($gateway, $payment, $invoice, $refundId, $fraction, $options) {
+            $known = Transaction::query()
+                ->where('gateway', $gateway)
+                ->where('transaction_id', $refundId)
+                ->where('amount_out', '>', 0)
+                ->exists();
+            if ($known) {
+                return ['success' => true, 'status' => 'duplicate'];
+            }
+
+            $returned = (float) Transaction::query()->where('refund_id', $payment->id)->sum('amount_out');
+            $remaining = round((float) $payment->amount_in - $returned, 2);
+            $amount = min(round((float) $payment->amount_in * max(0.0, min(1.0, $fraction)), 2), $remaining);
+
+            if ($amount <= 0.009) {
+                return ['success' => true, 'status' => 'nothing_to_record'];
+            }
+
+            $result = $this->performRefund($invoice, $amount, [
+                'gateway_refund' => false,
+                'cash_only' => true,
+                'payment_transaction' => $payment,
+                'refund_ref' => $refundId,
+                'reason' => $options['reason'] ?? 'Refunded at the gateway',
+            ]);
+
+            if (! ($result['success'] ?? false)) {
+                Log::warning('PaymentService: a gateway refund could not be recorded', [
+                    'invoice_id' => $invoice->id, 'refund' => $refundId, 'reason' => $result['message'] ?? null,
+                ]);
+
+                return ['success' => false, 'status' => 'not_recorded'];
+            }
+
+            ActivityLog::log(
+                "Refund {$refundId} made at {$gateway} was recorded on invoice #{$invoice->id} ({$amount})",
+                'system',
+                $invoice->client_id,
+            );
+
+            return ['success' => true, 'status' => 'recorded', 'amount' => $amount];
+        });
+    }
+
+    private function performRefund(Invoice $invoice, ?float $amount = null, array $options = []): array
+    {
         // Credit spent on an invoice writes no transaction - no money moved,
         // the balance went down and the invoice's credit column went up - so
         // counting transactions alone answered "nothing has been paid" for an
@@ -292,18 +395,19 @@ class PaymentService
 
         // Balance first: it is the part that never left the building, and it
         // goes back the way it came rather than through a gateway.
-        $fromCredit = min($amount, $appliedCredit);
+        // A refund the gateway has already made went back to the card, so none of it is balance.
+        $fromCredit = ! empty($options['cash_only']) ? 0.0 : min($amount, $appliedCredit);
         $cash = round($amount - $fromCredit, 2);
 
         // Find the settling payment transaction to refund against.
-        $payment = $this->invoicePayments($invoice)
+        $payment = $options['payment_transaction'] ?? $this->invoicePayments($invoice)
             ->where('amount_in', '>', 0)
             ->whereNotNull('transaction_id')
             ->orderByDesc('id')
             ->first();
 
         $gateway = $payment->gateway ?? $invoice->payment_method ?? 'manual';
-        $refundRef = null;
+        $refundRef = $options['refund_ref'] ?? null;
         $offlineGateways = ['manual', 'banktransfer', 'credit', 'system'];
         $useGateway = $cash > 0.009 && ($options['gateway_refund'] ?? true) && ! in_array($gateway, $offlineGateways, true);
 
