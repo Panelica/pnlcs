@@ -2,6 +2,121 @@
 
 All notable changes to PNLCS are documented here. Newest first.
 
+## 1.37.0 — 2026-12-11
+
+Nine reviewed pull requests. The module platform is now carrying real work:
+cPanel and Plesk report usage through it, and every built-in server type
+declares its own form profile, so the core no longer keeps a table of module
+names. Sign-up abuse got two defences, both off or harmless by default: a
+sign-up whose address is not proven gets the verification mail and nothing
+else, and an operator can refuse sign-up and mailing forms from Tor exit
+nodes. The installer accepts the operating systems people actually run today,
+and the documentation site builds again after thirteen days of failing.
+
+### Added
+
+- **Tor exit nodes can be refused** on the sign-up and mailing forms (#633).
+  Off by default, and off means nothing happens: no list is downloaded while
+  the setting is unset. The downloaded list is validated before it replaces
+  anything (every line a valid IP address, a minimum count), a failed refresh
+  keeps the previous list, and an empty or missing list lets everybody
+  through. It scores nothing and changes no fraud rule.
+- **cPanel and Plesk report usage through the platform provider** (#634,
+  #639). The same figures as before, now declared as metrics: cPanel reads
+  `listaccts` and `showbw` once per server per poll, Plesk reads the client
+  statistics the panel offers. An account the panel does not list writes
+  nothing rather than reporting zero usage.
+- **A theme can publish legal documents in more languages** (#635). A `legal`
+  block in `theme.json` names the locales, the effective date and each
+  document's title and description. The core reads it as data and never
+  executes theme code; a theme cannot add a document route.
+- **`AfterClientMerge`** runs after a client merge, with both clients and the
+  two ids under the names WHMCS uses (#631).
+- Polish currency names in the legal documents (#635).
+
+### Changed
+
+- **Every built-in server type declares its own server-form profile** (#629):
+  cPanel, Plesk, DirectAdmin, aaPanel and Vultr join Panelica, Proxmox and
+  HestiaCP on the manifest. The form's built-in table is down to the generic
+  fallback.
+- **A sign-up whose address is not proven gets the verification mail only**
+  (#632). The welcome mail waits for the verification, the password-reset form
+  sends at most one mail a day to that address, and no ticket is opened.
+  Accounts staff create, and everyone who existed before, are untouched: they
+  keep the reset link they set their password from. This closes the hole where
+  a bot filled the sign-up form with a stranger's address and then used every
+  form on the site to mail that stranger.
+- **The invoice form's client items start collapsed** (#636), with the
+  ticked items still submitted and the keyboard able to open the panel.
+- **The installer accepts current systems and the system's own PHP.** It reads
+  a lower bound now - Ubuntu 22.04 or newer, Debian 12 or newer, AlmaLinux,
+  Rocky Linux or CentOS Stream 9 or newer - instead of naming two Ubuntu
+  releases, which turned Ubuntu 26.04 LTS away although it carries everything
+  PNLCS needs. PHP is no longer asked for by number: it installs the newest
+  the system itself packages as long as that is 8.4 or newer, and only adds
+  the ondrej PPA, the sury repository or Remi when the system has nothing new
+  enough. Ubuntu 26.04 therefore installs PHP 8.5 from Ubuntu, with no
+  third-party repository; Ubuntu 22.04 and 24.04, Debian 12 and 13 and
+  AlmaLinux 9 behave exactly as they did.
+
+### Fixed
+
+- **The documentation site builds again.** `mkdocs build --strict` had failed
+  on every run since 29 November, so the published documentation was thirteen
+  days stale: a nav entry indented four spaces where its siblings use six, a
+  nav title with an unquoted colon, and a link in the module-manifest ADR
+  pointing one directory too high. The aaPanel module guide, in the repository
+  since October and in no menu, is now in the navigation.
+- **A server type whose module cannot declare a profile keeps its
+  description.** Moving the last profiles onto the manifest left two reachable
+  types with nothing to describe them: CyberPanel, which has no module at all
+  but stays choosable while a server carries the type, and any module an
+  operator has switched off while its servers still exist. The form offered
+  port 8443 and generic labels for them while the connection test knocked on
+  the right port.
+
+### Database changes
+
+One migration, additive and safe to run twice:
+
+- `users.signup_verification_pending`, a boolean defaulting to false, for a
+  login opened through the sign-up form whose address is not proven yet
+  (#632). Existing rows keep their behaviour; the rollback drops the column.
+
+### For operators
+
+- **Tor exit blocking** is a new setting under *Settings → General*, off by
+  default. Turning it on schedules the list refresh; nothing is downloaded
+  while it is off.
+- **A fresh install on Ubuntu 26.04 LTS** now works, and installs PHP 8.5
+  from Ubuntu. Nothing changes for an existing install, whatever it runs on.
+- Nothing in this release needs an operator action after updating.
+
+### For theme and module authors
+
+- `UsageProvider` is implemented by HestiaCP, cPanel and Plesk. A module that
+  declares a provider is polled through it; its legacy bulk `usageUpdate()` is
+  not called. `metrics()` stays the declaration, `snapshot()` the reading.
+- `ServerFormProfile` on the manifest is how a server module describes its
+  form. The core's table keeps only the generic fallback and CyberPanel, a
+  legacy type with no module. Profiles are now collected from switched-off
+  modules too, so a server of that type still shows the right fields.
+- `theme.json` may carry a `legal` block: `locales`, `revised` and
+  `documents` (existing slugs only, each `[title, description]`). Body views
+  live at `views/legal/<locale>/<slug>.blade.php`. See
+  [Themes](docs/developer/themes.md).
+- `AfterClientMerge` is a new hook. See
+  [Hooks](docs/developer/hooks.md).
+
+### Views a theme may override that changed
+
+- `admin/config/servers.blade.php`
+- `admin/invoices/create.blade.php`
+- `admin/settings/general.blade.php`
+- `legal/document.blade.php`
+- `legal/index.blade.php`
+
 ## 1.36.0 — 2026-12-09
 
 A feature release of sixty-seven reviewed pull requests, the largest so far.
