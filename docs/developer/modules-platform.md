@@ -73,13 +73,17 @@ separates the declaration (`metrics()`, safe at render time) from the reading
 (`snapshot()`, called by the poller and the live-usage endpoint only), which
 also makes the reading dependency-injectable.
 
-HestiaCP, cPanel, Plesk and DirectAdmin are on the usage provider: they declare disk and
-bandwidth there and the poller writes both the metric rows and the legacy
-`disk_usage`/`bw_usage` columns. HestiaCP and cPanel read one bulk listing per
-server per poll; Plesk and DirectAdmin report per client, so they are one or two calls
-per service.
-A module on the provider is polled through it instead of the legacy
-`usageUpdate()`.
+HestiaCP, cPanel, Plesk, DirectAdmin and Panelica are on the usage provider:
+they declare disk and bandwidth there and the poller writes both the metric
+rows and the legacy `disk_usage`/`bw_usage` columns. HestiaCP and cPanel read
+one bulk listing per server per poll; Plesk, DirectAdmin and Panelica report per
+client, so they are one or two calls per service. Panelica also declares its
+account counters and the live CPU/RAM as metrics. A module on the provider is
+polled through it instead of the legacy `usageUpdate()`.
+
+The live response keeps the legacy `disk`, `bandwidth`, `counts`, `cpu` and
+`ram` keys, derived from the metrics, so pages and clients that read them keep
+working.
 
 To adopt it, a module answers with the capabilities it wants and leaves the
 rest on the legacy contracts:
