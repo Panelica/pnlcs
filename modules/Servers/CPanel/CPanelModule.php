@@ -3,6 +3,7 @@
 namespace Modules\Servers\CPanel;
 
 use App\Contracts\ModuleManifestInterface;
+use App\Contracts\UsageProvider;
 use App\Models\Server;
 use App\Models\Service;
 use App\Support\Module\ModuleManifest;
@@ -11,8 +12,11 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Modules\Servers\AbstractServerModule;
 
-class CPanelModule extends AbstractServerModule implements ModuleManifestInterface
+class CPanelModule extends AbstractServerModule implements ModuleManifestInterface, UsageProvider
 {
+    /** @var array<int, array{disk: array<string, array<string, mixed>>, bw: array<string, array<string, mixed>>}> */
+    private array $usageCache = [];
+
     public function manifest(): ModuleManifest
     {
         return new ModuleManifest(serverForm: new ServerFormProfile(
@@ -23,7 +27,104 @@ class CPanelModule extends AbstractServerModule implements ModuleManifestInterfa
             hashPlaceholder: 'WHM → Development → Manage API Tokens',
             hint: '<strong>cPanel/WHM:</strong> username is the WHM account (usually <code>root</code>); create the token under <em>WHM → Development → Manage API Tokens</em> and paste it into the API Token field. Port 2087.',
             port: 2087,
+        ), usage: $this);
+    }
+
+    /**
+     * Disk and bandwidth, in bytes on the platform side; the legacy columns
+     * keep their megabytes.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function metrics(): array
+    {
+        return [
+            [
+                'key' => 'disk',
+                'label' => 'client.services.disk_usage',
+                'unit' => 'bytes',
+                'icon' => 'fa-hard-drive',
+                'icon_client' => 'ri-hard-drive-2-line',
+                'legacy_used' => 'disk_usage',
+                'legacy_limit' => 'disk_limit',
+            ],
+            [
+                'key' => 'bandwidth',
+                'label' => 'client.services.bandwidth_usage',
+                'unit' => 'bytes',
+                'icon' => 'fa-exchange-alt',
+                'icon_client' => 'ri-exchange-line',
+                'legacy_used' => 'bw_usage',
+                'legacy_limit' => 'bw_limit',
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string, array{used: int|null, limit: int|null}>
+     */
+    public function snapshot(Service $service): array
+    {
+        $server = $this->getServer($service);
+        if (! $server) {
+            return [];
+        }
+
+        $data = $this->usageData($server);
+        $username = strtolower((string) (
+            $this->getModuleData($service)['cpanel_username'] ?? $service->username ?? ''
         ));
+
+        $account = $username !== '' ? ($data['disk'][$username] ?? null) : null;
+        $bandwidth = $username !== '' ? ($data['bw'][$username] ?? null) : null;
+
+        if (! $account && ! $bandwidth) {
+            return [];
+        }
+
+        $megabytes = static function ($value): ?int {
+            if ($value === null || strcasecmp((string) $value, 'unlimited') === 0) {
+                return null;
+            }
+
+            return (int) $value;
+        };
+        $toBytes = static fn (?int $mb): ?int => $mb === null ? null : $mb * 1048576;
+
+        $diskUsed = $account !== null ? $megabytes($account['diskused'] ?? null) : null;
+        $diskLimit = $account !== null ? $megabytes($account['disklimit'] ?? null) : null;
+
+        // showbw answers in bytes; a limit of zero means unlimited. Convert to
+        // megabytes first so the legacy column is written with the same
+        // rounding usageUpdate() used.
+        $bwUsed = $bandwidth !== null ? (int) round(((float) ($bandwidth['totalbytes'] ?? 0)) / 1048576) : null;
+        $bwLimitRaw = $bandwidth !== null ? (float) ($bandwidth['limit'] ?? 0) : 0;
+        $bwLimit = $bwLimitRaw > 0 ? (int) round($bwLimitRaw / 1048576) : null;
+
+        return [
+            'disk' => ['used' => $toBytes($diskUsed), 'limit' => $toBytes($diskLimit)],
+            'bandwidth' => ['used' => $toBytes($bwUsed), 'limit' => $toBytes($bwLimit)],
+        ];
+    }
+
+    /**
+     * listaccts and showbw once per server per poll, however many accounts it
+     * has.
+     *
+     * @return array{disk: array<string, array<string, mixed>>, bw: array<string, array<string, mixed>>}
+     */
+    private function usageData(Server $server): array
+    {
+        $id = (int) $server->id;
+
+        if (! array_key_exists($id, $this->usageCache)) {
+            $this->usageCache[$id] = [
+                'disk' => $this->indexByUser($this->call($server, 'listaccts')),
+                'bw' => $this->indexByUser($this->call($server, 'showbw')),
+            ];
+        }
+
+        return $this->usageCache[$id];
     }
 
     public function getModuleName(): string
