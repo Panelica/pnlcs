@@ -88,6 +88,7 @@ nav:
       - Product Feed: guides/product-feed.md
       - Connect a Server: guides/connect-a-server.md
       - "Plesk: Existing Accounts & Resellers": guides/plesk-existing-accounts.md
+      - "aaPanel: Hosting Accounts": modules/aapanel.md
       - Live Servers: guides/live-servers.md
       - Modules: guides/modules.md
       - Sell Domains: guides/sell-domains.md
@@ -131,12 +132,12 @@ nav:
       - Setup: mcp/index.md
       - Tools: mcp/tools.md
   - Developer:
-    - Add-on executor: developer/addon-executor.md
       - Overview: developer/index.md
+      - Add-on executor: developer/addon-executor.md
       - Writing a Module: developer/modules.md
       - Module platform: developer/modules-platform.md
       - Module migration: developer/modules-migration.md
-      - ADR: module manifest: developer/adr/0001-module-manifest.md
+      - "ADR: module manifest": developer/adr/0001-module-manifest.md
       - Hooks: developer/hooks.md
       - Themes: developer/themes.md
       - Translations: developer/translations.md

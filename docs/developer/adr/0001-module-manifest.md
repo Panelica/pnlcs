@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-08
 - **Decision:** the manifest owns capability declaration; `App\Support\ModuleSettings` stays the storage and sanitisation layer
-- **Related:** [#554](https://github.com/Panelica/pnlcs/issues/554) (RFC), [#550](https://github.com/Panelica/pnlcs/pull/550) (server-form profiles, option sources), [#552](https://github.com/Panelica/pnlcs/pull/552) (usage metrics), [Module platform](modules-platform.md)
+- **Related:** [#554](https://github.com/Panelica/pnlcs/issues/554) (RFC), [#550](https://github.com/Panelica/pnlcs/pull/550) (server-form profiles, option sources), [#552](https://github.com/Panelica/pnlcs/pull/552) (usage metrics), [Module platform](../modules-platform.md)
 
 ## Context
 
