@@ -3,6 +3,7 @@
 namespace Modules\Servers\Plesk;
 
 use App\Contracts\ModuleManifestInterface;
+use App\Contracts\UsageProvider;
 use App\Models\Server;
 use App\Models\Service;
 use App\Support\Module\ModuleManifest;
@@ -32,7 +33,7 @@ use Modules\Servers\AbstractServerModule;
  *  - PUT    /domains/{id}                 update (plan change)
  *  - GET    /clients/{id}/statistics      disk/traffic usage
  */
-class PleskModule extends AbstractServerModule implements ModuleManifestInterface
+class PleskModule extends AbstractServerModule implements ModuleManifestInterface, UsageProvider
 {
     /** Marks a reseller plan in a product's package, and a reseller in an account id. */
     public const RESELLER_PREFIX = 'reseller:';
@@ -47,7 +48,60 @@ class PleskModule extends AbstractServerModule implements ModuleManifestInterfac
             hashPlaceholder: 'Plesk API key (secret key)',
             hint: '<strong>Plesk:</strong> username is the Plesk administrator (usually <code>admin</code>). Paste a Plesk API key into the API Key field; port 8443.',
             port: 8443,
-        ));
+        ), usage: $this);
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function metrics(): array
+    {
+        return [
+            [
+                'key' => 'disk',
+                'label' => 'client.services.disk_usage',
+                'unit' => 'bytes',
+                'icon' => 'fa-hard-drive',
+                'icon_client' => 'ri-hard-drive-2-line',
+                'legacy_used' => 'disk_usage',
+            ],
+            [
+                'key' => 'bandwidth',
+                'label' => 'client.services.bandwidth_usage',
+                'unit' => 'bytes',
+                'icon' => 'fa-exchange-alt',
+                'icon_client' => 'ri-exchange-line',
+                'legacy_used' => 'bw_usage',
+            ],
+        ];
+    }
+
+    /**
+     * Plesk reports bytes for the customer's disk and traffic; it does not
+     * report an allowance here, so the metrics carry usage only.
+     *
+     * @return array<string, array{used: int|null, limit: null}>
+     */
+    public function snapshot(Service $service): array
+    {
+        $server = $this->getServer($service);
+        $clientId = $this->getClientId($service);
+
+        if (! $server || ! $clientId) {
+            return [];
+        }
+
+        $response = $this->http($server)->get("{$this->baseUrl($server)}/clients/{$clientId}/statistics");
+        if (! $response->successful()) {
+            return [];
+        }
+
+        $stats = $response->json() ?? [];
+
+        return [
+            'disk' => ['used' => isset($stats['disk_space']) ? (int) $stats['disk_space'] : null, 'limit' => null],
+            'bandwidth' => ['used' => isset($stats['traffic']) ? (int) $stats['traffic'] : null, 'limit' => null],
+        ];
     }
 
     public function getModuleName(): string
