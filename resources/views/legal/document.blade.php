@@ -1,19 +1,22 @@
 @extends('legal.layout')
 
-@php $tr = $legalLocale === 'tr'; @endphp
+@php
+    $tr = $legalLocale === 'tr';
+    $metaLocale = isset($meta[$legalLocale]) ? $legalLocale : (isset($meta['en']) ? 'en' : 'tr');
+@endphp
 
-@section('legal-title', $meta[$legalLocale][0])
-@section('legal-description', $meta[$legalLocale][1])
+@section('legal-title', $meta[$metaLocale][0])
+@section('legal-description', $meta[$metaLocale][1])
 
 @section('legal-content')
     <div class="legal-crumb">
         <a href="{{ route('legal.index') }}">{{ $tr ? 'Yasal Belgeler' : 'Legal' }}</a>
-        &rsaquo; {{ $meta[$legalLocale][0] }}
+        &rsaquo; {{ $meta[$metaLocale][0] }}
     </div>
 
     <div class="legal-head">
-        <h1>{{ $meta[$legalLocale][0] }}</h1>
-        <p>{{ $meta[$legalLocale][1] }}</p>
+        <h1>{{ $meta[$metaLocale][0] }}</h1>
+        <p>{{ $meta[$metaLocale][1] }}</p>
     </div>
 
     <div class="legal-grid">
@@ -21,7 +24,7 @@
             <p class="legal-side-title">{{ $tr ? 'DİĞER BELGELER' : 'ALL DOCUMENTS' }}</p>
             @foreach($documents as $slug => $doc)
                 <a href="{{ route('legal.show', $slug) }}" class="{{ $slug === $document ? 'is-active' : '' }}">
-                    {{ $doc[$legalLocale][0] }}
+                    {{ ($doc[$legalLocale] ?? $doc['en'] ?? $doc['tr'])[0] }}
                 </a>
             @endforeach
         </nav>

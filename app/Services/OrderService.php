@@ -73,7 +73,7 @@ class OrderService
 
         return [
             'terms_accepted_at' => now(),
-            'terms_version' => LegalController::REVISED,
+            'terms_version' => LegalController::revised(),
             'terms_ip' => $request->ip(),
             // Named rather than linked: the customer is entitled to the text
             // they agreed to, and these documents get revised.

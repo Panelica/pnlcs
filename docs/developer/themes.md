@@ -44,6 +44,36 @@ themes/
   the few it changes. Look at `themes/starter/theme.json` for the full list of
   colour names.
 
+## Legal documents
+
+A theme may publish legal documents in another language without changing the
+core controller. Add a `legal` block to `theme.json`:
+
+```json
+"legal": {
+    "locales": ["pl"],
+    "revised": "2026-11-28",
+    "documents": {
+        "terms": {"pl": ["Regulamin świadczenia usług", "Zasady korzystania z usług."]},
+        "privacy": {"pl": ["Polityka prywatności", "Jakie dane przetwarzamy i dlaczego."]}
+    }
+}
+```
+
+- `locales`: the visitor locales the theme answers for; the core keeps `en`
+  and `tr`.
+- `documents`: only **existing** slugs (see `LegalController::DOCUMENTS`);
+  a new slug is ignored, so a theme cannot add a route by naming one.
+- Each entry is `[title, description]`. A malformed entry is ignored and the
+  built-in metadata is used.
+- Body views live in `views/legal/<locale>/<slug>.blade.php`, like the core
+  `legal/en/...` and `legal/tr/...` views.
+- `revised` is the effective date printed on the documents; leave it out to
+  keep the core date.
+
+The core reads the block as data (JSON), never executes theme code. A document
+without an entry for the visitor's locale falls back to English or Turkish.
+
 ## Replacing views
 
 Files in `views/` take priority over the core views with the same path. To
