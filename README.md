@@ -524,14 +524,14 @@ production deployment notes:**
 
 ### One command
 
-On a fresh Ubuntu 22.04/24.04, Debian 12/13, AlmaLinux 9 or Rocky Linux 9
-server:
+On a fresh Ubuntu 22.04 or newer, Debian 12 or newer, AlmaLinux or Rocky Linux
+9 or newer server:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Panelica/pnlcs/main/install.sh | sudo bash -s -- --domain billing.example.com
 ```
 
-It installs nginx, PHP 8.4 and MySQL or MariaDB, downloads the newest release
+It installs nginx, PHP 8.4 or newer and MySQL or MariaDB, downloads the newest release
 and verifies its signature, creates the database, and sets up nginx, the
 scheduler, the firewall and SELinux. Then it prints the address of the install
 wizard, where you create your administrator account. It never touches an
@@ -562,6 +562,8 @@ servers:
 
 Rocky Linux 9 uses the same commands as AlmaLinux 9.
 
+Newer releases are supported too, and are what the installer takes PHP from: it installs the newest PHP the system itself packages, as long as that is 8.4 or newer. On Ubuntu 26.04 LTS that is PHP 8.5 with MySQL 8.4, straight from Ubuntu, with no third-party repository; Ubuntu 22.04 and 24.04 (PHP 8.1 and 8.3) and Debian 12 (8.2) carry nothing new enough and keep taking PHP 8.4 from the ondrej PPA or the sury repository. The table above lists the systems the commands were run on, not the only ones that work.
+
 > **The one rule that prevents most install problems:** the whole PNLCS
 > directory belongs to the **web server user**, and every `composer`, `php
 > artisan` and `npm` command runs **as that user**. The install wizard writes
@@ -587,8 +589,8 @@ The guide uses `/var/www/pnlcs` as the install directory and
 
 ### 0. Prepare the server
 
-Skip this if PHP 8.4, a database, Node and Composer are already installed (a
-control panel such as Panelica gives you all of them — see
+Skip this if PHP 8.4 or newer, a database, Node and Composer are already
+installed (a control panel such as Panelica gives you all of them — see
 [Installing inside a hosting-panel account](#installing-inside-a-hosting-panel-account-panelica-cpanel-)).
 
 **Ubuntu 24.04**
@@ -668,7 +670,7 @@ sudo systemctl enable --now php-fpm mysqld nginx
 **Check what you have:**
 
 ```bash
-php -v          # PHP 8.4.x — 8.3 will 500 at runtime
+php -v          # PHP 8.4.x or newer — 8.3 will 500 at runtime
 php -m | grep -E '^(bcmath|curl|dom|fileinfo|gd|intl|mbstring|openssl|pdo_mysql|tokenizer|xml|zip)$' | wc -l   # 12
 mysql --version # MySQL 8.0 / MariaDB 10.6 or newer
 node -v         # v20.19 or newer

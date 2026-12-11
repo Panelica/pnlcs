@@ -4,10 +4,11 @@
 #   curl -fsSL https://raw.githubusercontent.com/Panelica/pnlcs/main/install.sh | sudo bash
 #   curl -fsSL https://raw.githubusercontent.com/Panelica/pnlcs/main/install.sh | sudo bash -s -- --domain billing.example.com
 #
-# Supported: Ubuntu 22.04 and 24.04, Debian 12 and 13, AlmaLinux 9 and Rocky
-# Linux 9. It follows docs/install/native.md: nginx, PHP-FPM 8.4 and MySQL or
-# MariaDB from the system's packages (PHP from the ondrej PPA, the sury
-# repository or Remi where the system has no 8.4), the latest PNLCS release
+# Supported: Ubuntu 22.04 or newer, Debian 12 or newer, AlmaLinux, Rocky Linux
+# or CentOS Stream 9 or newer. It follows docs/install/native.md: nginx, PHP-FPM
+# 8.4 or newer and MySQL or MariaDB from the system's packages (PHP from the
+# ondrej PPA, the sury repository or Remi where the system has nothing new
+# enough), the latest PNLCS release
 # checked against the PNLCS release key, the database, nginx, the scheduler,
 # the firewall and, on AlmaLinux/Rocky, SELinux. Your administrator account is
 # the last step, in the install wizard in your browser.
@@ -45,7 +46,7 @@ run()  { echo "+ $*" >>"$LOG"; "$@" >>"$LOG" 2>&1 </dev/null; }
 
 usage() {
     cat <<'USAGE'
-PNLCS installer for a fresh Ubuntu 22.04/24.04, Debian 12/13, AlmaLinux 9 or Rocky Linux 9 server.
+PNLCS installer for a fresh Ubuntu 22.04+, Debian 12+, AlmaLinux 9+ or Rocky Linux 9+ server.
 
   curl -fsSL https://raw.githubusercontent.com/Panelica/pnlcs/main/install.sh | sudo bash -s -- [options]
 
@@ -86,10 +87,11 @@ main() {
     detect_system
     check_free
 
-    say "Installing nginx, PHP 8.4$( [ "$EXISTING_DB" = 1 ] || echo ' and the database server') (a few minutes)"
+    say "Installing nginx, PHP 8.4 or newer$( [ "$EXISTING_DB" = 1 ] || echo ' and the database server') (a few minutes)"
     install_packages
-    PHP_BIN="$(command -v php8.4 || command -v php)"
-    "$PHP_BIN" -r 'exit(version_compare(PHP_VERSION, "8.4.0", ">=") ? 0 : 1);' || die "PHP 8.4 did not install ($("$PHP_BIN" -v | head -1))"
+    PHP_BIN="$(command -v "php$PHP_VER" || command -v php || true)"
+    [ -n "$PHP_BIN" ] || die "PHP $PHP_VER did not install - see $LOG"
+    "$PHP_BIN" -r 'exit(version_compare(PHP_VERSION, "8.4.0", ">=") ? 0 : 1);' || die "PHP 8.4 or newer did not install ($("$PHP_BIN" -v | head -1))"
     configure_php
 
     download_release
@@ -111,21 +113,27 @@ detect_system() {
     [ -r /etc/os-release ] || die "this system has no /etc/os-release"
     OS="$(os_release ID)"; OS_VERSION="$(os_release VERSION_ID)"; OS_CODENAME="$(os_release VERSION_CODENAME)"
     OS_NAME="$(os_release PRETTY_NAME)"; MAJOR="${OS_VERSION%%.*}"
-    case "$OS:$MAJOR" in
-        ubuntu:22|ubuntu:24|debian:12|debian:13) FAMILY=debian ;;
-        almalinux:9|rocky:9) FAMILY=rhel ;;
-        *) die "$OS_NAME is not supported. Supported: Ubuntu 22.04/24.04, Debian 12/13, AlmaLinux 9, Rocky Linux 9" ;;
+    case "$OS" in
+        ubuntu|debian)               FAMILY=debian ;;
+        almalinux|rocky|rhel|centos) FAMILY=rhel ;;
+        *) die "$OS_NAME is not supported. Supported: Ubuntu 22.04+, Debian 12+, AlmaLinux 9+, Rocky Linux 9+" ;;
     esac
-    if [ "$OS" = ubuntu ] && [ "$OS_VERSION" != 22.04 ] && [ "$OS_VERSION" != 24.04 ]; then
-        die "$OS_NAME is not supported. Supported: Ubuntu 22.04/24.04, Debian 12/13, AlmaLinux 9, Rocky Linux 9"
-    fi
+    # A lower bound, not a list of releases. Naming two Ubuntu versions here
+    # turned away Ubuntu 26.04 LTS, which carries everything PNLCS needs (PHP
+    # 8.5, MySQL 8.4, nginx 1.28) and installs with these same commands.
+    case "$MAJOR" in ''|*[!0-9]*) die "cannot read this system's version (VERSION_ID=$OS_VERSION)" ;; esac
+    case "$OS" in
+        ubuntu) [ "$MAJOR" -ge 22 ] || die "Ubuntu 22.04 or newer is needed. This is $OS_NAME" ;;
+        debian) [ "$MAJOR" -ge 12 ] || die "Debian 12 or newer is needed. This is $OS_NAME" ;;
+        *)      [ "$MAJOR" -ge 9 ]  || die "AlmaLinux, Rocky Linux or CentOS Stream 9 or newer is needed. This is $OS_NAME" ;;
+    esac
     command -v systemctl >/dev/null || die "systemd is needed"
+    # Which PHP version it is depends on what the system packages, so the PHP
+    # paths are set in install_packages once that is known.
     if [ "$FAMILY" = debian ]; then
-        WEB_USER=www-data; FPM_SOCK=/run/php/php8.4-fpm.sock; FPM_SERVICE=php8.4-fpm; CRON_SERVICE=cron
-        NGINX_SITE=/etc/nginx/sites-available/pnlcs; PHP_INI=/etc/php/8.4/fpm/conf.d/99-pnlcs.ini
+        WEB_USER=www-data; CRON_SERVICE=cron; NGINX_SITE=/etc/nginx/sites-available/pnlcs
     else
-        WEB_USER=apache; FPM_SOCK=/run/php-fpm/www.sock; FPM_SERVICE=php-fpm; CRON_SERVICE=crond
-        NGINX_SITE=/etc/nginx/conf.d/pnlcs.conf; PHP_INI=/etc/php.d/99-pnlcs.ini
+        WEB_USER=apache; CRON_SERVICE=crond; NGINX_SITE=/etc/nginx/conf.d/pnlcs.conf
     fi
     say "$OS_NAME"
 }
@@ -149,6 +157,33 @@ check_free() {
     return 0
 }
 
+# The newest PHP the system itself packages that PNLCS accepts: 8.4 or newer,
+# and below 9, which is what composer.json requires. Ubuntu 26.04 carries 8.5
+# and no 8.4 at all, so asking for 8.4 by name would add a third-party
+# repository to install an older PHP than the system already has. Ubuntu 22.04
+# and 24.04 (8.1, 8.3) and Debian 12 (8.2) have nothing new enough and keep
+# taking 8.4 from the ondrej PPA or the sury repository, as before.
+system_php_version() {
+    local v
+    for v in $(apt-cache search --names-only '^php8\.[0-9]+-fpm$' 2>/dev/null \
+               | cut -d' ' -f1 | sed 's/^php//; s/-fpm$//' | sort -t. -k2 -nr); do
+        case "$v" in 8.[4-9]|8.[1-9][0-9]) echo "$v"; return 0 ;; esac
+    done
+    return 1
+}
+
+# Debian and Ubuntu name the socket, the service and the ini directory after
+# the version; RHEL does not.
+set_php_paths() {
+    PHP_VER="$1"
+    if [ "$FAMILY" = debian ]; then
+        FPM_SOCK="/run/php/php$PHP_VER-fpm.sock"; FPM_SERVICE="php$PHP_VER-fpm"
+        PHP_INI="/etc/php/$PHP_VER/fpm/conf.d/99-pnlcs.ini"
+    else
+        FPM_SOCK=/run/php-fpm/www.sock; FPM_SERVICE=php-fpm; PHP_INI=/etc/php.d/99-pnlcs.ini
+    fi
+}
+
 db_client() { command -v mariadb || command -v mysql; }
 root_sql() { "$(db_client)" -N -B -e "$1" </dev/null; }
 
@@ -157,7 +192,8 @@ install_packages() {
         export DEBIAN_FRONTEND=noninteractive
         run apt-get update -q
         run apt-get install -y -q curl ca-certificates gnupg lsb-release unzip tar cron openssl
-        if ! apt-cache show php8.4-fpm >/dev/null 2>&1; then
+        local ver
+        if ! ver="$(system_php_version)"; then
             if [ "$OS" = ubuntu ]; then
                 run apt-get install -y -q software-properties-common
                 run add-apt-repository -y ppa:ondrej/php
@@ -166,11 +202,15 @@ install_packages() {
                 echo "deb [signed-by=/usr/share/keyrings/sury-php.gpg] https://packages.sury.org/php/ $OS_CODENAME main" >/etc/apt/sources.list.d/sury-php.list
             fi
             run apt-get update -q
+            # The version these repositories are tested with here.
+            ver=8.4
         fi
-        run apt-get install -y -q php8.4-fpm php8.4-cli php8.4-mysql php8.4-mbstring php8.4-xml php8.4-curl \
-            php8.4-zip php8.4-gd php8.4-bcmath php8.4-intl nginx
+        set_php_paths "$ver"
+        say "PHP $ver"
+        run apt-get install -y -q "php$ver-fpm" "php$ver-cli" "php$ver-mysql" "php$ver-mbstring" "php$ver-xml" "php$ver-curl" \
+            "php$ver-zip" "php$ver-gd" "php$ver-bcmath" "php$ver-intl" nginx
         # Its own package on some systems, part of PHP on others.
-        run apt-get install -y -q php8.4-opcache || true
+        run apt-get install -y -q "php$ver-opcache" || true
         if [ "$EXISTING_DB" = 0 ] && ! db_client >/dev/null; then
             if [ "$OS" = ubuntu ]; then run apt-get install -y -q mysql-server; else run apt-get install -y -q mariadb-server; fi
         fi
@@ -180,6 +220,7 @@ install_packages() {
         rpm -q remi-release >/dev/null 2>&1 || run dnf install -y -q "https://rpms.remirepo.net/enterprise/remi-release-${MAJOR}.rpm"
         run dnf module reset -y -q php
         run dnf module enable -y -q php:remi-8.4
+        set_php_paths 8.4
         run dnf install -y -q php php-fpm php-cli php-mysqlnd php-mbstring php-xml php-gd php-bcmath php-intl \
             php-pecl-zip php-opcache php-process nginx tar unzip cronie openssl policycoreutils-python-utils
         if [ "$EXISTING_DB" = 0 ] && ! db_client >/dev/null; then run dnf install -y -q mysql-server; fi

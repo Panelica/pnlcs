@@ -2,15 +2,15 @@
 
 ## One command
 
-On a fresh Ubuntu 22.04 or 24.04, Debian 12 or 13, AlmaLinux 9 or Rocky Linux
-9 server, one command does the server work of this page (everything but
+On a fresh Ubuntu 22.04 or newer, Debian 12 or newer, AlmaLinux or Rocky Linux
+9 or newer server, one command does the server work of this page (everything but
 HTTPS, and the administrator account you create in the wizard):
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Panelica/pnlcs/main/install.sh | sudo bash -s -- --domain billing.example.com
 ```
 
-It installs nginx, PHP 8.4 and MySQL or MariaDB, downloads the latest release
+It installs nginx, PHP 8.4 or newer and MySQL or MariaDB, downloads the latest release
 and checks its signature against the PNLCS release key, creates the database,
 and sets up nginx, the scheduler, the firewall and (on AlmaLinux and Rocky)
 SELinux. It ends by printing the address of the install wizard, where you
@@ -19,6 +19,11 @@ address.
 
 - It stops before changing anything if `/var/www/pnlcs`, the database or the
   nginx site already exists: it never touches an installation.
+- It installs the newest PHP the system itself packages, as long as that is 8.4
+  or newer, and only adds the ondrej PPA, the sury repository or Remi when the
+  system has nothing new enough. A system older than Ubuntu 22.04, Debian 12 or
+  AlmaLinux/Rocky 9 is refused by name, so you see why instead of a failure
+  halfway through.
 - The database password is in `/root/pnlcs-install.txt` (readable by root
   only), the full log in `/var/log/pnlcs-install.log`.
 - `--db-password` (with `--db-name`, `--db-user`, `--db-host`) uses a database
@@ -39,12 +44,14 @@ administrator:
 | AlmaLinux 9 | 8.4 (Remi) | MySQL 8.0 | installed with SELinux enforcing (no denials), wizard completed, scheduler runs |
 | Rocky Linux 9 | 8.4 (Remi) | MySQL 8.0 | installed with SELinux enforcing (no denials), wizard completed, scheduler runs |
 
+Newer releases are supported too, and are what the installer takes PHP from: it installs the newest PHP the system itself packages, as long as that is 8.4 or newer. On Ubuntu 26.04 LTS that is PHP 8.5 with MySQL 8.4, straight from Ubuntu, with no third-party repository; Ubuntu 22.04 and 24.04 (PHP 8.1 and 8.3) and Debian 12 (8.2) carry nothing new enough and keep taking PHP 8.4 from the ondrej PPA or the sury repository. The table above lists the systems the commands were run on, not the only ones that work.
+
 The rest of this page is the same installation done by hand.
 
 ## Step by step
 
-A plain Laravel installation: PHP-FPM 8.4, MySQL or MariaDB, and Nginx. Every
-command below was run, in this order, on freshly created servers:
+A plain Laravel installation: PHP-FPM 8.4 or newer, MySQL or MariaDB, and
+Nginx. Every command below was run, in this order, on freshly created servers:
 
 | System | PHP | Database | Result |
 |---|---|---|---|
@@ -79,9 +86,14 @@ address. Replace both with your own.
 
 ## 0. Prepare the server
 
-Skip this if PHP 8.4, a database, Node and Composer are already installed (a
-control panel such as Panelica gives you all of them — see
+Skip this if PHP 8.4 or newer, a database, Node and Composer are already
+installed (a control panel such as Panelica gives you all of them — see
 [Installing inside a hosting-panel account](hosting-panel.md)).
+
+If your system packages PHP 8.4 or newer itself — Debian 13 has 8.4, Ubuntu
+26.04 has 8.5 — use its own packages and skip the extra repository: the
+commands below are the same with the version number changed (`php8.5-fpm`
+instead of `php8.4-fpm`, and so on).
 
 **Ubuntu 24.04**
 
