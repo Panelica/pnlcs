@@ -47,9 +47,19 @@ final class ModuleManifestResolver
             optionSources: $declared->optionSources !== [] ? $declared->optionSources : $legacy->optionSources,
             usage: $declared->usage ?? $legacy->usage,
             settingsSchema: $declared->settingsSchema,
+            clientPanelPort: $this->validPort($declared->clientPanelPort),
         );
 
         return $this->cache[$module] = $manifest;
+    }
+
+    /**
+     * A port a link can be built from, or null. A number outside the range is
+     * "not declared", so the caller keeps the server's own port.
+     */
+    private function validPort(?int $port): ?int
+    {
+        return $port !== null && $port >= 1 && $port <= 65535 ? $port : null;
     }
 
     /**

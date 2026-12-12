@@ -124,6 +124,16 @@ final class MixedManifestTestModule extends LegacyManifestTestModule implements 
     }
 }
 
+final class ClientPortManifestTestModule extends LegacyManifestTestModule implements ModuleManifestInterface
+{
+    public function __construct(private readonly int $port) {}
+
+    public function manifest(): ModuleManifest
+    {
+        return new ModuleManifest(clientPanelPort: $this->port);
+    }
+}
+
 final class ThrowingManifestTestModule extends LegacyManifestTestModule implements ModuleManifestInterface
 {
     public function manifest(): ModuleManifest
@@ -212,6 +222,19 @@ final class ModuleManifestTest extends TestCase
         self::assertSame($module->optionSources(), $manifest->optionSources);
         self::assertNotNull($manifest->usage);
         self::assertSame($module->usageMetrics(), $manifest->usage?->metrics());
+    }
+
+    public function test_a_client_panel_port_is_read_from_the_manifest_and_range_checked(): void
+    {
+        $resolver = app(ModuleManifestResolver::class);
+
+        self::assertSame(2083, $resolver->for(new ClientPortManifestTestModule(2083))->clientPanelPort);
+        self::assertNull($resolver->for(new ClientPortManifestTestModule(0))->clientPanelPort);
+        self::assertNull($resolver->for(new ClientPortManifestTestModule(70000))->clientPanelPort);
+
+        // Not declared, on a manifest or by a legacy module: the server's port stands.
+        self::assertNull($resolver->for(new MixedManifestTestModule)->clientPanelPort);
+        self::assertNull($resolver->for(new LegacyManifestTestModule)->clientPanelPort);
     }
 
     public function test_a_throwing_manifest_falls_back_to_the_legacy_contracts(): void

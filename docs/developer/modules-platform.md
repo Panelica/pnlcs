@@ -94,6 +94,10 @@ rest on the legacy contracts:
   callers of `snapshot()`.
 - **Settings**: point `settingsSchema` at the schema reference; the values
   still live in `ModuleSettings`.
+- **Customer panel port**: set `clientPanelPort` when customers sign in on
+  another port than the one the module talks to (cPanel: 2083 beside WHM's
+  2087). The welcome mail links to it; a module that sets nothing keeps the
+  server's port in that link.
 
 A module can keep the legacy methods while it migrates, so the change can be
 one capability per pull request. The interfaces are removed in 2.0, after the

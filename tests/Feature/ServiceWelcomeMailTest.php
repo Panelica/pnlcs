@@ -14,17 +14,17 @@ use App\Models\Service;
  * nameservers when the server has them. It must degrade cleanly for a manual
  * service with no server, and never promise SSH the account does not have.
  */
-function welcomeService(array $productConfig = [], bool $withServer = true): Service
+function welcomeService(array $productConfig = [], bool $withServer = true, array $serverAttributes = []): Service
 {
     $client = Client::factory()->create(['first_name' => 'Ada']);
     $product = Product::factory()->create([
         'group_id' => ProductGroup::factory()->create()->id,
         'config_options' => $productConfig,
     ]);
-    $server = $withServer ? Server::factory()->create([
+    $server = $withServer ? Server::factory()->create(array_merge([
         'hostname' => 'srv1.example.com', 'port' => 8443,
         'nameserver1' => 'ns1.example.com', 'nameserver2' => 'ns2.example.com',
-    ]) : null;
+    ], $serverAttributes)) : null;
 
     return Service::factory()->create([
         'client_id' => $client->id,
@@ -82,4 +82,25 @@ it('renders cleanly for a manual service with no server', function () {
     // No access section (no panel URL), but the email still renders.
     expect($html)->not->toContain(__('email.service_welcome.access_heading'))
         ->toContain(__('email.service_welcome.provisioned'));
+});
+
+// The server port is the one this system talks to. On cPanel that is WHM
+// (2087), where a customer has no account; customers sign in on 2083.
+it('sends a cPanel customer to the cPanel port, not to WHM', function () {
+    $html = renderWelcome(welcomeService([], serverAttributes: ['type' => 'cpanel', 'port' => 2087]));
+
+    expect($html)->toContain('https://srv1.example.com:2083')
+        ->not->toContain('https://srv1.example.com:2087');
+});
+
+it('keeps the server port for a module that names no customer port', function () {
+    $html = renderWelcome(welcomeService([], serverAttributes: ['type' => 'directadmin', 'port' => 2222]));
+
+    expect($html)->toContain('https://srv1.example.com:2222');
+});
+
+it('keeps the server port for a server type no module answers for', function () {
+    $html = renderWelcome(welcomeService([], serverAttributes: ['type' => 'no-such-module', 'port' => 4321]));
+
+    expect($html)->toContain('https://srv1.example.com:4321');
 });
