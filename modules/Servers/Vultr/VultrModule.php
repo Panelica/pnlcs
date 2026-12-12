@@ -3,6 +3,7 @@
 namespace Modules\Servers\Vultr;
 
 use App\Contracts\ModuleManifestInterface;
+use App\Contracts\UsageProvider;
 use App\Models\Server;
 use App\Models\Service;
 use App\Support\Module\ModuleManifest;
@@ -11,8 +12,11 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Modules\Servers\AbstractServerModule;
 
-class VultrModule extends AbstractServerModule implements ModuleManifestInterface
+class VultrModule extends AbstractServerModule implements ModuleManifestInterface, UsageProvider
 {
+    /** @var array<int, array<string, array<string, mixed>>> */
+    private array $usageInstances = [];
+
     protected string $apiUrl = 'https://api.vultr.com/v2';
 
     public function manifest(): ModuleManifest
@@ -25,7 +29,87 @@ class VultrModule extends AbstractServerModule implements ModuleManifestInterfac
             hashLabel: 'API Key',
             hashPlaceholder: 'Vultr account → API',
             port: 443,
-        ));
+        ), usage: $this);
+    }
+
+    /**
+     * Vultr reports the plan's disk, not what the instance uses, so the metric
+     * carries a limit and no usage figure.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function metrics(): array
+    {
+        return [[
+            'key' => 'disk',
+            'label' => 'client.services.disk_usage',
+            'unit' => 'bytes',
+            'icon' => 'fa-hard-drive',
+            'icon_client' => 'ri-hard-drive-2-line',
+            'legacy_limit' => 'disk_limit',
+        ]];
+    }
+
+    /**
+     * The instance list is read once per server per poll and cached. The
+     * instance facts the VPS panel shows were refreshed by the legacy bulk
+     * call, so they are refreshed here too.
+     *
+     * @return array<string, array{used: null, limit: int|null}>
+     */
+    public function snapshot(Service $service): array
+    {
+        $server = $this->getServer($service);
+        if (! $server) {
+            return [];
+        }
+
+        $instanceId = (string) ($this->getModuleData($service)['vultr_instance_id'] ?? '');
+        if ($instanceId === '') {
+            return [];
+        }
+
+        $instance = $this->usageInstances($server)[$instanceId] ?? null;
+        if ($instance === null) {
+            return [];
+        }
+
+        $this->setModuleData($service, [
+            'vultr_ram' => $instance['ram'] ?? null,
+            'vultr_vcpu' => $instance['vcpu_count'] ?? 0,
+            'vultr_main_ip' => $instance['main_ip'] ?? '',
+        ]);
+
+        if (! isset($instance['disk']) || ! is_numeric($instance['disk'])) {
+            return [];
+        }
+
+        return ['disk' => ['used' => null, 'limit' => ((int) $instance['disk']) * 1024 * 1048576]];
+    }
+
+    /**
+     * @return array<string, array<string, mixed>>
+     */
+    private function usageInstances(Server $server): array
+    {
+        $id = (int) $server->id;
+
+        if (! array_key_exists($id, $this->usageInstances)) {
+            $result = $this->api($server, 'GET', 'instances', ['per_page' => 500]);
+            $instances = [];
+
+            if ($result['success'] ?? false) {
+                foreach ($result['raw']['instances'] ?? [] as $instance) {
+                    if (isset($instance['id'])) {
+                        $instances[(string) $instance['id']] = $instance;
+                    }
+                }
+            }
+
+            $this->usageInstances[$id] = $instances;
+        }
+
+        return $this->usageInstances[$id];
     }
 
     public function getModuleName(): string
