@@ -3,6 +3,7 @@
 namespace Modules\Servers\AaPanel;
 
 use App\Contracts\ModuleManifestInterface;
+use App\Contracts\UsageProvider;
 use App\Models\Client;
 use App\Models\Server;
 use App\Models\Service;
@@ -12,8 +13,11 @@ use Illuminate\Support\Facades\Cache;
 use Modules\Servers\AbstractServerModule;
 
 /** Provision Sub aaPanel accounts, not websites on the administrator's account. */
-class AaPanelModule extends AbstractServerModule implements ModuleManifestInterface
+class AaPanelModule extends AbstractServerModule implements ModuleManifestInterface, UsageProvider
 {
+    /** @var array<int, array<string, array<string, mixed>>> */
+    private array $usageAccounts = [];
+
     private const LIMITS = ['disk_space_quota', 'monthly_bandwidth_limit', 'max_site_limit', 'max_database', 'php_start_children', 'php_max_children'];
 
     public function manifest(): ModuleManifest
@@ -27,7 +31,81 @@ class AaPanelModule extends AbstractServerModule implements ModuleManifestInterf
             hashPlaceholder: __('aapanel.api_key_hint'),
             hint: __('aapanel.server_hint'),
             port: 8888,
-        ));
+        ), usage: $this);
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function metrics(): array
+    {
+        return [
+            ['key' => 'disk', 'label' => 'client.services.disk_usage', 'unit' => 'bytes', 'icon' => 'fa-hard-drive', 'icon_client' => 'ri-hard-drive-2-line', 'legacy_used' => 'disk_usage', 'legacy_limit' => 'disk_limit'],
+            ['key' => 'bandwidth', 'label' => 'client.services.bandwidth_usage', 'unit' => 'bytes', 'icon' => 'fa-exchange-alt', 'icon_client' => 'ri-exchange-line', 'legacy_used' => 'bw_usage', 'legacy_limit' => 'bw_limit'],
+        ];
+    }
+
+    /**
+     * The account list is read once per server per poll (the same bulk call
+     * usageUpdate() made) and cached, so a server with many accounts is still
+     * one list read.
+     *
+     * @return array<string, array{used: int|null, limit: int|null}>
+     */
+    public function snapshot(Service $service): array
+    {
+        $server = $service->getRelationValue('server');
+        $data = $this->getModuleData($service);
+
+        if (! $server || strtolower((string) $server->type) !== 'aapanel' || empty($data['aapanel_account_id'])) {
+            return [];
+        }
+
+        $account = $this->usageListing($server)[(string) $data['aapanel_account_id']] ?? null;
+        if ($account === null) {
+            return [];
+        }
+
+        try {
+            $this->assertIdentity($service, $server, $account);
+        } catch (\Throwable) {
+            return [];
+        }
+
+        $usage = $this->usage($account);
+        $toBytes = static fn ($megabytes): ?int => isset($megabytes) ? (int) $megabytes * 1048576 : null;
+
+        return [
+            'disk' => ['used' => $toBytes($usage['disk_usage'] ?? null), 'limit' => $toBytes($usage['disk_limit'] ?? null)],
+            'bandwidth' => ['used' => $toBytes($usage['bw_usage'] ?? null), 'limit' => $toBytes($usage['bw_limit'] ?? null)],
+        ];
+    }
+
+    /**
+     * @return array<string, array<string, mixed>>
+     */
+    private function usageListing(Server $server): array
+    {
+        $id = (int) $server->id;
+
+        if (! array_key_exists($id, $this->usageAccounts)) {
+            try {
+                $api = new AaPanelClient($server);
+                $api->assertReady();
+
+                $byId = [];
+                foreach ($api->listing('get_account_list', ['type_id' => -1, 'search_value' => '']) as $account) {
+                    if (isset($account['account_id'])) {
+                        $byId[(string) $account['account_id']] = $account;
+                    }
+                }
+                $this->usageAccounts[$id] = $byId;
+            } catch (\Throwable) {
+                $this->usageAccounts[$id] = [];
+            }
+        }
+
+        return $this->usageAccounts[$id];
     }
 
     public function getModuleName(): string
