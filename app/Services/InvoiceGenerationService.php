@@ -322,7 +322,7 @@ class InvoiceGenerationService
      * renewal due before the next billing day that was not there on the last
      * one (a service ordered since), at the usual lead and no earlier.
      *
-     * With ConsolidatedBillingMonths as well (1-12), the run on the billing
+     * With ConsolidatedBillingMonths as well (1-3), the run on the billing
      * day reaches whole calendar months instead: on 1 February with one
      * month, everything due up to 31 March.
      *
@@ -366,11 +366,13 @@ class InvoiceGenerationService
     /**
      * ConsolidatedBillingMonths: how many calendar months past the current
      * one the billing day reaches. 0 keeps the day count (the next billing
-     * day plus InvoiceDaysBeforeDue).
+     * day plus InvoiceDaysBeforeDue). Up to 3, which is what the settings
+     * form offers and the guide describes; the check on saving and this
+     * limit used to allow 12, a value the form could neither show nor keep.
      */
     public static function billingMonthsAhead(): int
     {
-        return max(0, min(12, (int) \App\Models\Setting::get('ConsolidatedBillingMonths', 0)));
+        return max(0, min(3, (int) \App\Models\Setting::get('ConsolidatedBillingMonths', 0)));
     }
 
     /**

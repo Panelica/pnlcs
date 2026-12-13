@@ -233,7 +233,7 @@ test('the two settings are saved from General Settings and refused out of range'
     expect(Setting::get('ConsolidatedBillingMonths'))->toBe('1')
         ->and(Setting::get('RenewalNoticeDay'))->toBe('15');
 
-    $this->actingAs($admin, 'admin')->post(route('admin.settings.general.update'), ['ConsolidatedBillingMonths' => '13', 'RenewalNoticeDay' => '29'])
+    $this->actingAs($admin, 'admin')->post(route('admin.settings.general.update'), ['ConsolidatedBillingMonths' => '4', 'RenewalNoticeDay' => '29'])
         ->assertSessionHasErrors(['ConsolidatedBillingMonths', 'RenewalNoticeDay']);
 
     $this->actingAs($admin, 'admin')->get(route('admin.settings.general'))->assertOk()
