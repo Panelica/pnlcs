@@ -326,6 +326,7 @@ return [
         'reply_from' => 'Reply From',
         'ticket_id' => 'Ticket ID',
         'view_conversation' => 'Log in to your account to view the full conversation and respond.',
+        'reply_above' => 'Please write your reply above this line.',
     ],
     'ksef_issued' => [
         'subject' => 'e-Invoice (KSeF) - #:number',

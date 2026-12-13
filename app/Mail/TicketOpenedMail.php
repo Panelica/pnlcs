@@ -64,6 +64,8 @@ class TicketOpenedMail extends Mailable implements ShouldQueue
                 'ticket' => $this->ticket,
                 'isAdmin' => $this->isAdmin,
                 'byStaff' => $this->byStaff,
+                // The customer can answer this mail when the department reads its mailbox.
+                'replyAbove' => ! $this->isAdmin && (bool) $this->ticket->department?->import_active,
                 'companyName' => company_name(),
                 'repeatsContent' => $this->repeatsWhatWasWritten(),
             ],

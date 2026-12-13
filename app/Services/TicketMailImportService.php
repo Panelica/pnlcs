@@ -36,6 +36,7 @@ class TicketMailImportService
         private MailboxClientInterface $mailbox,
         private RawMessageParser $parser,
         private TicketService $tickets,
+        private TicketReplyTrimmer $trimmer,
     ) {}
 
     /**
@@ -118,12 +119,24 @@ class TicketMailImportService
             if ($ticket && $this->senderMayReply($ticket, $client, $mail['from_email'])) {
                 $attachment = $this->storeAttachments($ticket, $mail['attachments']);
 
+                // Only what the sender wrote: the mail program put the whole
+                // earlier conversation under it (#627). The mail as it
+                // arrived is kept beside the reply whenever something was cut.
+                $arrived = $body;
+                if ($department->import_trim_quotes ?? true) {
+                    $body = $this->trimmer->trim($body, $mail['body_html'] ?? '');
+                }
+
                 $reply = $this->tickets->addReply($ticket, [
                     'client_id' => $ticket->client_id,
                     'message' => $body,
                 ]);
-                if ($attachment) {
-                    $reply->update(['attachment' => $attachment]);
+                $extra = array_filter([
+                    'attachment' => $attachment,
+                    'original_message' => $body !== $arrived ? $arrived : null,
+                ]);
+                if ($extra !== []) {
+                    $reply->update($extra);
                 }
 
                 event(new TicketReplied($ticket->fresh(), $body, false));

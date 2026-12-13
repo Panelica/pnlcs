@@ -44,6 +44,8 @@ class TicketReplyMail extends Mailable implements ShouldQueue
                 'ticket' => $this->ticket,
                 'replyMessage' => $this->replyMessage,
                 'isStaffReply' => $this->isStaffReply,
+                // The customer can answer this mail when the department reads its mailbox.
+                'replyAbove' => $this->isStaffReply && (bool) $this->ticket->department?->import_active,
                 'companyName' => company_name(),
             ],
         );

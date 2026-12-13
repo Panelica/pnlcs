@@ -325,6 +325,7 @@ return [
         'reply_from' => 'Yanıtlayan',
         'ticket_id' => 'Destek Talebi No',
         'view_conversation' => 'Yazışmanın tamamını görmek ve yanıtlamak için hesabınıza giriş yapın.',
+        'reply_above' => 'Lütfen yanıtınızı bu satırın üstüne yazın.',
     ],
     'ksef_issued' => [
         'subject' => 'e-Fatura (KSeF) - #:number',

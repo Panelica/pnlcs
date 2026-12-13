@@ -1,6 +1,10 @@
 <!DOCTYPE html>
 <html><head><meta charset="utf-8"></head>
 <body style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:20px;">
+@if($replyAbove ?? false)
+{{-- Above everything, so that a reply by email can be cut here (#627). --}}
+<p style="color:#888;font-size:12px;">{{ __('email.ticket_reply.reply_above') }}</p>
+@endif
 <h2 style="color:#405189;">{{ $companyName }}</h2>
 
 <p>{{ __('email.common.greeting', ['name' => $ticket->client?->first_name ?? __('email.common.customer')]) }}</p>
