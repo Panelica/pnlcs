@@ -225,6 +225,34 @@ test('a domain already on the account is not added twice, and the page says it i
     Http::assertNotSent(fn ($r) => $r->method() === 'POST');
 });
 
+// "Manage DNS Records" was a link to "#": the domain's own flag drew it, and
+// nothing stood behind it.
+test('the DNS button goes to the hosting account the domain is set up on', function () {
+    [$user, $client, $domain] = enaClientWithDomain();
+    $service = enaHosting($client);
+    $domain->update(['dns_management' => true, 'nameservers' => json_encode(['ns1.host-example.com', 'ns2.host-example.com'])]);
+    enaFakePanel(['mine-example.com']);
+
+    $this->actingAs($user)->get(route('client.domains.show', $domain))->assertOk()
+        ->assertSee(__('client.domains.manage_dns'))
+        ->assertSee('href="'.route('client.services.dns', $service).'"', false);
+});
+
+test('a domain with nowhere to edit its records shows no DNS button', function () {
+    [$user, $client, $domain] = enaClientWithDomain();
+    $domain->update(['dns_management' => true]);
+
+    // No hosting at all.
+    $this->actingAs($user)->get(route('client.domains.show', $domain))->assertOk()
+        ->assertDontSee(__('client.domains.manage_dns'));
+
+    // Hosting, but the domain is not on it.
+    enaHosting($client);
+    enaFakePanel(['existing-example.com']);
+    $this->actingAs($user)->get(route('client.domains.show', $domain))->assertOk()
+        ->assertDontSee(__('client.domains.manage_dns'));
+});
+
 test('another customer\'s hosting account cannot be named', function () {
     [$user, , $domain] = enaClientWithDomain();
     $theirs = enaHosting(Client::factory()->create());

@@ -136,12 +136,18 @@
     </div>
 </div>
 
-@if($domain->dns_management ?? false)
+{{-- The records are edited where the zone lives: on the hosting account the
+     domain is set up on. Without one there is no editor to send anybody to,
+     and a button that goes nowhere is worse than none. --}}
+@php
+    $dnsHosting = ($domain->dns_management ?? false) ? ($hostings ?? collect())->firstWhere('set_up', true) : null;
+@endphp
+@if($dnsHosting)
 <div class="pn-card" style="margin-bottom:20px;">
     <div class="pn-card-header">{{ __('client.domains.dns_management') }}</div>
     <div class="pn-card-body">
         <p style="font-size:13px; color:#555; margin-bottom:12px;">{{ __('client.domains.dns_enabled') }}</p>
-        <a href="#" class="btn btn-primary btn-sm">{{ __('client.domains.manage_dns') }} &rarr;</a>
+        <a href="{{ route('client.services.dns', $dnsHosting['service']) }}" class="btn btn-primary btn-sm">{{ __('client.domains.manage_dns') }} &rarr;</a>
     </div>
 </div>
 @endif
