@@ -62,6 +62,12 @@ Servers**.
     - **Admin Password:** only for servers that still use the older
       user-and-password login. It is not sent when an access key is set.
 
+cPanel, Plesk, DirectAdmin, HestiaCP and aaPanel servers have the same
+**Verify the TLS certificate** box as Panelica, off by default for the same
+reason. These panels ship with a self-signed certificate; once yours answers
+on a host name with a certificate a browser trusts, turn it on, so that the
+API token and the passwords PNLCS sends cannot be read on the way.
+
 === "Proxmox"
     - **Port:** 8006. No nameservers are needed.
     - **API token ID** (e.g. `pnlcs@pve!billing`) and **API token secret**,

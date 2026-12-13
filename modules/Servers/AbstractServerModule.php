@@ -12,6 +12,37 @@ use Illuminate\Support\Facades\Log;
 abstract class AbstractServerModule implements ServerModuleInterface
 {
     /**
+     * Whether calls to this server check its TLS certificate.
+     *
+     * Off unless the server record asks for it (Setup > Servers): most panels
+     * ship with a self-signed certificate or are reached by IP, and would stop
+     * answering the day the check was turned on for everybody. An operator
+     * whose panel has a trusted certificate ticks the box, and from then on
+     * nobody between the two machines can read or change what passes.
+     */
+    protected function checksCertificate(Server $server): bool
+    {
+        return (bool) $server->setting('verify_tls');
+    }
+
+    /**
+     * The server-form field behind checksCertificate(), for a module's
+     * configSchema().
+     *
+     * @return list<array<string, mixed>>
+     */
+    protected function certificateCheckSchema(string $scope): array
+    {
+        if (strtolower(trim($scope)) !== 'server') {
+            return [];
+        }
+
+        return [
+            ['name' => 'verify_tls', 'label' => __('admin.servers.verify_tls'), 'type' => 'bool'],
+        ];
+    }
+
+    /**
      * The address to talk to.
      *
      * The hostname when it resolves, and the recorded IP when it does not.

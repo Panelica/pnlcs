@@ -116,7 +116,8 @@ class HestiaCPModule extends AbstractServerModule implements ModuleConfigProvide
      */
     public function configSchema(string $scope): array
     {
-        return [];
+        // The server form's "check the certificate" box.
+        return $this->certificateCheckSchema($scope);
     }
 
     /**
@@ -193,7 +194,7 @@ class HestiaCPModule extends AbstractServerModule implements ModuleConfigProvide
 
         try {
             $response = Http::asForm()
-                ->withoutVerifying()
+                ->withOptions(['verify' => $this->checksCertificate($server)])
                 ->timeout(30)
                 ->post($url, $postData);
 

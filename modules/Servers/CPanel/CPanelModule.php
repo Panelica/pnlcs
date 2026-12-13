@@ -2,6 +2,7 @@
 
 namespace Modules\Servers\CPanel;
 
+use App\Contracts\ModuleConfigProviderInterface;
 use App\Contracts\ModuleManifestInterface;
 use App\Contracts\UsageProvider;
 use App\Models\Server;
@@ -12,7 +13,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Modules\Servers\AbstractServerModule;
 
-class CPanelModule extends AbstractServerModule implements ModuleManifestInterface, UsageProvider
+class CPanelModule extends AbstractServerModule implements ModuleConfigProviderInterface, ModuleManifestInterface, UsageProvider
 {
     /** @var array<int, array{disk: array<string, array<string, mixed>>, bw: array<string, array<string, mixed>>}> */
     private array $usageCache = [];
@@ -28,6 +29,26 @@ class CPanelModule extends AbstractServerModule implements ModuleManifestInterfa
             hint: '<strong>cPanel/WHM:</strong> username is the WHM account (usually <code>root</code>); create the token under <em>WHM → Development → Manage API Tokens</em> and paste it into the API Token field. Port 2087.',
             port: 2087,
         ), usage: $this);
+    }
+
+    /**
+     * The server form's "check the certificate" box.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function configSchema(string $scope): array
+    {
+        return $this->certificateCheckSchema($scope);
+    }
+
+    /**
+     * Credentials stay in the standard server columns.
+     *
+     * @return array<string, mixed>
+     */
+    public function credentialRequirement(): array
+    {
+        return ['kind' => 'none', 'required' => false, 'fields' => []];
     }
 
     /**
@@ -174,7 +195,7 @@ class CPanelModule extends AbstractServerModule implements ModuleManifestInterfa
         $url = $this->baseUrl($server).$function;
 
         $resp = Http::withHeaders(['Authorization' => $this->authHeader($server)])
-            ->withoutVerifying()
+            ->withOptions(['verify' => $this->checksCertificate($server)])
             ->timeout(60)
             ->asForm()
             ->post($url, $params);

@@ -2,6 +2,7 @@
 
 namespace Modules\Servers\AaPanel;
 
+use App\Contracts\ModuleConfigProviderInterface;
 use App\Contracts\ModuleManifestInterface;
 use App\Models\Client;
 use App\Models\Server;
@@ -12,7 +13,7 @@ use Illuminate\Support\Facades\Cache;
 use Modules\Servers\AbstractServerModule;
 
 /** Provision Sub aaPanel accounts, not websites on the administrator's account. */
-class AaPanelModule extends AbstractServerModule implements ModuleManifestInterface
+class AaPanelModule extends AbstractServerModule implements ModuleConfigProviderInterface, ModuleManifestInterface
 {
     private const LIMITS = ['disk_space_quota', 'monthly_bandwidth_limit', 'max_site_limit', 'max_database', 'php_start_children', 'php_max_children'];
 
@@ -28,6 +29,26 @@ class AaPanelModule extends AbstractServerModule implements ModuleManifestInterf
             hint: __('aapanel.server_hint'),
             port: 8888,
         ));
+    }
+
+    /**
+     * The server form's "check the certificate" box.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function configSchema(string $scope): array
+    {
+        return $this->certificateCheckSchema($scope);
+    }
+
+    /**
+     * Credentials stay in the standard server columns.
+     *
+     * @return array<string, mixed>
+     */
+    public function credentialRequirement(): array
+    {
+        return ['kind' => 'none', 'required' => false, 'fields' => []];
     }
 
     public function getModuleName(): string
