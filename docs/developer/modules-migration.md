@@ -23,6 +23,12 @@ HestiaCP implements the platform interface with an empty schema and no
 credential kind, so the report lists it as `platform`; it has nothing declared
 there.
 
+The **Config** column is about configuration fields only. What a module
+declares in its manifest is a column of its own, **Manifest declares**: `form`
+(the server form), `options` (option lists), `usage` (usage metrics),
+`settings` (a settings schema). cPanel, Plesk, DirectAdmin, aaPanel and Vultr
+are `legacy` for configuration and declare their server form and usage there.
+
 `getConfigFields()` on several built-ins lists fields the server form never
 rendered; their modules read the standard `username`/`password`/`access_hash`
 columns. Those modules need no platform schema until they gain a setting that

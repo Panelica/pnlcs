@@ -22,7 +22,7 @@ class ModuleMigrationStatusCommand extends Command
             }
 
             if ($row['error']) {
-                $rows[] = [$row['type'], $row['name'], 'error', 'error', '—'];
+                $rows[] = [$row['type'], $row['name'], 'error', 'error', '—', '—'];
 
                 continue;
             }
@@ -38,11 +38,12 @@ class ModuleMigrationStatusCommand extends Command
                 $row['source'],
                 $row['platform'] ? 'platform' : 'legacy',
                 implode(' / ', $counts),
+                $row['declares'] === [] ? '—' : implode(', ', $row['declares']),
             ];
         }
 
         $this->table(
-            ['Type', 'Module', 'Source', 'Config', 'Fields (own scope)'],
+            ['Type', 'Module', 'Source', 'Config', 'Fields (own scope)', 'Manifest declares'],
             $rows,
         );
 
