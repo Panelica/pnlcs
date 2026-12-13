@@ -7130,7 +7130,7 @@
                 "tags": [
                     "Invoices & Billing"
                 ],
-                "description": "status=paid records the payment the way the admin area does (transaction, paid event, provisioning). status=cancelled hands back any credit applied. Other statuses only change the label. Permission: manage_invoices.",
+                "description": "status=paid records the payment the way the admin area does (transaction, paid event, provisioning). status=cancelled hands back any credit applied, and with stop_rebill=true holds back the renewals it covered - only for that period, the item keeping its due date. Other statuses only change the label. Permission: manage_invoices.",
                 "requestBody": {
                     "required": true,
                     "content": {
@@ -9861,6 +9861,10 @@
                     "gateway": {
                         "type": "string",
                         "description": "With status=paid: the gateway it was paid through. Default manual."
+                    },
+                    "stop_rebill": {
+                        "type": "boolean",
+                        "description": "With status=cancelled: do not raise this invoice's renewals again for the period it covers. Default false, which raises them again as before."
                     }
                 },
                 "required": [

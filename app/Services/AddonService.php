@@ -384,7 +384,15 @@ class AddonService
                 ->whereDoesntHave('cancellationRequest', fn ($c) => $c->whereNull('processed_at')))
             ->whereDoesntHave('client.invoices', fn ($q) => $q
                 ->whereNotIn('status', InvoiceStatus::settled())
-                ->whereHas('items', fn ($i) => $i->where('type', 'Addon')->whereColumn('rel_id', 'service_addons.id')));
+                ->whereHas('items', fn ($i) => $i->where('type', 'Addon')->whereColumn('rel_id', 'service_addons.id')))
+            // An extra on an invoice cancelled with "do not raise these
+            // renewals again"; see InvoiceGenerationService::dueItems.
+            ->whereDoesntHave('client.invoices', fn ($q) => $q
+                ->where('status', InvoiceStatus::Cancelled->value)
+                ->where('rebill_renewals', false)
+                ->whereHas('items', fn ($i) => $i->where('type', 'Addon')
+                    ->whereColumn('rel_id', 'service_addons.id')
+                    ->whereColumn('due_date', 'service_addons.next_due_date')));
     }
 
     /**

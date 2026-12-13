@@ -145,6 +145,9 @@ class InvoiceApiController extends BaseApiController
             'status' => ['sometimes', Rule::enum(InvoiceStatus::class)],
             'due_date' => ['sometimes', 'date'],
             'date' => ['sometimes', 'date'],
+            // Read only when status=cancelled: hold back the renewals this
+            // invoice covered instead of letting the next run raise them again.
+            'stop_rebill' => ['sometimes', 'boolean'],
             // A gateway this installation has; an unknown name is a method
             // nothing can take the payment through.
             'payment_method' => ['sometimes', 'nullable', 'string', function ($attribute, $value, $fail) {
@@ -173,7 +176,7 @@ class InvoiceApiController extends BaseApiController
             if ($status === InvoiceStatus::Paid->value) {
                 $service->markPaid($invoice, $request->input('transid'), (string) ($request->input('gateway') ?: 'manual'));
             } elseif ($status === InvoiceStatus::Cancelled->value) {
-                $service->cancelInvoice($invoice);
+                $service->cancelInvoice($invoice, $request->boolean('stop_rebill'));
             } elseif ($status === InvoiceStatus::Unpaid->value && $invoice->status === InvoiceStatus::Draft->value) {
                 // Publishing a draft: mailed and credited now, not when drafted.
                 $service->publishDraft($invoice);

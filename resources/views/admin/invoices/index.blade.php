@@ -58,6 +58,7 @@
             <strong style="font-size:12px;color:#777;margin-right:6px;">{{ __('admin.invoices.bulk_actions') }}:</strong>
             <button type="submit" class="btn btn-success btn-sm" data-action="paid">{{ __('admin.invoices.mark_paid_btn') }}</button>
             <button type="submit" class="btn btn-danger btn-sm" data-action="cancel">{{ __('common.actions.cancel') }}</button>
+            <button type="submit" class="btn btn-danger btn-sm" data-action="cancel_no_rebill" data-confirm="{{ __('admin.invoices.confirm_cancel_no_rebill_selected') }}">{{ __('admin.invoices.cancel_no_rebill') }}</button>
             <button type="submit" class="btn btn-default btn-sm" data-action="send">{{ __('admin.invoices.send') }}</button>
             <button type="submit" class="btn btn-warning btn-sm" data-action="remind">{{ __('admin.invoices.remind') }}</button>
             <button type="submit" class="btn btn-default btn-sm" data-action="merge" data-confirm="{{ __('admin.invoices.confirm_merge') }}">{{ __('admin.invoices.merge') }}</button>

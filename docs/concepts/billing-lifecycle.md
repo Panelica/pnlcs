@@ -98,6 +98,25 @@ amount or a percentage.
 Services and domains can **auto-renew**: PNLCS creates the renewal invoice and,
 where a stored payment method exists, attempts payment automatically.
 
+**Cancelling a renewal invoice asks what you meant.** By default the nightly
+run raises the renewal again — that is what you want when you void an invoice
+that was wrong and expect a corrected one. Cancel it with **Do not raise these
+renewals again** (on the invoice, as the *Cancel, Do Not Raise Again* bulk
+action, or over the API by sending `stop_rebill` with `status=cancelled` to
+`updateinvoice`) and it stays voided instead.
+
+That choice holds back **only the period the cancelled invoice covered**. The
+service, addon or domain keeps its due date, so once that date moves on to the
+next period — the customer pays a renewal, staff renew it early, or staff set
+the due date themselves — the next invoice is raised as usual. It is not an
+end to billing: a service that is still active is still billed for the periods
+that follow. To stop billing a service altogether, switch its auto-renew off
+or cancel the service.
+
+Note that an unpaid invoice does not move the due date on its own. A service
+whose renewal you voided this way sits at the same due date until something
+moves it, and for as long as it does the renewal stays held back.
+
 ## Refunds
 
 You can **refund** a paid invoice — fully or partially — through the original

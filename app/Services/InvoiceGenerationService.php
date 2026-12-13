@@ -162,6 +162,26 @@ class InvoiceGenerationService
             ->whereDoesntHave('client.invoices', fn ($q) => $q
                 ->whereNotIn('status', InvoiceStatus::settled())
                 ->whereHas('items', fn ($i) => $i->where('type', 'Hosting')->whereColumn('rel_id', 'services.id')))
+            // A cancellation staff made with "do not raise these renewals
+            // again". An ordinary cancellation is still settled() and still
+            // billed again, because voiding a wrong invoice to get a corrected
+            // one is what that does; this is the other meaning of the button,
+            // asked for explicitly at cancel time and recorded on the invoice.
+            //
+            // It holds back the period that invoice covered and no more. Every
+            // renewal line already records the due date it was raised for, so
+            // the match is that date against the one the service stands at now
+            // - not a window in days, which would be wider than a short
+            // billing cycle and would swallow the period after it too. The
+            // service keeps its due date, so when that date moves on - a
+            // payment renews it, staff renew it early or set it by hand - the
+            // line no longer matches and the next invoice is raised as usual.
+            ->whereDoesntHave('client.invoices', fn ($q) => $q
+                ->where('status', InvoiceStatus::Cancelled->value)
+                ->where('rebill_renewals', false)
+                ->whereHas('items', fn ($i) => $i->where('type', 'Hosting')
+                    ->whereColumn('rel_id', 'services.id')
+                    ->whereColumn('due_date', 'services.next_due_date')))
             ->get();
 
         // Addons renew on their own dates, so they are collected separately and
@@ -187,6 +207,14 @@ class InvoiceGenerationService
             ->whereDoesntHave('client.invoices', fn ($q) => $q
                 ->whereNotIn('status', InvoiceStatus::settled())
                 ->whereHas('items', fn ($i) => $i->where('type', 'Domain')->whereColumn('rel_id', 'domains.id')))
+            // Cancelled with "do not raise these renewals again"; see the
+            // service query above.
+            ->whereDoesntHave('client.invoices', fn ($q) => $q
+                ->where('status', InvoiceStatus::Cancelled->value)
+                ->where('rebill_renewals', false)
+                ->whereHas('items', fn ($i) => $i->where('type', 'Domain')
+                    ->whereColumn('rel_id', 'domains.id')
+                    ->whereColumn('due_date', 'domains.next_due_date')))
             // r122-rebill: this period is already paid for. A renewal the
             // registrar refused leaves the dates where they were - which is
             // honest, the domain really has not been renewed - so the domain
