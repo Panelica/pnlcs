@@ -1,6 +1,7 @@
 <?php
 
 use App\Mail\InvoiceCreatedMail;
+use App\Mail\PaymentReminderMail;
 use App\Models\Admin;
 use App\Models\AdminRole;
 use App\Models\BillableItem;
@@ -155,8 +156,10 @@ test('a draft is only issued or thrown away: not paid, cancelled or mailed, and 
         $this->actingAs($admin, 'admin')->post(route('admin.bulk.invoice-action'), ['action' => $action, 'invoice_ids' => [$draft->id]]);
     }
     $this->actingAs($admin, 'admin')->post(route('admin.invoices.send', $draft))->assertSessionHas('error');
+    $this->actingAs($admin, 'admin')->post(route('admin.invoices.remind', $draft))->assertSessionHas('error');
     expect($draft->refresh()->status)->toBe('draft');
     Mail::assertNotQueued(InvoiceCreatedMail::class);
+    Mail::assertNotQueued(PaymentReminderMail::class);
 
     $issued = Invoice::where('invoice_num', 'INV-000007')->sole();
     $this->actingAs($admin, 'admin')->delete(route('admin.invoices.destroy-draft', $issued))->assertSessionHas('error');
