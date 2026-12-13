@@ -60,7 +60,8 @@
                         $type = $field['type'] ?? 'text';
                     @endphp
                     <div class="form-group">
-                        <label class="form-label">{{ $field['label'] ?? ucfirst(str_replace('_', ' ', $key)) }}</label>
+                        @php($fieldLabel = $field['label'] ?? ucfirst(str_replace('_', ' ', $key)))
+                        <label class="form-label">{{ \Illuminate\Support\Facades\Lang::has($fieldLabel) ? __($fieldLabel) : $fieldLabel }}</label>
                         @if($type === 'password')
                             {{-- A stored secret never travels back to the browser. It used to be
                                  printed into value=, which put the live registrar password in the
