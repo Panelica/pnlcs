@@ -9,6 +9,7 @@ use App\Models\Invoice;
 use App\Models\InvoiceItem;
 use App\Models\Quote;
 use App\Models\QuoteItem;
+use App\Models\Setting;
 use App\Models\User;
 use App\Services\InvoiceService;
 use App\Services\QuoteService;
@@ -167,4 +168,20 @@ test('two different quotes still make two invoices', function () {
     $second = $service->convertToInvoice($b['quote']);
 
     expect($second->id)->not->toBe($first->id);
+});
+
+test('the invoice of an accepted quote falls due on the customer\'s terms, or the shop\'s', function () {
+    Mail::fake();
+    Setting::set('InvoiceDueDays', 7);
+    Setting::set('InvoiceDueEndOfMonth', 0);
+
+    $shop = acceptedQuote();
+    $shopInvoice = app(QuoteService::class)->convertToInvoice($shop['quote']);
+
+    $own = acceptedQuote();
+    $own['client']->update(['payment_terms_days' => 60]);
+    $ownInvoice = app(QuoteService::class)->convertToInvoice($own['quote']->fresh());
+
+    expect($shopInvoice->fresh()->due_date->toDateString())->toBe(now()->addDays(7)->toDateString())
+        ->and($ownInvoice->fresh()->due_date->toDateString())->toBe(now()->addDays(60)->toDateString());
 });
