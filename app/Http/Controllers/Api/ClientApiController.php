@@ -107,7 +107,7 @@ class ClientApiController extends BaseApiController
                 'city' => $request->city,
                 'country' => $request->country ?? 'US',
                 'phone_number' => $request->phonenumber,
-            ], $request);
+            ], $request, selfSignup: false);
             // The service carries the fields the register form has; the API
             // has always accepted these two on top.
             $client->update(['state' => $request->state, 'postcode' => $request->postcode]);

@@ -4,6 +4,9 @@ use App\Http\Controllers\Client\EmailVerificationController;
 use App\Mail\AccountSignupMail;
 use App\Mail\EmailVerificationMail;
 use App\Mail\PasswordResetMail;
+use App\Models\Admin;
+use App\Models\AdminRole;
+use App\Models\ApiCredential;
 use App\Models\Client;
 use App\Models\Setting;
 use App\Models\Ticket;
@@ -151,4 +154,29 @@ test('signed in with an unproven address, the contact form opens no ticket eithe
     auth()->logout();
     $this->post(route('client.contact.submit'), $form)->assertRedirect();
     expect(Ticket::whereNull('client_id')->count())->toBe(1);
+});
+
+// The API is staff opening an account, like the admin form: it sends no
+// verification mail, so holding the welcome back for one left the customer
+// with no mail at all.
+test('an account staff open through the API with a password gets its welcome at once', function () {
+    Mail::fake();
+    $admin = Admin::factory()->create([
+        'role_id' => AdminRole::factory()->create(['is_full_admin' => true])->id,
+    ]);
+    $secret = Str::random(64);
+    $credential = ApiCredential::create([
+        'admin_id' => $admin->id, 'identifier' => Str::random(32),
+        'secret' => ApiCredential::hashSecret($secret), 'description' => 'test', 'active' => true,
+    ]);
+
+    $this->postJson('/api/v1/addclient', [
+        'api_key' => $credential->identifier, 'api_secret' => $secret,
+        'firstname' => 'Grace', 'lastname' => 'Hopper', 'email' => 'grace@example.test',
+        'password2' => 'secret-enough',
+    ])->assertOk();
+
+    Mail::assertQueued(AccountSignupMail::class, 1);
+    Mail::assertNotSent(EmailVerificationMail::class);
+    expect(User::where('email', 'grace@example.test')->firstOrFail()->signup_verification_pending)->toBeFalse();
 });
