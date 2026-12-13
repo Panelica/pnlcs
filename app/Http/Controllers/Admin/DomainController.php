@@ -136,6 +136,19 @@ class DomainController extends Controller
     }
 
     /**
+     * The staff note on a domain: who asked for what, an agreement about the
+     * renewal. Kept for staff; no customer page prints it.
+     */
+    public function updateNotes(Request $request, Domain $domain)
+    {
+        $validated = $request->validate(['notes' => ['nullable', 'string', 'max:20000']]);
+
+        $domain->update(['notes' => filled($validated['notes'] ?? null) ? $validated['notes'] : null]);
+
+        return back()->with('success', __('admin.domains.notes_saved'));
+    }
+
+    /**
      * Remove a domain record from the panel. The name stays registered at the
      * registrar — this deletes only the billing record in PNLCS. The
      * confirmation on the button says so; invoices keep their own history.
