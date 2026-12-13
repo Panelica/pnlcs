@@ -120,6 +120,18 @@ class MappingEngine
             'disklimit' => 'disk_limit',
             'bwusage' => 'bw_usage',
             'bwlimit' => 'bw_limit',
+            // tblinvoices
+            'invoicenum' => 'invoice_num',
+            'date' => 'date',
+            'duedate' => 'due_date',
+            'datepaid' => 'date_paid',
+            'subtotal' => 'subtotal',
+            'credit' => 'credit',
+            'tax' => 'tax',
+            'tax2' => 'tax2',
+            'total' => 'total',
+            'taxrate' => 'tax_rate',
+            'taxrate2' => 'tax_rate2',
         ];
 
         if (isset($aliases[$key])) {

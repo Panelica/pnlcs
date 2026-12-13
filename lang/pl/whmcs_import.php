@@ -52,6 +52,8 @@ return [
     'target_clients' => 'Klienci',
     'target_domains' => 'Domeny',
     'target_services' => 'Usługi',
+    'target_invoices' => 'Faktury',
+    'invoices_hint' => 'Opłacone, anulowane i zwrócone faktury są importowane jako historia, z pozycjami i płatnościami, pod numerami z WHMCS. Nic nie jest wysyłane, odnawiane ani pobierane, a własna numeracja faktur pozostaje nietknięta. Otwarte faktury są pomijane: rozlicz je w WHMCS albo wystaw tutaj. Najpierw zaimportuj klientów; faktura już zaimportowana jest pomijana.',
     'domains_client_hint' => 'Każda domena zostanie przypisana do klienta PNLCS, którego email zgadza się z właścicielem w WHMCS (dopasowanie przez tblclients).',
 
     'preview_button' => 'Podgląd',
@@ -85,6 +87,7 @@ return [
         'no_errors' => 'Brak błędów.',
         'no_skipped' => 'Brak pominiętych rekordów.',
         'skip_exists' => 'już istnieje',
+        'skip_open_invoice' => 'otwarta faktura (:status), nie zaimportowano',
         'skip_not_found' => 'nie znaleziono (tryb aktualizacji)',
         'skip_other_client' => 'należy do innego klienta, pozostawiono bez zmian',
     ],

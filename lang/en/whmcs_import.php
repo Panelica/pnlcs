@@ -52,6 +52,8 @@ return [
     'target_clients' => 'Clients',
     'target_domains' => 'Domains',
     'target_services' => 'Services',
+    'target_invoices' => 'Invoices',
+    'invoices_hint' => 'Paid, cancelled and refunded invoices are imported as history, with their lines and payments, under their WHMCS numbers. Nothing is mailed, renewed or charged, and your own invoice numbering is not touched. Open invoices are left out: settle them in WHMCS or raise them here. Import the clients first; an invoice already imported is skipped.',
     'domains_client_hint' => 'Each domain is linked to the PNLCS client whose email matches the WHMCS owner (matched through tblclients).',
 
     'preview_button' => 'Preview',
@@ -85,6 +87,7 @@ return [
         'no_errors' => 'No errors.',
         'no_skipped' => 'No skipped records.',
         'skip_exists' => 'already exists',
+        'skip_open_invoice' => 'open invoice (:status), not imported',
         'skip_not_found' => 'not found (update mode)',
         'skip_other_client' => 'belongs to another client, left as it is',
     ],

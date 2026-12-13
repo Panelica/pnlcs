@@ -10,6 +10,7 @@
         'clients' => ['icon' => 'fa-users', 'table' => $prefix.'clients', 'label' => __('whmcs_import.target_clients')],
         'domains' => ['icon' => 'fa-globe', 'table' => $prefix.'domains', 'label' => __('whmcs_import.target_domains')],
         'services' => ['icon' => 'fa-server', 'table' => $prefix.'hosting', 'label' => __('whmcs_import.target_services')],
+        'invoices' => ['icon' => 'fa-file-invoice', 'table' => $prefix.'invoices', 'label' => __('whmcs_import.target_invoices')],
     ];
     $filledConstants = collect($mapping['constants'] ?? [])->filter(fn ($v) => is_string($v) && $v !== '')->count();
     $filledTransforms = collect($mapping['transforms'] ?? [])->filter(fn ($t) => ! empty($t['pattern']))->count();
@@ -43,6 +44,9 @@
 
     @if($target === 'domains')
         <div class="wi-note"><i class="fas fa-circle-info" style="margin-top:2px;"></i><span>{{ __('whmcs_import.domains_client_hint') }}</span></div>
+    @endif
+    @if($target === 'invoices')
+        <div class="wi-note"><i class="fas fa-circle-info" style="margin-top:2px;"></i><span>{{ __('whmcs_import.invoices_hint') }}</span></div>
     @endif
 
     @if(!empty($problems))

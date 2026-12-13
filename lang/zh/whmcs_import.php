@@ -52,6 +52,8 @@ return [
     'target_clients' => '客户',
     'target_domains' => '域名',
     'target_services' => '服务',
+    'target_invoices' => '账单',
+    'invoices_hint' => '已支付、已取消和已退款的账单会连同明细和付款记录，按 WHMCS 的编号作为历史记录导入。不会发送邮件、续费或扣款，也不会影响您自己的账单编号。未结账单不会导入：请在 WHMCS 中结清，或在此重新开具。请先导入客户；已导入的账单会被跳过。',
     'domains_client_hint' => '每个域名都会关联到其邮箱与 WHMCS 所有者匹配的 PNLCS 客户（通过 tblclients 匹配）。',
 
     'preview_button' => '预览',
@@ -85,6 +87,7 @@ return [
         'no_errors' => '无错误。',
         'no_skipped' => '没有跳过的记录。',
         'skip_exists' => '已存在',
+        'skip_open_invoice' => '未结账单（:status），未导入',
         'skip_not_found' => '未找到（更新模式）',
         'skip_other_client' => '属于其他客户，保持不变',
     ],

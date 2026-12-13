@@ -4,9 +4,10 @@ Moving from WHMCS to PNLCS? Because PNLCS deliberately mirrors WHMCS concepts,
 the mental model carries straight over — clients, products, orders, invoices,
 services, tickets and modules all mean the same thing.
 
-PNLCS can read your clients, services and domains straight from the WHMCS
-database (**Utilities → Import WHMCS**). Your catalogue, servers and settings
-you set up once by hand; invoices, transactions and tickets are not imported.
+PNLCS can read your clients, services, domains and invoice history straight
+from the WHMCS database (**Utilities → Import WHMCS**). Your catalogue, servers
+and settings you set up once by hand; open invoices and tickets are not
+imported.
 
 ## Recommended approach: run both, cut over gradually
 
@@ -64,7 +65,8 @@ settings* permission) copies records from the WHMCS database into PNLCS.
    PNLCS must be able to reach that MySQL server. The connection is read-only:
    PNLCS only reads, and the WHMCS database is never changed.
 2. **Map the fields.** Pick the source table: `tblclients` for clients,
-   `tblhosting` for services, `tbldomains` for domains. PNLCS suggests a PNLCS
+   `tblhosting` for services, `tbldomains` for domains, `tblinvoices` for the
+   invoice history. PNLCS suggests a PNLCS
    field for each WHMCS field; change, skip or set a constant value where you
    need to, and save the mapping to reuse it. For services, map each WHMCS
    product to a PNLCS product, or let it match by name.
@@ -75,8 +77,8 @@ settings* permission) copies records from the WHMCS database into PNLCS.
    instead of copying. Every run is logged with its counts, and with each
    skipped or failed record and the reason.
 
-Import in this order: **clients, then services and domains**, because a service
-or domain is attached to the PNLCS client with the same email as its WHMCS
+Import in this order: **clients, then services, domains and invoices**, because
+each of them is attached to the PNLCS client with the same email as its WHMCS
 owner. Recreate your products and add your servers first: a service is linked
 to the PNLCS server with the same hostname (or name) as its WHMCS server.
 
@@ -88,8 +90,19 @@ What to know:
 - **Hosting passwords stay on the servers.** WHMCS encrypts service passwords
   with its own key, so they are not imported; the accounts on your servers are
   not touched.
-- **Not imported:** products, invoices, transactions, tickets and settings.
-  Open balances are best settled in WHMCS, or entered as new invoices in PNLCS.
+- **Invoices arrive as history.** Paid, cancelled and refunded invoices are
+  imported with their lines and the payments recorded for them, so a customer
+  finds the invoices they paid and your income reports reach back. They keep
+  their WHMCS numbers and are a kind of their own: your PNLCS invoice
+  numbering continues where it was, nothing is mailed, renewed or charged, and
+  no account credit is spent. Their lines keep the text and the amounts but
+  are not linked to a service or domain. The amounts are in the currency the
+  WHMCS client was billed in. An invoice that was imported is recognised by
+  its WHMCS id and skipped on the next run, whatever import mode is chosen.
+- **Open invoices are not imported** (unpaid, draft, collections, payment
+  pending). Settle them in WHMCS, or raise them again in PNLCS: imported, they
+  would be reminded and charged here while WHMCS still holds them.
+- **Not imported:** products, tickets and settings.
 
 ## Handy facts for planners
 
