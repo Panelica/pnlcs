@@ -2039,9 +2039,24 @@ class ConfigController extends Controller
      * The port a server type answers on when the record has none, the same
      * defaults the server form fills in. HestiaCP, aaPanel and CyberPanel
      * were missing, so their test knocked on port 22.
+     *
+     * The module's own declaration (ServerFormProfile::$port) comes first:
+     * the form already fills the field from it, and a module this table has
+     * never heard of was still tested on 22. The table stays for a type with
+     * no module behind it, or one that declares no port.
      */
     public static function defaultServerPort(string $type): int
     {
+        try {
+            $module = app(ModuleRegistry::class)->getServerModule($type);
+            $declared = $module ? app(ModuleManifestResolver::class)->for($module)->serverForm?->port : null;
+        } catch (\Throwable) {
+            $declared = null;
+        }
+        if ($declared !== null && $declared >= 1 && $declared <= 65535) {
+            return $declared;
+        }
+
         return match (strtolower($type)) {
             'panelica', 'plesk' => 8443,
             'cpanel' => 2087,
