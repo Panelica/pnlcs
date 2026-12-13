@@ -36,8 +36,7 @@ class KsefService
      * Queue an invoice for KSeF submission.
      *
      * Called from the InvoicePaid hook. Only invoices in the configured
-     * send_statuses (paid) are queued; a correction invoice still submits its
-     * own row (linked to the original via corrected_by_invoice_id).
+     * send_statuses (paid) are queued. Proformas and credit notes are not.
      */
     public function queueForInvoice(Invoice $invoice): ?KsefInvoice
     {
@@ -54,6 +53,18 @@ class KsefService
         // type column is added by the Proforma feature; without it every
         // invoice is treated as a VAT invoice.
         if (($invoice->type ?? 'vat') !== 'vat') {
+            return null;
+        }
+
+        // A credit note is not sent. KSeF takes a credit as a correcting
+        // invoice (faktura korygująca), a document of its own shape that
+        // names the invoice it corrects; this module builds the ordinary
+        // invoice only. Queued here, a credit note would go out as an
+        // ordinary invoice with negative lines. It has to be issued in KSeF
+        // by other means until the correcting document is built.
+        if ($invoice->isCreditNote()) {
+            $this->logAction('skip_credit_note', ['invoice_id' => $invoice->id, 'credits' => $invoice->credited_invoice_id]);
+
             return null;
         }
 

@@ -3,7 +3,9 @@
 use App\Models\Client;
 use App\Models\Invoice;
 use App\Models\KsefInvoice;
+use App\Services\AddonManager;
 use App\Services\InvoicePdfService;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Mail;
 use Modules\Ksef\KsefClient;
 use Modules\Ksef\KsefService;
@@ -70,4 +72,20 @@ it('prints no KSeF block for a number that was never accepted', function () {
     app()->instance(\App\Services\AddonManager::class, $addons);
 
     expect(app(InvoicePdfService::class)->ksefInfo($record->invoice->fresh()))->toBeNull();
+});
+
+// A credit is a correcting invoice in KSeF, which this module does not build.
+// Sent as it is, it would be an ordinary invoice with negative lines.
+it('does not queue a credit note as an ordinary invoice', function () {
+    Bus::fake();
+    $client = Client::factory()->create();
+    $invoice = Invoice::factory()->create(['client_id' => $client->id, 'status' => 'paid', 'total' => 100]);
+    $note = Invoice::factory()->create(['client_id' => $client->id, 'status' => 'paid', 'total' => -100, 'credited_invoice_id' => $invoice->id]);
+
+    $service = Mockery::mock(KsefService::class, [Mockery::mock(KsefClient::class), app(AddonManager::class)])->makePartial();
+    $service->shouldReceive('enabled')->andReturnTrue();
+
+    expect($service->queueForInvoice($invoice))->not->toBeNull()
+        ->and($service->queueForInvoice($note))->toBeNull()
+        ->and(KsefInvoice::where('invoice_id', $note->id)->exists())->toBeFalse();
 });
