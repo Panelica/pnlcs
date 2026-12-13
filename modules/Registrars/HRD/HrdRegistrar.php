@@ -17,6 +17,8 @@ use App\Support\MapsTldCategories;
 use App\Support\MapsTldGracePeriods;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;
+use App\Contracts\ModuleConfigProviderInterface;
+use App\Contracts\ModuleOptionSourceInterface;
 
 /**
  * HRD (hrd.pl) domain registrar.
@@ -30,7 +32,7 @@ use Illuminate\Support\Facades\Log;
  * registered asynchronously: domainCreate() returns an action id which can be
  * followed with actionInfo().
  */
-class HrdRegistrar implements CannotManageTransferLock, ManagesWhoisPrivacy, RegistrarModuleInterface, SyncsDomainData
+class HrdRegistrar implements CannotManageTransferLock, ManagesWhoisPrivacy, RegistrarModuleInterface, SyncsDomainData, ModuleConfigProviderInterface, ModuleOptionSourceInterface
 {
     /** HRD publishes its partner prices in złoty. */
     private const QUOTE_CURRENCY = 'PLN';
@@ -66,6 +68,48 @@ class HrdRegistrar implements CannotManageTransferLock, ManagesWhoisPrivacy, Reg
             ['name' => 'margin_percent', 'label' => __('admin.registrars.margin_percent'), 'type' => 'text', 'required' => false, 'default' => '0'],
             ['name' => 'csa_field', 'label' => 'CSA field', 'type' => 'select', 'options' => $fieldOptions, 'required' => false],
         ];
+    }
+
+    public function configSchema(string $scope): array
+    {
+        if ($scope !== 'registrar') {
+            return [];
+        }
+
+        return [
+            ['name' => 'api_login', 'label' => 'Login', 'type' => 'text', 'required' => true],
+            ['name' => 'api_hash', 'label' => 'API Hash', 'type' => 'password', 'required' => true],
+            ['name' => 'api_pass', 'label' => 'API Password', 'type' => 'password', 'required' => true],
+            ['name' => 'default_ns_group', 'label' => 'Default NS Group ID', 'type' => 'text'],
+            ['name' => 'margin_percent', 'label' => __('admin.registrars.margin_percent'), 'type' => 'text', 'default' => '0'],
+            ['name' => 'csa_field', 'label' => 'CSA field', 'type' => 'select', 'options' => ['' => '— Auto —'], 'options_source' => 'contactFieldOptions'],
+        ];
+    }
+
+    /**
+     * The registrar scope stores secrets in registrar_settings, encrypted, so
+     * there is no separate credential mapping.
+     *
+     * @return array<string, mixed>
+     */
+    public function credentialRequirement(): array
+    {
+        return ['kind' => 'none', 'required' => false, 'fields' => []];
+    }
+
+    public function optionSources(): array
+    {
+        return ['contactFieldOptions'];
+    }
+
+    /**
+     * The client custom fields an operator can point a domain's CSA at.
+     *
+     * @return array<string, string>
+     */
+    public function contactFieldOptions(): array
+    {
+        return ['' => '— Auto —'] + $this->clientCustomFieldOptions();
     }
 
     /**
