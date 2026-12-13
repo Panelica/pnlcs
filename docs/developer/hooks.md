@@ -85,7 +85,7 @@ $results = run_hook('MyCustomPoint', ['foo' => $bar]);
 | `InvoiceCancelled` | invoice | an invoice was cancelled (admin, bulk action or API) |
 | `ClientEdit` | client, userid, changes, olddata | a client's own details changed (not the balance) |
 | `ClientDelete` | client, userid | a client is about to be deleted |
-| `EmailPreSend` | to, subject, message | a mail is about to leave; return `['abortsend' => true]` to stop it |
+| `EmailPreSend` | to, subject, message, messagename, mailable, reltype, relid, related | a mail is about to leave; return `['abortsend' => true]` to stop it. `message` is the mail itself, so a hook can attach a file to it. `messagename` is the mailable's class name (`InvoiceCreatedMail`) and `mailable` the full one; `related` is the record the mail is about (`reltype`: invoice, creditNote, service, order, domain, ticket or client) and `relid` its id. All five are null for a mail sent without a mailable |
 | `ShoppingCartValidateCheckout` | cart, clientId, paymentMethod | the customer submits checkout; return a message (or a list) to refuse the order with it |
 | `DailyCronJob` | — | once a day (00:10, scheduler) |
 | `DownloadRequested` | download, clientId, user | a customer asks for a download, after the access check; return `['abort' => 'reason']` to refuse (403) or `['path' => '/absolute/file', 'name' => 'file.zip']` to hand over that file instead |
