@@ -3720,7 +3720,7 @@ return [
     'settings.fraud_screening_hint' => 'External screening adds to the built-in rules: the combined risk score is the worst signal seen, and an order scoring 60 or higher is held as fraud for review. A missing key or a provider outage never blocks an order. Secret fields left blank keep their stored value.',
     'settings.email_verification' => 'Email Verification',
     'settings.email_verification_required' => 'New customers must confirm their email address',
-    'settings.email_verification_hint' => 'They can sign in and look around either way; an unconfirmed address is stopped at the checkout. Existing accounts are unaffected.',
+    'settings.email_verification_hint' => 'They can sign in and look around either way; an unconfirmed address is stopped at the checkout and before opening a ticket. Existing accounts are unaffected.',
     'dashboard.quick_go' => 'Go to',
     'dashboard.payments' => 'Payments',
     'dashboard.products' => 'Products',

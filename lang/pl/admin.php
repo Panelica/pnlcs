@@ -3720,7 +3720,7 @@ return [
     'settings.fraud_screening_hint' => 'Zewnętrzne sprawdzanie uzupełnia wbudowane reguły: łączny wynik ryzyka to najgorszy z sygnałów, a zamówienie z wynikiem 60 lub wyższym jest wstrzymywane jako oszustwo do przeglądu. Brak klucza lub awaria dostawcy nigdy nie blokuje zamówienia. Puste pola tajne zachowują zapisaną wartość.',
     'settings.email_verification' => 'Weryfikacja e-mail',
     'settings.email_verification_required' => 'Nowi klienci muszą potwierdzić adres e-mail',
-    'settings.email_verification_hint' => 'Mogą się zalogować tak czy inaczej; niepotwierdzony adres jest zatrzymywany przy płatności. Istniejące konta pozostają bez zmian.',
+    'settings.email_verification_hint' => 'Mogą się zalogować tak czy inaczej; niepotwierdzony adres jest zatrzymywany przy płatności i przed otwarciem zgłoszenia. Istniejące konta pozostają bez zmian.',
     'dashboard.quick_go' => 'Przejdź do',
     'dashboard.payments' => 'Płatności',
     'dashboard.products' => 'Produkty',
