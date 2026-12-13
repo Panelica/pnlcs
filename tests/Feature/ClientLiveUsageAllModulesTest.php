@@ -11,7 +11,8 @@ use App\Models\User;
 /**
  * The service page's usage strip (disk, bandwidth, CPU, RAM) was drawn for
  * Panelica only, although HestiaCP and aaPanel answer the same usage endpoint
- * through their liveUsage().
+ * through their liveUsage(). Modules that declare their metrics (HestiaCP,
+ * cPanel, Plesk, DirectAdmin) get the declared tiles instead of the fixed ones.
  */
 function liveUsageService(string $type): array
 {
@@ -28,19 +29,35 @@ function liveUsageService(string $type): array
     return [$user, $service];
 }
 
-it('shows the usage strip for a HestiaCP service', function () {
-    [$user, $service] = liveUsageService('hestiacp');
+// A module that declares its metrics answers the usage endpoint with them,
+// and the page script writes those into #m-capacity and #m-counters. The page
+// has to draw those two, or the answer has nowhere to go.
+it('draws the declared tiles for a module that declares its metrics', function (string $type) {
+    [$user, $service] = liveUsageService($type);
+
+    $this->actingAs($user)->get(route('client.services.show', $service))
+        ->assertOk()
+        ->assertSee('id="m-capacity"', false)
+        ->assertSee('id="m-counters"', false)
+        ->assertDontSee('id="m-disk"', false)
+        ->assertSee(route('client.services.usage', $service), false);
+})->with(['hestiacp', 'cpanel', 'plesk', 'directadmin']);
+
+it('keeps the fixed tiles for a module that only answers liveUsage', function () {
+    [$user, $service] = liveUsageService('aapanel');
 
     $this->actingAs($user)->get(route('client.services.show', $service))
         ->assertOk()
         ->assertSee('id="m-disk"', false)
+        ->assertDontSee('id="m-capacity"', false)
         ->assertSee(route('client.services.usage', $service), false);
 });
 
 it('leaves the strip off for a module that does not report usage', function () {
-    [$user, $service] = liveUsageService('directadmin');
+    [$user, $service] = liveUsageService('custom');
 
     $this->actingAs($user)->get(route('client.services.show', $service))
         ->assertOk()
-        ->assertDontSee('id="m-disk"', false);
+        ->assertDontSee('id="m-disk"', false)
+        ->assertDontSee('id="m-capacity"', false);
 });
