@@ -240,6 +240,27 @@ test('the picker shows the open invoice an item is already on', function () {
     expect($json['services'][0]['open_invoice'])->toBe((string) $open->invoice_num);
 });
 
+// A draft has no number yet. Its empty name read as "not on an invoice": the
+// form left the item tickable and the refusal named invoice "#".
+test('an item on a draft invoice is shown as taken and refused by that invoice\'s id', function () {
+    Setting::set('InvoiceGenerateAsDraft', '1');
+    [$client, $service] = asiSetup();
+    app(InvoiceGenerationService::class)->generateForService($service);
+    $draft = Invoice::where('client_id', $client->id)->firstOrFail();
+    expect($draft->status->value ?? $draft->status)->toBe('draft')
+        ->and($draft->invoice_num)->toBeEmpty();
+
+    $json = $this->actingAs(asiAdmin(), 'admin')
+        ->getJson(route('admin.invoices.client-items', $client))
+        ->json();
+    expect($json['services'][0]['open_invoice'])->toBe((string) $draft->id);
+
+    asiPost($this->actingAs(asiAdmin(), 'admin'), $client, ['services' => [$service->id]])
+        ->assertSessionHasErrors('services');
+    expect(session('errors')->first('services'))->toContain('#'.$draft->id.'.')
+        ->and(Invoice::where('client_id', $client->id)->count())->toBe(1);
+});
+
 test('the picker and the store need the right to create invoices', function () {
     [$client, $service] = asiSetup();
     $viewer = asiAdmin(['list_invoices', 'view_invoices', 'list_clients', 'view_clients']);
