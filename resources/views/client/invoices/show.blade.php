@@ -119,6 +119,14 @@
     </div>
 </div>
 
+{{-- ClientAreaInvoiceDetailsOutput: what an addon shows for this invoice
+     (the files that belong to it, a note from another system), under its
+     details and above paying it. --}}
+<?php $invoiceDetailsOutput = hook_output('ClientAreaInvoiceDetailsOutput', ['invoice' => $invoice, 'invoiceid' => $invoice->id, 'userid' => $invoice->client_id]); ?>
+@if($invoiceDetailsOutput !== '')
+<div class="pn-card mb-24"><div class="pn-card-body">{!! $invoiceDetailsOutput !!}</div></div>
+@endif
+
 @if(strtolower($invoice->status) === "payment_pending" || (isset($pendingNotification) && $pendingNotification))
 <div class="pn-alert pn-alert-info mb-24" style="padding:14px 18px;">
     <strong>{{ __('client.invoices.payment_notification_pending_title') }}</strong><br>

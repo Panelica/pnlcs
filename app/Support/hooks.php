@@ -42,8 +42,9 @@ if (!function_exists('hook_output')) {
     /**
      * Fire an output hook and join the HTML its callbacks return, as WHMCS's
      * *Output hooks do (ClientAreaHeadOutput, ClientAreaFooterOutput,
-     * ClientAreaProductDetailsOutput, AdminAreaHeadOutput,
-     * AdminAreaFooterOutput). Only strings are kept; a callback that throws
+     * ClientAreaProductDetailsOutput, ClientAreaInvoiceDetailsOutput,
+     * AdminAreaHeadOutput, AdminAreaFooterOutput,
+     * AdminInvoicesControlsOutput). Only strings are kept; a callback that throws
      * is logged and skipped by the hook manager. The HTML comes from
      * installed code and is printed as it is.
      */

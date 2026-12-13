@@ -379,6 +379,13 @@
     </div>
 </div>
 
+{{-- AdminInvoicesControlsOutput, as WHMCS has it: an addon's own card on the
+     invoice page (its attachments, a record in another system). --}}
+<?php $invoiceControlsOutput = hook_output('AdminInvoicesControlsOutput', ['invoice' => $invoice, 'invoiceid' => $invoice->id, 'userid' => $invoice->client_id]); ?>
+@if($invoiceControlsOutput !== '')
+<div class="invoice-addon-output" style="margin-top:15px;">{!! $invoiceControlsOutput !!}</div>
+@endif
+
 <style>
     .inv-inline { border: 1px solid transparent; background: transparent; width: 100%; font-size: 13px; font-family: inherit; padding: 2px 4px; border-radius: 3px; color: inherit; }
     .inv-inline:hover, .inv-inline:focus { border-color: #ccc; background: #fff; outline: none; }

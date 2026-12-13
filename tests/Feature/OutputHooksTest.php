@@ -3,6 +3,7 @@
 use App\Models\Admin;
 use App\Models\AdminRole;
 use App\Models\Client;
+use App\Models\Invoice;
 use App\Models\Service;
 use App\Models\User;
 
@@ -44,4 +45,31 @@ test('a service page shows what ClientAreaProductDetailsOutput returns for that 
 
     $this->actingAs($user)->get(route('client.services.show', $service))->assertOk()
         ->assertSee('<div class="licence">Licence key for #'.$service->id.'</div>', false);
+});
+
+test('the invoice pages show what an addon returns for that invoice, to staff and to its customer', function () {
+    $user = User::factory()->create();
+    $client = Client::factory()->create();
+    $user->clients()->attach($client->id, ['owner' => true]);
+    $invoice = Invoice::factory()->create(['client_id' => $client->id, 'status' => 'unpaid', 'total' => 10]);
+    add_hook('AdminInvoicesControlsOutput', fn ($vars) => '<div class="probe-admin">Files of invoice '.$vars['invoiceid'].' for client '.$vars['userid'].'</div>');
+    add_hook('ClientAreaInvoiceDetailsOutput', fn ($vars) => '<a class="probe-client" href="#">Agreement for #'.$vars['invoice']->id.'</a>');
+
+    $this->actingAs(Admin::factory()->create(), 'admin')->get(route('admin.invoices.show', $invoice))->assertOk()
+        ->assertSee('<div class="probe-admin">Files of invoice '.$invoice->id.' for client '.$client->id.'</div>', false)
+        ->assertDontSee('probe-client', false);
+
+    $this->actingAs($user)->get(route('client.invoices.show', $invoice))->assertOk()
+        ->assertSee('<a class="probe-client" href="#">Agreement for #'.$invoice->id.'</a>', false)
+        ->assertDontSee('probe-admin', false);
+});
+
+test('an invoice page with no addon output draws no empty card', function () {
+    $user = User::factory()->create();
+    $client = Client::factory()->create();
+    $user->clients()->attach($client->id, ['owner' => true]);
+    $invoice = Invoice::factory()->create(['client_id' => $client->id, 'status' => 'unpaid', 'total' => 10]);
+
+    $this->actingAs(Admin::factory()->create(), 'admin')->get(route('admin.invoices.show', $invoice))->assertOk()
+        ->assertDontSee('invoice-addon-output', false);
 });
