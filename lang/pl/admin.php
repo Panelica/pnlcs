@@ -1477,6 +1477,7 @@ return [
     'domains.confirm_transfer_retry' => 'Wysłać ten transfer ponownie do rejestratora?',
     'domains.transfer_retried' => 'Transfer domeny :domain rozpoczęty.',
     'domains.transfer_retry_failed' => 'Rejestrator nie rozpoczął transferu: :reason',
+    'domains.transfer_retry_no_code' => 'Nic nie wysłano do rejestratora: dla :domain nie zapisano kodu EPP. Rozpocznij transfer ręcznie u rejestratora.',
     'domains.confirm_renew' => 'Odnowić tę domenę?',
     'domains.update_nameservers' => 'Zapisz serwery DNS',
     'domains.ns_updated' => 'Serwery DNS zostały zaktualizowane.',

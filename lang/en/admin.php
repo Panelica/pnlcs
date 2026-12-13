@@ -1477,6 +1477,7 @@ return [
     'domains.confirm_transfer_retry' => 'Send this transfer to its registrar again?',
     'domains.transfer_retried' => 'Transfer of :domain started.',
     'domains.transfer_retry_failed' => 'The registrar did not start the transfer: :reason',
+    'domains.transfer_retry_no_code' => 'Nothing was sent to the registrar: :domain has no EPP code on file. Start the transfer by hand at the registrar.',
     'domains.confirm_renew' => 'Renew this domain?',
     'domains.update_nameservers' => 'Save Nameservers',
     'domains.ns_updated' => 'Nameservers updated.',

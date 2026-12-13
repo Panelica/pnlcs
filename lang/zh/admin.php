@@ -1477,6 +1477,7 @@ return [
     'domains.confirm_transfer_retry' => '要将此转移再次发送给注册商吗？',
     'domains.transfer_retried' => '域名 :domain 的转移已开始。',
     'domains.transfer_retry_failed' => '注册商未开始转移：:reason',
+    'domains.transfer_retry_no_code' => '未向注册商发送任何请求：:domain 没有已保存的 EPP 码。请在注册商处手动开始转移。',
     'domains.confirm_renew' => '确定为该域名续费吗？',
     'domains.update_nameservers' => '保存域名服务器',
     'domains.ns_updated' => '域名服务器已更新。',
