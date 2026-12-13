@@ -36,6 +36,9 @@ interface ModuleUsageInterface
     public function usageMetrics(): array;
 
     /**
+     * Whole numbers are what is kept: a fraction is rounded to the nearest
+     * one (99.6 % becomes 100).
+     *
      * @return array<string, array{used: int|float|null, limit?: int|float|null}>
      */
     public function usageSnapshot(Service $service): array;
