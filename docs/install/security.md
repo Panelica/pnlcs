@@ -65,6 +65,10 @@ server.
   only), fetched when the switch is saved and every hour after
   (`php artisan pnlcs:tor-exit-list` fetches it by hand). A download that is
   not the list keeps the previous one.
+- [ ] To flag orders from Tor rather than refuse them, set **Fraud score for an
+  order from the Tor network** in the same card (0, the default, is off). An
+  order from a Tor exit then scores at least that much, never added to the
+  other rules, so 60 or more holds it for review. It reads the same list.
 
 ## What PNLCS does on its own
 

@@ -10,19 +10,23 @@ use Illuminate\Support\Facades\Storage;
 
 /**
  * The addresses Tor traffic leaves the network from, to refuse sign-ups and
- * the other forms that mail somebody (TorExitBlock, off by default).
+ * the other forms that mail somebody (TorExitBlock, off by default) and to
+ * score an order placed from one (FraudTorExitScore, 0 by default, which is off).
  *
  * A site never sees who is behind Tor, only the exit relay; bots use it to
  * open accounts with a stranger's address from a fresh IP each time. The Tor
  * Project publishes the exits it has seen traffic leave from (not the ones the
  * relays merely announce), a plain list of IPv4 addresses that changes during
- * the day. It is fetched every hour while the switch is on and kept in a file,
+ * the day. It is fetched every hour while either is on and kept in a file,
  * so clearing the cache does not empty it. A download that does not look like
  * the list (an error page, a cut-off file) keeps the previous one.
  */
 class TorExitList
 {
     public const SETTING = 'TorExitBlock';
+
+    /** The fraud score, 0 to 100, an order placed from a Tor exit gets; 0 is off. */
+    public const SCORE_SETTING = 'FraudTorExitScore';
 
     public const SOURCE = 'https://check.torproject.org/torbulkexitlist';
 
@@ -37,6 +41,17 @@ class TorExitList
     public static function enabled(): bool
     {
         return Setting::get(self::SETTING, '0') === '1';
+    }
+
+    public static function score(): int
+    {
+        return max(0, min(100, (int) Setting::get(self::SCORE_SETTING, '0')));
+    }
+
+    /** Whether the block or the score reads the list, so it is kept up to date. */
+    public static function needed(): bool
+    {
+        return self::enabled() || self::score() > 0;
     }
 
     /** Whether $ip is a Tor exit. An empty or missing list lets everybody through. */

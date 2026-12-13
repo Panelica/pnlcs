@@ -3834,6 +3834,8 @@ return [
     'settings.tor_exit_block_hint' => '机器人会用他人的电子邮件地址注册账户，每次都换一个 Tor 出口节点。出口节点列表由 Tor Project 发布，开启此项后每小时下载一次。登录、浏览和付款不受影响；列表只包含 IPv4 地址。',
     'settings.tor_exit_status' => '列表：:count 个地址，下载于 :time。',
     'settings.tor_exit_status_none' => '尚未下载列表。开启此项并保存时会立即下载，之后每小时更新。',
+    'settings.tor_exit_score' => '来自 Tor 网络的订单的欺诈分',
+    'settings.tor_exit_score_hint' => '从 Tor 出口节点下的订单至少获得此分数（0 到 100），且不与其他规则的分数相加。达到 60 或以上的订单将被作为欺诈搁置以供审核；设为 0 即关闭。使用同一份列表，此值大于 0 时每小时下载一次。',
     'settings.recaptcha' => 'Google reCAPTCHA 保护',
     'settings.recaptcha_enabled' => '在公开联系表单中要求 reCAPTCHA 验证',
     'settings.recaptcha_tickets_enabled' => '已登录客户提交支持工单时要求 reCAPTCHA 验证',

@@ -3834,6 +3834,8 @@ return [
     'settings.tor_exit_block_hint' => 'Bots open accounts with a stranger\'s email address from a new Tor exit each time. The list of exits comes from the Tor Project and is downloaded every hour while this is on. Signing in, browsing and paying stay open; the list holds IPv4 addresses only.',
     'settings.tor_exit_status' => 'List: :count addresses, downloaded :time.',
     'settings.tor_exit_status_none' => 'No list downloaded yet. It is fetched when you save with this switched on, then every hour.',
+    'settings.tor_exit_score' => 'Fraud score for an order from the Tor network',
+    'settings.tor_exit_score_hint' => 'An order placed from a Tor exit gets at least this score, 0 to 100, never added to the other rules\' points. 60 or higher holds the order as fraud for review; 0 turns it off. It reads the same list, downloaded every hour while this is above 0.',
     'settings.recaptcha' => 'Google reCAPTCHA protection',
     'settings.recaptcha_enabled' => 'Require reCAPTCHA on the public contact form',
     'settings.recaptcha_tickets_enabled' => 'Require reCAPTCHA when a signed-in customer opens a support ticket',

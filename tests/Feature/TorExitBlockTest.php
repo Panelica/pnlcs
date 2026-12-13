@@ -157,3 +157,25 @@ test('the list is fetched every hour while the switch is on, and not while off',
 
     expect($event->filtersPass(app()))->toBeTrue();
 });
+
+test('the list is fetched every hour while only the order score is on', function () {
+    $event = collect(app(Schedule::class)->events())
+        ->first(fn ($e) => str_contains((string) $e->command, 'pnlcs:tor-exit-list'));
+
+    Setting::set(TorExitList::SCORE_SETTING, '40', 'general');
+
+    expect(TorExitList::enabled())->toBeFalse()
+        ->and($event->filtersPass(app()))->toBeTrue();
+});
+
+test('saving an order score fetches the list at once, and a score past 100 is refused', function () {
+    Http::fake([TorExitList::SOURCE => Http::response(torListBody())]);
+    $admin = Admin::factory()->create(['role_id' => AdminRole::factory()->create(['name' => 'R'.uniqid(), 'permissions' => ['manage_settings']])->id]);
+
+    $this->actingAs($admin, 'admin')->post(route('admin.settings.general.update'), [TorExitList::SCORE_SETTING => '101'])
+        ->assertSessionHasErrors(TorExitList::SCORE_SETTING);
+    $this->actingAs($admin, 'admin')->post(route('admin.settings.general.update'), [TorExitList::SCORE_SETTING => '70']);
+
+    expect(TorExitList::score())->toBe(70)
+        ->and(app(TorExitList::class)->contains(TOR_EXIT))->toBeTrue();
+});

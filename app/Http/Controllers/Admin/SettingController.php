@@ -129,8 +129,9 @@ class SettingController extends Controller
         'DomainSearchLog', 'DomainRenewalReminders',
         'RecaptchaEnabled', 'RecaptchaTicketsEnabled', 'RecaptchaSignupEnabled', 'RecaptchaLoginEnabled', 'RecaptchaPasswordEnabled', 'RecaptchaSiteKey', 'RecaptchaSecretKey',
         'EmailVerificationRequired',
-        // Refuse sign-ups and the forms that mail somebody from Tor exits (App\Services\TorExitList).
-        'TorExitBlock',
+        // Refuse sign-ups and the forms that mail somebody from Tor exits, and
+        // score an order placed from one (App\Services\TorExitList).
+        'TorExitBlock', 'FraudTorExitScore',
         // Seller identity beyond the basics: what a contract, an official
         // invoice and the contact page name. Optional everywhere, required by
         // law in some places.
@@ -195,6 +196,7 @@ class SettingController extends Controller
             'RenewalNoticeDay' => 'sometimes|nullable|integer|between:0,28',
             'AutoSuspensionDays' => 'sometimes|nullable|integer|min:0',
             'AutoTerminationDays' => 'sometimes|nullable|integer|min:1',
+            'FraudTorExitScore' => 'sometimes|nullable|integer|between:0,100',
             'LateFeeType' => 'sometimes|nullable|in:none,flat,percent',
             'LateFeeAmount' => 'sometimes|nullable|numeric|min:0',
             'LateFeeMinDays' => 'sometimes|nullable|integer|min:0',
@@ -320,7 +322,7 @@ class SettingController extends Controller
         // Switched on with no list yet: fetch it now rather than at the next
         // hourly run, so the switch works from the moment it is saved.
         $torExits = app(\App\Services\TorExitList::class);
-        if (\App\Services\TorExitList::enabled() && $torExits->stale()) {
+        if (\App\Services\TorExitList::needed() && $torExits->stale()) {
             $torExits->refresh();
         }
 

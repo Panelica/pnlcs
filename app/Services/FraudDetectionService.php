@@ -80,6 +80,14 @@ class FraudDetectionService
             }
         }
 
+        // Rule 6: IP is a Tor exit (FraudTorExitScore, off at 0). A score of
+        // its own under the worst-signal rule below, never added to the others.
+        $torScore = TorExitList::score();
+        if ($torScore > 0 && $order->ip_address && app(TorExitList::class)->contains($order->ip_address)) {
+            $score = max($score, $torScore);
+            $reasons[] = 'Order IP is a Tor exit node';
+        }
+
         // External screening, when the operator has configured it. Both
         // services are advisory the same way the local rules are: an outage or
         // a missing key never blocks an order, it just leaves the local score

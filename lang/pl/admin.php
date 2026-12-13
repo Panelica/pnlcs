@@ -3834,6 +3834,8 @@ return [
     'settings.tor_exit_block_hint' => 'Boty zakładają konta na cudzy adres e-mail, za każdym razem z innego węzła wyjściowego Tor. Lista węzłów wyjściowych pochodzi od Tor Project i jest pobierana co godzinę, gdy ta opcja jest włączona. Logowanie, przeglądanie i płatności pozostają dostępne; lista zawiera tylko adresy IPv4.',
     'settings.tor_exit_status' => 'Lista: :count adresów, pobrana :time.',
     'settings.tor_exit_status_none' => 'Lista nie została jeszcze pobrana. Zostanie pobrana po zapisaniu z włączoną opcją, a potem co godzinę.',
+    'settings.tor_exit_score' => 'Wynik oszustwa dla zamówienia z sieci Tor',
+    'settings.tor_exit_score_hint' => 'Zamówienie złożone z węzła wyjściowego Tor otrzymuje co najmniej ten wynik (0–100), nigdy nie dodawany do punktów innych reguł. Przy 60 lub więcej zamówienie jest wstrzymywane jako oszustwo do przeglądu; 0 wyłącza tę opcję. Używana jest ta sama lista, pobierana co godzinę, gdy wartość jest większa od 0.',
     'settings.recaptcha' => 'Ochrona Google reCAPTCHA',
     'settings.recaptcha_enabled' => 'Wymagaj reCAPTCHA w publicznym formularzu kontaktowym',
     'settings.recaptcha_tickets_enabled' => 'Wymagaj reCAPTCHA, gdy zalogowany klient otwiera zgłoszenie',
