@@ -10,6 +10,7 @@ use App\Mail\PaymentReminderMail;
 use App\Models\Client;
 use App\Models\Invoice;
 use App\Models\Service;
+use App\Services\InvoiceMergeService;
 use App\Services\InvoiceService;
 use App\Services\PaymentService;
 use App\Services\ProvisioningService;
@@ -126,8 +127,21 @@ class BulkActionController extends Controller
         $validated = $request->validate([
             'invoice_ids' => 'required|array|min:1',
             'invoice_ids.*' => 'exists:invoices,id',
-            'action' => 'required|in:paid,cancel,send,remind,publish,delete_draft',
+            'action' => 'required|in:paid,cancel,send,remind,publish,delete_draft,merge',
         ]);
+
+        // Merging is one act on the selection, not one per invoice: all of
+        // them, or none and the reason.
+        if ($validated['action'] === 'merge') {
+            $result = app(InvoiceMergeService::class)->merge($validated['invoice_ids'], auth('admin')->user()?->username);
+
+            return $result['invoice'] === null
+                ? back()->with('error', $result['message'])
+                : redirect()->route('admin.invoices.show', $result['invoice'])->with('success', __('admin.invoices.merged', [
+                    'count' => $result['merged'],
+                    'num' => $result['invoice']->invoice_num ?: $result['invoice']->id,
+                ]));
+        }
 
         // Drafts are issued in the order they were prepared, so the numbers
         // run with the customers as they were listed.

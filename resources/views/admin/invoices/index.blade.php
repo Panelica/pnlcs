@@ -60,6 +60,7 @@
             <button type="submit" class="btn btn-danger btn-sm" data-action="cancel">{{ __('common.actions.cancel') }}</button>
             <button type="submit" class="btn btn-default btn-sm" data-action="send">{{ __('admin.invoices.send') }}</button>
             <button type="submit" class="btn btn-warning btn-sm" data-action="remind">{{ __('admin.invoices.remind') }}</button>
+            <button type="submit" class="btn btn-default btn-sm" data-action="merge" data-confirm="{{ __('admin.invoices.confirm_merge') }}">{{ __('admin.invoices.merge') }}</button>
             @if(request('status') === 'draft')
             <button type="submit" class="btn btn-primary btn-sm" data-action="publish" data-confirm="{{ __('admin.invoices.confirm_publish_selected') }}">{{ __('admin.invoices.publish') }}</button>
             <button type="submit" class="btn btn-danger btn-sm" data-action="delete_draft" data-confirm="{{ __('admin.invoices.confirm_delete_draft') }}">{{ __('admin.invoices.delete_draft') }}</button>
