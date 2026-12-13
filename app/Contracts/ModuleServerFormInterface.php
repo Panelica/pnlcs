@@ -3,6 +3,10 @@
 namespace App\Contracts;
 
 /**
+ * @deprecated since 1.37: declare a ServerFormProfile on ModuleManifestInterface
+ *             instead. This interface stays as an adapter in 1.x and is removed
+ *             in 2.0.
+ *
  * Optional hints for the standard server form.
  *
  * A module declares which standard fields its server type uses. The platform
