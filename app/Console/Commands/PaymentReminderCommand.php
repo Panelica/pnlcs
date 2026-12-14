@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Enums\InvoiceStatus;
 use App\Mail\PaymentReminderMail;
 use App\Models\Invoice;
+use App\Models\Setting;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
@@ -49,8 +50,21 @@ class PaymentReminderCommand extends Command
         $sent = 0;
         $today = now()->startOfDay();
 
+        // The first reminder stage is configurable: 7, 3 or 1 day before the
+        // due date, or only after it. Invalid/stale values fall back to the
+        // historical seven-day notice.
+        $firstDays = Setting::get('PaymentReminderFirstDays', 7);
+        $firstDays = is_numeric($firstDays) ? (int) $firstDays : 7;
+        $firstDays = in_array($firstDays, [7, 3, 1, 0], true) ? $firstDays : 7;
+
         foreach ($invoices as $invoice) {
-            $stage = $this->stageFor($invoice, $today);
+            // The invoice was just issued (and its "invoice created" email went
+            // out). A reminder on the same day is noise, not a reminder.
+            if ($invoice->created_at !== null && $invoice->created_at->copy()->startOfDay()->gte($today)) {
+                continue;
+            }
+
+            $stage = $this->stageFor($invoice, $today, $firstDays);
 
             if (! $stage || $stage['key'] === $invoice->reminder_stage) {
                 continue;
@@ -81,7 +95,7 @@ class PaymentReminderCommand extends Command
      *
      * @return array{key: string, days: int, before: bool}|null
      */
-    private function stageFor(Invoice $invoice, Carbon $today): ?array
+    private function stageFor(Invoice $invoice, Carbon $today, int $firstDays): ?array
     {
         $due = Carbon::parse($invoice->due_date)->startOfDay();
         $daysUntil = (int) $today->diffInDays($due, false);
@@ -89,6 +103,10 @@ class PaymentReminderCommand extends Command
         $reached = null;
 
         foreach (self::STAGES as $stage) {
+            if ($stage['before'] && $stage['days'] > $firstDays) {
+                continue;
+            }
+
             $hit = $stage['before']
                 ? ($daysUntil >= 0 && $daysUntil <= $stage['days'])
                 : ($daysUntil <= -$stage['days']);

@@ -3,6 +3,7 @@
 use App\Mail\PaymentReminderMail;
 use App\Models\Client;
 use App\Models\Invoice;
+use App\Models\Setting;
 use Illuminate\Support\Facades\Mail;
 
 /**
@@ -15,15 +16,72 @@ use Illuminate\Support\Facades\Mail;
  * overdue. Thirty-seven invoices on this installation are past due, most of
  * them by months, and the last thing any of them heard was silence.
  */
-function chaseInvoice(int $dueInDays, string $status = 'unpaid'): Invoice
+function chaseInvoice(int $dueInDays, string $status = 'unpaid', bool $createdToday = false): Invoice
 {
-    return Invoice::factory()->create([
+    $invoice = Invoice::factory()->create([
         'client_id' => Client::factory()->create()->id,
         'status' => $status,
         'total' => 75,
         'due_date' => now()->addDays($dueInDays)->toDateString(),
     ]);
+
+    // The command deliberately leaves an invoice alone on the day it was
+    // issued. These fixtures represent documents the customer already had
+    // time to receive; the same-day test opts into the opposite.
+    if (! $createdToday) {
+        $invoice->forceFill(['created_at' => now()->subDay()])->saveQuietly();
+    }
+
+    return $invoice;
 }
+
+test('an invoice is not reminded on the day it is issued', function () {
+    Mail::fake();
+    $invoice = chaseInvoice(7, 'unpaid', true);
+
+    $this->artisan('pnlcs:payment-reminders')->assertSuccessful();
+
+    Mail::assertNothingQueued();
+    expect($invoice->fresh()->reminder_stage)->toBeNull();
+});
+
+test('the first reminder stage follows the setting', function () {
+    Mail::fake();
+    Setting::set('PaymentReminderFirstDays', '3');
+
+    $invoice = chaseInvoice(7);
+
+    // Seven days before due is outside the configured three-day window.
+    $this->artisan('pnlcs:payment-reminders')->assertSuccessful();
+    Mail::assertNothingQueued();
+
+    $this->travel(4)->days();
+    $this->artisan('pnlcs:payment-reminders')->assertSuccessful();
+
+    Mail::assertQueued(PaymentReminderMail::class, 1);
+    expect($invoice->fresh()->reminder_stage)->toBe('due3');
+});
+
+test('reminders can be configured to start only after the due date', function () {
+    Mail::fake();
+    Setting::set('PaymentReminderFirstDays', '0');
+
+    $invoice = chaseInvoice(7);
+
+    $this->artisan('pnlcs:payment-reminders')->assertSuccessful();
+    Mail::assertNothingQueued();
+
+    // On the due date itself no early stage is active and it is not late yet.
+    $this->travel(7)->days();
+    $this->artisan('pnlcs:payment-reminders')->assertSuccessful();
+    Mail::assertNothingQueued();
+
+    $this->travel(1)->day();
+    $this->artisan('pnlcs:payment-reminders')->assertSuccessful();
+
+    Mail::assertQueued(PaymentReminderMail::class, 1);
+    expect($invoice->fresh()->reminder_stage)->toBe('late1');
+});
 
 test('an invoice coming due is chased once, not every day', function () {
     Mail::fake();

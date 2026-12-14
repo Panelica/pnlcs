@@ -643,6 +643,22 @@
                 <label class="form-label">{{ __('admin.settings.invoice_due_days') }}</label>
                 <input type="number" name="InvoiceDueDays" value="{{ $settings['InvoiceDueDays'] ?? '14' }}" class="form-control" min="0">
             </div>
+            <div class="form-group" style="margin-top:10px;max-width:50%;">
+                <label class="form-label" for="payment-reminder-first-days">{{ __('admin.settings.payment_reminder_first_days') }}</label>
+                @php
+                    $reminderFirstDays = $settings['PaymentReminderFirstDays'] ?? 7;
+                    $reminderFirstDays = is_numeric($reminderFirstDays) ? (int) $reminderFirstDays : 7;
+                    $reminderFirstDays = in_array($reminderFirstDays, [7, 3, 1, 0], true) ? $reminderFirstDays : 7;
+                @endphp
+                <select id="payment-reminder-first-days" name="PaymentReminderFirstDays" class="form-control">
+                    @foreach([7, 3, 1, 0] as $reminderDays)
+                    <option value="{{ $reminderDays }}" @selected($reminderFirstDays === $reminderDays)>
+                        {{ __($reminderDays === 0 ? 'admin.settings.payment_reminder_after_due' : 'admin.settings.payment_reminder_'.$reminderDays) }}
+                    </option>
+                    @endforeach
+                </select>
+                <div style="font-size:12px;color:#777;margin-top:4px;">{{ __('admin.settings.payment_reminder_first_days_hint') }}</div>
+            </div>
             <label style="font-size:13px;display:flex;align-items:center;gap:6px;cursor:pointer;margin-top:6px;">
                 <input type="hidden" name="InvoiceDueEndOfMonth" value="0"><input type="checkbox" name="InvoiceDueEndOfMonth" value="1" {{ !empty($settings['InvoiceDueEndOfMonth']) ? 'checked' : '' }}>
                 {{ __('admin.settings.invoice_due_end_of_month') }}

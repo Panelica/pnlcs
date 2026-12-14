@@ -91,7 +91,7 @@ class SettingController extends Controller
         'Country', 'DateFormat', 'DefaultLanguage', 'DefaultPaymentMethod', 'Domain', 'CompanyWebsite',
         'DefaultNameserver1', 'DefaultNameserver2', 'DefaultNameserver3', 'DefaultNameserver4', 'DefaultNameserver5',
         'Email', 'EmailFromName', 'MailCopyTo',
-        'InvoiceNumberFormat', 'InvoiceNumberYearlyReset', 'InvoiceDueDays', 'InvoiceDueEndOfMonth', 'InvoiceDaysBeforeDue', 'ConsolidatedBillingDay', 'ConsolidatedBillingMonths', 'RenewalNoticeDay', 'InvoiceRenewalsSeparately', 'InvoiceGenerateAsDraft', 'InvoiceLinePeriodDisplay',
+        'InvoiceNumberFormat', 'InvoiceNumberYearlyReset', 'InvoiceDueDays', 'InvoiceDueEndOfMonth', 'InvoiceDaysBeforeDue', 'PaymentReminderFirstDays', 'ConsolidatedBillingDay', 'ConsolidatedBillingMonths', 'RenewalNoticeDay', 'InvoiceRenewalsSeparately', 'InvoiceGenerateAsDraft', 'InvoiceLinePeriodDisplay',
         // The invoice document template: the built-in view or an uploaded one.
         // The tax page's two switches (#305).
         'TaxEnabled', 'TaxInclusivePrices', 'TaxRatesAutoUpdate',
@@ -185,6 +185,7 @@ class SettingController extends Controller
             'SMTPPort' => 'sometimes|nullable|integer|between:1,65535',
             'SMTPSecurity' => 'sometimes|nullable|in:tls,ssl,none',
             'InvoiceDueDays' => 'sometimes|nullable|integer|min:0',
+            'PaymentReminderFirstDays' => 'sometimes|nullable|integer|in:7,3,1,0',
             'DomainRenewalReminders' => 'sometimes|nullable|in:0,1',
             'PaymentReferenceSource' => 'sometimes|nullable|in:id,number',
             'InvoiceDueEndOfMonth' => 'sometimes|nullable|in:0,1',
