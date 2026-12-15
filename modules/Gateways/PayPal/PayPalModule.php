@@ -708,9 +708,108 @@ HTML;
         return [$currency, $this->amountValue($value, $currency)];
     }
 
+    /**
+     * A refund of a capture was made at PayPal.
+     *
+     * The webhook body is not signed, so it is only a pointer: the refund, the
+     * capture it came out of and both amounts are read from PayPal. A refund
+     * is reported as the share of the capture that went back, which is the
+     * same in any currency the capture was taken in.
+     */
+    private function webhookCaptureRefunded(array $resource): array
+    {
+        $refundId = (string) ($resource["id"] ?? "");
+        $token    = $refundId !== "" ? $this->getAccessToken() : null;
+        if ($refundId === "" || !$token) {
+            return ["success" => false, "message" => "Refund cannot be verified with PayPal."];
+        }
+
+        $refund = Http::withToken($token)->get($this->getBaseUrl() . "/v2/payments/refunds/" . urlencode($refundId));
+        if (!$refund->successful()) {
+            return ["success" => false, "retry_delivery" => true, "message" => "PayPal did not confirm refund {$refundId}."];
+        }
+
+        if (!in_array($refund->json("status"), ["COMPLETED", "PENDING"], true)) {
+            return ["success" => true, "message" => "Refund is " . $refund->json("status")];
+        }
+
+        $captureId = "";
+        foreach ((array) $refund->json("links", []) as $link) {
+            if (($link["rel"] ?? "") === "up" && !empty($link["href"])) {
+                $captureId = basename((string) parse_url($link["href"], PHP_URL_PATH));
+            }
+        }
+
+        $capture = $captureId !== ""
+            ? Http::withToken($token)->get($this->getBaseUrl() . "/v2/payments/captures/" . urlencode($captureId))
+            : null;
+        $taken = $capture && $capture->successful() ? (float) $capture->json("amount.value", 0) : 0.0;
+        if ($taken <= 0) {
+            return ["success" => false, "retry_delivery" => true, "message" => "The capture behind refund {$refundId} could not be read."];
+        }
+
+        Log::info("PayPal webhook: PAYMENT.CAPTURE.REFUNDED verified", ["refund_id" => $refundId, "capture_id" => $captureId]);
+
+        return [
+            "success"          => true,
+            "gateway"          => "paypal",
+            "external_refunds" => [[
+                "payment_transaction_id" => $captureId,
+                "refund_id"              => $refundId,
+                "fraction"               => min(1.0, (float) $refund->json("amount.value", 0) / $taken),
+                "reason"                 => "Refunded at PayPal",
+            ]],
+        ];
+    }
+
+    /**
+     * A capture was reversed or a dispute opened. Money may be leaving, so
+     * staff are told; nothing is booked, because the outcome is not known and
+     * the body is unsigned, so PayPal is asked whether the thing exists before
+     * anyone is bothered.
+     */
+    private function webhookMoneyAtRisk(string $eventType, array $resource): array
+    {
+        $id    = (string) ($resource["id"] ?? "");
+        $token = $id !== "" ? $this->getAccessToken() : null;
+        if (!$token) {
+            return ["success" => false, "message" => "Event cannot be verified with PayPal."];
+        }
+
+        $isDispute = $eventType === "CUSTOMER.DISPUTE.CREATED";
+        $path      = $isDispute ? "/v1/customer/disputes/" : "/v2/payments/captures/";
+        $found     = Http::withToken($token)->get($this->getBaseUrl() . $path . urlencode($id));
+        if (!$found->successful()) {
+            return ["success" => false, "message" => "PayPal does not know {$id}."];
+        }
+
+        $captureId = $isDispute
+            ? (string) ($found->json("disputed_transactions.0.seller_transaction_id") ?? "")
+            : $id;
+
+        return [
+            "success" => true,
+            "gateway" => "paypal",
+            "notices" => [[
+                "event_type"             => "payment.disputed",
+                "subject"                => $isDispute ? "Payment disputed" : "Payment reversed",
+                "payment_transaction_id" => $captureId,
+                "message"                => "PayPal " . ($isDispute ? "dispute" : "reversal") . " {$id}. Check it in the PayPal dashboard.",
+            ]],
+        ];
+    }
+
     public function processWebhook(array $data): array
     {
         $eventType = $data["event_type"] ?? "";
+
+        if ($eventType === "PAYMENT.CAPTURE.REFUNDED") {
+            return $this->webhookCaptureRefunded((array) ($data["resource"] ?? []));
+        }
+
+        if (in_array($eventType, ["PAYMENT.CAPTURE.REVERSED", "CUSTOMER.DISPUTE.CREATED"], true)) {
+            return $this->webhookMoneyAtRisk($eventType, (array) ($data["resource"] ?? []));
+        }
 
         if ($eventType !== "PAYMENT.CAPTURE.COMPLETED") {
             return ["success" => true, "message" => "Event ignored: " . $eventType];

@@ -2230,6 +2230,9 @@ HTML;
             "payment_intent.payment_failed"        => $this->webhookPaymentFailed($object),
             "setup_intent.succeeded"               => $this->webhookSetupSucceeded($object),
             "payment_method.automatically_updated" => $this->webhookCardUpdated($object),
+            "charge.refunded"                      => $this->webhookChargeRefunded($object),
+            "charge.dispute.created"               => $this->webhookDisputeCreated($object),
+            "charge.dispute.closed"                => $this->webhookDisputeClosed($object),
             default                                => ["success" => true, "message" => "Event ignored: " . $eventType],
         };
 
@@ -2312,6 +2315,14 @@ HTML;
             return false;
         }
 
+        // Refunds are written by the webhook controller after this module has
+        // returned, exactly as a payment is, so the same rule applies: the
+        // event is not finished until that has happened. A redelivery is safe
+        // because a refund is recognised by its id.
+        if (!empty($result["external_refunds"])) {
+            return false;
+        }
+
         return !isset($result["invoice_id"], $result["transaction_id"]);
     }
 
@@ -2321,6 +2332,9 @@ HTML;
         "payment_intent.payment_failed",
         "setup_intent.succeeded",
         "payment_method.automatically_updated",
+        "charge.refunded",
+        "charge.dispute.created",
+        "charge.dispute.closed",
     ];
 
     /**
@@ -2373,6 +2387,161 @@ HTML;
             "invoice_id"     => $invoiceId,
             "amount"         => $amount,
             "gateway"        => "stripe",
+        ];
+    }
+
+    /**
+     * Money went back to the cardholder, from the Stripe dashboard or by any
+     * other route than this shop's own refund button.
+     *
+     * Each refund is reported as a share of the charge rather than an amount:
+     * the share is the same in whatever currency the card was charged in, and
+     * the books are kept in the shop's. The webhook controller records them;
+     * a refund this shop issued itself is recognised by its id and changes
+     * nothing.
+     */
+    private function webhookChargeRefunded(array $charge): array
+    {
+        $paymentId    = $charge["payment_intent"] ?? null;
+        $chargeAmount = (int) ($charge["amount"] ?? 0);
+        if (!$paymentId || $chargeAmount <= 0) {
+            return ["success" => true, "message" => "Refund names no payment that can be matched."];
+        }
+
+        // Newer API versions leave the list of refunds off the charge.
+        $refunds = $charge["refunds"]["data"] ?? null;
+        if (!is_array($refunds)) {
+            $refunds = $this->fetchChargeRefunds((string) ($charge["id"] ?? ""));
+            if ($refunds === null) {
+                return [
+                    "success"        => false,
+                    "retry_delivery" => true,
+                    "message"        => "The refunds on this charge could not be read from Stripe.",
+                ];
+            }
+        }
+
+        $recorded = [];
+        foreach ($refunds as $refund) {
+            if (!in_array($refund["status"] ?? "", ["succeeded", "pending"], true) || empty($refund["id"])) {
+                continue;
+            }
+            $recorded[] = [
+                "payment_transaction_id" => (string) $paymentId,
+                "refund_id"              => (string) $refund["id"],
+                "fraction"               => min(1.0, max(0, (int) ($refund["amount"] ?? 0)) / $chargeAmount),
+                "reason"                 => "Refunded at Stripe",
+            ];
+        }
+
+        Log::info("Stripe webhook: charge.refunded", ["payment_intent" => $paymentId, "refunds" => count($recorded)]);
+
+        return ["success" => true, "gateway" => "stripe", "external_refunds" => $recorded];
+    }
+
+    /** @return array<int, array<string, mixed>>|null  null when Stripe could not be asked */
+    private function fetchChargeRefunds(string $chargeId): ?array
+    {
+        $secretKey = $this->getSetting("secret_key");
+        if ($chargeId === "" || !$secretKey) {
+            return null;
+        }
+
+        $response = Http::withToken($secretKey)->get("https://api.stripe.com/v1/refunds", [
+            "charge" => $chargeId,
+            "limit"  => 100,
+        ]);
+
+        return $response->successful() ? (array) $response->json("data", []) : null;
+    }
+
+    /**
+     * A customer has disputed a payment. Nothing is booked yet: the dispute
+     * can still be won, and the money is only gone when it is lost. Somebody
+     * has to answer it in the dashboard before its deadline, so they are told.
+     */
+    private function webhookDisputeCreated(array $dispute): array
+    {
+        Log::warning("Stripe webhook: charge.dispute.created", [
+            "dispute" => $dispute["id"] ?? null,
+            "reason"  => $dispute["reason"] ?? null,
+        ]);
+
+        return [
+            "success" => true,
+            "gateway" => "stripe",
+            "notices" => [[
+                "event_type"             => "payment.disputed",
+                "subject"                => "Payment disputed",
+                "payment_transaction_id" => (string) ($dispute["payment_intent"] ?? ""),
+                "message"                => "Stripe dispute " . ($dispute["id"] ?? "-")
+                    . " (reason: " . ($dispute["reason"] ?? "unknown") . ", "
+                    . strtoupper((string) ($dispute["currency"] ?? "")) . " "
+                    . $this->majorUnits((int) ($dispute["amount"] ?? 0), (string) ($dispute["currency"] ?? "")) . "). "
+                    . "Respond in the Stripe dashboard before the deadline.",
+            ]],
+        ];
+    }
+
+    /**
+     * A dispute was decided. Lost means the money has been taken back by the
+     * bank, which the books record as a refund; won only needs telling.
+     */
+    private function webhookDisputeClosed(array $dispute): array
+    {
+        $status = (string) ($dispute["status"] ?? "");
+        $id     = (string) ($dispute["id"] ?? "");
+
+        if ($status === "won") {
+            return [
+                "success" => true,
+                "gateway" => "stripe",
+                "notices" => [[
+                    "event_type"             => "payment.disputed",
+                    "subject"                => "Dispute won",
+                    "payment_transaction_id" => (string) ($dispute["payment_intent"] ?? ""),
+                    "message"                => "Stripe dispute {$id} was decided in your favour. Nothing was changed on the invoice.",
+                ]],
+            ];
+        }
+
+        if ($status !== "lost" || $id === "") {
+            return ["success" => true, "message" => "Dispute closed as: " . $status];
+        }
+
+        $secretKey = $this->getSetting("secret_key");
+        $chargeId  = (string) ($dispute["charge"] ?? "");
+        $charge    = ($secretKey && $chargeId !== "")
+            ? Http::withToken($secretKey)->get("https://api.stripe.com/v1/charges/" . urlencode($chargeId))
+            : null;
+
+        if (!$charge || !$charge->successful() || (int) $charge->json("amount", 0) <= 0) {
+            return [
+                "success"        => false,
+                "retry_delivery" => true,
+                "message"        => "The charge behind this dispute could not be read from Stripe.",
+            ];
+        }
+
+        $paymentId = (string) ($charge->json("payment_intent") ?? $dispute["payment_intent"] ?? "");
+
+        Log::warning("Stripe webhook: charge.dispute.closed (lost)", ["dispute" => $id, "payment_intent" => $paymentId]);
+
+        return [
+            "success"          => true,
+            "gateway"          => "stripe",
+            "external_refunds" => [[
+                "payment_transaction_id" => $paymentId,
+                "refund_id"              => $id,
+                "fraction"               => min(1.0, max(0, (int) ($dispute["amount"] ?? 0)) / (int) $charge->json("amount")),
+                "reason"                 => "Dispute lost at Stripe",
+            ]],
+            "notices" => [[
+                "event_type"             => "payment.disputed",
+                "subject"                => "Dispute lost",
+                "payment_transaction_id" => $paymentId,
+                "message"                => "Stripe dispute {$id} was lost. The amount was recorded as refunded on the invoice.",
+            ]],
         ];
     }
 

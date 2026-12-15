@@ -211,8 +211,17 @@ HTML;
         $payment = $response->json();
         $status = $payment['status'] ?? '';
 
+        // Mollie calls this same address when a refund or chargeback happens,
+        // and the payment keeps saying "paid" while it does. Only a payment
+        // that says it has had money returned is asked about it, so every
+        // ordinary webhook costs the same single request as before.
+        $returned = $this->returnedMoney($payment, $apiKey);
+        if ($returned === null) {
+            return ['success' => false, 'retry_delivery' => true, 'message' => 'Refunds on this payment could not be read from Mollie.'];
+        }
+
         if ($status !== 'paid') {
-            return ['success' => true, 'message' => "Payment status: {$status}"];
+            return ['success' => true, 'message' => "Payment status: {$status}"] + ($returned ? ['external_refunds' => $returned, 'gateway' => 'mollie'] : []);
         }
 
         $invoiceId = $payment['metadata']['invoice_id'] ?? null;
@@ -232,7 +241,56 @@ HTML;
             'invoice_id' => $invoiceId,
             'amount' => $amountValue,
             'gateway' => 'mollie',
-        ];
+        ] + ($returned ? ['external_refunds' => $returned] : []);
+    }
+
+    /**
+     * The refunds and chargebacks on a payment, each as the share of the
+     * payment that went back, for the books to catch up with (a refund this
+     * shop issued itself is recognised by its id there). Empty when nothing
+     * has been returned; null when Mollie could not be asked.
+     *
+     * @return array<int, array<string, mixed>>|null
+     */
+    private function returnedMoney(array $payment, string $apiKey): ?array
+    {
+        $taken = (float) ($payment['amount']['value'] ?? 0);
+        $hasRefunds = (float) ($payment['amountRefunded']['value'] ?? 0) > 0;
+        $hasChargebacks = (float) ($payment['amountChargedBack']['value'] ?? 0) > 0;
+        if ($taken <= 0 || (! $hasRefunds && ! $hasChargebacks)) {
+            return [];
+        }
+
+        $id = rawurlencode((string) ($payment['id'] ?? ''));
+        $out = [];
+
+        foreach ([['refunds', $hasRefunds, ['queued', 'pending', 'processing', 'refunded'], 'Refunded at Mollie'],
+                  ['chargebacks', $hasChargebacks, null, 'Chargeback at Mollie']] as [$kind, $wanted, $statuses, $reason]) {
+            if (! $wanted) {
+                continue;
+            }
+
+            $list = Http::withToken($apiKey)->get("{$this->apiUrl}/payments/{$id}/{$kind}");
+            if (! $list->successful()) {
+                return null;
+            }
+
+            foreach ((array) $list->json("_embedded.{$kind}", []) as $item) {
+                // A chargeback Mollie reversed gave the money back.
+                if (empty($item['id']) || ! empty($item['reversedAt'])
+                    || ($statuses !== null && ! in_array($item['status'] ?? '', $statuses, true))) {
+                    continue;
+                }
+                $out[] = [
+                    'payment_transaction_id' => (string) $payment['id'],
+                    'refund_id' => (string) $item['id'],
+                    'fraction' => min(1.0, (float) ($item['amount']['value'] ?? 0) / $taken),
+                    'reason' => $reason,
+                ];
+            }
+        }
+
+        return $out;
     }
 
     /**

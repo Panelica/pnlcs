@@ -358,7 +358,66 @@ class GatewayWebhookController extends Controller
             }
         }
 
+        $this->applyGatewayEffects($gateway, $result);
+
         return response("ok", 200);
+    }
+
+    /**
+     * Act on what a gateway module reported besides a payment.
+     *
+     * 'external_refunds': money that went back at the gateway (a refund made in
+     * its dashboard, a lost dispute). Each is booked once, by its refund id.
+     * 'notices': something staff have to look at, such as a dispute opened.
+     *
+     * Nothing here may fail the delivery for a reason that is not the
+     * gateway's: a refund that cannot be booked is logged and the gateway is
+     * answered, but an exception from the books is left to surface so the
+     * delivery is repeated.
+     */
+    private function applyGatewayEffects(string $gateway, array $result): void
+    {
+        foreach ((array) ($result["external_refunds"] ?? []) as $refund) {
+            $this->payments->recordExternalRefund(
+                $gateway,
+                (string) ($refund["payment_transaction_id"] ?? ""),
+                (string) ($refund["refund_id"] ?? ""),
+                (float) ($refund["fraction"] ?? 0),
+                ["reason" => $refund["reason"] ?? null],
+            );
+        }
+
+        foreach ((array) ($result["notices"] ?? []) as $notice) {
+            $this->notifyGatewayNotice($gateway, $notice);
+        }
+    }
+
+    private function notifyGatewayNotice(string $gateway, array $notice): void
+    {
+        try {
+            $transaction = ! empty($notice["payment_transaction_id"])
+                ? \App\Models\Transaction::where("gateway", $gateway)
+                    ->where("transaction_id", $notice["payment_transaction_id"])
+                    ->whereNotNull("invoice_id")
+                    ->latest("id")
+                    ->first()
+                : null;
+            $invoice = $transaction?->invoice;
+            $eventType = (string) ($notice["event_type"] ?? "payment.disputed");
+
+            app(\App\Services\NotificationService::class)->dispatch($eventType, [
+                "event_type" => $eventType,
+                "subject"    => $notice["subject"] ?? "Payment event",
+                "message"    => "Invoice: ".($invoice ? ($invoice->invoice_num ?: $invoice->id) : "unknown")."\n"
+                    ."Gateway: ".$gateway."\n"
+                    .($notice["message"] ?? ""),
+                "invoice_id" => $invoice?->id,
+                "client_id"  => $invoice?->client_id,
+                "gateway"    => $gateway,
+            ]);
+        } catch (\Throwable $e) {
+            Log::error("Gateway notice could not be sent: ".$e->getMessage());
+        }
     }
 
     /**
@@ -474,6 +533,10 @@ class GatewayWebhookController extends Controller
             }
         }
 
+        if ($result['success'] ?? false) {
+            $this->applyGatewayEffects($gateway, $result);
+        }
+
         return response((string) ($result['response'] ?? 'OK'), (int) ($result['http_status'] ?? 200));
     }
 
@@ -493,21 +556,16 @@ class GatewayWebhookController extends Controller
 
     // ========== Mollie ==========
 
+    /**
+     * Mollie webhook endpoint (POST /gateway/mollie/webhook).
+     *
+     * Mollie does not sign its calls; the module asks Mollie for the payment
+     * named in the body and believes only that answer.
+     */
     public function mollie(Request $request)
     {
-        $data = $request->all();
-        $module = app(\App\Services\Module\ModuleRegistry::class)->getGatewayModule("mollie");
-        if (!$module) return response("Mollie not configured", 500);
-        $result = $module->processWebhook($data);
-        if (($result["success"] ?? false) && !empty($result["invoice_id"])) {
-            $invoice = \App\Models\Invoice::find($result["invoice_id"]);
-            if ($invoice) {
-                $this->recordTransaction($invoice, "mollie", $result["transaction_id"] ?? "", (float)($result["amount"] ?? 0));
-            }
-        }
-        return response("OK", 200);
+        return $this->handle("mollie", $request, "");
     }
-
     public function mollieCapture(Request $request, \App\Models\Invoice $invoice)
     {
         $this->authoriseInvoice($invoice);
@@ -528,23 +586,13 @@ class GatewayWebhookController extends Controller
 
     // ========== Razorpay ==========
 
+    /**
+     * Razorpay webhook endpoint (POST /gateway/razorpay/webhook).
+     */
     public function razorpay(Request $request)
     {
-        $data = $request->all();
-        $data["_raw_payload"] = $request->getContent();
-        $data["_signature_header"] = $request->header("X-Razorpay-Signature", "");
-        $module = app(\App\Services\Module\ModuleRegistry::class)->getGatewayModule("razorpay");
-        if (!$module) return response("Not configured", 500);
-        $result = $module->processWebhook($data);
-        if (($result["success"] ?? false) && !empty($result["invoice_id"])) {
-            $invoice = \App\Models\Invoice::find($result["invoice_id"]);
-            if ($invoice) {
-                $this->recordTransaction($invoice, "razorpay", $result["transaction_id"] ?? "", (float)($result["amount"] ?? 0));
-            }
-        }
-        return response("OK", 200);
+        return $this->handle("razorpay", $request, (string) $request->header("X-Razorpay-Signature", ""));
     }
-
     // ========== Tpay ==========
 
     public function tpay(Request $request)
