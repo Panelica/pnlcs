@@ -191,7 +191,7 @@ class SettingController extends Controller
             'InvoiceLinePeriodDisplay' => 'sometimes|nullable|in:cycle,period,cycle_and_period',
             'InvoiceGenerateAsDraft' => 'sometimes|nullable|in:0,1',
             'ConsolidatedBillingDay' => 'sometimes|nullable|integer|between:0,28',
-            'ConsolidatedBillingMonths' => 'sometimes|nullable|integer|between:0,12',
+            'ConsolidatedBillingMonths' => 'sometimes|nullable|integer|between:0,3',
             'RenewalNoticeDay' => 'sometimes|nullable|integer|between:0,28',
             'AutoSuspensionDays' => 'sometimes|nullable|integer|min:0',
             'AutoTerminationDays' => 'sometimes|nullable|integer|min:1',
