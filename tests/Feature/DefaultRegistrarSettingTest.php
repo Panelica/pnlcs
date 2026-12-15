@@ -8,41 +8,49 @@ use App\Models\Setting;
 /*
  * default_registrar decides where a domain whose extension names no registrar
  * is registered (OrderService::registrarForTld) and looked up
- * (DomainAvailability). It could only be set in the database. The registrars
- * page now sets it, to a registrar that is switched on, or to none.
+ * (DomainAvailability). The Domains tab of the settings page sets it, to a
+ * registrar that is switched on, or to none.
  */
 
-function defaultRegistrarAdmin(array $permissions = ['manage_registrars']): Admin
+function defaultRegistrarAdmin(array $permissions = ['manage_settings']): Admin
 {
     return Admin::factory()->create(['role_id' => AdminRole::factory()->create(['name' => 'R'.uniqid(), 'permissions' => $permissions])->id]);
 }
 
-test('the registrars page sets the default registrar to one that is switched on, or to none', function () {
+test('the domains settings set the default registrar to one that is switched on, or to none', function () {
     RegistrarSettings::updateOrCreate(['registrar' => 'namecheap', 'setting' => 'visible'], ['value' => '1']);
     $admin = defaultRegistrarAdmin();
 
-    $this->actingAs($admin, 'admin')->get(route('admin.config.registrars'))->assertOk()
+    $this->actingAs($admin, 'admin')->get(route('admin.settings.general'))->assertOk()
         ->assertSee('name="default_registrar"', false)->assertSee('value="namecheap"', false);
 
-    $this->actingAs($admin, 'admin')->post(route('admin.config.registrars.default'), ['default_registrar' => 'namecheap'])
+    $this->actingAs($admin, 'admin')->post(route('admin.settings.general.update'), ['default_registrar' => 'namecheap'])
         ->assertSessionHasNoErrors();
     expect(Setting::get('default_registrar'))->toBe('namecheap');
 
-    $this->actingAs($admin, 'admin')->post(route('admin.config.registrars.default'), ['default_registrar' => '']);
-    expect(Setting::get('default_registrar'))->toBe('');
+    $this->actingAs($admin, 'admin')->post(route('admin.settings.general.update'), ['default_registrar' => ''])
+        ->assertSessionHasNoErrors();
+    expect((string) Setting::get('default_registrar'))->toBe('');
+});
+
+test('the registrars page no longer carries the selector', function () {
+    $admin = defaultRegistrarAdmin(['manage_registrars']);
+
+    $this->actingAs($admin, 'admin')->get(route('admin.config.registrars'))->assertOk()
+        ->assertDontSee('name="default_registrar"', false);
 });
 
 test('a switched-off registrar, manual, or an unknown name cannot be the default', function () {
     $admin = defaultRegistrarAdmin();
 
     foreach (['namecheap', 'manual', 'nothing-here'] as $name) {
-        $this->actingAs($admin, 'admin')->post(route('admin.config.registrars.default'), ['default_registrar' => $name])
+        $this->actingAs($admin, 'admin')->post(route('admin.settings.general.update'), ['default_registrar' => $name])
             ->assertSessionHasErrors('default_registrar');
     }
     expect(Setting::get('default_registrar'))->toBeNull();
 });
 
-test('only staff who manage registrars can set it', function () {
-    $this->actingAs(defaultRegistrarAdmin(['manage_settings']), 'admin')
-        ->post(route('admin.config.registrars.default'), ['default_registrar' => ''])->assertForbidden();
+test('only staff who manage settings can set it', function () {
+    $this->actingAs(defaultRegistrarAdmin(['manage_registrars']), 'admin')
+        ->post(route('admin.settings.general.update'), ['default_registrar' => ''])->assertForbidden();
 });

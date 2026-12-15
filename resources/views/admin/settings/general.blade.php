@@ -533,6 +533,22 @@
         </div>
     </div>
 
+    <div class="card" data-tab="domains" id="settings-default_registrar" style="margin-bottom:15px;">
+        <div class="card-header"><strong>{{ __('admin.registrars.default_registrar') }}</strong></div>
+        <div class="card-body">
+            <div class="form-group" style="margin:0;max-width:320px;">
+                <label class="form-label" for="default_registrar">{{ __('admin.registrars.default_registrar') }}</label>
+                <select id="default_registrar" name="default_registrar" class="form-control">
+                    <option value="">{{ __('admin.registrars.default_none') }}</option>
+                    @foreach(($defaultRegistrarChoices ?? []) as $value => $label)
+                    <option value="{{ $value }}" @selected(($defaultRegistrar ?? '') === $value)>{{ $label }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <p style="font-size:12px;color:#777;margin:8px 0 0;">{{ __('admin.registrars.default_hint') }}</p>
+        </div>
+    </div>
+
     {{-- What the domain search suggests next to the name searched. Empty
          keeps the built-in list. --}}
     <div class="card" data-tab="domains" id="settings-domain_suggestions" style="margin-bottom:15px;">
