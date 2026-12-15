@@ -215,6 +215,36 @@ class Client extends Model
             ->count();
     }
 
+    /**
+     * A customer with a live service is a live customer.
+     *
+     * Signing up leaves a client Inactive until something of theirs is
+     * actually running, but nothing promoted them when it was: the service
+     * read Active while its owner still read Inactive, which then fed the
+     * admin lists, the client filters and every "active clients" count.
+     *
+     * Only Inactive is promoted. Closed is an operator's decision and a new
+     * service must not quietly reopen the account.
+     *
+     * @return bool whether the status changed
+     */
+    public function activateForLiveService(?string $by = null): bool
+    {
+        if ($this->status !== ClientStatus::Inactive) {
+            return false;
+        }
+
+        $this->forceFill(['status' => ClientStatus::Active])->save();
+
+        ActivityLog::log(
+            "Client #{$this->id} set active: a service of theirs became active",
+            $by,
+            $this->id
+        );
+
+        return true;
+    }
+
     public function getFullNameAttribute(): string
     {
         return "{$this->first_name} {$this->last_name}";
