@@ -7,6 +7,7 @@
 </div>
 <form method="POST" action="{{ route('admin.settings.general.update') }}">
     @csrf
+    <input type="hidden" name="settings_tab" value="company">
     @if($errors->any())
         <div class="alert alert-danger"><ul style="margin:0;padding-left:18px;">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
     @endif
@@ -533,6 +534,22 @@
         </div>
     </div>
 
+    <div class="card" data-tab="domains" id="settings-default_registrar" style="margin-bottom:15px;">
+        <div class="card-header"><strong>{{ __('admin.registrars.default_registrar') }}</strong></div>
+        <div class="card-body">
+            <div class="form-group" style="margin:0;max-width:320px;">
+                <label class="form-label" for="default_registrar">{{ __('admin.registrars.default_registrar') }}</label>
+                <select id="default_registrar" name="default_registrar" class="form-control">
+                    <option value="">{{ __('admin.registrars.default_none') }}</option>
+                    @foreach(($defaultRegistrarChoices ?? []) as $value => $label)
+                    <option value="{{ $value }}" @selected(($defaultRegistrar ?? '') === $value)>{{ $label }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <p style="font-size:12px;color:#777;margin:8px 0 0;">{{ __('admin.registrars.default_hint') }}</p>
+        </div>
+    </div>
+
     {{-- What the domain search suggests next to the name searched. Empty
          keeps the built-in list. --}}
     <div class="card" data-tab="domains" id="settings-domain_suggestions" style="margin-bottom:15px;">
@@ -972,8 +989,8 @@
      controls sit inside the settings form above, which must not be nested.
      These empty forms are targeted through the controls' `form` attribute;
      each remove button points its `formaction` at its own file. --}}
-<form id="invoice-template-upload" method="POST" action="{{ route('admin.settings.invoice-template.upload') }}" enctype="multipart/form-data">@csrf</form>
-<form id="invoice-template-remove" method="POST" action="{{ route('admin.settings.invoice-template.remove') }}">@csrf @method('DELETE')</form>
+<form id="invoice-template-upload" method="POST" action="{{ route('admin.settings.invoice-template.upload') }}" enctype="multipart/form-data">@csrf<input type="hidden" name="settings_tab" value="invoicing"></form>
+<form id="invoice-template-remove" method="POST" action="{{ route('admin.settings.invoice-template.remove') }}">@csrf @method('DELETE')<input type="hidden" name="settings_tab" value="invoicing"></form>
 
 <script>
 (function () {
@@ -986,6 +1003,11 @@
         });
         panes.forEach(function (p) {
             p.hidden = p.getAttribute('data-tab') !== name;
+        });
+        // The save posts to a redirect without the address fragment, so carry
+        // the tab the operator is on in the forms themselves.
+        document.querySelectorAll('input[name="settings_tab"]').forEach(function (input) {
+            input.value = name;
         });
     }
 
