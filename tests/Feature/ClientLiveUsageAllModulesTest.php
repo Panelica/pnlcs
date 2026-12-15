@@ -44,7 +44,12 @@ it('draws the declared tiles for a module that declares its metrics', function (
 })->with(['hestiacp', 'cpanel', 'plesk', 'directadmin']);
 
 it('keeps the fixed tiles for a module that only answers liveUsage', function () {
-    [$user, $service] = liveUsageService('aapanel');
+    // Every shipped panel module declares its metrics now, so the module on
+    // the old path is a fixture: what a module written against 1.x still does.
+    app(App\Services\Module\ModuleRegistry::class)
+        ->registerServer('legacyusage', Tests\Fixtures\LegacyUsage\LegacyUsageModule::class);
+
+    [$user, $service] = liveUsageService('legacyusage');
 
     $this->actingAs($user)->get(route('client.services.show', $service))
         ->assertOk()
