@@ -3,63 +3,13 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Services\DomainAvailability;
+use App\Services\RdapAvailability;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
 
 class WhoisController extends Controller
 {
-    protected array $whoisServers = [
-        "com"       => "whois.verisign-grs.com",
-        "net"       => "whois.verisign-grs.com",
-        "org"       => "whois.pir.org",
-        "io"        => "whois.nic.io",
-        "dev"       => "whois.nic.google",
-        "app"       => "whois.nic.google",
-        "me"        => "whois.nic.me",
-        "co"        => "whois.nic.co",
-        "info"      => "whois.afilias.net",
-        "biz"       => "whois.biz",
-        "xyz"       => "whois.nic.xyz",
-        "online"    => "whois.nic.online",
-        "site"      => "whois.nic.site",
-        "tech"      => "whois.nic.tech",
-        "ai"        => "whois.nic.ai",
-        "eu"        => "whois.eu",
-        "de"        => "whois.denic.de",
-        "uk"        => "whois.nic.uk",
-        "tr"        => "whois.nic.tr",
-        "tv"        => "whois.nic.tv",
-        "cc"        => "whois.nic.cc",
-        "us"        => "whois.nic.us",
-        "in"        => "whois.registry.in",
-        "ca"        => "whois.cira.ca",
-        "au"        => "whois.auda.org.au",
-        "fr"        => "whois.nic.fr",
-        "nl"        => "whois.sidn.nl",
-        "ru"        => "whois.tcinet.ru",
-        "space"     => "whois.nic.space",
-        "club"      => "whois.nic.club",
-        "store"     => "whois.nic.store",
-        "shop"      => "whois.nic.shop",
-        "cloud"     => "whois.nic.cloud",
-        "host"      => "whois.nic.host",
-        "pro"       => "whois.nic.pro",
-        "agency"    => "whois.nic.agency",
-        "digital"   => "whois.nic.digital",
-        "media"     => "whois.nic.media",
-        "zone"      => "whois.nic.zone",
-        "life"      => "whois.donuts.co",
-        "live"      => "whois.donuts.co",
-        "world"     => "whois.donuts.co",
-        "today"     => "whois.donuts.co",
-        "center"    => "whois.donuts.co",
-        "network"   => "whois.donuts.co",
-        "solutions" => "whois.donuts.co",
-        "systems"   => "whois.donuts.co",
-        "studio"    => "whois.donuts.co",
-        "design"    => "whois.donuts.co",
-        "email"     => "whois.donuts.co",
-    ];
-
     public function index()
     {
         return view("admin.whois", ["result" => null, "domain" => null, "server" => null]);
@@ -79,28 +29,20 @@ class WhoisController extends Controller
             return back()->withErrors(["domain" => __("messages.whois.invalid_domain")]);
         }
 
-        // Determine TLD (could be 2-level like .co.uk)
-        $tldKey      = null;
-        $whoisServer = null;
+        // The same servers the availability search asks (IANA's list, kept
+        // in one place), by the name's whole suffix or its last label.
+        $whoisServer = DomainAvailability::whoisServerFor($domain);
 
-        // Try 2-level TLD first (e.g. co.uk)
-        if (count($parts) >= 3) {
-            $tryTld = $parts[count($parts) - 2] . "." . $parts[count($parts) - 1];
-            if (isset($this->whoisServers[$tryTld])) {
-                $tldKey      = $tryTld;
-                $whoisServer = $this->whoisServers[$tryTld];
+        if (!$whoisServer) {
+            // A registry without port-43 WHOIS (.dev, .app, .info...) answers
+            // over RDAP.
+            $rdap = $this->doRdapLookup($domain);
+            if ($rdap !== null) {
+                return view("admin.whois", ["result" => $rdap, "domain" => $domain, "server" => $rdap["server"]]);
             }
-        }
-        // Fall back to single TLD
-        if (!$whoisServer) {
-            $tryTld = $parts[count($parts) - 1];
-            $tldKey      = $tryTld;
-            $whoisServer = $this->whoisServers[$tryTld] ?? null;
-        }
 
-        if (!$whoisServer) {
             $result = [
-                "raw"      => __("messages.whois.no_server_known", ["tld" => $tldKey]),
+                "raw"      => __("messages.whois.no_server_known", ["tld" => $parts[count($parts) - 1]]),
                 "domain"   => $domain,
                 "server"   => "unknown",
                 "parsed"   => [],
@@ -141,6 +83,92 @@ class WhoisController extends Controller
         fclose($conn);
 
         return $response;
+    }
+
+    /**
+     * The registry's RDAP record for a name, in the shape lookup() shows, or
+     * null when no RDAP server is known for it or it did not answer.
+     */
+    protected function doRdapLookup(string $domain): ?array
+    {
+        if (!preg_match('/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/', $domain)) {
+            return null;
+        }
+
+        $base = app(RdapAvailability::class)->serverFor($domain);
+        if ($base === null) {
+            return null;
+        }
+
+        try {
+            $response = Http::timeout(8)->connectTimeout(3)
+                ->withHeaders(["Accept" => "application/rdap+json", "User-Agent" => "PNLCS"])
+                ->get($base . "domain/" . $domain);
+        } catch (\Throwable) {
+            return null;
+        }
+
+        $record = $response->json();
+        if (!is_array($record)) {
+            return null;
+        }
+
+        return [
+            "raw"    => json_encode($record, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+            "domain" => $domain,
+            "server" => (string) parse_url($base, PHP_URL_HOST),
+            "parsed" => $response->successful() ? $this->parseRdap($record) : [],
+            "error"  => false,
+        ];
+    }
+
+    /** The fields parseWhois() reads from a WHOIS answer, from an RDAP domain object (RFC 9083). */
+    protected function parseRdap(array $record): array
+    {
+        $parsed = [];
+
+        foreach ((array) ($record["entities"] ?? []) as $entity) {
+            if (!in_array("registrar", (array) ($entity["roles"] ?? []), true)) {
+                continue;
+            }
+            foreach ((array) ($entity["vcardArray"][1] ?? []) as $property) {
+                if (($property[0] ?? null) === "fn" && is_string($property[3] ?? null)) {
+                    $parsed["Registrar"] = $property[3];
+                }
+            }
+            foreach ((array) ($entity["publicIds"] ?? []) as $id) {
+                if (($id["type"] ?? null) === "IANA Registrar ID" && is_scalar($id["identifier"] ?? null)) {
+                    $parsed["Registrar IANA ID"] = (string) $id["identifier"];
+                }
+            }
+        }
+
+        $events = ["registration" => "Creation Date", "expiration" => "Expiry Date", "last changed" => "Updated Date"];
+        foreach ((array) ($record["events"] ?? []) as $event) {
+            $label = $events[$event["eventAction"] ?? ""] ?? null;
+            if ($label !== null && is_string($event["eventDate"] ?? null)) {
+                $parsed[$label] = $event["eventDate"];
+            }
+        }
+
+        $nameServers = array_values(array_filter(array_map(
+            fn ($ns) => is_string($ns["ldhName"] ?? null) ? strtolower($ns["ldhName"]) : null,
+            (array) ($record["nameservers"] ?? [])
+        )));
+        if ($nameServers !== []) {
+            $parsed["Name Servers"] = count($nameServers) === 1 ? $nameServers[0] : $nameServers;
+        }
+
+        $status = array_values(array_filter((array) ($record["status"] ?? []), "is_string"));
+        if ($status !== []) {
+            $parsed["Status"] = count($status) === 1 ? $status[0] : $status;
+        }
+
+        if (isset($record["secureDNS"]["delegationSigned"])) {
+            $parsed["DNSSEC"] = $record["secureDNS"]["delegationSigned"] ? "signedDelegation" : "unsigned";
+        }
+
+        return $parsed;
     }
 
     protected function parseWhois(string $raw): array
