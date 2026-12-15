@@ -32,8 +32,8 @@ The decision that produced this shape is recorded in [ADR 0001](adr/0001-module-
 | `ModuleClientAreaInterface` | `clientAreaPanel` |
 | `ModuleLifecycleInterface` | `install`, `upgrade`, `uninstall` |
 | `ModuleProductPanelInterface` | `productPanel`, `productPanelAppliesTo`, `validateProductPanel`, `saveProductPanel` |
-| `ModuleOptionSourceInterface` | `optionSources(): list<string>` — methods usable as `options_source` |
-| `ModuleServerFormInterface` | `serverFormProfile(): array` — standard server fields a type uses |
+| `ModuleOptionSourceInterface` | deprecated: `optionSources(): list<string>` — the manifest's `optionSources` replaces it |
+| `ModuleServerFormInterface` | deprecated: `serverFormProfile(): array` — the manifest's `ServerFormProfile` replaces it |
 | `ModuleManifestInterface` | `manifest(): ModuleManifest` — one place for the capabilities below |
 | `UsageProvider` | `metrics()` (declaration) and `snapshot(Service)` (reading; poller only) |
 | `ModuleUsageInterface` | deprecated shim: `usageMetrics()` / `usageSnapshot()` |
@@ -107,6 +107,12 @@ The built-in Proxmox, Panelica and HestiaCP modules declare their server-form
 profile on the manifest this way; the core keeps no entry for them. The
 remaining built-ins still use the table in the server form and migrate one at a
 time.
+
+
+The two adapters above are deprecated in 1.x: a module declares the same things
+on the manifest, and the resolver reads the old methods only when the manifest
+does not. They stay in 1.x so existing modules keep working and are removed in
+2.0, after a deprecation window.
 
 The operational contract of each type stays unchanged: `ServerModuleInterface`,
 `GatewayModuleInterface`, `RegistrarModuleInterface`, `SslModuleInterface`,
