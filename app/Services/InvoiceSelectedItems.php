@@ -77,6 +77,9 @@ class InvoiceSelectedItems
      * The renewal run never bills an item that is on an unsettled invoice,
      * and paying both would move its due date on twice for one period.
      *
+     * A draft has no number yet and is named by its id, as the invoice screens
+     * name it: an empty name read as "not on an invoice" to the form.
+     *
      * @param  array<int, int>  $ids
      * @return array<int, string> rel_id => invoice number
      */
@@ -92,8 +95,8 @@ class InvoiceSelectedItems
             ->whereNotIn('invoices.status', InvoiceStatus::settled())
             ->where('invoice_items.type', $type)
             ->whereIn('invoice_items.rel_id', $ids)
-            ->pluck('invoices.invoice_num', 'invoice_items.rel_id')
-            ->map(fn ($num) => (string) $num)
+            ->get(['invoice_items.rel_id', 'invoices.id', 'invoices.invoice_num'])
+            ->mapWithKeys(fn ($row) => [(int) $row->rel_id => (string) ($row->invoice_num ?: $row->id)])
             ->all();
     }
 
