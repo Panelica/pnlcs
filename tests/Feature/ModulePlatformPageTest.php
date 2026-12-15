@@ -36,6 +36,24 @@ final class ModulePlatformPageTest extends TestCase
         self::assertStringContainsString(__('admin.module_platform.legacy'), $page);
     }
 
+    public function test_a_module_on_the_legacy_configuration_path_still_shows_what_its_manifest_declares(): void
+    {
+        $page = $this->actingAs($this->admin(), 'admin')
+            ->get(route('admin.config.modules.platform'))
+            ->assertOk()
+            ->getContent();
+
+        // cPanel keeps the standard credential fields, and declares its server
+        // form and its usage metrics in the manifest.
+        self::assertMatchesRegularExpression('#data-module="server/cpanel".*?data-declares="form[^"]*usage[^"]*"#s', $page);
+        // A module that declares nothing says so.
+        self::assertMatchesRegularExpression('#data-module="server/custom".*?data-declares=""#s', $page);
+
+        $this->artisan('module:migration-status', ['--type' => 'server'])
+            ->expectsOutputToContain('Manifest declares')
+            ->assertSuccessful();
+    }
+
     public function test_it_marks_a_platform_module_with_its_fields_and_capabilities(): void
     {
         $registry = Mockery::mock(ModuleRegistry::class)->shouldIgnoreMissing();

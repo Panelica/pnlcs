@@ -27,6 +27,7 @@
                     <th>{{ __('admin.module_platform.col_source') }}</th>
                     <th>{{ __('admin.module_platform.col_config') }}</th>
                     <th>{{ __('admin.module_platform.col_fields') }}</th>
+                    <th>{{ __('admin.module_platform.col_declares') }}</th>
                     <th>{{ __('admin.module_platform.col_capabilities') }}</th>
                 </tr>
             </thead>
@@ -57,6 +58,13 @@
                         @foreach($row['fields'] as $scope => $count)
                         {{ __('admin.module_platform.scope_'.$scope) }}: {{ $count }}@if(! $loop->last) &middot; @endif
                         @endforeach
+                    </td>
+                    <td data-declares="{{ implode(',', $row['declares']) }}">
+                        @forelse($row['declares'] as $part)
+                        {{ __('admin.module_platform.declares_'.$part) }}@if(! $loop->last) &middot; @endif
+                        @empty
+                        —
+                        @endforelse
                     </td>
                     <td>{{ $row['capabilities'] === [] ? '—' : implode(', ', $row['capabilities']) }}</td>
                 </tr>

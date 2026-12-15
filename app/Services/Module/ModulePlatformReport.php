@@ -30,7 +30,10 @@ final class ModulePlatformReport
         'ssl' => [ConfigScope::Ssl],
     ];
 
-    public function __construct(private readonly ModuleRegistry $registry) {}
+    public function __construct(
+        private readonly ModuleRegistry $registry,
+        private readonly ModuleManifestResolver $manifests,
+    ) {}
 
     /**
      * @return list<array{
@@ -40,6 +43,7 @@ final class ModulePlatformReport
      *     platform: bool,
      *     fields: array<string, int>,
      *     capabilities: list<string>,
+     *     declares: list<string>,
      *     product_card: bool,
      *     error: bool
      * }>
@@ -62,6 +66,7 @@ final class ModulePlatformReport
                         'platform' => false,
                         'fields' => [],
                         'capabilities' => [],
+                        'declares' => [],
                         'product_card' => false,
                         'error' => true,
                     ];
@@ -93,6 +98,7 @@ final class ModulePlatformReport
                     'platform' => $platform,
                     'fields' => $fields,
                     'capabilities' => $capabilities,
+                    'declares' => $this->declares($module),
                     'product_card' => $module instanceof ModuleProductPanelInterface,
                     'error' => false,
                 ];
@@ -102,6 +108,31 @@ final class ModulePlatformReport
         usort($rows, static fn (array $a, array $b): int => [$a['type'], $a['name']] <=> [$b['type'], $b['name']]);
 
         return $rows;
+    }
+
+    /**
+     * What the module declares in its manifest (or through the contracts the
+     * manifest replaced): its server form, its option lists, its usage
+     * metrics, a settings schema. A module can be on the legacy path for its
+     * configuration and still declare these, and the report said nothing of
+     * it: cPanel, Plesk, DirectAdmin, aaPanel and Vultr read as plain legacy.
+     *
+     * @return list<string>
+     */
+    private function declares(object $module): array
+    {
+        try {
+            $manifest = $this->manifests->for($module);
+        } catch (\Throwable) {
+            return [];
+        }
+
+        return array_keys(array_filter([
+            'form' => $manifest->serverForm !== null,
+            'options' => $manifest->optionSources !== [],
+            'usage' => $manifest->usage !== null,
+            'settings' => $manifest->settingsSchema !== null,
+        ]));
     }
 
     /**
