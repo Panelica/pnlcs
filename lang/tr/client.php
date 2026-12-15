@@ -331,6 +331,7 @@ return [
         'ticket_benefit' => 'Hesabınızla ilgili veya teknik konularda destek talebi açmanız, talebinizi takip etmenizi ve daha hızlı yanıt almanızı sağlar.',
         'title' => 'Bize Ulaşın',
         'your_name' => 'Adınız',
+        'website_url' => 'Web sitesi (burayı boş bırakın)',
     ],
     'contact.department' => 'Departman',
     'contact.select_department' => 'Departman Seçin',

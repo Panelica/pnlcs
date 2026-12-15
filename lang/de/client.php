@@ -331,6 +331,7 @@ return [
         'ticket_benefit' => 'Bei Fragen zu Ihrem Konto oder technischen Problemen können Sie ein Support-Ticket erstellen. So behalten Sie den Überblick und erhalten gezielt Hilfe.',
         'title' => 'Kontakt',
         'your_name' => 'Ihr Name',
+        'website_url' => 'Website (bitte leer lassen)',
     ],
     'contact.department' => 'Abteilung',
     'contact.select_department' => 'Abteilung auswählen',

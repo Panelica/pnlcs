@@ -23,6 +23,13 @@
 
             <form method="POST" action="{{ route("client.contact.submit") }}">
                 @csrf
+                {{-- The honeypot ContactController checks: a browser never
+                     fills it, a form-filling bot does. Off the tab order and
+                     hidden from screen readers so nobody human meets it. --}}
+                <div style="position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden;" aria-hidden="true">
+                    <label for="website_url">{{ __('client.contact.website_url') }}</label>
+                    <input type="text" id="website_url" name="website_url" value="" tabindex="-1" autocomplete="off">
+                </div>
                 <div class="form-grid-2">
                     <div class="form-group">
                         <label class="form-label" for="name">{{ __('client.contact.your_name') }} <span class="req">*</span></label>

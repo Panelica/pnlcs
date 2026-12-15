@@ -332,6 +332,7 @@ return [
         'ticket_benefit' => 'For account-related or technical issues, opening a support ticket lets you track your request and get faster help.',
         'title' => 'Contact Us',
         'your_name' => 'Your Name',
+        'website_url' => 'Website (leave this empty)',
     ],
     'contact.department' => 'Department',
     'contact.select_department' => 'Select Department',

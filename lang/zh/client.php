@@ -331,6 +331,7 @@ return [
         'ticket_benefit' => '对于账户或技术问题，提交工单可以跟踪处理进度并更快获得帮助。',
         'title' => '联系我们',
         'your_name' => '您的姓名',
+        'website_url' => '网站（请留空）',
     ],
     'contact.department' => '部门',
     'contact.select_department' => '选择部门',

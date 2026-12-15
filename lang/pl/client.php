@@ -332,6 +332,7 @@ return [
         'ticket_benefit' => 'W przypadku problemów związanych z kontem lub kwestii technicznych utworzenie biletu pozwala śledzić zgłoszenie i uzyskać szybszą pomoc.',
         'title' => 'Kontakt',
         'your_name' => 'Twoje imię',
+        'website_url' => 'Strona internetowa (zostaw puste)',
     ],
     'contact.department' => 'Dział',
     'contact.select_department' => 'Wybierz dział',
