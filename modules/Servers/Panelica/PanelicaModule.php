@@ -89,12 +89,12 @@ class PanelicaModule extends AbstractServerModule implements HostsAccountDomains
         return [
             ['key' => 'disk', 'label' => 'client.services.disk_usage', 'unit' => 'bytes', 'icon' => 'fa-hard-drive', 'icon_client' => 'ri-hard-drive-2-line', 'legacy_used' => 'disk_usage', 'legacy_limit' => 'disk_limit', 'order' => 0],
             ['key' => 'bandwidth', 'label' => 'client.services.bandwidth_usage', 'unit' => 'bytes', 'icon' => 'fa-exchange-alt', 'icon_client' => 'ri-exchange-line', 'legacy_used' => 'bw_usage', 'order' => 1],
-            ['key' => 'domains', 'label' => 'Domains', 'unit' => 'count', 'order' => 2],
-            ['key' => 'emails', 'label' => 'Emails', 'unit' => 'count', 'order' => 3],
-            ['key' => 'ftp', 'label' => 'FTP', 'unit' => 'count', 'order' => 4],
-            ['key' => 'databases', 'label' => 'Databases', 'unit' => 'count', 'order' => 5],
-            ['key' => 'cpu', 'label' => 'CPU', 'unit' => 'percent', 'order' => 6],
-            ['key' => 'ram', 'label' => 'RAM', 'unit' => 'bytes', 'order' => 7],
+            ['key' => 'domains', 'label' => 'client.hosting.dashboard.domains', 'unit' => 'count', 'order' => 2],
+            ['key' => 'emails', 'label' => 'client.hosting.dashboard.emails', 'unit' => 'count', 'order' => 3],
+            ['key' => 'ftp', 'label' => 'client.hosting.dashboard.ftp', 'unit' => 'count', 'order' => 4],
+            ['key' => 'databases', 'label' => 'client.hosting.dashboard.databases', 'unit' => 'count', 'order' => 5],
+            ['key' => 'cpu', 'label' => 'client.hosting.dashboard.cpu', 'unit' => 'percent', 'order' => 6],
+            ['key' => 'ram', 'label' => 'client.hosting.dashboard.ram', 'unit' => 'bytes', 'order' => 7],
         ];
     }
 

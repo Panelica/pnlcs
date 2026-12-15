@@ -163,4 +163,24 @@ final class PanelicaUsageProviderTest extends TestCase
         self::assertSame(0, $service->fresh()->disk_usage);
         $this->assertDatabaseMissing('service_usage_metrics', ['service_id' => $service->id]);
     }
+
+    /*
+     * The tiles the page draws come from these labels, and a label that is not
+     * a translation key is shown as it is written - in every language. The
+     * strip was translated before the module declared its metrics, so the
+     * labels have to stay keys that exist.
+     */
+    public function test_every_metric_is_named_with_a_translation_key_that_exists(): void
+    {
+        foreach ((new PanelicaModule)->metrics() as $metric) {
+            self::assertTrue(
+                \Illuminate\Support\Facades\Lang::has($metric['label'], 'en'),
+                "label {$metric['label']} has no English translation",
+            );
+            self::assertTrue(
+                \Illuminate\Support\Facades\Lang::has($metric['label'], 'tr'),
+                "label {$metric['label']} has no Turkish translation",
+            );
+        }
+    }
 }
