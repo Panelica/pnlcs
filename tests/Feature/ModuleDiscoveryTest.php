@@ -1,8 +1,10 @@
 <?php
 
+use App\Contracts\GatewayModuleInterface;
 use App\Providers\ModuleServiceProvider;
 use App\Services\Module\ModuleRegistry;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
 
 /*
  * Third-party modules found through their pnlcs.json manifest (PR #47).
@@ -19,6 +21,8 @@ function discoveryDirs(): array
         base_path('modules/Gateways/ZzDiscoveryPay'),
         base_path('modules/Gateways/ZzDiscoveryWrongType'),
         base_path('modules/Gateways/ZzDiscoveryStripeClash'),
+        base_path('modules/Gateways/ZzDiscoveryBroken'),
+        base_path('modules/Gateways/ZzDiscoveryStillWorks'),
     ];
 }
 
@@ -87,6 +91,27 @@ test('a manifest whose class is not the type it claims is ignored', function () 
     $registry = freshRegistry();
 
     expect($registry->has('gateway', 'zzwrong'))->toBeFalse();
+});
+
+test('a manifest whose class throws while loading is skipped and discovery continues', function () {
+    // Sorted before its healthy sibling on purpose: if discovery aborted at
+    // the broken manifest, the second module would never register either.
+    writeModule(base_path('modules/Gateways/ZzDiscoveryBroken'), 'ZzBrokenModule',
+        "class ZzBrokenModule extends \\Modules\\Gateways\\BankTransfer\\BankTransferModule\n{\n    use \\Modules\\Gateways\\ZzTraitThatDoesNotExist;\n}",
+        ['name' => 'ZzDiscoveryBroken', 'type' => 'gateway']);
+
+    writeModule(base_path('modules/Gateways/ZzDiscoveryStillWorks'), 'ZzStillWorksModule',
+        'class ZzStillWorksModule extends \\Modules\\Gateways\\BankTransfer\\BankTransferModule {}',
+        ['name' => 'ZzStillWorks', 'type' => 'gateway']);
+    Log::spy();
+
+    $registry = freshRegistry();
+
+    Log::shouldHaveReceived('warning')->withArgs(fn ($m, $c) => str_contains($m, 'skipped an unloadable manifest')
+        && $c['class'] === 'Modules\\Gateways\\ZzDiscoveryBroken\\ZzBrokenModule'
+        && str_contains($c['manifest'], 'ZzDiscoveryBroken/pnlcs.json'))->once();
+    expect($registry->has('gateway', 'zzdiscoverybroken'))->toBeFalse()
+        ->and($registry->getGatewayModule('zzstillworks'))->toBeInstanceOf(GatewayModuleInterface::class);
 });
 
 test('the built-in manifests register nothing on their own', function () {

@@ -172,7 +172,26 @@ class ModuleServiceProvider extends ServiceProvider
             $type = strtolower(trim((string) ($manifest['type'] ?? '')));
             $class = trim((string) ($manifest['class'] ?? ''));
 
-            if ($name === '' || $type === '' || $class === '' || ! class_exists($class)) {
+            if ($name === '' || $type === '' || $class === '') {
+                continue;
+            }
+
+            // class_exists() runs the autoloader, so a module whose files are
+            // mid-edit on disk - a class referencing a trait that does not
+            // exist yet - throws here. Uncaught, that one broken manifest takes
+            // down discovery for every other module as well. Skip the manifest
+            // and leave the rest of the registry intact.
+            try {
+                if (! class_exists($class)) {
+                    continue;
+                }
+            } catch (\Throwable $e) {
+                Log::warning('Module discovery skipped an unloadable manifest', [
+                    'manifest' => $manifestPath,
+                    'class' => $class,
+                    'error' => $e->getMessage(),
+                ]);
+
                 continue;
             }
 
