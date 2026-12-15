@@ -29,7 +29,7 @@ class CPanelModule extends AbstractServerModule implements ModuleConfigProviderI
             hashPlaceholder: 'WHM → Development → Manage API Tokens',
             hint: '<strong>cPanel/WHM:</strong> username is the WHM account (usually <code>root</code>); create the token under <em>WHM → Development → Manage API Tokens</em> and paste it into the API Token field. Port 2087.',
             port: 2087,
-        ), usage: $this);
+        ), usage: $this, clientPanelPort: 2083);
     }
 
     /**
