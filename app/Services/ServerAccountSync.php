@@ -92,7 +92,10 @@ class ServerAccountSync
         return array_map(fn (array $account): array => [
             'id' => (string) ($account['id'] ?? ''),
             'domain' => (string) ($account['domain'] ?? $account['username'] ?? ''),
-            'owner' => (string) ($account['owner'] ?? ''),
+            // Modules that only know the Unix user (Virtualmin's listAccounts)
+            // report it as username; the sync page's owner column is blank
+            // unless it falls through to that.
+            'owner' => (string) ($account['owner'] ?? $account['username'] ?? ''),
             'email' => (string) ($account['email'] ?? ''),
             'status' => (string) ($account['status'] ?? 'active'),
             'plan' => $account['plan'] ?? null,
