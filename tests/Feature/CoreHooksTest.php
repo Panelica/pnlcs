@@ -1,9 +1,11 @@
 <?php
 
 use App\Events\InvoiceCancelled;
+use App\Mail\InvoiceCreatedMail;
 use App\Models\Client;
 use App\Models\Invoice;
 use App\Services\InvoiceService;
+use Illuminate\Mail\Events\MessageSent;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
 
@@ -33,6 +35,36 @@ test('EmailPreSend sees every outgoing mail and can stop it', function () {
         ->and($seen[1])->toEndWith('A blocked one')
         ->and($sentOk)->not->toBeNull()
         ->and($sentBlocked)->toBeNull();
+});
+
+test('EmailPreSend says which mail it is and what it is about, so a hook can add that invoice\'s files', function () {
+    $invoice = Invoice::factory()->create(['client_id' => Client::factory()->create()->id, 'status' => 'unpaid', 'total' => 10]);
+    $seen = [];
+    add_hook('EmailPreSend', function ($vars) use (&$seen) {
+        $seen[] = $vars;
+        if ($vars['messagename'] === 'InvoiceCreatedMail') {
+            $vars['message']->attach('the agreement', 'agreement-'.$vars['relid'].'.txt', 'text/plain');
+        }
+    });
+
+    $attached = [];
+    Event::listen(MessageSent::class, function (MessageSent $event) use (&$attached) {
+        $attached[] = collect($event->message->getAttachments())->map->getFilename()->all();
+    });
+
+    Mail::to('a@example.test')->send(new InvoiceCreatedMail($invoice));
+    Mail::raw('Hello', fn ($m) => $m->to('a@example.test')->subject('No mailable'));
+
+    expect($seen)->toHaveCount(2)
+        ->and($seen[0]['messagename'])->toBe('InvoiceCreatedMail')
+        ->and($seen[0]['mailable'])->toBe(InvoiceCreatedMail::class)
+        ->and($seen[0]['reltype'])->toBe('invoice')
+        ->and($seen[0]['relid'])->toBe($invoice->id)
+        ->and($seen[0]['related']->is($invoice))->toBeTrue()
+        ->and($attached[0])->toContain('agreement-'.$invoice->id.'.txt')
+        // A mail with no mailable behind it still reaches the hook, with nothing to name.
+        ->and($seen[1]['messagename'])->toBeNull()
+        ->and($seen[1]['relid'])->toBeNull();
 });
 
 test('cancelling an invoice raises InvoiceCancelled and runs its hook', function () {
