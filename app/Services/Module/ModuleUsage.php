@@ -92,7 +92,7 @@ final class ModuleUsage
     }
 
     /**
-     * @return array<string, array{used: int|float|null, limit: int|float|null}>
+     * @return array<string, array{used: int|null, limit: int|null}>
      */
     public function snapshot(object $module, Service $service): array
     {
@@ -118,8 +118,8 @@ final class ModuleUsage
             $used = $values['used'] ?? null;
             $limit = $values['limit'] ?? null;
             $clean[(string) $key] = [
-                'used' => is_numeric($used) ? (int) $used : null,
-                'limit' => is_numeric($limit) ? (int) $limit : null,
+                'used' => $this->whole($used),
+                'limit' => $this->whole($limit),
             ];
         }
 
@@ -127,10 +127,26 @@ final class ModuleUsage
     }
 
     /**
+     * Usage is kept in whole numbers (bytes, a count, a percentage), so a
+     * fraction is rounded to the nearest one. It used to be cut off: a
+     * module reporting 99.6 % was shown at 99, and 0.6 at nothing.
+     */
+    private function whole(mixed $value): ?int
+    {
+        if (! is_numeric($value)) {
+            return null;
+        }
+
+        return is_int($value) || (is_string($value) && preg_match('/^-?\d+$/', $value))
+            ? (int) $value
+            : (int) round((float) $value);
+    }
+
+    /**
      * Store one snapshot and keep the legacy billing columns in sync.
      *
      * @param  list<array<string, mixed>>  $metrics
-     * @param  array<string, array{used: int|float|null, limit: int|float|null}>  $snapshot
+     * @param  array<string, array{used: int|null, limit: int|null}>  $snapshot
      */
     public function persist(Service $service, array $metrics, array $snapshot): int
     {

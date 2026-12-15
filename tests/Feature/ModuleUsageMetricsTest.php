@@ -72,6 +72,7 @@ final class UsageMetricsTestModule implements ModuleUsageInterface, ServerModule
             ['key' => 'disk', 'label' => 'Disk', 'unit' => 'bytes', 'icon' => 'fa-hard-drive', 'icon_client' => 'ri-hard-drive-2-line', 'legacy_used' => 'disk_usage', 'legacy_limit' => 'disk_limit'],
             ['key' => 'mailboxes', 'label' => 'Mailboxes', 'unit' => 'count'],
             ['key' => 'messages', 'label' => 'Messages', 'unit' => 'count'],
+            ['key' => 'cpu', 'label' => 'CPU', 'unit' => 'percent'],
         ];
     }
 
@@ -81,6 +82,7 @@ final class UsageMetricsTestModule implements ModuleUsageInterface, ServerModule
             'disk' => ['used' => 10 * 1048576, 'limit' => 100 * 1048576],
             'mailboxes' => ['used' => 3, 'limit' => 10],
             'messages' => ['used' => 42, 'limit' => null],
+            'cpu' => ['used' => 99.6, 'limit' => '100'],
         ];
     }
 }
@@ -117,6 +119,20 @@ final class ModuleUsageMetricsTest extends TestCase
             'metric_key' => 'mailboxes',
             'used' => 3,
             'limit' => 10,
+        ]);
+    }
+
+    public function test_a_fraction_is_rounded_to_the_nearest_whole_number_not_cut_off(): void
+    {
+        $service = $this->service();
+
+        $this->artisan('pnlcs:usage-polling')->assertSuccessful();
+
+        $this->assertDatabaseHas('service_usage_metrics', [
+            'service_id' => $service->id,
+            'metric_key' => 'cpu',
+            'used' => 100,
+            'limit' => 100,
         ]);
     }
 
