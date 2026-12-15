@@ -12,6 +12,7 @@ use App\Services\WhmcsImport\DomainImporter;
 use App\Services\WhmcsImport\ImportValidator;
 use App\Services\WhmcsImport\MappingEngine;
 use App\Services\WhmcsImport\SchemaReader;
+use App\Services\WhmcsImport\InvoiceImporter;
 use App\Services\WhmcsImport\ServiceImporter;
 use App\Services\WhmcsImport\WhmcsConnector;
 use Illuminate\Http\RedirectResponse;
@@ -26,6 +27,7 @@ class WhmcsImportController extends Controller
         protected ClientImporter $importer,
         protected DomainImporter $domainImporter,
         protected ServiceImporter $serviceImporter,
+        protected InvoiceImporter $invoiceImporter,
     ) {}
 
     public function index()
@@ -130,7 +132,14 @@ class WhmcsImportController extends Controller
             return view('admin.whmcs-import.mapper', $data)->with('error', __('whmcs_import.validation.fix_errors'));
         }
 
-        if ($data['target'] === 'domains') {
+        if ($data['target'] === 'invoices') {
+            // Always "add": an invoice that was imported is found by its
+            // WHMCS id and left as it is.
+            $summary = $this->invoiceImporter->run(
+                fn ($callback) => $data['connector']->eachForInvoices($data['sourceTable'], $data['prefix'], 200, $callback),
+                $mapping,
+            );
+        } elseif ($data['target'] === 'domains') {
             $summary = $this->domainImporter->run(
                 fn ($callback) => $data['connector']->eachWithClientEmail($data['sourceTable'], $data['prefix'], 500, $callback),
                 $mapping,
@@ -322,7 +331,7 @@ class WhmcsImportController extends Controller
         ];
     }
 
-    /** @return 'clients'|'domains'|'services' */
+    /** @return 'clients'|'domains'|'services'|'invoices' */
     protected function targetForTable(string $sourceTable, string $prefix): string
     {
         $table = str_starts_with($sourceTable, $prefix) ? substr($sourceTable, strlen($prefix)) : $sourceTable;
@@ -330,6 +339,7 @@ class WhmcsImportController extends Controller
         return match ($table) {
             'domains' => 'domains',
             'hosting' => 'services',
+            'invoices' => 'invoices',
             default => 'clients',
         };
     }
@@ -359,6 +369,14 @@ class WhmcsImportController extends Controller
             ];
         }
 
+        if ($target === 'invoices') {
+            return [
+                'target_fields' => $this->schema->invoiceTargetFields(),
+                'required_fields' => ['date', 'status', 'total'],
+                'default_match_key' => 'invoice_num',
+            ];
+        }
+
         if ($target === 'services') {
             return [
                 'target_fields' => $this->schema->serviceTargetFields(),
@@ -384,6 +402,12 @@ class WhmcsImportController extends Controller
     {
         if ($data['target'] === 'domains') {
             $data['connector']->enrichWithClientEmail($rows, $data['prefix']);
+
+            return;
+        }
+
+        if ($data['target'] === 'invoices') {
+            $data['connector']->enrichWithInvoiceDetails($rows, $data['prefix']);
 
             return;
         }

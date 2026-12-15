@@ -124,4 +124,19 @@ class SchemaReader
             'override_auto_suspend_date',
         ]));
     }
+
+    /**
+     * The PNLCS invoice fields an import may write to. The client, the type,
+     * the lines and the payments are the importer's own work.
+     *
+     * @return list<string>
+     */
+    public function invoiceTargetFields(): array
+    {
+        return [
+            'invoice_num', 'date', 'due_date', 'date_paid', 'status',
+            'subtotal', 'credit', 'tax', 'tax2', 'total', 'tax_rate', 'tax_rate2',
+            'payment_method', 'notes',
+        ];
+    }
 }

@@ -52,6 +52,8 @@ return [
     'target_clients' => 'Müşteriler',
     'target_domains' => 'Alan Adları',
     'target_services' => 'Hizmetler',
+    'target_invoices' => 'Faturalar',
+    'invoices_hint' => 'Ödenmiş, iptal edilmiş ve iade edilmiş faturalar; kalemleri ve ödemeleriyle, WHMCS numaralarıyla geçmiş kayıt olarak aktarılır. E-posta gönderilmez, hizmet yenilenmez, tahsilat yapılmaz; kendi fatura numaralandırmanıza dokunulmaz. Açık faturalar aktarılmaz: WHMCS\'te kapatın ya da burada yeniden kesin. Önce müşterileri aktarın; daha önce aktarılmış fatura atlanır.',
     'domains_client_hint' => 'Her alan adı, e-postası WHMCS sahibiyle eşleşen PNLCS müşterisine bağlanır (tblclients üzerinden eşleştirilir).',
 
     'preview_button' => 'Önizleme',
@@ -85,6 +87,7 @@ return [
         'no_errors' => 'Hata yok.',
         'no_skipped' => 'Atlanan kayıt yok.',
         'skip_exists' => 'zaten mevcut',
+        'skip_open_invoice' => 'açık fatura (:status), aktarılmadı',
         'skip_not_found' => 'bulunamadı (güncelleme modu)',
         'skip_other_client' => 'başka bir müşteriye ait, olduğu gibi bırakıldı',
     ],

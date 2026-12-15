@@ -52,6 +52,8 @@ return [
     'target_clients' => 'Kunden',
     'target_domains' => 'Domains',
     'target_services' => 'Dienste',
+    'target_invoices' => 'Rechnungen',
+    'invoices_hint' => 'Bezahlte, stornierte und erstattete Rechnungen werden als Historie importiert, mit ihren Positionen und Zahlungen, unter ihren WHMCS-Nummern. Es wird nichts versendet, verlängert oder belastet, und Ihre eigene Rechnungsnummerierung bleibt unberührt. Offene Rechnungen werden ausgelassen: Begleichen Sie sie in WHMCS oder stellen Sie sie hier neu aus. Importieren Sie zuerst die Kunden; eine bereits importierte Rechnung wird übersprungen.',
     'domains_client_hint' => 'Jede Domain wird dem PNLCS-Kunden zugeordnet, dessen E-Mail dem WHMCS-Inhaber entspricht (Abgleich über tblclients).',
 
     'preview_button' => 'Vorschau',
@@ -85,6 +87,7 @@ return [
         'no_errors' => 'Keine Fehler.',
         'no_skipped' => 'Keine übersprungenen Datensätze.',
         'skip_exists' => 'existiert bereits',
+        'skip_open_invoice' => 'offene Rechnung (:status), nicht importiert',
         'skip_not_found' => 'nicht gefunden (Aktualisierungsmodus)',
         'skip_other_client' => 'gehört einem anderen Kunden, unverändert gelassen',
     ],

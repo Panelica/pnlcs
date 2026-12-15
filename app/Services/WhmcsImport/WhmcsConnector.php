@@ -155,6 +155,84 @@ class WhmcsConnector
     }
 
     /**
+     * Like each(), for invoices: attaches `client_email`, `client_currency`
+     * (the code of the currency the client is billed in), `items` (the rows of
+     * tblinvoiceitems) and `payments` (the rows of tblaccounts) to each one.
+     */
+    public function eachForInvoices(string $table, string $prefix, int $size, callable $callback): int
+    {
+        return $this->iterate($table, $size, $callback, fn (array &$rows) => $this->enrichWithInvoiceDetails($rows, $prefix));
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $rows
+     */
+    public function enrichWithInvoiceDetails(array &$rows, string $prefix): void
+    {
+        if ($rows === []) {
+            return;
+        }
+
+        $userIds = array_values(array_unique(array_filter(array_map(fn (array $row) => (int) ($row['userid'] ?? 0), $rows))));
+        $emails = $this->clientEmails($prefix, $userIds);
+
+        // tblclients.currency is an id in tblcurrencies. A WHMCS without the
+        // table (or the column) leaves the code unknown, never the import broken.
+        $currencies = [];
+        try {
+            $currencyIds = $this->columnValues($prefix.'clients', $userIds, 'currency');
+            $codes = $this->columnValues($prefix.'currencies', array_values(array_unique(array_map('intval', $currencyIds))), 'code');
+            foreach ($currencyIds as $userId => $currencyId) {
+                $currencies[$userId] = $codes[(int) $currencyId] ?? null;
+            }
+        } catch (\Throwable) {
+            $currencies = [];
+        }
+
+        $invoiceIds = array_values(array_filter(array_map(fn (array $row) => (int) ($row['id'] ?? 0), $rows)));
+        $items = $this->rowsByInvoice($prefix.'invoiceitems', $invoiceIds);
+        $payments = $this->rowsByInvoice($prefix.'accounts', $invoiceIds);
+
+        foreach ($rows as &$row) {
+            $userId = (int) ($row['userid'] ?? 0);
+            $id = (int) ($row['id'] ?? 0);
+            $row['client_email'] = $emails[$userId] ?? null;
+            $row['client_currency'] = $currencies[$userId] ?? null;
+            $row['items'] = $items[$id] ?? [];
+            $row['payments'] = $payments[$id] ?? [];
+        }
+        unset($row);
+    }
+
+    /**
+     * The rows of a table that hang on a set of invoices (`invoiceid`), grouped
+     * by invoice and in the order WHMCS wrote them.
+     *
+     * @param  list<int>  $invoiceIds
+     * @return array<int, list<array<string, mixed>>>
+     */
+    protected function rowsByInvoice(string $table, array $invoiceIds): array
+    {
+        if ($invoiceIds === []) {
+            return [];
+        }
+
+        $stmt = $this->pdo->prepare(sprintf(
+            'SELECT * FROM %s WHERE invoiceid IN (%s) ORDER BY id',
+            $this->quoteIdentifier($table),
+            implode(',', array_fill(0, count($invoiceIds), '?'))
+        ));
+        $stmt->execute($invoiceIds);
+
+        $grouped = [];
+        foreach ($stmt->fetchAll() as $row) {
+            $grouped[(int) $row['invoiceid']][] = $row;
+        }
+
+        return $grouped;
+    }
+
+    /**
      * Iterate every row of a table in bounded chunks, ordered by the primary
      * key when one is found (WHMCS tables carry an `id`). The optional enricher
      * receives each chunk before the rows are handed out. Returns rows seen.
