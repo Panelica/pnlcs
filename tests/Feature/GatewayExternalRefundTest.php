@@ -1,9 +1,12 @@
 <?php
 
+use App\Contracts\GatewayModuleInterface;
 use App\Models\Client;
+use App\Models\GatewayEvent;
 use App\Models\GatewaySettings;
 use App\Models\Invoice;
 use App\Models\Transaction;
+use App\Services\Module\ModuleRegistry;
 use App\Services\NotificationService;
 use App\Services\PaymentService;
 use Illuminate\Http\Client\Request;
@@ -101,7 +104,7 @@ test('the same refund delivered twice, or under two event ids, is booked once', 
     // repeat is asked to come back; once the lease has run out it is processed
     // again and recognised by the refund's id.
     gerStripe(gerStripeCharge('evt_a', 10000, 4000, $refund))->assertStatus(409);
-    App\Models\GatewayEvent::where('event_id', 'evt_a')->update(['claimed_at' => now()->subSeconds(App\Models\GatewayEvent::CLAIM_LEASE_SECONDS + 60)]);
+    GatewayEvent::where('event_id', 'evt_a')->update(['claimed_at' => now()->subSeconds(GatewayEvent::CLAIM_LEASE_SECONDS + 60)]);
     gerStripe(gerStripeCharge('evt_a', 10000, 4000, $refund))->assertOk();
     gerStripe(gerStripeCharge('evt_b', 10000, 4000, $refund))->assertOk();
 
@@ -406,9 +409,9 @@ test('an exception inside the Mollie module is logged and answered with a 500', 
 });
 
 test('an exception inside the Razorpay module is logged and answered with a 500', function () {
-    $module = Mockery::mock(App\Contracts\GatewayModuleInterface::class);
+    $module = Mockery::mock(GatewayModuleInterface::class);
     $module->shouldReceive('processWebhook')->andThrow(new RuntimeException('module broke'));
-    $this->mock(App\Services\Module\ModuleRegistry::class, fn ($mock) => $mock->shouldReceive('getGatewayModule')->with('razorpay')->andReturn($module));
+    $this->mock(ModuleRegistry::class, fn ($mock) => $mock->shouldReceive('getGatewayModule')->with('razorpay')->andReturn($module));
     Log::spy();
 
     gerRazorpay(['event' => 'payment.captured'])->assertStatus(500);
