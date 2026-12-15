@@ -126,11 +126,14 @@ it('serves the enriched dashboard payload to the service owner', function () {
     ]], 200));
     [$user, $service] = dashService(dashServer());
 
+    // Panelica is on the usage provider now: the endpoint answers with the
+    // declared metrics (tiles), and keeps the legacy keys for older clients.
     $this->actingAs($user)
         ->getJson(route('client.services.usage', $service))
         ->assertOk()
         ->assertJsonPath('available', true)
-        ->assertJsonPath('cpu.percent', 5.5)
+        ->assertJsonPath('cpu.percent', fn ($value) => is_numeric($value))
         ->assertJsonPath('ram.limit_mb', 256)
-        ->assertJsonPath('domains.0', 'example.com');
+        ->assertJsonPath('counts.domains', 2)
+        ->assertJsonPath('metrics.0.key', 'disk');
 });

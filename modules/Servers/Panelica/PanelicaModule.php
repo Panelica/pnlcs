@@ -20,10 +20,11 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Modules\Servers\AbstractServerModule;
 use App\Contracts\ModuleManifestInterface;
+use App\Contracts\UsageProvider;
 use App\Support\Module\ModuleManifest;
 use App\Support\Module\ServerFormProfile;
 
-class PanelicaModule extends AbstractServerModule implements HostsAccountDomains, ServiceAddonModuleInterface, ModuleConfigProviderInterface, ModuleProductPanelInterface, ModuleManifestInterface
+class PanelicaModule extends AbstractServerModule implements HostsAccountDomains, ServiceAddonModuleInterface, ModuleConfigProviderInterface, ModuleProductPanelInterface, ModuleManifestInterface, UsageProvider
 {
     /**
      * Seconds to wait for the panel to accept a connection. A customer's page
@@ -73,7 +74,90 @@ class PanelicaModule extends AbstractServerModule implements HostsAccountDomains
             hashPlaceholder: 'sk_live_...',
             hint: '<strong>Panelica:</strong> in the Panelica panel open <em>Settings → API Keys</em> and create a key. Paste the <strong>API Key</strong> (pk_live_…) and the <strong>API Secret</strong> (sk_live_…) below — the secret is shown only once over there. Username is not used; the port is the panel port (8443).',
             port: 8443,
-        ));
+        ), usage: $this);
+    }
+
+    /**
+     * What the panel reports: disk and bandwidth (capacity), the account's
+     * counters, and the live CPU/RAM the dashboard used to read from
+     * liveUsage().
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function metrics(): array
+    {
+        return [
+            ['key' => 'disk', 'label' => 'client.services.disk_usage', 'unit' => 'bytes', 'icon' => 'fa-hard-drive', 'icon_client' => 'ri-hard-drive-2-line', 'legacy_used' => 'disk_usage', 'legacy_limit' => 'disk_limit', 'order' => 0],
+            ['key' => 'bandwidth', 'label' => 'client.services.bandwidth_usage', 'unit' => 'bytes', 'icon' => 'fa-exchange-alt', 'icon_client' => 'ri-exchange-line', 'legacy_used' => 'bw_usage', 'order' => 1],
+            ['key' => 'domains', 'label' => 'Domains', 'unit' => 'count', 'order' => 2],
+            ['key' => 'emails', 'label' => 'Emails', 'unit' => 'count', 'order' => 3],
+            ['key' => 'ftp', 'label' => 'FTP', 'unit' => 'count', 'order' => 4],
+            ['key' => 'databases', 'label' => 'Databases', 'unit' => 'count', 'order' => 5],
+            ['key' => 'cpu', 'label' => 'CPU', 'unit' => 'percent', 'order' => 6],
+            ['key' => 'ram', 'label' => 'RAM', 'unit' => 'bytes', 'order' => 7],
+        ];
+    }
+
+    /**
+     * One read per endpoint, per service: disk usage, the account stats and,
+     * when the panel is new enough, the live resource sample.
+     *
+     * @return array<string, array{used: int|null, limit?: int|null}>
+     */
+    public function snapshot(Service $service): array
+    {
+        $server = $this->getServer($service);
+        $userId = $this->getModuleData($service)['panelica_user_id'] ?? null;
+
+        if (! $server || ! $userId) {
+            return [];
+        }
+
+        $toBytes = static fn ($megabytes): ?int => is_numeric($megabytes) ? (int) $megabytes * 1048576 : null;
+        $out = [];
+
+        $diskResponse = $this->get($server, "/v1/accounts/{$userId}/disk-usage");
+        if ($diskResponse->successful()) {
+            $disk = $diskResponse->json('data') ?? [];
+            $out['disk'] = [
+                'used' => $toBytes($disk['used_mb'] ?? null),
+                'limit' => $toBytes($disk['quota_mb'] ?? null),
+            ];
+        }
+
+        $statsResponse = $this->get($server, "/v1/accounts/{$userId}/stats");
+        if ($statsResponse->successful()) {
+            $stats = $statsResponse->json('data') ?? [];
+            $out['bandwidth'] = ['used' => $toBytes($stats['bandwidth_mb'] ?? null), 'limit' => null];
+
+            foreach ([
+                'domains' => 'domain_count',
+                'emails' => 'email_count',
+                'ftp' => 'ftp_count',
+                'databases' => 'database_count',
+            ] as $key => $field) {
+                if (isset($stats[$field])) {
+                    $out[$key] = ['used' => (int) $stats[$field], 'limit' => null];
+                }
+            }
+        }
+
+        $resourceResponse = $this->get($server, "/v1/accounts/{$userId}/resource-usage");
+        if ($resourceResponse->successful() && $resourceResponse->json('data.available') === true) {
+            $resource = $resourceResponse->json('data') ?? [];
+
+            if (isset($resource['cpu_usage_percent'])) {
+                $out['cpu'] = ['used' => round((float) $resource['cpu_usage_percent'], 2), 'limit' => 100];
+            }
+            if (isset($resource['memory_usage_mb'])) {
+                $out['ram'] = [
+                    'used' => $toBytes($resource['memory_usage_mb']),
+                    'limit' => $toBytes($resource['memory_limit_mb'] ?? null),
+                ];
+            }
+        }
+
+        return $out;
     }
 
     public function getModuleName(): string

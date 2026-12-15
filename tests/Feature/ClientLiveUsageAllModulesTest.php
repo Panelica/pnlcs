@@ -38,7 +38,8 @@ it('shows the usage strip for a HestiaCP service', function () {
 });
 
 it('leaves the strip off for a module that does not report usage', function () {
-    [$user, $service] = liveUsageService('directadmin');
+    // DirectAdmin reports usage now; Vultr still has no figures to show.
+    [$user, $service] = liveUsageService('vultr');
 
     $this->actingAs($user)->get(route('client.services.show', $service))
         ->assertOk()
