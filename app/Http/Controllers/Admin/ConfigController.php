@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Constants\Permissions;
+use App\Contracts\ModuleConfigProviderInterface;
+use App\Contracts\ModuleValidationInterface;
 use App\Contracts\TokenizableGatewayInterface;
 use App\Enums\AddonOperation;
 use App\Http\Controllers\Api\ClientApiController;
@@ -65,6 +67,7 @@ use App\Models\TodoItem;
 use App\Models\Transaction;
 use App\Rules\EmailList;
 use App\Services\Module\ModuleConfigService;
+use App\Services\Module\ModuleOptionsResolver;
 use App\Services\Module\ModuleManifestResolver;
 use App\Services\Module\ModuleRegistry;
 use App\Services\Module\ModuleSwitchboard;
@@ -78,6 +81,8 @@ use App\Support\AutoCharge;
 use App\Support\ContentTranslations;
 use App\Support\CustomerCurrency;
 use App\Support\IpAllowList;
+use App\Support\Module\ModuleConfigSchema;
+use App\Support\Module\ConfigScope;
 use App\Support\ModuleSettings;
 use App\Support\ServerAddress;
 use App\Support\TaxNotice;
@@ -1294,7 +1299,7 @@ class ConfigController extends Controller
                 return (object) [
                     'registrar_name' => $name,
                     'label' => $settings->get('name', $module?->getModuleName() ?? ucfirst($name)),
-                    'fields' => $module?->getConfigFields() ?? [],
+                    'fields' => $this->registrarFields($module, (string) $name, $settings->toArray()),
                     'values' => $settings->toArray(),
                     'help' => ($module && method_exists($module, 'getConfigHelp')) ? $module->getConfigHelp() : null,
                     'testable' => $module && method_exists($module, 'testConnection'),
@@ -2498,6 +2503,35 @@ class ConfigController extends Controller
     }
 
     /** The names a module marks as secret, so a blank one can mean "keep". */
+    /**
+     * The fields a registrar screen renders: the module's declared registrar
+     * schema when it has one, its legacy getConfigFields() otherwise. Dynamic
+     * selects are filled through the declared option sources.
+     *
+     * @param  array<string, mixed>  $values
+     * @return list<array<string, mixed>>
+     */
+    private function registrarFields(?object $module, string $type, array $values): array
+    {
+        if ($module === null) {
+            return [];
+        }
+
+        if ($module instanceof ModuleConfigProviderInterface) {
+            try {
+                $fields = app(ModuleConfigSchema::class)->normalize($module->configSchema('registrar'), ConfigScope::Registrar);
+            } catch (\Throwable) {
+                $fields = [];
+            }
+
+            if ($fields !== []) {
+                return app(ModuleOptionsResolver::class)->resolve($fields, $module, 'registrar:'.$type, $values);
+            }
+        }
+
+        return method_exists($module, 'getConfigFields') ? (array) $module->getConfigFields() : [];
+    }
+
     private function secretFieldNames(array $configFields): array
     {
         return ModuleSettings::secretFieldNames($configFields);
@@ -2522,9 +2556,34 @@ class ConfigController extends Controller
         // shows the JSON textarea and no secret inputs.
         $module = app(ModuleRegistry::class)->getRegistrarModule($registrar);
 
+        $stored = RegistrarSettings::where('registrar', $registrar)->pluck('value', 'setting')->all();
+        $fields = $this->registrarFields($module, $registrar, $stored);
+
+        if ($module instanceof ModuleConfigProviderInterface && $fields !== []) {
+            try {
+                $schema = app(ModuleConfigSchema::class)->normalize($module->configSchema('registrar'), ConfigScope::Registrar);
+            } catch (\Throwable) {
+                $schema = [];
+            }
+
+            if ($schema !== []) {
+                $error = app(ModuleConfigSchema::class)->validate($fields, $request->all(), 'settings', $stored);
+                if ($error !== null) {
+                    return back()->withInput()->withErrors(['settings' => $error]);
+                }
+
+                if ($module instanceof ModuleValidationInterface) {
+                    $extra = $module->validateConfig('registrar', (array) $request->input('settings', []), $stored);
+                    if ($extra !== []) {
+                        return back()->withInput()->withErrors(['settings' => (string) reset($extra)]);
+                    }
+                }
+            }
+        }
+
         $settings = $this->sanitiseModuleSettings(
             $this->readPostedSettings($request),
-            $this->secretFieldNames($module?->getConfigFields() ?? [])
+            $this->secretFieldNames($fields)
         );
 
         // An unticked checkbox posts nothing, so it has to be written as off
