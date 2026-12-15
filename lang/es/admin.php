@@ -3352,7 +3352,7 @@ return [
 	'settings.fraud_screening_hint' => 'La evaluación externa se suma a las reglas integradas: la puntuación de riesgo combinada es la peor señal vista, y una orden con una puntuación de 60 o más se considera fraude para su revisión.',
 	'settings.email_verification' => 'Verificación de correo electrónico',
 	'settings.email_verification_required' => 'Los nuevos clientes deben confirmar su dirección de correo electrónico.',
-	'settings.email_verification_hint' => 'Los clientes pueden iniciar sesión y explorar el sitio de cualquier manera; si no han confirmado su dirección, no podrán finalizar la compra. No afecta a las cuentas existentes.',
+	'settings.email_verification_hint' => 'Los clientes pueden iniciar sesión y explorar el sitio de cualquier manera; si no han confirmado su dirección, no podrán finalizar la compra ni abrir un ticket. No afecta a las cuentas existentes.',
 	'dashboard.quick_go' => 'Ir a',
 	'dashboard.payments' => 'Pagos',
 	'dashboard.products' => 'Productos',

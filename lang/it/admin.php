@@ -3370,7 +3370,7 @@ return [
     'settings.fraud_screening_hint' => 'Il controllo esterno si aggiunge alle regole integrate: il punteggio di rischio combinato è il peggior segnale rilevato, e un ordine con punteggio 60 o superiore viene trattenuto come frode per la verifica. Una chiave mancante o un\'interruzione del provider non bloccano mai un ordine. I campi segreti lasciati vuoti mantengono il valore salvato.',
     'settings.email_verification' => 'Verifica dell\'email',
     'settings.email_verification_required' => 'I nuovi clienti devono confermare il loro indirizzo email',
-    'settings.email_verification_hint' => 'Possono comunque accedere e guardarsi intorno; un indirizzo non confermato viene fermato al pagamento. Gli account esistenti non sono interessati.',
+    'settings.email_verification_hint' => 'Possono comunque accedere e guardarsi intorno; un indirizzo non confermato viene fermato al pagamento e prima di aprire un ticket. Gli account esistenti non sono interessati.',
     'dashboard.quick_go' => 'Vai a',
     'dashboard.payments' => 'Pagamenti',
     'dashboard.products' => 'Prodotti',

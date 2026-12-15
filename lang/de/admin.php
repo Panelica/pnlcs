@@ -3720,7 +3720,7 @@ return [
     'settings.fraud_screening_hint' => 'Die externe Überprüfung ergänzt die integrierten Regeln: Die kombinierte Risikobewertung ist das schlechteste Signal, das gesehen wird, und eine Bestellung mit einem Wert von 60 oder höher wird als Betrug zur Überprüfung zurückgehalten. Ein fehlender Schlüssel oder ein Providerausfall blockiert niemals eine Bestellung. Leere geheime Felder behalten ihren gespeicherten Wert.',
     'settings.email_verification' => 'E-Mail-Verifizierung',
     'settings.email_verification_required' => 'Neukunden müssen ihre E-Mail-Adresse bestätigen',
-    'settings.email_verification_hint' => 'Kunden können sich anmelden und das Portal ansehen; mit einer unbestätigten Adresse können sie den Bezahlvorgang jedoch nicht abschließen. Bestehende Konten sind nicht betroffen.',
+    'settings.email_verification_hint' => 'Kunden können sich anmelden und das Portal ansehen; mit einer unbestätigten Adresse können sie den Bezahlvorgang jedoch nicht abschließen und kein Ticket eröffnen. Bestehende Konten sind nicht betroffen.',
     'dashboard.quick_go' => 'Gehe zu',
     'dashboard.payments' => 'Zahlungen',
     'dashboard.products' => 'Produkte',

@@ -3646,7 +3646,7 @@ return [
     'settings.fraud_screening_hint' => 'Dış tarama yerleşik kurallara eklenir: birleşik risk puanı görülen en kötü sinyaldir ve 60 veya üzeri puan alan sipariş inceleme için dolandırıcılık olarak bekletilir. Eksik anahtar veya sağlayıcı kesintisi hiçbir siparişi engellemez. Boş bırakılan gizli alanlar kayıtlı değerini korur.',
     'settings.email_verification' => 'E-posta Doğrulama',
     'settings.email_verification_required' => 'Yeni müşteriler e-posta adresini onaylasın',
-    'settings.email_verification_hint' => 'Her durumda giriş yapıp panele bakabilirler; onaylanmamış adres ödeme adımında durdurulur. Mevcut hesaplar etkilenmez.',
+    'settings.email_verification_hint' => 'Her durumda giriş yapıp panele bakabilirler; onaylanmamış adres ödeme adımında ve destek talebi açarken durdurulur. Mevcut hesaplar etkilenmez.',
     'dashboard.quick_go' => 'Git',
     'dashboard.payments' => 'Ödemeler',
     'dashboard.products' => 'Ürünler',

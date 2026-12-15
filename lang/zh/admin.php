@@ -3720,7 +3720,7 @@ return [
     'settings.fraud_screening_hint' => '外部筛查是内置规则的补充:综合风险分取所见的最差信号,得分达到 60 或以上的订单将被作为欺诈搁置以供审核。密钥缺失或服务商故障绝不会阻止订单。留空的密钥字段将保留已保存的值。',
     'settings.email_verification' => '邮箱验证',
     'settings.email_verification_required' => '新客户必须确认电子邮件地址',
-    'settings.email_verification_hint' => '无论如何他们都可以登录浏览；未确认的地址会在结账时被拦截。现有账户不受影响。',
+    'settings.email_verification_hint' => '无论如何他们都可以登录浏览；未确认的地址会在结账时和提交工单前被拦截。现有账户不受影响。',
     'dashboard.quick_go' => '前往',
     'dashboard.payments' => '付款',
     'dashboard.products' => '产品',
