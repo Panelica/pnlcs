@@ -311,6 +311,9 @@
         $segment = request()->segment(2) ?? 'dashboard';
     @endphp
 
+    {{-- ── An addon's own section, on that addon's pages ── --}}
+    @include('admin.partials.addon-sidebar')
+
     {{-- ── Dashboard Sidebar ── --}}
     @if($segment === '' || $segment === 'dashboard' || $routeName === 'admin.dashboard')
         <div class="sidebar-header"><i class="fas fa-star"></i> {{ __('admin.sidebar.shortcuts') }}</div>

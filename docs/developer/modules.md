@@ -204,11 +204,49 @@ class ReviewsModule implements AddonModuleInterface, AdminMenuProvider
 Available locations: `clients`, `orders`, `billing`, `support`, `utilities`
 and `extensions`. An entry has no icon: the navigation prints the label alone,
 so an addon that wants an icon puts it on its own page heading. Links are
-main-menu entries; `children` is supported for compatibility but new entries
-should stay flat. A missing route, a malformed
+main-menu entries; keep an entry flat unless it asks for a sidebar section
+(below), where `children` are the section's links. A missing route, a malformed
 entry or an inactive addon is skipped and logged, so one addon cannot break the
 navigation. The addon's own page (`output()`) lives at
 `/admin/config/addons/modules/<name>`.
+
+**A sidebar section for an addon with several pages.** An addon that is a
+small application of its own - several screens, not one link - can ask for a
+section in the admin sidebar. Set `sidebar` on the entry and list the screens as
+`children`:
+
+```php
+public function adminMenu(): array
+{
+    return [[
+        'location' => 'support',
+        'label' => 'Reviews',
+        'route' => 'reviews.admin.index',
+        'permission' => 'manage_tickets',
+        'sidebar' => true,
+        'icon' => 'fa-star',
+        'children' => [
+            ['label' => 'Overview', 'route' => 'reviews.admin.index'],
+            ['label' => 'Waiting', 'route' => 'reviews.admin.waiting', 'badge' => $waiting, 'badge_style' => 'warning'],
+            ['label' => 'Settings', 'route' => 'reviews.admin.settings', 'permission' => 'manage_settings'],
+        ],
+    ]];
+}
+```
+
+While one of the entry's pages is open, the sidebar starts with a section
+headed by the label and listing the children, the open one marked. On every
+other page nothing changes, and the entry stays in its menu as before. A page
+belongs to the entry when its address is the entry's or a child's, or lies
+under one of them, so keep the addon's pages under one path. A child that
+repeats the entry's own address is its home and is marked only on that page.
+
+- `icon` is a Font Awesome name (`fa-star`), shown in the section heading only;
+  without it the heading shows a puzzle piece.
+- `badge` on a child is a whole number shown beside the link when it is above
+  zero; `badge_style` is `warning` or `info`, and red without it.
+- `adminMenu()` runs on every admin page. Read a count from something cheap - a
+  cached figure or one indexed query - never from a remote call.
 
 `sidebar()` remains for addons that do not implement `AdminMenuProvider`; its
 entries are shown in **Extensions** as a compatibility fallback. An addon that
