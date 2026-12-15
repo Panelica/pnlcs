@@ -2809,7 +2809,7 @@ return [
         'invoice_number_last' => 'Ultima fattura',
         'invoice_number_preview' => 'Anteprima',
         'invoice_number_reset_year' => 'Azzera la numerazione ogni anno',
-        'invoice_number_tokens' => 'Variabili: {year} {yy} {month} {day} {num} — il numero progressivo viene dall\'ultima fattura nel database.',
+        'invoice_number_tokens' => 'Variabili: {year} {yy} {month} {day} {num} — il numero progressivo viene dall\'ultima fattura nel database. Il numero può anche stare davanti: {num:1}/{year} dà 1/2026.',
         'localization' => 'Localizzazione',
         'logo' => 'Logo',
         'mail_configuration' => 'Configurazione della posta',

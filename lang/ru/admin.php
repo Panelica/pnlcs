@@ -2757,7 +2757,7 @@ return [
         'invoice_number_last' => 'Последний счёт',
         'invoice_number_preview' => 'Предпросмотр',
         'invoice_number_reset_year' => 'Сбрасывать нумерацию каждый год',
-        'invoice_number_tokens' => 'Переменные: {year} {yy} {month} {day} {num} — порядковый номер берётся из последнего счёта в базе данных.',
+        'invoice_number_tokens' => 'Переменные: {year} {yy} {month} {day} {num} — порядковый номер берётся из последнего счёта в базе данных. Номер может стоять и в начале: {num:1}/{year} даёт 1/2026.',
         'localization' => 'Локализация',
         'logo' => 'Логотип',
         'mail_configuration' => 'Настройка почты',

@@ -694,7 +694,7 @@ class InvoiceService
         // Counting by the prefix: the numbers that start with the same text,
         // read from where the sequence begins.
         if ($prefix === '') {
-            return 1 + (int) Invoice::where('type', $type)->max('id');
+            return $this->nextLeadingSequence(substr((string) $format, $pos + strlen('{num}')), $type);
         }
 
         $like = addcslashes($prefix, '%_').'%';
@@ -702,6 +702,29 @@ class InvoiceService
         $query = Invoice::where('type', $type)
             ->where('invoice_num', 'like', $like)
             ->selectRaw('MAX(CAST(SUBSTRING(invoice_num, ?) AS UNSIGNED)) as seq', [strlen($prefix) + 1]);
+
+        if (Setting::get('InvoiceNumberYearlyReset', '0') === '1') {
+            $query->whereYear('date', now()->year);
+        }
+
+        return 1 + (int) $query->value('seq');
+    }
+
+    /**
+     * The next number of a series written number first ("{num:1}/{year}":
+     * 1/2026, 2/2026). There is no prefix to count by, so the numbers that
+     * end in the text behind {num} are read for the digits in front of it;
+     * a number with anything else there belongs to another series.
+     */
+    private function nextLeadingSequence(string $after, string $type): int
+    {
+        $suffix = $this->renderDatePlaceholders($after);
+        $length = mb_strlen($suffix);
+
+        $query = Invoice::where('type', $type)
+            ->where('invoice_num', 'like', '%'.addcslashes($suffix, '%_\\'))
+            ->whereRaw('LEFT(invoice_num, CHAR_LENGTH(invoice_num) - ?) REGEXP ?', [$length, '^[0-9]+$'])
+            ->selectRaw('MAX(CAST(LEFT(invoice_num, CHAR_LENGTH(invoice_num) - ?) AS UNSIGNED)) as seq', [$length]);
 
         if (Setting::get('InvoiceNumberYearlyReset', '0') === '1') {
             $query->whereYear('date', now()->year);

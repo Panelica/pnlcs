@@ -2765,7 +2765,7 @@ return [
         'invoice_number_last' => 'Останній рахунок',
         'invoice_number_preview' => 'Попередній перегляд',
         'invoice_number_reset_year' => 'Щороку починати нумерацію заново',
-        'invoice_number_tokens' => 'Змінні: {year} {yy} {month} {day} {num} — порядковий номер береться з останнього рахунку в базі даних.',
+        'invoice_number_tokens' => 'Змінні: {year} {yy} {month} {day} {num} — порядковий номер береться з останнього рахунку в базі даних. Номер може стояти й на початку: {num:1}/{year} дає 1/2026.',
         'localization' => 'Локалізація',
         'logo' => 'Логотип',
         'mail_configuration' => 'Налаштування пошти',

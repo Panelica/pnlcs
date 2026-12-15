@@ -3168,7 +3168,7 @@ return [
         'invoice_number_last' => 'Letzte Rechnung',
         'invoice_number_preview' => 'Vorschau',
         'invoice_number_reset_year' => 'Nummerierung jedes Jahr zurücksetzen',
-        'invoice_number_tokens' => 'Variablen: {year} {yy} {month} {day} {num} – die Sequenznummer stammt von der letzten Rechnung in der Datenbank. {num} hat sechs Stellen; für vier Stellen {num:4} schreiben.',
+        'invoice_number_tokens' => 'Variablen: {year} {yy} {month} {day} {num} – die Sequenznummer stammt von der letzten Rechnung in der Datenbank. {num} hat sechs Stellen; für vier Stellen {num:4} schreiben. Die Nummer kann auch vorne stehen: {num:1}/{year} ergibt 1/2026.',
         'localization' => 'Lokalisierung',
         'logo' => 'Logo',
         'mail_configuration' => 'Mail-Konfiguration',
