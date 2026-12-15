@@ -7,6 +7,7 @@ use App\Models\Invoice;
 use App\Models\InvoiceItem;
 use App\Services\AffiliateService;
 use App\Services\InvoiceService;
+use App\Services\PaymentFeeService;
 use App\Services\PaymentService;
 use Illuminate\Support\Facades\Mail;
 
@@ -114,6 +115,22 @@ test('a fully discounted invoice leaves no base', function () {
     ]);
 
     expect(app(AffiliateService::class)->commissionBase($invoice))->toBe(0.0);
+});
+
+// The fee a gateway charges the customer for paying with it (a line of its
+// own on the invoice) covers what the gateway costs the shop. It is not a
+// sale, and the affiliate brought no part of it.
+test('the commission is not a share of the payment fee', function () {
+    [, $referred] = referringPair();
+
+    $invoice = payableInvoice($referred, 'Hosting', 100);
+    InvoiceItem::create([
+        'invoice_id' => $invoice->id, 'client_id' => $referred->id,
+        'type' => PaymentFeeService::ITEM_TYPE, 'description' => 'Payment fee: Card',
+        'amount' => 3, 'taxed' => false,
+    ]);
+
+    expect(app(AffiliateService::class)->commissionBase($invoice->fresh('items')))->toBe(100.0);
 });
 
 test('the commission is not a share of the tax', function () {

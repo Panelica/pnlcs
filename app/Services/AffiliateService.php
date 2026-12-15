@@ -293,9 +293,10 @@ class AffiliateService
         $inclusive = $invoice->tax_mode === Invoice::TAX_INCLUSIVE;
 
         // A payment for several invoices is no sale either: each invoice it
-        // pays earns its own commission when it is settled.
+        // pays earns its own commission when it is settled. Nor is the fee a
+        // gateway charges for paying with it: that covers a cost.
         return round($invoice->items()
-            ->whereNotIn('type', ['AddFunds', MassPaymentService::ITEM_TYPE])
+            ->whereNotIn('type', ['AddFunds', MassPaymentService::ITEM_TYPE, PaymentFeeService::ITEM_TYPE])
             ->get()
             ->sum(fn ($item) => $inclusive ? $invoice->lineTax($item)['net'] : (float) $item->amount * (int) $item->qty), 2);
     }
