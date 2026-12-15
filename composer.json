@@ -65,6 +65,11 @@
             "@php artisan config:clear --ansi",
             "@php artisan test"
         ],
+        "test:parallel": [
+            "@php artisan config:clear --ansi",
+            "@php artisan test --parallel --exclude-group=serial",
+            "@php artisan test --group=serial"
+        ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
             "@php artisan package:discover --ansi"

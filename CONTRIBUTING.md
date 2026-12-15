@@ -131,12 +131,20 @@ Both are CI-enforced — please run them locally before pushing.
 php artisan test
 ```
 
-On a machine with several cores the suite runs about three times faster in parallel. The installer's tests share `storage/installed.lock`, so they run in a second, serial pass:
+On a machine with several cores the suite runs about three times faster in parallel. Both passes in one command:
+
+```bash
+composer test:parallel
+```
+
+The second pass is not optional. The installer's tests park `storage/installed.lock` and put it back, and the uploaded invoice template is one file the whole installation shares, so in parallel another worker's request met an installer that was open or closed at the wrong moment and failed on an assertion that had nothing to do with it - a redirect to `/install` where a page was expected. They run in a serial pass of their own (`tests/Pest.php` lists them):
 
 ```bash
 php artisan test --parallel --exclude-group=serial
 php artisan test --group=serial
 ```
+
+A plain `php artisan test --parallel`, without `--exclude-group=serial`, is the one command that does not work: it is the two passes at once, and it fails a different handful of innocent tests on every run (#681).
 
 Each parallel process works on its own copy of the test database (`pnlcs_test_test_1`, `_2`, …), so the database user needs to be allowed to create them.
 
