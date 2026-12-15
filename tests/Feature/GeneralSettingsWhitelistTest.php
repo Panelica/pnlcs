@@ -104,6 +104,22 @@ test('the RDAP per-run limit saves', function () {
     expect(Setting::get('DomainSyncRdapMaxPerRun'))->toBe('250');
 });
 
+test('the first payment reminder stage saves', function () {
+    $this->actingAs(generalSettingsAdmin(), 'admin')
+        ->post(route('admin.settings.general.update'), ['PaymentReminderFirstDays' => '3'])
+        ->assertRedirect();
+
+    expect(Setting::get('PaymentReminderFirstDays'))->toBe('3');
+});
+
+test('a payment reminder stage outside the offered choices is rejected', function () {
+    $this->actingAs(generalSettingsAdmin(), 'admin')
+        ->post(route('admin.settings.general.update'), ['PaymentReminderFirstDays' => '5'])
+        ->assertSessionHasErrors('PaymentReminderFirstDays');
+
+    expect(Setting::get('PaymentReminderFirstDays', '7'))->toBe('7');
+});
+
 test('an invalid RDAP per-run limit is rejected', function () {
     $this->actingAs(generalSettingsAdmin(), 'admin')
         ->post(route('admin.settings.general.update'), ['DomainSyncRdapMaxPerRun' => '-5'])
