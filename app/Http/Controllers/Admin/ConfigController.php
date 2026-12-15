@@ -1073,11 +1073,13 @@ class ConfigController extends Controller
             $t->enabled ? 1 : 0,
             $t->is_popular ? 1 : 0,
             $t->sort_order,
+            $t->margin_percent,
+            $t->sync_prices ? 1 : 0,
         ]);
 
         return $this->streamCsvDownload(
             'domain-pricing-'.now()->format('Y-m-d').'.csv',
-            ['extension', 'register_price', 'transfer_price', 'renew_price', 'restore_price', 'privacy_price', 'grace_period', 'redemption_grace_period', 'min_years', 'max_years', 'category', 'auto_registrar', 'enabled', 'is_popular', 'sort_order'],
+            ['extension', 'register_price', 'transfer_price', 'renew_price', 'restore_price', 'privacy_price', 'grace_period', 'redemption_grace_period', 'min_years', 'max_years', 'category', 'auto_registrar', 'enabled', 'is_popular', 'sort_order', 'margin_percent', 'sync_prices'],
             $rows
         );
     }
@@ -1096,8 +1098,9 @@ class ConfigController extends Controller
 
         fgetcsv($handle); // header row
 
-        $columns = ['register_price', 'transfer_price', 'renew_price', 'restore_price', 'privacy_price', 'grace_period', 'redemption_grace_period', 'min_years', 'max_years', 'category', 'auto_registrar', 'enabled', 'is_popular', 'sort_order'];
-        $priceColumns = ['register_price', 'transfer_price', 'renew_price', 'restore_price', 'privacy_price'];
+        // New columns go at the end, so a file exported before them still imports.
+        $columns = ['register_price', 'transfer_price', 'renew_price', 'restore_price', 'privacy_price', 'grace_period', 'redemption_grace_period', 'min_years', 'max_years', 'category', 'auto_registrar', 'enabled', 'is_popular', 'sort_order', 'margin_percent', 'sync_prices'];
+        $priceColumns = ['register_price', 'transfer_price', 'renew_price', 'restore_price', 'privacy_price', 'margin_percent'];
         $imported = 0;
         $skipped = 0;
 
@@ -1170,9 +1173,9 @@ class ConfigController extends Controller
     protected function castTldValue(string $column, string $value): mixed
     {
         return match ($column) {
-            'register_price', 'transfer_price', 'renew_price', 'restore_price', 'privacy_price' => (float) $value,
+            'register_price', 'transfer_price', 'renew_price', 'restore_price', 'privacy_price', 'margin_percent' => (float) $value,
             'grace_period', 'redemption_grace_period', 'min_years', 'max_years', 'sort_order' => (int) $value,
-            'enabled', 'is_popular' => in_array(strtolower($value), ['1', 'true', 'yes', 'on'], true),
+            'enabled', 'is_popular', 'sync_prices' => in_array(strtolower($value), ['1', 'true', 'yes', 'on'], true),
             'category' => in_array($value, ['generic', 'local', 'country', 'new'], true) ? $value : 'new',
             default => $value,
         };
@@ -1216,6 +1219,9 @@ class ConfigController extends Controller
             'restore_price' => 'nullable|numeric|min:0',
             // Per year; empty = not offered at order, 0 = free.
             'privacy_price' => 'nullable|numeric|min:0',
+            // Empty = the registrar's margin applies when its prices are synced.
+            'margin_percent' => 'nullable|numeric|min:0|max:10000',
+            'sync_prices' => 'boolean',
             'category' => 'nullable|in:generic,local,country,new',
             'is_popular' => 'boolean',
             'grace_period' => 'nullable|integer|min:0',
@@ -1231,6 +1237,7 @@ class ConfigController extends Controller
         $v['enabled'] = $request->boolean('enabled');
         $v['is_popular'] = $request->boolean('is_popular');
         $v['epp_code'] = $request->has('epp_code') ? $request->boolean('epp_code') : true;
+        $v['sync_prices'] = $request->has('sync_prices') ? $request->boolean('sync_prices') : true;
         DomainPricing::create($v);
 
         return back()->with('success', __('messages.success.tld_created'));
@@ -2408,6 +2415,9 @@ class ConfigController extends Controller
             'restore_price' => 'nullable|numeric|min:0',
             // Per year; empty = not offered at order, 0 = free.
             'privacy_price' => 'nullable|numeric|min:0',
+            // Empty = the registrar's margin applies when its prices are synced.
+            'margin_percent' => 'nullable|numeric|min:0|max:10000',
+            'sync_prices' => 'boolean',
             'category' => 'nullable|in:generic,local,country,new',
             'is_popular' => 'boolean',
             'grace_period' => 'nullable|integer|min:0',
@@ -2424,6 +2434,11 @@ class ConfigController extends Controller
         $v['is_popular'] = $request->boolean('is_popular');
         if ($request->has('epp_code')) {
             $v['epp_code'] = $request->boolean('epp_code');
+        }
+        if ($request->has('sync_prices')) {
+            $v['sync_prices'] = $request->boolean('sync_prices');
+        } else {
+            unset($v['sync_prices']);
         }
         $domainPricing->update($v);
 

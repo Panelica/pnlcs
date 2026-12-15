@@ -118,7 +118,9 @@ class HrdRegistrar implements CannotManageTransferLock, ManagesWhoisPrivacy, Reg
     /**
      * Pull the partner purchase prices from HRD and write them — with the
      * configured margin applied and rounded up to a whole złoty — onto the TLDs
-     * whose auto registrar is HRD. Run manually from the registrars screen.
+     * whose auto registrar is HRD. An extension's own margin wins over the
+     * registrar's, and an extension set not to sync keeps its prices. Run
+     * manually from the registrars screen.
      *
      * @return array{success: bool, updated?: int, unchanged?: int, skipped?: int, message?: string}
      */
@@ -144,11 +146,7 @@ class HrdRegistrar implements CannotManageTransferLock, ManagesWhoisPrivacy, Reg
             $changes = [];
             $skippedExtensions = [];
 
-            foreach (DomainPricing::whereNotNull('auto_registrar')->get() as $tld) {
-                if (strtolower(trim((string) $tld->auto_registrar)) !== 'hrd') {
-                    continue;
-                }
-
+            foreach (DomainPricing::syncableFor('hrd') as $tld) {
                 $ext = ltrim((string) $tld->extension, '.');
                 if (! array_key_exists($ext, $prices)) {
                     $skipped++;
@@ -163,7 +161,7 @@ class HrdRegistrar implements CannotManageTransferLock, ManagesWhoisPrivacy, Reg
                 // operator's own number stays.
                 $next = [];
                 foreach (['register' => 'register_price', 'renew' => 'renew_price', 'transfer' => 'transfer_price', 'restore' => 'restore_price'] as $from => $column) {
-                    $value = $this->withMargin($prices[$ext][$from] ?? null, $margin, $factor);
+                    $value = $this->withMargin($prices[$ext][$from] ?? null, $tld->marginOr($margin), $factor);
                     if ($value !== null) {
                         $next[$column] = $value;
                     }

@@ -460,3 +460,19 @@ it('reads the WHOIS privacy flag back when syncing a domain', function () {
     expect(hrdRegistrarWith(new PrivacyHrdClient('true'))->syncDomain($domain)['id_protection'])->toBeTrue()
         ->and(hrdRegistrarWith(new PrivacyHrdClient('false'))->syncDomain($domain)['id_protection'])->toBeFalse();
 });
+
+it('uses an extension\'s own margin and leaves an extension kept out of the sync alone', function () {
+    zlotyShop();
+    $pl = hrdTld('.pl', 'hrd', ['margin_percent' => 50]);
+    $comPl = hrdTld('.com.pl');
+    $kept = hrdTld('.net.pl', 'hrd', ['sync_prices' => false, 'register_price' => 99]);
+
+    $result = hrdRegistrarWith(hrdPricings(HRD_PRICINGS), ['margin_percent' => '20'])->syncPrices();
+
+    expect($result)->toMatchArray(['success' => true, 'updated' => 2])
+        // 46 * 1.50, not the registrar's 20%.
+        ->and((float) $pl->fresh()->register_price)->toBe(69.0)
+        // No margin of its own: the registrar's 20% (10.50 * 1.20).
+        ->and((float) $comPl->fresh()->register_price)->toBe(12.6)
+        ->and((float) $kept->fresh()->register_price)->toBe(99.0);
+});

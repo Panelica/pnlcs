@@ -20,6 +20,11 @@ Some registrar modules can fill those numbers in for you — **HRD** and
 
 - only the extensions whose **auto registrar** is that module are touched;
 - each purchase price gets the margin and is rounded up to a whole unit;
+- an extension can have a **Margin (%)** of its own (**Setup → Domain
+  Pricing**, edit the extension): it wins over the registrar's, and an empty
+  field means the registrar's margin applies;
+- an extension with **Sync prices from the registrar** switched off keeps the
+  prices you set, while the registrar still registers its domains;
 - a price the registrar does not publish is one PNLCS does not know, so your
   own number stays — it does not become zero;
 - an extension the registrar prices not at all is counted as *skipped* and

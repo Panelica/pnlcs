@@ -125,6 +125,8 @@
                     <div class="form-group"><label class="form-label">{{ __('admin.domain_pricing.min_years') }}</label><input type="number" name="min_years" id="tld-min" value="1" min="1" class="form-control"></div>
                     <div class="form-group"><label class="form-label">{{ __('admin.domain_pricing.max_years') }}</label><input type="number" name="max_years" id="tld-max" value="10" min="1" class="form-control"></div>
                     <div class="form-group"><label class="form-label">{{ __('admin.domain_pricing.auto_registrar') }}</label><select name="auto_registrar" id="tld-reg2" class="form-control"><option value="">{{ __('admin.domain_pricing.manual') }}</option>@foreach($registrars as $key => $label)<option value="{{ $key }}">{{ $label }}</option>@endforeach</select></div>
+                    <div class="form-group"><label class="form-label">{{ __('admin.domain_pricing.margin_percent') }}</label><input type="number" name="margin_percent" id="tld-margin" step="0.01" min="0" class="form-control"><p style="font-size:11px;color:#999;margin-top:4px;">{{ __('admin.domain_pricing.margin_percent_hint') }}</p></div>
+                    <div class="form-group"><label class="form-label"><input type="hidden" name="sync_prices" value="0"><input type="checkbox" name="sync_prices" id="tld-sync" value="1" checked> {{ __('admin.domain_pricing.sync_prices') }}</label><p style="font-size:11px;color:#999;margin-top:4px;">{{ __('admin.domain_pricing.sync_prices_hint') }}</p></div>
                     <div class="form-group"><label class="form-label">{{ __('admin.domain_pricing.sort_order') }}</label><input type="number" name="sort_order" id="tld-sort" value="0" class="form-control"></div>
                     <div class="form-group" style="grid-column:span 2;"><label style="font-size:13px;display:flex;align-items:center;gap:6px;"><input type="checkbox" name="enabled" value="1" id="tld-enabled" checked> {{ __('common.status.enabled') }}</label></div>
                 </div>
@@ -158,6 +160,8 @@ function openAddTLD() {
     document.getElementById('tld-sort').value = 0;
     document.getElementById('tld-enabled').checked = true;
     document.getElementById('tld-epp').checked = true;
+    document.getElementById('tld-margin').value = '';
+    document.getElementById('tld-sync').checked = true;
     document.getElementById('modal-tld').style.display = 'flex';
 }
 function openEditTLD(d) {
@@ -180,6 +184,8 @@ function openEditTLD(d) {
     document.getElementById('tld-sort').value = d.sort_order || 0;
     document.getElementById('tld-enabled').checked = !!d.enabled;
     document.getElementById('tld-epp').checked = d.epp_code === undefined || d.epp_code === null ? true : !!d.epp_code;
+    document.getElementById('tld-margin').value = d.margin_percent === null || d.margin_percent === undefined ? '' : d.margin_percent;
+    document.getElementById('tld-sync').checked = d.sync_prices === undefined || d.sync_prices === null ? true : !!d.sync_prices;
     document.getElementById('modal-tld').style.display = 'flex';
 }
 @if($errors->any())
