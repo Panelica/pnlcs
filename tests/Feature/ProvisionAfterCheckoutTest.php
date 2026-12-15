@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Client\CartController;
 use App\Jobs\ProvisionOrderedService;
+use App\Models\Admin;
 use App\Models\Cart;
 use App\Models\Client;
 use App\Models\Currency;
@@ -23,9 +24,9 @@ use Illuminate\Support\Facades\Mail;
  * a Panelica account and its app, a Proxmox clone, resize and boot. On a live
  * install an order of three services kept the checkout spinning for one and a
  * half to three minutes. Accepting the order automatically now queues the
- * setup (ProvisionOrderedService); staff accepting by hand still wait for it
- * and see the result. A second press while the order is being placed does not
- * place it again.
+ * setup (ProvisionOrderedService), and so does staff accepting by hand: an
+ * account plus a WordPress install can outlast the admin request. A second
+ * press while the order is being placed does not place it again.
  */
 
 beforeEach(fn () => Mail::fake());
@@ -79,18 +80,26 @@ test('the job sets the service up once, and leaves alone one that is no longer p
     (new ProvisionOrderedService(999999))->handle($orders);
 });
 
-test('staff accepting an order by hand still set it up right away', function () {
+test('staff accepting an order by hand queue the setup too, and the order page says so', function () {
     Bus::fake([ProvisionOrderedService::class]);
-    $product = Product::factory()->create(['group_id' => ProductGroup::factory()->create()->id, 'server_type' => 'panelica', 'auto_setup' => 'payment']);
+    $product = Product::factory()->create(['group_id' => ProductGroup::factory()->create()->id, 'server_type' => 'panelica', 'auto_setup' => 'manual']);
     $order = Order::factory()->create(['client_id' => Client::factory()->create()->id, 'status' => 'pending', 'order_num' => strtoupper(substr(md5(microtime()), 0, 8))]);
     $service = Service::factory()->create(['order_id' => $order->id, 'client_id' => $order->client_id, 'product_id' => $product->id, 'status' => 'pending']);
     $provisioning = Mockery::mock(ProvisioningService::class)->makePartial();
-    $provisioning->shouldReceive('createAccount')->once()->andReturn(['success' => true, 'message' => 'ok']);
+    $provisioning->shouldReceive('createAccount')->never();
     app()->instance(ProvisioningService::class, $provisioning);
 
     app(OrderService::class)->acceptOrder($order, manual: true);
 
-    Bus::assertNotDispatched(ProvisionOrderedService::class);
+    // Nothing was built inside the call; the job carries it.
+    Bus::assertDispatched(ProvisionOrderedService::class, fn ($job) => $job->serviceId === $service->id);
+    expect($service->fresh()->status)->toBe('pending');
+
+    // The order page tells staff the setup is running instead of showing a bare "Pending".
+    $admin = Admin::factory()->create();
+    $this->actingAs($admin, 'admin')->get(route('admin.orders.show', $order))
+        ->assertOk()
+        ->assertSee(__('admin.orders.setting_up_notice'));
 });
 
 test('a second press while the order is being placed does not place it again', function () {

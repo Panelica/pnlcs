@@ -508,15 +508,13 @@ class OrderService
             }
 
             if ($svc->product && $svc->product->server_type) {
-                // Accepted automatically (the invoice was paid): the setup runs
-                // as a job, so the checkout or the payment return answers at
-                // once instead of waiting for every server to be built. Staff
-                // accepting by hand (admin, API) still wait and see the result.
-                if ($manual) {
-                    $this->provisionOrderedService($svc);
-                } else {
-                    ProvisionOrderedService::dispatch($svc->id);
-                }
+                // The setup always runs as a job, whoever accepted the order.
+                // Staff accepting by hand used to wait for it in the request:
+                // building an account and installing WordPress takes minutes,
+                // so the admin page timed out while the server was still
+                // working and the service was left half-recorded. The job
+                // reports on the service row; the order page shows it.
+                ProvisionOrderedService::dispatch($svc->id);
             } else {
                 // No server module involved — plain activation. Legitimate for
                 // a product that is not hosted anywhere; for one that is, this
