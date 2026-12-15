@@ -13,7 +13,8 @@ use App\Models\Service;
  *
  * `usageMetrics()` is the static declaration: what to show, in which unit and
  * order. `usageSnapshot()` reads the current values for one service. The
- * platform stores the periodic snapshot (history in service_usage_metrics)
+ * platform stores the latest snapshot (one row per metric in
+ * service_usage_metrics, replaced on each reading; no history is kept)
  * and renders it on the staff and customer service pages.
  *
  * A metric may name a legacy services column (`legacy_used`, `legacy_limit`)
