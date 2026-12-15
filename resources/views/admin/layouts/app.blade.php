@@ -647,3 +647,17 @@ function toggleSidebar() {
 {!! hook_output('AdminAreaFooterOutput', ['admin' => auth('admin')->user()]) !!}
 </body>
 </html>
+<script>
+document.addEventListener('submit',function(e){
+    // The pressed control, so its name and value still reach the server.
+    var btn=e.submitter||e.target.querySelector('button[type=submit],input[type=submit]');
+    if(!btn||btn.disabled){return;}
+    setTimeout(function(){
+        // A cancelled submit (an onsubmit confirmation answered "no") posts
+        // nothing, so the button has to stay usable.
+        if(e.defaultPrevented){return;}
+        btn.disabled=true;
+        setTimeout(function(){btn.disabled=false;},5000);
+    },0);
+});
+</script>
