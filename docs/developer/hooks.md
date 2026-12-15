@@ -129,5 +129,7 @@ A callback returns an HTML string, which is printed as it is; anything else is i
 | `ClientAreaProductDetailsOutput` | service | in a panel on the client's service page |
 | `AdminAreaHeadOutput` | admin | before `</head>` in the admin area |
 | `AdminAreaFooterOutput` | admin | before `</body>` in the admin area |
+| `AdminInvoicesControlsOutput` | invoice, invoiceid, userid | under the invoice on the admin invoice page; `userid` is the client's id |
+| `ClientAreaInvoiceDetailsOutput` | invoice, invoiceid, userid | in a card on the client's invoice page, under the invoice details and above the payment card. Not a WHMCS name: WHMCS has no output hook on this page |
 
 A theme that replaces one of these layouts should call `hook_output()` at the same places, so addons keep working with it.
