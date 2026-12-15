@@ -337,7 +337,34 @@ class SettingController extends Controller
             $torExits->refresh();
         }
 
-        return back()->with('success', __('messages.success.settings_updated'));
+        return $this->settingsRedirect($request)->with('success', __('messages.success.settings_updated'));
+    }
+
+    /** Tabs the general settings page is split into. */
+    private const SETTINGS_TABS = ['company', 'invoicing', 'domains', 'notifications', 'security', 'automation', 'seo'];
+
+    /**
+     * Back to the settings page on the tab the form was saved from. The
+     * browser never sends the address fragment, so the active tab travels in
+     * a hidden field. Forms from other screens post here too and carry no
+     * field: they go back where they came from, as before. Unknown values
+     * land on the page top, and the invoice template helpers name their tab
+     * as the fallback.
+     */
+    protected function settingsRedirect(Request $request, ?string $fallbackTab = null): \Illuminate\Http\RedirectResponse
+    {
+        $tab = (string) $request->input('settings_tab', '');
+        if ($tab === '' && $fallbackTab === null) {
+            return back();
+        }
+
+        if (! in_array($tab, self::SETTINGS_TABS, true)) {
+            $tab = in_array($fallbackTab, self::SETTINGS_TABS, true) ? $fallbackTab : '';
+        }
+
+        $url = route('admin.settings.general').($tab !== '' ? '#'.$tab : '');
+
+        return redirect()->to($url);
     }
 
     /**
@@ -783,7 +810,7 @@ class SettingController extends Controller
         $parsed = \App\Services\InvoicePdfService::parseTemplateFilename($name);
 
         if ($parsed === null) {
-            return redirect()->to(route('admin.settings.general').'#invoicing')
+            return $this->settingsRedirect($request, 'invoicing')
                 ->with('error', __('admin.settings.invoice_template_name_invalid'));
         }
 
@@ -795,7 +822,7 @@ class SettingController extends Controller
         $filename = $parsed['language'].'_invoice_template_v'.$parsed['version'].'.html';
         file_put_contents($dir.'/'.$filename, (string) file_get_contents($file->getRealPath()));
 
-        return redirect()->to(route('admin.settings.general').'#invoicing')
+        return $this->settingsRedirect($request, 'invoicing')
             ->with('success', __('admin.settings.invoice_template_uploaded'));
     }
 
@@ -814,7 +841,7 @@ class SettingController extends Controller
             unlink($path);
         }
 
-        return redirect()->to(route('admin.settings.general').'#invoicing')
+        return $this->settingsRedirect($request, 'invoicing')
             ->with('success', __('admin.settings.invoice_template_removed'));
     }
 

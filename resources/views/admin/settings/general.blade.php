@@ -7,6 +7,7 @@
 </div>
 <form method="POST" action="{{ route('admin.settings.general.update') }}">
     @csrf
+    <input type="hidden" name="settings_tab" value="company">
     @if($errors->any())
         <div class="alert alert-danger"><ul style="margin:0;padding-left:18px;">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
     @endif
@@ -988,8 +989,8 @@
      controls sit inside the settings form above, which must not be nested.
      These empty forms are targeted through the controls' `form` attribute;
      each remove button points its `formaction` at its own file. --}}
-<form id="invoice-template-upload" method="POST" action="{{ route('admin.settings.invoice-template.upload') }}" enctype="multipart/form-data">@csrf</form>
-<form id="invoice-template-remove" method="POST" action="{{ route('admin.settings.invoice-template.remove') }}">@csrf @method('DELETE')</form>
+<form id="invoice-template-upload" method="POST" action="{{ route('admin.settings.invoice-template.upload') }}" enctype="multipart/form-data">@csrf<input type="hidden" name="settings_tab" value="invoicing"></form>
+<form id="invoice-template-remove" method="POST" action="{{ route('admin.settings.invoice-template.remove') }}">@csrf @method('DELETE')<input type="hidden" name="settings_tab" value="invoicing"></form>
 
 <script>
 (function () {
@@ -1002,6 +1003,11 @@
         });
         panes.forEach(function (p) {
             p.hidden = p.getAttribute('data-tab') !== name;
+        });
+        // The save posts to a redirect without the address fragment, so carry
+        // the tab the operator is on in the forms themselves.
+        document.querySelectorAll('input[name="settings_tab"]').forEach(function (input) {
+            input.value = name;
         });
     }
 
