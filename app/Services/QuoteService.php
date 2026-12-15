@@ -188,7 +188,9 @@ class QuoteService
         }
 
         $invoice = app(InvoiceService::class)->createInvoice($quote->client, $items, [
-            'due_date' => now()->addDays(30)->toDateString(),
+            // No due date of its own: the invoice falls due on the shop's
+            // terms, or the customer's, like every other invoice (#588).
+            // This was a fixed 30 days.
             // Not $quote->notes: those are the admin's notes, and invoice
             // notes are printed on the customer's PDF. A reference to the
             // quote, the way an order's invoice names its order.
