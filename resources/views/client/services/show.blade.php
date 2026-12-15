@@ -76,9 +76,11 @@
     $panelModule = $service->server_id ? app(\App\Services\ProvisioningService::class)->resolveModule($service) : null;
     $canPanelLogin = $isPanelica || ($panelModule && method_exists($panelModule, 'ssoLogin'));
     // The usage strip, for every module that reports live usage (Panelica,
-    // HestiaCP, aaPanel), not only Panelica.
-    $hasLiveUsage = $panelModule && (method_exists($panelModule, 'liveUsage') || $panelModule instanceof \App\Contracts\ModuleUsageInterface);
-    $usesModuleMetrics = $panelModule instanceof \App\Contracts\ModuleUsageInterface;
+    // HestiaCP, aaPanel), not only Panelica. A module that declares its
+    // metrics, on its manifest or through the legacy interface, gets the
+    // declared tiles: that is what the usage endpoint answers with for it.
+    $usesModuleMetrics = $panelModule && app(\App\Services\Module\ModuleUsage::class)->provider($panelModule) !== null;
+    $hasLiveUsage = $panelModule && (method_exists($panelModule, 'liveUsage') || $usesModuleMetrics);
     $usagePreview = $usesModuleMetrics ? app(\App\Services\Module\ModuleUsage::class)->metrics($panelModule) : [];
     $capacityPreview = array_values(array_filter($usagePreview, fn (array $m): bool => $m['unit'] === 'bytes'));
     $counterPreview = array_values(array_filter($usagePreview, fn (array $m): bool => $m['unit'] !== 'bytes'));
