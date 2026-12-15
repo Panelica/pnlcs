@@ -2,6 +2,230 @@
 
 All notable changes to PNLCS are documented here. Newest first.
 
+## 1.38.0 — 2026-12-15
+
+Fifty-one reviewed pull requests. Three threads run through it. The module
+platform finished the job it was started for: every panel module PNLCS ships
+now declares its usage and its server form on one manifest, and registrars
+declare their configuration the same way. Money gained the operations a
+business actually asks for - merging a customer's open invoices, bringing
+invoice history over from WHMCS, recording a refund made at the gateway - and
+lost a handful of ways to bill the same thing twice. And a long tail of
+things that were simply wrong got fixed, most of them reported by people
+running it: a welcome mail pointing customers at the WHM port, a client list
+whose name column did not sort, an export button that exported nothing, a
+ticket reply arriving with the whole conversation quoted under it.
+
+### Added
+
+- **Merge a customer's open invoices into one** (#674). Select them in the
+  admin invoice list; the lines, orders and billable items move to the oldest,
+  the others are cancelled and their trail says where their lines went. It
+  refuses rather than guesses: an invoice that already carries money, a charge
+  in flight, a reported payment, one already sent to KSeF, mixed currency,
+  rate or tax, and a selection mixing new orders with renewals are each named
+  in the refusal.
+- **Invoice history from WHMCS** (#675). Paid, cancelled and refunded invoices
+  come over with their own numbers and amounts, created directly so nothing is
+  announced - no mail, no hook, no order accepted, no renewal, no commission -
+  and found again by their WHMCS id so a second run adds only what the first
+  did not. Open invoices are deliberately left behind: here they would be
+  reminded and suspended for while WHMCS still holds them.
+- **Refunds and lost disputes made at the gateway are recorded** (#641).
+  Stripe, PayPal, Mollie and Razorpay webhooks book them once per gateway
+  refund id, through the same path an admin refund takes, so the invoice
+  status, the affiliate reversal and the credit note all follow. An opened
+  dispute notifies staff; the books change when one is lost. Refunds are
+  serialised per invoice, so an admin refund and the gateway's webhook cannot
+  book the same money twice.
+- **Score an order placed from a Tor exit** (#678), as a score of its own
+  under the worst-signal rule, never added to the others. Zero by default,
+  which is off.
+- **A margin and a price-sync switch per domain extension** (#710). A null
+  margin means the registrar's, as before, and the switch lets an operator
+  keep their own prices for one extension while the registrar still registers
+  the name.
+- **A staff note on a domain** (#671). The field existed in the database and
+  on the page with nothing able to write it.
+- **Configurable first payment reminder** (#708): seven, three or one day
+  before the due date, or only after it. Seven as before.
+- **Output hooks on the invoice pages** (#660) - `ClientAreaInvoiceDetailsOutput`
+  and `AdminInvoicesControlsOutput` - and `EmailPreSend` now says which mail it
+  is and what it is about (#659), so an addon can act on one kind of mail or
+  add the files that belong to one invoice.
+- **A certificate check per server** (#676) for cPanel, Plesk, DirectAdmin,
+  HestiaCP and aaPanel. Off unless the server record asks for it, so every
+  existing installation keeps calling its panel exactly as it does today.
+- The admin WHOIS tool asks the servers the availability search asks, and
+  falls back to RDAP for the registries that answer no port 43 at all (#677).
+
+### Changed
+
+- **Every shipped panel module reports usage through the platform** - Panelica
+  (#642), aaPanel (#644), Vultr (#645), Proxmox (#647) and DirectAdmin (#640),
+  after HestiaCP, cPanel and Plesk. The live response keeps its `disk`,
+  `bandwidth`, `counts`, `cpu` and `ram` keys, derived from the declared
+  metrics, so pages and clients that read them keep working. One reading of a
+  cPanel server's accounts now answers for a minute instead of per page view
+  (#669).
+- **Registrar configuration renders from the module's declared schema** (#673),
+  with HRD and OVH declaring theirs (#711) and the legacy fields as the
+  fallback, so a registrar that declares nothing is unchanged.
+- **A quote's invoice falls due on the shop's terms** or the customer's, like
+  every other invoice (#662). It was a fixed thirty days.
+- **Accepting an order by hand queues the setup** instead of waiting for it in
+  the request (#683), which timed out while the server was still building the
+  account. The order page says the setup is running and reloads until it is
+  done.
+- Usage is rounded to the nearest whole number rather than cut off (#665), so
+  a module reporting 99.6 % is shown at 100 and 0.6 is no longer nothing.
+- The months-ahead billing setting accepts what its form offers, three, rather
+  than twelve (#664).
+- The email-verification hint says that an unproven address is stopped before
+  opening a ticket as well as at the checkout (#663), which is what the gate
+  has done since 1.37.
+- The legacy `ModuleOptionSourceInterface` and `ModuleServerFormInterface` are
+  deprecated in favour of the manifest (#679). They stay as adapters through
+  1.x.
+
+### Fixed
+
+- **The welcome mail links to the port customers sign in on** (#638, fixed in
+  #649). A panel that serves customers on another port than its API says so on
+  its manifest: cPanel answers WHM on 2087 and customers on 2083, and the mail
+  sent everybody to 2087. A server's own port is still the answer for a panel
+  that declares none, and the test button reads the declared port too (#661).
+- **A draft invoice could be billed twice** (#652): it has no number, so the
+  guard that keeps the renewal run off an item already on an unsettled invoice
+  read the empty name as "not on an invoice".
+- **No payment reminder for a draft** (#653), and none on the day an invoice
+  was issued (#708).
+- **No affiliate commission on the gateway payment fee** (#654): it covers a
+  cost, not a sale.
+- **A credit note is never queued for KSeF as an ordinary invoice** (#670).
+  KSeF takes a credit as a correcting document of its own shape; queued as an
+  ordinary invoice it would have gone out with negative lines.
+- **Invoice numbering with digits in front of `{num}`** (#680). The sequence
+  was read as the trailing run of digits, so a format like `SD-20261{num:3}`
+  counted itself: the next number after `SD-202610010` came out as
+  `SD-20261202610011`.
+- **The ticket reply the sender actually wrote** (#627, fixed in #658). A reply
+  from a mail program carries the whole earlier conversation under it; the
+  import cuts it at the quote, per department and on by default, and keeps the
+  mail as it arrived beside the reply whenever anything was cut. A cut that
+  would leave nothing is not made.
+- **A reply threads onto the right ticket** (#689). Six digits after the word
+  Ticket are now a whole number, so a longer reference in the subject no
+  longer matches a ticket by its first six digits, and a subject padded with a
+  long run of spaces can no longer exhaust the regular-expression backtrack
+  limit.
+- **Every file of a multi-file ticket message** is listed by the API and
+  removed with the ticket (#688).
+- **Deleting a ticket department that still holds tickets** names what is in
+  the way instead of answering with a 500 (#687).
+- **A client stayed Inactive while their service ran** (#682) when staff
+  switched the status by hand.
+- **The client list sorts by name** (#684). The sort key was a correlated
+  subquery compared against itself, so every client had the same one and the
+  column did nothing in either direction.
+- **The clients Export CSV button** exports, and carries the list's filters
+  (#685).
+- **A module that throws while loading no longer kills discovery** for every
+  other module (#690).
+- **The contact form's honeypot works** (#698). The check had been there from
+  the start; the field it checks was never in the form, so nothing ever filled
+  it.
+- The domain page's DNS button leads to the zone it would edit, or is not
+  shown (#655). A retried transfer with no code says it was left to be started
+  by hand rather than claiming the registrar has it (#656).
+- The usage strip is drawn for every module that declares metrics, not only
+  for the one legacy interface (#650), and its tiles are named with
+  translation keys rather than English text.
+- Admin forms disable their submit button while posting (#686), and the server
+  sync page's owner column survives a module that reports a username instead
+  (#691).
+- German: the save button on the domain page said "Übersicht Domains" (#672),
+  and the memory tile said "Erinnerung", which is a memory of something that
+  happened.
+- `laravel/framework` 13.46.0, `guzzlehttp/guzzle` 7.18.0, `guzzlehttp/psr7`
+  2.13.7 and `nesbot/carbon` 3.15.2 (#643).
+
+### Database changes
+
+Three migrations, all additive and safe to run twice:
+
+- `ticket_departments.import_trim_quotes` (default on) and
+  `ticket_replies.original_message`, for the reply trimming (#658).
+- `invoices.import_ref`, unique, so an imported invoice is found again on a
+  second run (#675). This adds a unique index to `invoices`: on a shop with a
+  long invoice history it is a table rewrite rather than an instant change,
+  so allow a minute or two for it.
+- `domain_pricing.margin_percent` and `domain_pricing.sync_prices` (default
+  on), for the per-extension margin (#710).
+
+### For operators
+
+- **Nothing in this release needs an action after updating.** Every new
+  behaviour is either off by default (the certificate check, Tor scoring) or
+  keeps what the installation did before (the reminder stage, the per-extension
+  margin and sync switch).
+- **Two behaviours do change without a setting.** An emailed ticket reply is
+  trimmed to the new text from the next import on, with the original kept and
+  shown on the ticket; it can be switched off per department. And a quote
+  accepted from now on gets an invoice due on your payment terms rather than a
+  fixed thirty days.
+- **Accepting an order by hand now needs a working queue worker.** Any shop
+  taking paid orders already needed one; an installation on the `sync` queue
+  still runs the setup inline.
+- To record refunds made at the gateway, enable the events at the gateway:
+  Stripe `charge.refunded`, `charge.dispute.created`, `charge.dispute.closed`;
+  PayPal `PAYMENT.CAPTURE.REFUNDED`, `PAYMENT.CAPTURE.REVERSED`,
+  `CUSTOMER.DISPUTE.CREATED`; Razorpay `refund.processed`,
+  `payment.dispute.lost`. Mollie needs nothing new.
+- `composer test:parallel` runs the test suite's two passes in one command
+  (#681).
+
+### For theme and module authors
+
+- `UsageProvider` is implemented by every shipped panel module. A module that
+  declares a provider is polled through it and its legacy bulk `usageUpdate()`
+  is not called. `metrics()` stays the declaration, `snapshot()` the reading.
+- `ModuleManifest` carries `clientPanelPort`: the port a panel serves
+  customers on, when that is not the port its API answers. The welcome mail
+  and the connection test read it.
+- A registrar module declares its configuration with `configSchema('registrar')`
+  and names the methods a select may call with `optionSources()`. The legacy
+  `getConfigFields()` is still the fallback.
+- `ModuleOptionSourceInterface` and `ModuleServerFormInterface` are deprecated
+  as of 1.37 and removed in 2.0; declare the same things on the manifest.
+- `EmailPreSend` receives `messagename`, `mailable`, `reltype`, `relid` and
+  `related`. Two new output hooks: `ClientAreaInvoiceDetailsOutput` and
+  `AdminInvoicesControlsOutput`.
+- A metric's `label` is rendered through the translator when it is a key, and
+  printed as it is when it is not - so name it with a key.
+
+### Views a theme may override that changed
+
+- `admin/clients/index.blade.php`
+- `admin/config/domain-pricing.blade.php`
+- `admin/config/module-platform.blade.php`
+- `admin/config/registrars.blade.php`
+- `admin/config/ticket-departments.blade.php`
+- `admin/domains/show.blade.php`
+- `admin/invoices/index.blade.php`
+- `admin/invoices/show.blade.php`
+- `admin/layouts/app.blade.php`
+- `admin/orders/show.blade.php`
+- `admin/settings/general.blade.php`
+- `admin/tickets/show.blade.php`
+- `admin/whmcs-import/mapper.blade.php`
+- `client/contact.blade.php`
+- `client/domains/show.blade.php`
+- `client/invoices/show.blade.php`
+- `client/services/show.blade.php`
+- `emails/ticket-opened.blade.php`
+- `emails/ticket-reply.blade.php`
+
 ## 1.37.0 — 2026-12-11
 
 Nine reviewed pull requests. The module platform is now carrying real work:
