@@ -2792,7 +2792,7 @@ return [
 		'invoice_number_last' => 'Última factura',
 		'invoice_number_preview' => 'Avance',
 		'invoice_number_reset_year' => 'Restablecer la numeración cada año',
-		'invoice_number_tokens' => 'Variables: {año} {yy} {mes} {día} {num}: el número de secuencia proviene de la última factura en la base de datos.',
+		'invoice_number_tokens' => 'Variables: {año} {yy} {mes} {día} {num}: el número de secuencia proviene de la última factura en la base de datos. El número también puede ir delante: {num:1}/{year} da 1/2026.',
 		'localization' => 'Localización',
 		'logo' => 'Logo',
 		'mail_configuration' => 'Configuración de correo',
