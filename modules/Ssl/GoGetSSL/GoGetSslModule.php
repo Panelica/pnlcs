@@ -2,13 +2,14 @@
 
 namespace Modules\Ssl\GoGetSSL;
 
+use App\Contracts\ModuleConfigProviderInterface;
 use App\Models\SslOrder;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Cache;
 use Modules\Ssl\AbstractSslModule;
 
-class GoGetSslModule extends AbstractSslModule
+class GoGetSslModule extends AbstractSslModule implements ModuleConfigProviderInterface
 {
     protected ?string $authKey = null;
 
@@ -31,6 +32,33 @@ class GoGetSslModule extends AbstractSslModule
                 'required' => true,
             ],
         ];
+    }
+
+    /**
+     * The SSL scope stores settings in ssl_module_settings, encrypted, so
+     * secrets stay password fields here and there is no separate credential
+     * mapping.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function configSchema(string $scope): array
+    {
+        if ($scope !== 'ssl') {
+            return [];
+        }
+
+        return [
+            ['name' => 'api_username', 'label' => 'API Username', 'type' => 'text', 'required' => true],
+            ['name' => 'api_password', 'label' => 'API Password', 'type' => 'password', 'required' => true],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function credentialRequirement(): array
+    {
+        return ['kind' => 'none', 'required' => false, 'fields' => []];
     }
 
     public function testConnection(): bool

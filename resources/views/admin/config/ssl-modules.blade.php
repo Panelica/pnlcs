@@ -34,25 +34,41 @@
 
         <form method="POST" action="{{ route('admin.config.updateSslModuleSettings', $name) }}">
             @csrf
-            @foreach($module->getConfigFields() as $key => $field)
+            @foreach(($fields[$name] ?? []) as $field)
+                @php
+                    $key = $field['name'];
+                    $type = $field['type'] ?? 'text';
+                    $value = $settings[$name][$key] ?? ($field['default'] ?? '');
+                @endphp
                 <div class="form-group">
-                    <label class="form-label">{{ $field['label'] }}</label>
-                    @if(($field['type'] ?? 'text') === 'checkbox')
+                    <label class="form-label">{{ $field['label'] ?? ucfirst(str_replace('_', ' ', $key)) }}</label>
+                    @if(in_array($type, ['checkbox', 'bool', 'boolean'], true))
                         <div class="form-check">
                             <input type="hidden" name="settings[{{ $key }}]" value="0">
                             <input type="checkbox" name="settings[{{ $key }}]" class="form-check-input" value="1"
-                                {{ ($settings[$name][$key] ?? $field['default'] ?? '0') === '1' ? 'checked' : '' }}>
+                                {{ (string) $value === '1' ? 'checked' : '' }}>
                             <label class="form-check-label">{{ __('common.status.enabled') }}</label>
                         </div>
-                    @elseif(($field['type'] ?? 'text') === 'password')
+                    @elseif(in_array($type, ['password', 'secret'], true))
                         {{-- Never echoed back: blank keeps the stored password. --}}
                         <input type="password" name="settings[{{ $key }}]" class="form-control" value="" autocomplete="new-password"
-                            placeholder="{{ ($settings[$name][$key] ?? '') !== '' ? __('admin.settings.smtp_password_keep') : '' }}"
-                            {{ !empty($field['required']) && ($settings[$name][$key] ?? '') === '' ? 'required' : '' }}>
+                            placeholder="{{ (string) ($settings[$name][$key] ?? '') !== '' ? __('admin.settings.smtp_password_keep') : '' }}"
+                            {{ !empty($field['required']) && (string) ($settings[$name][$key] ?? '') === '' ? 'required' : '' }}>
+                    @elseif($type === 'textarea')
+                        <textarea name="settings[{{ $key }}]" rows="3" class="form-control" {{ !empty($field['required']) ? 'required' : '' }}>{{ $value }}</textarea>
+                    @elseif($type === 'select')
+                        <select name="settings[{{ $key }}]" class="form-control" {{ !empty($field['required']) ? 'required' : '' }}>
+                            @foreach(($field['options'] ?? []) as $optValue => $optLabel)
+                                <option value="{{ $optValue }}" {{ (string) $value === (string) $optValue ? 'selected' : '' }}>{{ $optLabel }}</option>
+                            @endforeach
+                        </select>
                     @else
                         <input type="text" name="settings[{{ $key }}]" class="form-control"
-                            value="{{ $settings[$name][$key] ?? '' }}"
+                            value="{{ $value }}"
                             {{ !empty($field['required']) ? 'required' : '' }}>
+                    @endif
+                    @if(! empty($field['description']))
+                        <small style="display:block;color:#666;margin-top:4px;">{{ $field['description'] }}</small>
                     @endif
                 </div>
             @endforeach
