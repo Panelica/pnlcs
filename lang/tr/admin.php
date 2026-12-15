@@ -1467,6 +1467,7 @@ return [
     'domains.confirm_transfer_retry' => 'Bu transfer kayıt firmasına yeniden gönderilsin mi?',
     'domains.transfer_retried' => ':domain transferi başlatıldı.',
     'domains.transfer_retry_failed' => 'Kayıt firması transferi başlatmadı: :reason',
+    'domains.transfer_retry_no_code' => 'Kayıt firmasına bir şey gönderilmedi: :domain için kayıtlı EPP kodu yok. Transferi kayıt firmasında elle başlatın.',
     'domains.confirm_renew' => 'Bu alan adı yenilensin mi?',
     'domains.update_nameservers' => 'İsim Sunucularını Kaydet',
     'domains.ns_updated' => 'Ad sunucuları güncellendi.',

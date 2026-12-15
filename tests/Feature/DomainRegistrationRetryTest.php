@@ -153,6 +153,20 @@ test('a transfer the registrar refuses again says why and stays pending', functi
     expect($domain->fresh()->status)->toBe('pending');
 });
 
+// The order leaves a transfer with no code to be started by hand. The retry
+// did the same and then said "Transfer of ... started.".
+test('a retried transfer with no code on file does not claim it was started', function () {
+    $calls = retryTransferRegistrar('retrytransfernocode', succeeds: true);
+    $domain = retryPendingDomain('retrytransfernocode', 'Transfer');
+
+    $this->actingAs(Admin::factory()->create(), 'admin')
+        ->post(route('admin.domains.register', $domain))
+        ->assertSessionMissing('success')
+        ->assertSessionHas('warning', __('admin.domains.transfer_retry_no_code', ['domain' => 'retry-me.com']));
+
+    expect($calls)->toHaveCount(0);
+});
+
 test('the domain page offers a held transfer a transfer retry', function () {
     retryTransferRegistrar('retrytransferview', succeeds: true);
     $domain = retryPendingDomain('retrytransferview', 'Transfer');
