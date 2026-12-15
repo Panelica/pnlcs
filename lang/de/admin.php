@@ -1503,7 +1503,7 @@ return [
     'domains.contacts_from_profile' => 'Die Daten der Registry konnten nicht gelesen werden; das Formular wurde aus dem Kundenprofil gefüllt. Bitte vor dem Speichern prüfen.',
     'domains.epp_code' => 'EPP-Code',
     'domains.epp_unavailable' => 'Der EPP-Code ist für diesen Registrar nicht verfügbar.',
-    'domains.save' => 'Übersicht Domains',
+    'domains.save' => 'Speichern',
     'domains.registrar_updated' => 'Registrar aktualisiert.',
     'downloads.add_category' => 'Kategorie hinzufügen',
     'downloads.add_download' => 'Download hinzufügen',
