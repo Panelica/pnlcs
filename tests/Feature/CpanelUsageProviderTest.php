@@ -86,6 +86,35 @@ final class CpanelUsageProviderTest extends TestCase
         self::assertSame(10240 * 1048576, $snapshot['bandwidth']['limit']);
     }
 
+    public function test_a_second_request_within_the_minute_does_not_list_the_server_again(): void
+    {
+        fakeCpanelProviderApi();
+        $service = cpanelProviderService(cpanelProviderServer(), 'shopuser');
+
+        // Each request builds its own module; the reading is shared.
+        $first = (new CPanelModule)->snapshot($service->fresh(['server']));
+        $second = (new CPanelModule)->snapshot($service->fresh(['server']));
+
+        self::assertSame($first, $second);
+        self::assertSame(512 * 1048576, $second['disk']['used']);
+        Http::assertSentCount(2);
+
+        $this->travel(CPanelModule::USAGE_CACHE_SECONDS + 1)->seconds();
+        (new CPanelModule)->snapshot($service->fresh(['server']));
+        Http::assertSentCount(4);
+    }
+
+    public function test_a_failed_reading_is_not_kept(): void
+    {
+        Http::fake(['*' => Http::response('down', 500)]);
+        $service = cpanelProviderService(cpanelProviderServer(), 'shopuser');
+
+        self::assertSame([], (new CPanelModule)->snapshot($service->fresh(['server'])));
+        (new CPanelModule)->snapshot($service->fresh(['server']));
+
+        Http::assertSentCount(4);
+    }
+
     public function test_polling_writes_the_metrics_and_keeps_the_legacy_columns_with_two_calls(): void
     {
         fakeCpanelProviderApi();

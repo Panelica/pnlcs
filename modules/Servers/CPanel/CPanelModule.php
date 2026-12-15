@@ -8,6 +8,7 @@ use App\Models\Server;
 use App\Models\Service;
 use App\Support\Module\ModuleManifest;
 use App\Support\Module\ServerFormProfile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Modules\Servers\AbstractServerModule;
@@ -107,9 +108,18 @@ class CPanelModule extends AbstractServerModule implements ModuleManifestInterfa
         ];
     }
 
+    /** How long one reading of a server's accounts answers for, in seconds. */
+    public const USAGE_CACHE_SECONDS = 60;
+
     /**
      * listaccts and showbw once per server per poll, however many accounts it
      * has.
+     *
+     * Both calls list every account on the server. The poller makes them once
+     * a run; a customer's service page asks for one account, and each view
+     * (and each refresh) made both calls again. A reading is therefore kept
+     * for a minute, shared between requests, with only the four figures that
+     * are used. A failed reading is not kept.
      *
      * @return array{disk: array<string, array<string, mixed>>, bw: array<string, array<string, mixed>>}
      */
@@ -118,13 +128,33 @@ class CPanelModule extends AbstractServerModule implements ModuleManifestInterfa
         $id = (int) $server->id;
 
         if (! array_key_exists($id, $this->usageCache)) {
-            $this->usageCache[$id] = [
-                'disk' => $this->indexByUser($this->call($server, 'listaccts')),
-                'bw' => $this->indexByUser($this->call($server, 'showbw')),
-            ];
+            $key = 'cpanel:usage:'.$id;
+            $data = Cache::get($key);
+
+            if (! is_array($data)) {
+                $data = [
+                    'disk' => $this->onlyFields($this->indexByUser($this->call($server, 'listaccts')), ['diskused', 'disklimit']),
+                    'bw' => $this->onlyFields($this->indexByUser($this->call($server, 'showbw')), ['totalbytes', 'limit']),
+                ];
+                if ($data['disk'] !== [] || $data['bw'] !== []) {
+                    Cache::put($key, $data, self::USAGE_CACHE_SECONDS);
+                }
+            }
+
+            $this->usageCache[$id] = $data;
         }
 
         return $this->usageCache[$id];
+    }
+
+    /**
+     * @param  array<string, array<string, mixed>>  $accounts
+     * @param  list<string>  $fields
+     * @return array<string, array<string, mixed>>
+     */
+    private function onlyFields(array $accounts, array $fields): array
+    {
+        return array_map(static fn (array $account): array => array_intersect_key($account, array_flip($fields)), $accounts);
     }
 
     public function getModuleName(): string
