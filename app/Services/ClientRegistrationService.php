@@ -22,8 +22,14 @@ use Illuminate\Support\Facades\Hash;
  */
 class ClientRegistrationService
 {
-    /** @return array{0: User, 1: Client} */
-    public function register(array $validated, Request $request): array
+    /**
+     * `$selfSignup` is false when staff open the account (the API): nobody
+     * typed a stranger's address into a public form, so the welcome is not
+     * held back for a verification mail that door never sends.
+     *
+     * @return array{0: User, 1: Client}
+     */
+    public function register(array $validated, Request $request, bool $selfSignup = true): array
     {
         $user = User::create([
             'first_name' => $validated['first_name'],
@@ -36,7 +42,7 @@ class ClientRegistrationService
             'google_id' => $validated['google_id'] ?? null,
             // Until the address is proven it gets the verification mail and
             // nothing else (see the users migration of the same name).
-            'signup_verification_pending' => \App\Http\Controllers\Client\EmailVerificationController::required(),
+            'signup_verification_pending' => $selfSignup && \App\Http\Controllers\Client\EmailVerificationController::required(),
         ]);
 
         $client = Client::create([
