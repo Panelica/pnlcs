@@ -6,9 +6,10 @@
 #
 # Supported: Ubuntu 22.04 or newer, Debian 12 or newer, AlmaLinux, Rocky Linux
 # or CentOS Stream 9 or newer. It follows docs/install/native.md: nginx, PHP-FPM
-# 8.4 or newer and MySQL or MariaDB from the system's packages (PHP from the
-# ondrej PPA, the sury repository or Remi where the system has nothing new
-# enough), the latest PNLCS release
+# 8.4 or newer and MySQL or MariaDB from the system's packages (on Ubuntu and
+# Debian, PHP from the ondrej PPA or the sury repository where the system has
+# nothing new enough; on AlmaLinux, Rocky Linux and CentOS Stream always PHP
+# 8.4 from Remi), the latest PNLCS release
 # checked against the PNLCS release key, the database, nginx, the scheduler,
 # the firewall and, on AlmaLinux/Rocky, SELinux. Your administrator account is
 # the last step, in the install wizard in your browser.
@@ -216,6 +217,8 @@ install_packages() {
         fi
         run systemctl enable --now "$FPM_SERVICE" nginx "$CRON_SERVICE"
     else
+        # Always Remi's 8.4 here, whatever the system packages: the one path
+        # tested on this family (AlmaLinux 9).
         run dnf install -y -q epel-release
         rpm -q remi-release >/dev/null 2>&1 || run dnf install -y -q "https://rpms.remirepo.net/enterprise/remi-release-${MAJOR}.rpm"
         run dnf module reset -y -q php

@@ -55,8 +55,9 @@ and the documentation site builds again after thirteen days of failing.
   releases, which turned Ubuntu 26.04 LTS away although it carries everything
   PNLCS needs. PHP is no longer asked for by number: it installs the newest
   the system itself packages as long as that is 8.4 or newer, and only adds
-  the ondrej PPA, the sury repository or Remi when the system has nothing new
-  enough. Ubuntu 26.04 therefore installs PHP 8.5 from Ubuntu, with no
+  the ondrej PPA or the sury repository when the system has nothing new
+  enough (Ubuntu and Debian; AlmaLinux, Rocky Linux and CentOS Stream still
+  get PHP 8.4 from Remi every time). Ubuntu 26.04 therefore installs PHP 8.5 from Ubuntu, with no
   third-party repository; Ubuntu 22.04 and 24.04, Debian 12 and 13 and
   AlmaLinux 9 behave exactly as they did.
 
