@@ -423,6 +423,11 @@ class InvoiceController extends Controller
     public function sendReminder(Invoice $invoice): RedirectResponse
     {
         abort_if(! $invoice->client?->billingEmail(), 422, 'Client has no email address.');
+        // A draft has no number and is not owed yet. The page offers no
+        // button for it; the address answered all the same.
+        if ($invoice->status === InvoiceStatus::Draft->value) {
+            return back()->with('error', __('admin.invoices.draft_not_sent'));
+        }
 
         $daysOffset = $invoice->due_date
             ? (int) now()->startOfDay()->diffInDays($invoice->due_date->startOfDay(), false)
