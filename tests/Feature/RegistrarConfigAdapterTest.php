@@ -89,6 +89,7 @@ final class SchemaRegistrarTestModule implements ModuleConfigProviderInterface, 
             ['name' => 'region', 'label' => 'Region', 'type' => 'select', 'options' => ['eu' => 'Europe', 'us' => 'United States'], 'default' => 'eu'],
             ['name' => 'contact_field', 'label' => 'Contact field', 'type' => 'select', 'options' => ['' => '— Auto —'], 'options_source' => 'contactFields'],
             ['name' => 'margin', 'label' => 'Margin (%)', 'type' => 'text'],
+            ['name' => 'sandbox', 'label' => 'Sandbox Mode', 'type' => 'bool', 'default' => '1'],
         ];
     }
 
@@ -143,6 +144,8 @@ final class RegistrarConfigAdapterTest extends TestCase
         self::assertStringContainsString('name="settings[api_key]"', $page);
         self::assertStringContainsString('name="settings[api_secret]"', $page);
         self::assertStringContainsString('name="settings[contact_field]"', $page);
+        self::assertStringContainsString('name="settings[sandbox]"', $page);
+        self::assertStringContainsString('<select name="settings[sandbox]"', $page);
         self::assertStringContainsString('Company', $page);
         self::assertStringContainsString('VAT', $page);
         self::assertStringNotContainsString('legacy_only', $page);
@@ -159,6 +162,7 @@ final class RegistrarConfigAdapterTest extends TestCase
                     'region' => 'eu',
                     'contact_field' => 'company',
                     'margin' => '5',
+                    'sandbox' => '1',
                 ],
             ])
             ->assertSessionHasNoErrors();
