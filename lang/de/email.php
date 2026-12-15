@@ -325,6 +325,7 @@ return [
         'reply_from' => 'Antwort von',
         'ticket_id' => 'Ticket-ID',
         'view_conversation' => 'Melden Sie sich in Ihrem Kundenkonto an, um die gesamte Unterhaltung einzusehen und zu antworten.',
+        'reply_above' => 'Bitte schreiben Sie Ihre Antwort oberhalb dieser Zeile.',
     ],
     'ksef_issued' => [
         'subject' => 'E-Rechnung (KSeF) – Nr. :number',

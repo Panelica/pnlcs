@@ -110,6 +110,13 @@
         @if($reply->attachmentPaths())
         @include('admin.tickets.attachments', ['paths' => $reply->attachmentPaths(), 'url' => fn ($i) => route('admin.tickets.reply.attachment', [$ticket, $reply->id, $i])])
         @endif
+        @if($reply->original_message)
+        {{-- The emailed reply as it arrived, quote and all: the import kept only the new text (#627). --}}
+        <details class="ticket-original-email" style="margin-top:10px;">
+            <summary style="cursor:pointer;font-size:12px;color:#777;">{{ __('admin.tickets.show_original_email') }}</summary>
+            <div style="margin-top:8px;padding:10px 12px;background:#f9f9f9;border:1px solid #eee;border-radius:4px;font-size:12px;color:#555;">{!! nl2br(e($reply->original_message)) !!}</div>
+        </details>
+        @endif
         @include('admin.tickets.message-edit', ['message' => $reply, 'updateUrl' => route('admin.tickets.replies.update', [$ticket, $reply]), 'removeUrl' => route('admin.tickets.replies.destroy', [$ticket, $reply])])
     </div>
     @endif

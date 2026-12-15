@@ -325,6 +325,7 @@ return [
         'reply_from' => '回复人',
         'ticket_id' => '工单编号',
         'view_conversation' => '请登录客户中心查看完整对话并回复。',
+        'reply_above' => '请在此行上方填写您的回复。',
     ],
     'ksef_issued' => [
         'subject' => '电子发票 (KSeF) - #:number',

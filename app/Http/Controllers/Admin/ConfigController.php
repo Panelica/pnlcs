@@ -1620,6 +1620,7 @@ class ConfigController extends Controller
         $v['import_active'] = $request->boolean('import_active');
         $v['import_delete'] = $request->boolean('import_delete');
         $v['import_allow_unknown'] = $request->boolean('import_allow_unknown');
+        $v['import_trim_quotes'] = $request->boolean('import_trim_quotes');
         // Blank password = keep the stored one
         if (($v['import_password'] ?? '') === '' || $v['import_password'] === null) {
             unset($v['import_password']);

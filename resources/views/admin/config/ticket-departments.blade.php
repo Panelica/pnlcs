@@ -31,7 +31,7 @@
             </td>
             <td style="text-align:right;">
                 <button type="button" class="btn btn-default btn-xs"
-                    onclick="openEditDept({{ json_encode(['id'=>$dept->id,'name'=>$dept->name,'email'=>$dept->email,'description'=>$dept->description,'hidden'=>$dept->hidden,'import_active'=>$dept->import_active,'import_protocol'=>$dept->import_protocol,'import_host'=>$dept->import_host,'import_port'=>$dept->import_port,'import_encryption'=>$dept->import_encryption,'import_username'=>$dept->import_username,'import_folder'=>$dept->import_folder,'import_delete'=>$dept->import_delete,'import_allow_unknown'=>$dept->import_allow_unknown,'translations'=>$dept->translations->mapWithKeys(fn ($t) => [$t->language => ['name' => $t->name]])]) }})">{{ __('common.actions.edit') }}</button>
+                    onclick="openEditDept({{ json_encode(['id'=>$dept->id,'name'=>$dept->name,'email'=>$dept->email,'description'=>$dept->description,'hidden'=>$dept->hidden,'import_active'=>$dept->import_active,'import_protocol'=>$dept->import_protocol,'import_host'=>$dept->import_host,'import_port'=>$dept->import_port,'import_encryption'=>$dept->import_encryption,'import_username'=>$dept->import_username,'import_folder'=>$dept->import_folder,'import_delete'=>$dept->import_delete,'import_allow_unknown'=>$dept->import_allow_unknown,'import_trim_quotes'=>$dept->import_trim_quotes,'translations'=>$dept->translations->mapWithKeys(fn ($t) => [$t->language => ['name' => $t->name]])]) }})">{{ __('common.actions.edit') }}</button>
                 <form method="POST" action="{{ route('admin.config.ticket-departments.destroy', $dept) }}" style="display:inline;" onsubmit="return pnConfirm(event, @js(__('admin.ticket_departments.confirm_delete')))">
                     @csrf @method('DELETE')
                     <button type="submit" class="btn btn-danger btn-xs">{{ __('common.actions.delete') }}</button>
@@ -113,6 +113,7 @@
                     </div>
                     <div class="form-group"><label style="font-size:13px;display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" name="import_delete" value="1" id="ed-imp-delete"> {{ __('admin.ticket_departments.import_delete') }}</label></div>
                     <div class="form-group"><label style="font-size:13px;display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" name="import_allow_unknown" value="1" id="ed-imp-unknown"> {{ __('admin.ticket_departments.import_allow_unknown') }}</label></div>
+                    <div class="form-group"><label style="font-size:13px;display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" name="import_trim_quotes" value="1" id="ed-imp-trim"> {{ __('admin.ticket_departments.import_trim_quotes') }}</label></div>
                 </div>
             </div>
             <div style="padding:12px 20px;border-top:1px solid #e5e5e5;display:flex;gap:8px;justify-content:flex-end;">
@@ -139,6 +140,7 @@ function openEditDept(d) {
     document.getElementById('ed-imp-folder').value = d.import_folder || 'INBOX';
     document.getElementById('ed-imp-delete').checked = !!d.import_delete;
     document.getElementById('ed-imp-unknown').checked = !!d.import_allow_unknown;
+    document.getElementById('ed-imp-trim').checked = !!d.import_trim_quotes;
     // One form serves every department: each language's fields are refilled, an
     // untranslated language left empty, and a translated one shown open.
     document.querySelectorAll('#ed-translations details').forEach(function (fold) {

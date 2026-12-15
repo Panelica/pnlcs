@@ -36,8 +36,26 @@ Options:
   (recommended for POP3).
 - **Accept unknown senders** — create tickets from people who don't yet have a
   client account (useful for presales). Off by default.
+- **Keep only the new text of an emailed reply** — a reply sent from a mail
+  program carries the earlier conversation under it; the import stores what the
+  customer wrote and leaves the quote out. On by default.
 
 Enable **mail import** for the department and save.
+
+## Replies by email
+
+While a department reads its mailbox, the ticket emails it sends to customers
+start with the line *Please write your reply above this line.* A reply is cut
+at that line. Where the line is missing (a rewritten email template, a mail
+program that drops it) the reply is cut at the usual start of a quote: the
+quoted block of an HTML mail, "Original Message", the From / Sent block Outlook
+adds, or the lines starting with `>` at the end of the mail.
+
+Signatures and company footers are not a quote and stay. A new ticket opened
+by email is stored as it arrives; only replies are cut.
+
+Nothing is lost when a cut is wrong: under the reply on the ticket page,
+**Show original email** opens the mail as it arrived.
 
 ## Safety built in
 

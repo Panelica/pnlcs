@@ -8,7 +8,7 @@ class TicketReply extends Model {
     use HasAttachmentPaths;
     use HasFactory;
 
-    protected $fillable = ["ticket_id", "client_id", "contact_id", "message", "admin", "attachment", "rating", "editor", "edited_at", "removed_at"];
+    protected $fillable = ["ticket_id", "client_id", "contact_id", "message", "admin", "attachment", "rating", "editor", "edited_at", "removed_at", "original_message"];
 
     protected function casts(): array
     {

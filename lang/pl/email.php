@@ -326,6 +326,7 @@ return [
         'reply_from' => 'Odpowiedź od',
         'ticket_id' => 'Identyfikator zgłoszenia',
         'view_conversation' => 'Zaloguj się do swojego konta, aby zobaczyć całą rozmowę i odpowiedzieć.',
+        'reply_above' => 'Prosimy pisać odpowiedź powyżej tej linii.',
     ],
     'ksef_issued' => [
         'subject' => 'e-Faktura (KSeF) - #:number',
