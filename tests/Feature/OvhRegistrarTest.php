@@ -268,6 +268,22 @@ it('writes the prices OVH quotes, with the margin', function () {
         ->and((float) $tld->fresh()->transfer_price)->toBe(48.0);  // 40 * 1.2
 });
 
+it('uses an extension\'s own margin and leaves an extension kept out of the sync alone', function () {
+    ovhSettings();
+    ovhShop('PLN');
+    RegistrarSettings::updateOrCreate(['registrar' => 'ovh', 'setting' => 'margin_percent'], ['value' => '20']);
+    $own = ovhTld('.pl', 'ovh', ['margin_percent' => 0]);
+    $kept = ovhTld('.eu', 'ovh', ['sync_prices' => false]);
+    ovhCatalogFake([ovhPlan('pl', 46.0, 50.0), ovhPlan('eu', 10.0, 10.0)]);
+
+    $result = app(OvhRegistrar::class)->syncPrices();
+
+    // A margin of zero is the extension's own choice, not "use the registrar's".
+    expect($result['updated'])->toBe(1)
+        ->and((float) $own->fresh()->register_price)->toBe(46.0)
+        ->and((float) $kept->fresh()->register_price)->toBe(1.0);
+});
+
 it('converts foreign-currency prices into the shop currency', function () {
     ovhSettings();
     ovhShop('USD');

@@ -6,6 +6,7 @@ class DomainPricing extends Model {
     protected $table = "domain_pricing";
     protected $fillable = [
         "extension", "category", "is_popular", "register_price", "transfer_price", "renew_price", "restore_price", "privacy_price",
+        "margin_percent", "sync_prices",
         "dns_management", "email_forwarding", "id_protection", "epp_code",
         "auto_registrar", "grace_period", "redemption_grace_period",
         "min_years", "max_years", "sort_order", "enabled"
@@ -23,7 +24,28 @@ class DomainPricing extends Model {
             "renew_price"     => "float",
             "restore_price"   => "float",
             "privacy_price"   => "float",
+            "margin_percent"  => "float",
+            "sync_prices"     => "boolean",
         ];
+    }
+
+    /**
+     * The extensions a registrar's price sync may write: those it registers
+     * automatically, less those the operator keeps at their own prices.
+     *
+     * @return \Illuminate\Database\Eloquent\Collection<int, self>
+     */
+    public static function syncableFor(string $registrar): \Illuminate\Database\Eloquent\Collection
+    {
+        return self::whereNotNull('auto_registrar')->where('sync_prices', true)->get()
+            ->filter(fn (self $tld) => strtolower(trim((string) $tld->auto_registrar)) === strtolower($registrar))
+            ->values();
+    }
+
+    /** The margin the price sync applies: the extension's own, else the registrar's. */
+    public function marginOr(float $registrarMargin): float
+    {
+        return $this->margin_percent !== null ? (float) $this->margin_percent : $registrarMargin;
     }
 
     /**

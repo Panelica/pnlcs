@@ -372,7 +372,8 @@ class OvhRegistrar implements ManagesWhoisPrivacy, RegistrarModuleInterface, Syn
      * Pull the OVH purchase prices — with the configured margin applied and
      * rounded up to a whole unit of the shop currency — onto the TLDs whose
      * auto registrar is OVH. Refused unless OVH quotes in that currency.
-     * Run manually from the registrars screen.
+     * An extension's own margin wins over the registrar's, and an extension
+     * set not to sync keeps its prices. Run manually from the registrars screen.
      */
     public function syncPrices(): array
     {
@@ -411,11 +412,7 @@ class OvhRegistrar implements ManagesWhoisPrivacy, RegistrarModuleInterface, Syn
             $changes = [];
             $skippedExtensions = [];
 
-            foreach (DomainPricing::whereNotNull('auto_registrar')->get() as $tld) {
-                if (strtolower(trim((string) $tld->auto_registrar)) !== 'ovh') {
-                    continue;
-                }
-
+            foreach (DomainPricing::syncableFor('ovh') as $tld) {
                 $ext = ltrim((string) $tld->extension, '.');
                 if ($ext === '') {
                     continue;
@@ -434,7 +431,7 @@ class OvhRegistrar implements ManagesWhoisPrivacy, RegistrarModuleInterface, Syn
                 // panel does not know, so the operator's own number stays.
                 $next = [];
                 foreach (['register' => 'register_price', 'renew' => 'renew_price', 'transfer' => 'transfer_price'] as $from => $column) {
-                    $value = $this->withMargin($price[$from] ?? null, $margin, $factor);
+                    $value = $this->withMargin($price[$from] ?? null, $tld->marginOr($margin), $factor);
                     if ($value !== null) {
                         $next[$column] = $value;
                     }
