@@ -2,6 +2,7 @@
 
 namespace Modules\Registrars\Namecheap;
 
+use App\Contracts\ModuleConfigProviderInterface;
 use App\Contracts\RegistrarModuleInterface;
 use App\Contracts\SyncsDomainData;
 use App\Models\Domain;
@@ -11,7 +12,7 @@ use Carbon\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
-class NamecheapRegistrar implements RegistrarModuleInterface, SyncsDomainData
+class NamecheapRegistrar implements ModuleConfigProviderInterface, RegistrarModuleInterface, SyncsDomainData
 {
     protected string $apiUrl;
 
@@ -31,6 +32,31 @@ class NamecheapRegistrar implements RegistrarModuleInterface, SyncsDomainData
         $this->apiUser = $settings['api_user'] ?? '';
         $this->apiKey = $settings['api_key'] ?? '';
         $this->clientIp = $settings['client_ip'] ?? request()->ip();
+    }
+
+    public function configSchema(string $scope): array
+    {
+        if ($scope !== 'registrar') {
+            return [];
+        }
+
+        return [
+            ['name' => 'api_user', 'label' => 'API Username', 'type' => 'text', 'required' => true],
+            ['name' => 'api_key', 'label' => 'API Key', 'type' => 'password', 'required' => true],
+            ['name' => 'client_ip', 'label' => 'Whitelisted IP', 'type' => 'text', 'required' => true],
+            ['name' => 'test_mode', 'label' => 'Sandbox Mode', 'type' => 'bool', 'default' => '1'],
+        ];
+    }
+
+    /**
+     * The registrar scope stores the secrets encrypted in registrar_settings;
+     * there is no separate credential mapping.
+     *
+     * @return array<string, mixed>
+     */
+    public function credentialRequirement(): array
+    {
+        return ['kind' => 'none', 'required' => false, 'fields' => []];
     }
 
     public function getModuleName(): string
