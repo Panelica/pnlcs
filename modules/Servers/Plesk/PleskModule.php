@@ -2,6 +2,7 @@
 
 namespace Modules\Servers\Plesk;
 
+use App\Contracts\ModuleConfigProviderInterface;
 use App\Contracts\ModuleManifestInterface;
 use App\Contracts\UsageProvider;
 use App\Models\Server;
@@ -33,7 +34,7 @@ use Modules\Servers\AbstractServerModule;
  *  - PUT    /domains/{id}                 update (plan change)
  *  - GET    /clients/{id}/statistics      disk/traffic usage
  */
-class PleskModule extends AbstractServerModule implements ModuleManifestInterface, UsageProvider
+class PleskModule extends AbstractServerModule implements ModuleConfigProviderInterface, ModuleManifestInterface, UsageProvider
 {
     /** Marks a reseller plan in a product's package, and a reseller in an account id. */
     public const RESELLER_PREFIX = 'reseller:';
@@ -49,6 +50,26 @@ class PleskModule extends AbstractServerModule implements ModuleManifestInterfac
             hint: '<strong>Plesk:</strong> username is the Plesk administrator (usually <code>admin</code>). Paste a Plesk API key into the API Key field; port 8443.',
             port: 8443,
         ), usage: $this);
+    }
+
+    /**
+     * The server form's "check the certificate" box.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function configSchema(string $scope): array
+    {
+        return $this->certificateCheckSchema($scope);
+    }
+
+    /**
+     * Credentials stay in the standard server columns.
+     *
+     * @return array<string, mixed>
+     */
+    public function credentialRequirement(): array
+    {
+        return ['kind' => 'none', 'required' => false, 'fields' => []];
     }
 
     /**
@@ -138,7 +159,7 @@ class PleskModule extends AbstractServerModule implements ModuleManifestInterfac
      */
     private function http(Server $server)
     {
-        $request = Http::withoutVerifying()
+        $request = Http::withOptions(['verify' => $this->checksCertificate($server)])
             ->withOptions(ServerAddress::familyOptions(trim((string) $server->ip_address)))
             ->withHeaders([
                 'Content-Type' => 'application/json',
@@ -289,7 +310,7 @@ class PleskModule extends AbstractServerModule implements ModuleManifestInterfac
             $port = (int) ($server->port ?: 8443);
             $url = "https://{$this->serverHost($server)}:{$port}/enterprise/control/agent.php";
 
-            $response = Http::withoutVerifying()
+            $response = Http::withOptions(['verify' => $this->checksCertificate($server)])
                 ->withOptions(ServerAddress::familyOptions(trim((string) $server->ip_address)))
                 ->withHeaders($headers)
                 ->timeout(30)

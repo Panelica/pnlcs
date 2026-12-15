@@ -29,8 +29,8 @@ class AaPanelClient
         $parameters = $this->signed($parameters);
         try {
             // aaPanel serves its API with a self-signed certificate by default,
-            // so it is not verified, as for every other panel module.
-            $response = Http::asForm()->acceptJson()->withoutVerifying()
+            // so it is checked only when the server record asks for it.
+            $response = Http::asForm()->acceptJson()->withOptions(['verify' => (bool) $this->server->setting('verify_tls')])
                 ->connectTimeout(10)->timeout(30)
                 ->withOptions(['allow_redirects' => false])
                 ->post($url, $parameters);

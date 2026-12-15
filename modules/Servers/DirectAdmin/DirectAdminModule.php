@@ -2,6 +2,7 @@
 
 namespace Modules\Servers\DirectAdmin;
 
+use App\Contracts\ModuleConfigProviderInterface;
 use App\Contracts\ModuleManifestInterface;
 use App\Contracts\UsageProvider;
 use App\Models\Server;
@@ -13,7 +14,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Modules\Servers\AbstractServerModule;
 
-class DirectAdminModule extends AbstractServerModule implements ModuleManifestInterface, UsageProvider
+class DirectAdminModule extends AbstractServerModule implements ModuleConfigProviderInterface, ModuleManifestInterface, UsageProvider
 {
     public function manifest(): ModuleManifest
     {
@@ -26,6 +27,26 @@ class DirectAdminModule extends AbstractServerModule implements ModuleManifestIn
             hint: '<strong>DirectAdmin:</strong> username is the admin account, with its password or a login key (the login key wins when both are set), on port 2222.',
             port: 2222,
         ), usage: $this);
+    }
+
+    /**
+     * The server form's "check the certificate" box.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function configSchema(string $scope): array
+    {
+        return $this->certificateCheckSchema($scope);
+    }
+
+    /**
+     * Credentials stay in the standard server columns.
+     *
+     * @return array<string, mixed>
+     */
+    public function credentialRequirement(): array
+    {
+        return ['kind' => 'none', 'required' => false, 'fields' => []];
     }
 
     /**
@@ -121,7 +142,7 @@ class DirectAdminModule extends AbstractServerModule implements ModuleManifestIn
         // access_hash holds the login key when set; fall back to password
         $credential = $server->access_hash ?: $server->password;
 
-        return Http::withoutVerifying()
+        return Http::withOptions(['verify' => $this->checksCertificate($server)])
             ->withBasicAuth($username, $credential)
             ->timeout(30);
     }

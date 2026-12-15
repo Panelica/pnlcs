@@ -2,6 +2,7 @@
 
 namespace Modules\Servers\AaPanel;
 
+use App\Contracts\ModuleConfigProviderInterface;
 use App\Contracts\ModuleManifestInterface;
 use App\Contracts\UsageProvider;
 use App\Models\Client;
@@ -13,7 +14,7 @@ use Illuminate\Support\Facades\Cache;
 use Modules\Servers\AbstractServerModule;
 
 /** Provision Sub aaPanel accounts, not websites on the administrator's account. */
-class AaPanelModule extends AbstractServerModule implements ModuleManifestInterface, UsageProvider
+class AaPanelModule extends AbstractServerModule implements ModuleConfigProviderInterface, ModuleManifestInterface, UsageProvider
 {
     /** @var array<int, array<string, array<string, mixed>>> */
     private array $usageAccounts = [];
@@ -106,6 +107,26 @@ class AaPanelModule extends AbstractServerModule implements ModuleManifestInterf
         }
 
         return $this->usageAccounts[$id];
+    }
+
+    /**
+     * The server form's "check the certificate" box.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function configSchema(string $scope): array
+    {
+        return $this->certificateCheckSchema($scope);
+    }
+
+    /**
+     * Credentials stay in the standard server columns.
+     *
+     * @return array<string, mixed>
+     */
+    public function credentialRequirement(): array
+    {
+        return ['kind' => 'none', 'required' => false, 'fields' => []];
     }
 
     public function getModuleName(): string
