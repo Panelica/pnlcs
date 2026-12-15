@@ -169,12 +169,16 @@ class TicketApiController extends BaseApiController
             return $this->error('Ticket Not Found', 404);
         }
 
+        // One entry per stored file: a message that arrived by mail can carry
+        // several, kept as one comma-separated column (HasAttachmentPaths).
         $files = [];
-        if ($ticket->attachment) {
-            $files[] = ['replyid' => null, 'path' => $ticket->attachment];
+        foreach ($ticket->attachmentPaths() as $path) {
+            $files[] = ['replyid' => null, 'path' => $path];
         }
-        foreach ($ticket->replies->whereNotNull('attachment') as $reply) {
-            $files[] = ['replyid' => $reply->id, 'path' => $reply->attachment];
+        foreach ($ticket->replies as $reply) {
+            foreach ($reply->attachmentPaths() as $path) {
+                $files[] = ['replyid' => $reply->id, 'path' => $path];
+            }
         }
 
         $listed = [];
