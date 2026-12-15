@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Modules\Servers\AbstractServerModule;
 use App\Contracts\ModuleManifestInterface;
+use App\Contracts\UsageProvider;
 use App\Support\Module\ModuleManifest;
 use App\Support\Module\ServerFormProfile;
 
@@ -27,8 +28,14 @@ use App\Support\Module\ServerFormProfile;
  * stale VM id in the billing records can never touch a guest the operator runs
  * for other reasons.
  */
-class ProxmoxModule extends AbstractServerModule implements ModuleConfigProviderInterface, ModuleValidationInterface, ModuleProductPanelInterface, ModuleManifestInterface
+class ProxmoxModule extends AbstractServerModule implements ModuleConfigProviderInterface, ModuleValidationInterface, ModuleProductPanelInterface, ModuleManifestInterface, UsageProvider
 {
+    /** @var array<int, ProxmoxClient> */
+    private array $usageClients = [];
+
+    /** @var array<int, array<int, array<string, mixed>>> */
+    private array $usageVms = [];
+
     use Concerns\ManagesBackups;
     use Concerns\ManagesSnapshots;
     use Concerns\RunsJobs;
@@ -51,7 +58,96 @@ class ProxmoxModule extends AbstractServerModule implements ModuleConfigProvider
             hashPlaceholder: 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx',
             hint: (string) trans_markup('proxmox.admin.type_hint'),
             port: 8006,
-        ));
+        ), usage: $this);
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function metrics(): array
+    {
+        return [
+            ['key' => 'disk', 'label' => 'client.services.disk_usage', 'unit' => 'bytes', 'icon' => 'fa-hard-drive', 'icon_client' => 'ri-hard-drive-2-line', 'legacy_used' => 'disk_usage', 'legacy_limit' => 'disk_limit'],
+            ['key' => 'bandwidth', 'label' => 'client.services.bandwidth_usage', 'unit' => 'bytes', 'icon' => 'fa-exchange-alt', 'icon_client' => 'ri-exchange-line', 'legacy_used' => 'bw_usage', 'legacy_limit' => 'bw_limit'],
+        ];
+    }
+
+    /**
+     * The cluster resource list is read once per server per poll and cached;
+     * the monthly traffic is the same per-guest read usageUpdate() made.
+     *
+     * @return array<string, array{used?: int|null, limit?: int|null}>
+     */
+    public function snapshot(Service $service): array
+    {
+        $server = $this->getServer($service);
+        $vmid = $this->getModuleData($service)['proxmox_vmid'] ?? null;
+
+        if (! $server || ! $vmid) {
+            return [];
+        }
+
+        $vm = $this->usageVm($server, (int) $vmid);
+        if ($vm === null) {
+            return [];
+        }
+
+        $megabytes = static fn ($bytes): int => (int) round(((float) $bytes) / 1048576);
+        $out = [];
+
+        if (isset($vm['maxdisk'])) {
+            $out['disk'] = ['limit' => $megabytes($vm['maxdisk']) * 1048576];
+        }
+        if (! empty($vm['disk'])) {
+            $out['disk']['used'] = $megabytes($vm['disk']) * 1048576;
+        }
+
+        $traffic = isset($vm['node'], $vm['type'])
+            ? $this->monthTrafficMb($this->usageClient($server), (string) $vm['node'], $vm['type'] === 'lxc' ? 'lxc' : 'qemu', (int) $vmid)
+            : null;
+
+        if ($traffic !== null) {
+            $out['bandwidth']['used'] = $traffic * 1048576;
+        } elseif (isset($vm['netin'])) {
+            $out['bandwidth']['used'] = $megabytes($vm['netin'] + ($vm['netout'] ?? 0)) * 1048576;
+        }
+
+        $limit = ProxmoxPlan::forService($service)->bandwidth;
+        if ($limit > 0) {
+            $out['bandwidth']['limit'] = $limit * 1024 * 1048576;
+        }
+
+        return $out;
+    }
+
+    private function usageClient(Server $server): ProxmoxClient
+    {
+        $id = (int) $server->id;
+
+        return $this->usageClients[$id] ??= $this->client($server);
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function usageVm(Server $server, int $vmid): ?array
+    {
+        $id = (int) $server->id;
+
+        if (! array_key_exists($id, $this->usageVms)) {
+            $resources = $this->usageClient($server)->get('cluster/resources', ['type' => 'vm']);
+            $this->usageVms[$id] = [];
+
+            if ($resources->ok) {
+                foreach ($resources->list() as $row) {
+                    if (isset($row['vmid'])) {
+                        $this->usageVms[$id][(int) $row['vmid']] = $row;
+                    }
+                }
+            }
+        }
+
+        return $this->usageVms[$id][$vmid] ?? null;
     }
 
     public function getModuleName(): string
