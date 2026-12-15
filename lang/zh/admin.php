@@ -3522,6 +3522,7 @@ return [
     'terminated' => '已终止',
     'ticket_departments' => [
         'email_hint_text' => '（客户来信的地址；用于导入邮件）',
+        'in_use_by_tickets' => '“:name”仍有 :count 个工单，因此无法删除。请先将它们移至其他部门。',
     ],
     'ticket_departments.import_allow_unknown' => '接受未知发件人的邮件（将创建不关联客户账户的工单）',
     'ticket_departments.import_trim_quotes' => '仅保留邮件回复中的新内容（引用的对话将被截去；员工仍可查看完整邮件）',

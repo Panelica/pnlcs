@@ -1633,6 +1633,19 @@ class ConfigController extends Controller
 
     public function destroyTicketDepartment(TicketDepartment $department)
     {
+        // tickets.department_id carries a foreign key with no cascade, so
+        // deleting a department that still holds tickets raised a
+        // QueryException and the operator got a 500. Name what is in the way
+        // instead; moving the tickets is the operator's decision, not ours.
+        $tickets = $department->tickets()->count();
+
+        if ($tickets > 0) {
+            return back()->with('error', __('admin.ticket_departments.in_use_by_tickets', [
+                'name' => $department->name,
+                'count' => $tickets,
+            ]));
+        }
+
         $department->delete();
 
         return back()->with('success', __('messages.success.department_deleted'));

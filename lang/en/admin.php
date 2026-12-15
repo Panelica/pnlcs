@@ -3522,6 +3522,7 @@ return [
     'terminated' => 'Terminated',
     'ticket_departments' => [
         'email_hint_text' => ' (the address customers write to; used to import their mail)',
+        'in_use_by_tickets' => '":name" still holds :count ticket(s), so it cannot be deleted. Move them to another department first.',
     ],
     'ticket_departments.import_allow_unknown' => 'Accept mail from unknown senders (creates ticket without a client account)',
     'ticket_departments.import_trim_quotes' => 'Keep only the new text of an emailed reply (the quoted conversation is cut; staff can still open the full email)',
