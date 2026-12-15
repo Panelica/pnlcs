@@ -17,6 +17,8 @@ use App\Support\MapsTldCategories;
 use App\Support\MapsTldGracePeriods;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;
+use App\Contracts\ModuleConfigProviderInterface;
+use App\Contracts\ModuleOptionSourceInterface;
 
 /**
  * OVHcloud domain registrar.
@@ -30,7 +32,7 @@ use Illuminate\Support\Facades\Log;
  * (nameservers, auth code, transfer lock, renew, info) hit the domain service
  * endpoints directly.
  */
-class OvhRegistrar implements ManagesWhoisPrivacy, RegistrarModuleInterface, SyncsDomainData
+class OvhRegistrar implements ManagesWhoisPrivacy, RegistrarModuleInterface, SyncsDomainData, ModuleConfigProviderInterface, ModuleOptionSourceInterface
 {
     use MapsClientFields;
     use MapsTldCategories;
@@ -66,6 +68,44 @@ class OvhRegistrar implements ManagesWhoisPrivacy, RegistrarModuleInterface, Syn
             ['name' => 'margin_percent', 'label' => 'Margin (%)', 'type' => 'text', 'required' => false, 'default' => '0'],
             ['name' => 'csa_field', 'label' => 'OVH contact field', 'type' => 'select', 'options' => $fieldOptions, 'required' => false],
         ];
+    }
+
+    public function configSchema(string $scope): array
+    {
+        if ($scope !== 'registrar') {
+            return [];
+        }
+
+        return [
+            ['name' => 'app_key', 'label' => 'Application Key', 'type' => 'text', 'required' => true],
+            ['name' => 'app_secret', 'label' => 'Application Secret', 'type' => 'password', 'required' => true],
+            ['name' => 'consumer_key', 'label' => 'Consumer Key', 'type' => 'password', 'required' => true],
+            ['name' => 'region', 'label' => 'API Region', 'type' => 'select', 'options' => ['eu' => 'Europe (EU)', 'ca' => 'Canada (CA)', 'us' => 'United States (US)'], 'default' => 'eu'],
+            ['name' => 'subsidiary', 'label' => 'Subsidiary (ovhSubsidiary)', 'type' => 'text', 'default' => 'PL'],
+            ['name' => 'margin_percent', 'label' => 'Margin (%)', 'type' => 'text', 'default' => '0'],
+            ['name' => 'csa_field', 'label' => 'OVH contact field', 'type' => 'select', 'options' => ['' => '— Auto —'], 'options_source' => 'contactFieldOptions'],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function credentialRequirement(): array
+    {
+        return ['kind' => 'none', 'required' => false, 'fields' => []];
+    }
+
+    public function optionSources(): array
+    {
+        return ['contactFieldOptions'];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function contactFieldOptions(): array
+    {
+        return ['' => '— Auto —'] + $this->clientCustomFieldOptions();
     }
 
     /** Verify the credentials and reach the API, for the registrars screen. */
