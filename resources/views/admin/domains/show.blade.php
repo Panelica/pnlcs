@@ -212,11 +212,19 @@
     </div>
 </div>
 
-@if($domain->notes)
+{{-- Staff notes. The panel only showed a note that was already there (one
+     brought over by the WHMCS import); nothing could write or change it. --}}
 <div class="panel">
     <div class="panel-heading panel-primary">{{ __('admin.domains.notes') }}</div>
-    <div class="panel-body" style="font-size:13px;white-space:pre-wrap;color:#555;">{{ $domain->notes }}</div>
+    <div class="panel-body">
+        <form method="POST" action="{{ route('admin.domains.notes', $domain) }}">
+            @csrf
+            <textarea name="notes" rows="3" class="form-control" maxlength="20000" aria-label="{{ __('admin.domains.notes') }}">{{ old('notes', $domain->notes) }}</textarea>
+            @error('notes')<div style="color:#b91c1c;font-size:12px;margin-top:4px;">{{ $message }}</div>@enderror
+            <div style="font-size:12px;color:#777;margin-top:4px;">{{ __('admin.domains.notes_hint') }}</div>
+            <button type="submit" class="btn btn-primary btn-sm" style="margin-top:8px;">{{ __('admin.domains.notes_save') }}</button>
+        </form>
+    </div>
 </div>
-@endif
 
 @endsection
