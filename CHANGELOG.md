@@ -272,7 +272,7 @@ are the one exception that begins on its own; it is under *For operators*.
   which begins with a space - as a new field, so a crafted message could put a
   `From` the panel trusts where the mail server never saw one. Because `From`
   decides who may reply to a ticket, that allowed a reply on another
-  customer's thread. Seven tests cover it (#585).
+  customer's thread. Seven tests cover it (#585, reported by RedLotus Austin).
 - **Every file on a ticket downloads.** Mail import keeps several paths in one
   column; the client page handed the whole column to the disk, so a message
   with more than one file showed a link that never worked (#613). Staff could
@@ -296,7 +296,7 @@ are the one exception that begins on its own; it is under *For operators*.
   legacy check instead of being cached as "no credentials" (#576).
 - A server's module credentials are removed when the server is deleted (#575).
 - A promotion's usage cap is re-checked as the discount is written, in one
-  statement (#578).
+  statement (#578, reported by George Chen).
 - Choosing which stored card pays a service needs the invoices permission
   (#579).
 - A catalog line without a VAT label no longer leaves the select at 0% while
