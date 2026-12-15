@@ -70,7 +70,7 @@
                             <input type="password" name="settings[{{ $key }}]" value="" class="form-control" autocomplete="new-password" placeholder="{{ (string) $value !== '' ? __('admin.settings.smtp_password_keep') : '' }}">
                         @elseif($type === 'textarea')
                             <textarea name="settings[{{ $key }}]" rows="3" class="form-control">{{ $value }}</textarea>
-                        @elseif($type === 'yesno')
+                        @elseif($type === 'yesno' || $type === 'bool' || $type === 'boolean')
                             <select name="settings[{{ $key }}]" class="form-control">
                                 <option value="0" {{ (string) $value === '0' ? 'selected' : '' }}>{{ __('common.no') }}</option>
                                 <option value="1" {{ (string) $value === '1' ? 'selected' : '' }}>{{ __('common.yes') }}</option>
