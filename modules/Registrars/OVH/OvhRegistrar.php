@@ -3,6 +3,8 @@
 namespace Modules\Registrars\OVH;
 
 use App\Contracts\ManagesWhoisPrivacy;
+use App\Contracts\ModuleConfigProviderInterface;
+use App\Contracts\ModuleOptionSourceInterface;
 use App\Contracts\RegistrarModuleInterface;
 use App\Contracts\SyncsDomainData;
 use App\Models\Client;
@@ -17,8 +19,6 @@ use App\Support\MapsTldCategories;
 use App\Support\MapsTldGracePeriods;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;
-use App\Contracts\ModuleConfigProviderInterface;
-use App\Contracts\ModuleOptionSourceInterface;
 
 /**
  * OVHcloud domain registrar.
@@ -32,7 +32,7 @@ use App\Contracts\ModuleOptionSourceInterface;
  * (nameservers, auth code, transfer lock, renew, info) hit the domain service
  * endpoints directly.
  */
-class OvhRegistrar implements ManagesWhoisPrivacy, RegistrarModuleInterface, SyncsDomainData, ModuleConfigProviderInterface, ModuleOptionSourceInterface
+class OvhRegistrar implements ManagesWhoisPrivacy, ModuleConfigProviderInterface, ModuleOptionSourceInterface, RegistrarModuleInterface, SyncsDomainData
 {
     use MapsClientFields;
     use MapsTldCategories;

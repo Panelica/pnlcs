@@ -4,6 +4,8 @@ namespace Modules\Registrars\HRD;
 
 use App\Contracts\CannotManageTransferLock;
 use App\Contracts\ManagesWhoisPrivacy;
+use App\Contracts\ModuleConfigProviderInterface;
+use App\Contracts\ModuleOptionSourceInterface;
 use App\Contracts\RegistrarModuleInterface;
 use App\Contracts\SyncsDomainData;
 use App\Models\Currency;
@@ -17,8 +19,6 @@ use App\Support\MapsTldCategories;
 use App\Support\MapsTldGracePeriods;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;
-use App\Contracts\ModuleConfigProviderInterface;
-use App\Contracts\ModuleOptionSourceInterface;
 
 /**
  * HRD (hrd.pl) domain registrar.
@@ -32,7 +32,7 @@ use App\Contracts\ModuleOptionSourceInterface;
  * registered asynchronously: domainCreate() returns an action id which can be
  * followed with actionInfo().
  */
-class HrdRegistrar implements CannotManageTransferLock, ManagesWhoisPrivacy, RegistrarModuleInterface, SyncsDomainData, ModuleConfigProviderInterface, ModuleOptionSourceInterface
+class HrdRegistrar implements CannotManageTransferLock, ManagesWhoisPrivacy, ModuleConfigProviderInterface, ModuleOptionSourceInterface, RegistrarModuleInterface, SyncsDomainData
 {
     /** HRD publishes its partner prices in złoty. */
     private const QUOTE_CURRENCY = 'PLN';
