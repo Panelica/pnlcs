@@ -54,7 +54,10 @@ test('a group is edited: renamed, given a headline and hidden, its address kept'
         ->and($group->hidden)->toBeTrue()
         ->and($group->slug)->toBe('shared-hosting');
 
-    // Hidden is off the store; shown again when unticked.
+    // Hidden is off the store; shown again when unticked. The store is read as
+    // a visitor: actingAs() left the admin guard as the default, and the
+    // client layout asks the default guard for a customer.
+    auth()->shouldUse('web');
     expect($this->get(route('client.store'))->getContent())->not->toContain('Cloud Hosting');
     $this->actingAs($admin, 'admin')->put(route('admin.products.groups.update', $group), ['name' => 'Cloud Hosting']);
     expect($group->fresh()->hidden)->toBeFalse();
