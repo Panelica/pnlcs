@@ -10,6 +10,7 @@ use App\Models\ProductGroup;
 use App\Models\Server;
 use App\Models\Service;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Lang;
 use Modules\Servers\Panelica\PanelicaModule;
 use Tests\TestCase;
 
@@ -174,11 +175,11 @@ final class PanelicaUsageProviderTest extends TestCase
     {
         foreach ((new PanelicaModule)->metrics() as $metric) {
             self::assertTrue(
-                \Illuminate\Support\Facades\Lang::has($metric['label'], 'en'),
+                Lang::has($metric['label'], 'en'),
                 "label {$metric['label']} has no English translation",
             );
             self::assertTrue(
-                \Illuminate\Support\Facades\Lang::has($metric['label'], 'tr'),
+                Lang::has($metric['label'], 'tr'),
                 "label {$metric['label']} has no Turkish translation",
             );
         }

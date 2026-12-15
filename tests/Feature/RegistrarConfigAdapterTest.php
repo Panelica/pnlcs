@@ -20,7 +20,7 @@ use Tests\TestCase;
  * dynamic selects through the declared option sources, validates and saves it
  * into registrar_settings as before.
  */
-final class SchemaRegistrarTestModule implements RegistrarModuleInterface, ModuleConfigProviderInterface, ModuleOptionSourceInterface, ModuleValidationInterface
+final class SchemaRegistrarTestModule implements ModuleConfigProviderInterface, ModuleOptionSourceInterface, ModuleValidationInterface, RegistrarModuleInterface
 {
     public function register(Domain $domain, int $years, array $params = []): array
     {

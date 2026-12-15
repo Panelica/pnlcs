@@ -7,6 +7,8 @@ use App\Models\ProductGroup;
 use App\Models\Server;
 use App\Models\Service;
 use App\Models\User;
+use App\Services\Module\ModuleRegistry;
+use Tests\Fixtures\LegacyUsage\LegacyUsageModule;
 
 /**
  * The service page's usage strip (disk, bandwidth, CPU, RAM) was drawn for
@@ -46,8 +48,8 @@ it('draws the declared tiles for a module that declares its metrics', function (
 it('keeps the fixed tiles for a module that only answers liveUsage', function () {
     // Every shipped panel module declares its metrics now, so the module on
     // the old path is a fixture: what a module written against 1.x still does.
-    app(App\Services\Module\ModuleRegistry::class)
-        ->registerServer('legacyusage', Tests\Fixtures\LegacyUsage\LegacyUsageModule::class);
+    app(ModuleRegistry::class)
+        ->registerServer('legacyusage', LegacyUsageModule::class);
 
     [$user, $service] = liveUsageService('legacyusage');
 
