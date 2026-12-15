@@ -15,6 +15,8 @@ use App\Models\InvoiceItem;
 use App\Models\Setting;
 use App\Models\TaxRule;
 use App\Models\Transaction;
+use Carbon\Carbon;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -61,11 +63,11 @@ class InvoiceService
      * payment_terms_end_of_month on the client) has them used instead; each
      * left empty falls back to the general setting.
      */
-    public static function defaultDueDate(?\Carbon\CarbonInterface $issued = null, ?Client $client = null): string
+    public static function defaultDueDate(?CarbonInterface $issued = null, ?Client $client = null): string
     {
         $days = $client->payment_terms_days ?? (int) Setting::get('InvoiceDueDays', 14);
         $endOfMonth = $client->payment_terms_end_of_month ?? (bool) (int) Setting::get('InvoiceDueEndOfMonth', 0);
-        $due = \Carbon\Carbon::parse($issued ?? now())->startOfDay()->addDays(max(0, (int) $days));
+        $due = Carbon::parse($issued ?? now())->startOfDay()->addDays(max(0, (int) $days));
 
         if ($endOfMonth) {
             $due = $due->endOfMonth()->startOfDay();
@@ -117,7 +119,7 @@ class InvoiceService
                     ? null
                     : $this->generateInvoiceNumber($options['type'] ?? $this->defaultType())),
                 'date' => $options['date'] ?? now()->toDateString(),
-                'due_date' => $options['due_date'] ?? self::defaultDueDate(isset($options['date']) ? \Carbon\Carbon::parse($options['date']) : null, $client),
+                'due_date' => $options['due_date'] ?? self::defaultDueDate(isset($options['date']) ? Carbon::parse($options['date']) : null, $client),
                 'status' => $status,
                 'type' => $options['type'] ?? $this->defaultType(),
                 'source_invoice_id' => $options['source_invoice_id'] ?? null,
@@ -254,7 +256,7 @@ class InvoiceService
     private function sellerSnapshot(): array
     {
         $company = app(InvoicePdfService::class)->companyDetails();
-        $module = new BankTransferModule();
+        $module = new BankTransferModule;
 
         return Invoice::sellerSnapshotFrom(
             $company,
@@ -658,13 +660,24 @@ class InvoiceService
             return 1 + (int) Invoice::where('type', $type)->max('id');
         }
 
-        // {num} last: the series continues across format changes, reading
-        // the highest trailing number already issued wherever it hangs.
-        // Non-numeric rows (the add-funds numbers place random characters
-        // there) simply contribute nothing because they do not end in a
-        // run of digits. The series only grows, so nothing is ever
-        // issued twice.
-        if (substr((string) $format, -5) === '{num}') {
+        // The text in front of {num}, as it is written on an issued number:
+        // a date placeholder there stands for digits, not for its own name.
+        $prefix = $this->renderDatePlaceholders(substr((string) $format, 0, $pos));
+
+        // {num} last, and nothing numeric in front of it: the series continues
+        // across format changes, reading the highest trailing number already
+        // issued wherever it hangs. Non-numeric rows (the add-funds numbers
+        // place random characters there) simply contribute nothing because
+        // they do not end in a run of digits. The series only grows, so
+        // nothing is ever issued twice.
+        //
+        // With digits immediately in front of {num} - "SD-20261{num:3}", or
+        // "{year}{num}" - the trailing run of digits is the literal part and
+        // the sequence together, so reading it counted the format itself as
+        // part of the series: 10 became 202610010 and the next number came
+        // out as SD-20261202610011 (#680). Those count by the prefix, the way
+        // a {num} in the middle always has.
+        if (substr((string) $format, -5) === '{num}' && ! preg_match('/\d$/', $prefix)) {
             $query = Invoice::where('type', $type)
                 ->where('invoice_num', 'regexp', '[0-9]$')
                 ->selectRaw('MAX(CAST(REGEXP_REPLACE(invoice_num, "^.*[^0-9]", "") AS UNSIGNED)) as seq');
@@ -678,19 +691,35 @@ class InvoiceService
             return 1 + (int) $query->value('seq');
         }
 
-        // {num} in the middle: fall back to the static prefix before it,
-        // which is where the digits actually sit on issued numbers.
-        $prefix = substr((string) $format, 0, $pos);
+        // Counting by the prefix: the numbers that start with the same text,
+        // read from where the sequence begins.
         if ($prefix === '') {
             return 1 + (int) Invoice::where('type', $type)->max('id');
         }
 
         $like = addcslashes($prefix, '%_').'%';
 
-        return 1 + (int) Invoice::where('type', $type)
+        $query = Invoice::where('type', $type)
             ->where('invoice_num', 'like', $like)
-            ->selectRaw('MAX(CAST(SUBSTRING(invoice_num, ?) AS UNSIGNED)) as seq', [strlen($prefix) + 1])
-            ->value('seq');
+            ->selectRaw('MAX(CAST(SUBSTRING(invoice_num, ?) AS UNSIGNED)) as seq', [strlen($prefix) + 1]);
+
+        if (Setting::get('InvoiceNumberYearlyReset', '0') === '1') {
+            $query->whereYear('date', now()->year);
+        }
+
+        return 1 + (int) $query->value('seq');
+    }
+
+    /** A number format's date placeholders, written out as they are on an issued number. */
+    private function renderDatePlaceholders(string $format): string
+    {
+        $now = now();
+
+        return str_replace(
+            ['{year}', '{yy}', '{month}', '{day}'],
+            [$now->format('Y'), $now->format('y'), $now->format('m'), $now->format('d')],
+            $format,
+        );
     }
 
     /**
@@ -698,13 +727,7 @@ class InvoiceService
      */
     public function renderInvoiceNumber(string $format, int $sequence): string
     {
-        $now = now();
-
-        $format = str_replace(
-            ['{year}', '{yy}', '{month}', '{day}'],
-            [$now->format('Y'), $now->format('y'), $now->format('m'), $now->format('d')],
-            $format
-        );
+        $format = $this->renderDatePlaceholders($format);
 
         // The width only pads: a series that has outgrown it is written in
         // full, so a number is never cut short into one already issued.
