@@ -51,7 +51,12 @@ class ClientController extends Controller
             $query->where('group_id', $request->group_id);
         }
         $sorting = ListSorting::for($request, 'clients', [
-            'name' => ListSorting::byClientName('clients.id'),
+            // This list sorts on its own columns. byClientName() correlates a
+            // *foreign* key, so 'clients.id' compared the subquery's table to
+            // itself: always true, one row, the same value for every client -
+            // a constant sort key, leaving the order untouched in either
+            // direction.
+            'name' => fn ($q, $dir) => $q->orderBy('first_name', $dir)->orderBy('last_name', $dir),
             'company' => 'clients.company_name',
             'status' => 'clients.status',
             'created' => 'clients.created_at',
