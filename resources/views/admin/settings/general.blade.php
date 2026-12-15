@@ -377,6 +377,11 @@
                     {{ __('admin.settings.tor_exit_status_none') }}
                 @endif
             </div>
+            <div class="form-group" style="margin-top:10px;max-width:calc(50% - 8px);">
+                <label class="form-label">{{ __('admin.settings.tor_exit_score') }}</label>
+                <input type="number" name="FraudTorExitScore" min="0" max="100" step="1" value="{{ $settings['FraudTorExitScore'] ?? 0 }}" class="form-control">
+            </div>
+            <div style="font-size:12px;color:#777;margin-top:6px;">{{ __('admin.settings.tor_exit_score_hint') }}</div>
         </div>
     </div>
 

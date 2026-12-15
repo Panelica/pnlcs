@@ -3794,6 +3794,8 @@ return [
     'settings.tor_exit_block_hint' => 'Botlar, her seferinde farklı bir Tor çıkış düğümünden, başkasının e-posta adresiyle hesap açar. Çıkış düğümleri listesi Tor Project tarafından yayımlanır ve bu seçenek açıkken saatte bir indirilir. Giriş yapma, gezinme ve ödeme açık kalır; liste yalnızca IPv4 adreslerini içerir.',
     'settings.tor_exit_status' => 'Liste: :count adres, :time indirildi.',
     'settings.tor_exit_status_none' => 'Henüz liste indirilmedi. Bu seçenek açıkken kaydettiğinizde, ardından saatte bir indirilir.',
+    'settings.tor_exit_score' => 'Tor ağından gelen sipariş için dolandırıcılık puanı',
+    'settings.tor_exit_score_hint' => 'Bir Tor çıkış düğümünden verilen sipariş en az bu puanı (0-100) alır; puan diğer kuralların puanlarına eklenmez. 60 veya üzeri sipariş inceleme için dolandırıcılık olarak bekletilir; 0 bu özelliği kapatır. Aynı liste kullanılır ve bu değer 0\'dan büyükken saatte bir indirilir.',
     'settings.recaptcha' => 'Google reCAPTCHA koruması',
     'settings.recaptcha_enabled' => 'Herkese açık iletişim formunda reCAPTCHA doğrulaması iste',
     'settings.recaptcha_tickets_enabled' => 'Giriş yapmış müşteri destek talebi açarken reCAPTCHA doğrulaması iste',

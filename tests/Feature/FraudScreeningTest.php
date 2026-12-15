@@ -11,11 +11,14 @@ use App\Models\Product;
 use App\Models\ProductGroup;
 use App\Models\Server;
 use App\Models\Service;
+use App\Models\Setting;
 use App\Models\User;
 use App\Services\FraudDetectionService;
 use App\Services\OrderService;
+use App\Services\TorExitList;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Screening orders.
@@ -180,4 +183,60 @@ test('marking an order as fraud suspends the account on the server', function ()
 
     Http::assertSent(fn ($request) => str_contains($request->url(), 'suspendacct'));
     expect(strtolower($service->fresh()->status))->toBe('suspended');
+});
+
+/** The Tor Project's exit list, kept locally, with $exit on it. */
+function fraudTorExits(string $exit): void
+{
+    Storage::fake('local');
+    $others = array_map(fn (int $i) => '171.25.193.'.$i, range(1, 120));
+    Http::fake([TorExitList::SOURCE => Http::response(implode(PHP_EOL, [...$others, $exit]).PHP_EOL)]);
+    app(TorExitList::class)->refresh();
+}
+
+function fraudTorOrder(string $ip, string $num): Order
+{
+    $fx = fraudShop($num.'@example.com');
+
+    return Order::create([
+        'order_num' => $num, 'client_id' => $fx['client']->id, 'date' => now(),
+        'amount' => 25, 'payment_method' => 'banktransfer', 'status' => 'pending', 'ip_address' => $ip,
+    ]);
+}
+
+test('an order from a Tor exit scores nothing while the Tor score is off', function () {
+    fraudTorExits('185.220.101.26');
+
+    $result = app(FraudDetectionService::class)->evaluate(fraudTorOrder('185.220.101.26', 'TOR0'));
+
+    expect(TorExitList::score())->toBe(0)
+        ->and($result['score'])->toBe(0)
+        ->and($result['reasons'])->not->toContain('Order IP is a Tor exit node');
+});
+
+test('an order from a Tor exit gets the Tor score, and one from elsewhere does not', function () {
+    fraudTorExits('185.220.101.26');
+    Setting::set(TorExitList::SCORE_SETTING, '60', 'general');
+
+    $tor = app(FraudDetectionService::class)->evaluate(fraudTorOrder('185.220.101.26', 'TOR1'));
+    $clean = app(FraudDetectionService::class)->evaluate(fraudTorOrder('192.0.2.10', 'TOR2'));
+
+    expect($tor['score'])->toBe(60)
+        ->and($tor['risk_level'])->toBe('high')
+        ->and($tor['module'])->toBe('internal')
+        ->and($tor['reasons'])->toContain('Order IP is a Tor exit node')
+        ->and($clean['score'])->toBe(0);
+});
+
+test('the Tor score is the worst signal with a local rule, not added to it', function () {
+    fraudTorExits('185.220.101.26');
+    Setting::set(TorExitList::SCORE_SETTING, '50', 'general');
+    foreach (['TOR3', 'TOR4', 'TOR5'] as $num) {
+        fraudTorOrder('185.220.101.26', $num);
+    }
+
+    $result = app(FraudDetectionService::class)->evaluate(fraudTorOrder('185.220.101.26', 'TOR6'));
+
+    expect($result['score'])->toBe(50)
+        ->and($result['reasons'])->toContain('3 orders from same IP in 24h', 'Order IP is a Tor exit node');
 });

@@ -3867,6 +3867,8 @@ return [
     'settings.tor_exit_block_hint' => 'Bots eröffnen Konten mit der E-Mail-Adresse einer fremden Person, jedes Mal über einen anderen Tor-Ausgangsknoten. Die Liste der Ausgangsknoten stammt vom Tor Project und wird stündlich heruntergeladen, solange dies aktiviert ist. Anmelden, Surfen und Bezahlen bleiben möglich; die Liste enthält nur IPv4-Adressen.',
     'settings.tor_exit_status' => 'Liste: :count Adressen, heruntergeladen :time.',
     'settings.tor_exit_status_none' => 'Noch keine Liste heruntergeladen. Sie wird beim Speichern mit aktivierter Option geladen, danach stündlich.',
+    'settings.tor_exit_score' => 'Betrugsbewertung für eine Bestellung aus dem Tor-Netzwerk',
+    'settings.tor_exit_score_hint' => 'Eine Bestellung über einen Tor-Ausgangsknoten erhält mindestens diese Bewertung (0 bis 100), die nie zu den Punkten der anderen Regeln addiert wird. Ab 60 wird die Bestellung als Betrug zur Überprüfung zurückgehalten; 0 schaltet dies ab. Es wird dieselbe Liste verwendet, die stündlich heruntergeladen wird, solange der Wert über 0 liegt.',
     'settings.recaptcha' => 'Google reCAPTCHA-Schutz',
     'settings.recaptcha_enabled' => 'reCAPTCHA im öffentlichen Kontaktformular verlangen',
     'settings.recaptcha_tickets_enabled' => 'reCAPTCHA verlangen, wenn ein angemeldeter Kunde ein Support-Ticket eröffnet',
