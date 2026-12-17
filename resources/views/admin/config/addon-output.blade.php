@@ -25,9 +25,22 @@
     <div class="card-body">
         <form method="POST" action="{{ route('admin.config.addons.modules.settings', $name) }}">
             @csrf
+            @php($currentGroup = null)
             @foreach($config as $field)
                 @php($key = $field['name'])
                 @php($type = $field['type'] ?? 'text')
+                @php($group = $field['group'] ?? null)
+                @if($group !== $currentGroup)
+                    @if($currentGroup !== null)
+                        </div></details>
+                    @endif
+                    @if($group !== null)
+                        <details style="margin:16px 0;border:1px solid var(--border);border-radius:6px;">
+                            <summary style="cursor:pointer;padding:10px 14px;font-weight:600;">{{ $group }}</summary>
+                            <div style="padding:4px 14px 14px;">
+                    @endif
+                    @php($currentGroup = $group)
+                @endif
                 <div class="mb-3">
                     <label class="form-label">{{ $field['label'] }}</label>
                     @if($type === 'checkbox')
@@ -59,6 +72,9 @@
                     @endif
                 </div>
             @endforeach
+            @if($currentGroup !== null)
+                </div></details>
+            @endif
             <button type="submit" class="btn btn-primary">{{ __('common.actions.save_changes') }}</button>
         </form>
     </div>

@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class KsefImportedInvoice extends Model
 {
     protected $fillable = [
-        'ksef_number', 'direction', 'invoice_number', 'issue_date',
+        'environment', 'ksef_number', 'direction', 'invoice_number', 'issue_date',
         'invoicing_date', 'permanent_storage_date', 'seller_nip', 'seller_name',
         'buyer_nip', 'buyer_name', 'net', 'vat', 'gross', 'currency',
         'metadata', 'xml', 'local_invoice_id', 'imported_at',

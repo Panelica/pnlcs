@@ -1,7 +1,8 @@
 <?php
 
 return [
-    // Operator's NIP (TIN) — the taxpayer whose invoices are sent.
+    // Operator's NIP (TIN) — the taxpayer whose invoices are sent. Shared by
+    // all environments; certificates/keys are stored per environment.
     'nip' => null,
 
     // KSeF 2.0 environment: 'integration', 'demo' or 'prod'.
@@ -17,17 +18,33 @@ return [
         'prod' => 'https://api.ksef.mf.gov.pl/v2',
     ],
 
-    // KSeF 2.0 authenticates with a qualified seal / signature (XAdES) using
-    // the MCU certificate. The private key and certificate are pasted into the
-    // addon settings (stored encrypted).
+    // Kept for backward compatibility. New installs store credentials under
+    // <environment>_private_key / <environment>_private_key_passphrase /
+    // <environment>_certificate in the addon settings store.
     'private_key' => null,
     'private_key_passphrase' => null,
     'certificate' => null,
 
-    // HTTP tuning.
+    // HTTP tuning. KSeF allows 16 requests per minute, so requests are spaced
+    // out by default and rate-limit (429) responses are retried with backoff.
     'http' => [
         'connect_timeout' => 10,
         'request_timeout' => 60,
+        'request_interval_ms' => (int) env('KSEF_HTTP_REQUEST_INTERVAL_MS', 5000),
+        'retry_times' => (int) env('KSEF_HTTP_RETRY_TIMES', 4),
+        'retry_delay_seconds' => (int) env('KSEF_HTTP_RETRY_DELAY_SECONDS', 5),
+        // Do not hold the import worker asleep for a long Retry-After; abort
+        // the run and record a cooldown instead.
+        'max_retry_delay_seconds' => (int) env('KSEF_HTTP_MAX_RETRY_DELAY_SECONDS', 120),
+    ],
+
+    'import' => [
+        // Missing invoice XML is backfilled in controlled batches, outside the
+        // metadata query, without repeating requests already made in this run.
+        'backfill_per_run' => (int) env('KSEF_IMPORT_BACKFILL_PER_RUN', 200),
+        // Optional CLI PHP path for the background import process; null lets
+        // the launcher detect the system PHP CLI binary.
+        'php_binary' => env('KSEF_IMPORT_PHP_BINARY'),
     ],
 
     // Only these invoice statuses are ever considered for KSeF submission.
