@@ -4,6 +4,7 @@ namespace Modules\Ksef;
 
 use App\Services\AddonManager;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\ServiceProvider;
 use Modules\Ksef\Console\ImportKsefInvoicesCommand;
 use Modules\Ksef\Support\InvoiceXmlBuilder;
@@ -49,7 +50,23 @@ class KsefServiceProvider extends ServiceProvider
 
             $schedule->command('pnlcs:ksef-import-invoices')
                 ->everyFourHours()
-                ->withoutOverlapping(20);
+                ->withoutOverlapping(60);
+
+            // A manual "Import" click in the admin only sets a cache flag; the
+            // next minute's scheduler run picks it up and performs the import
+            // in CLI, outside the web request / gateway timeout.
+            $schedule->command('pnlcs:ksef-import-invoices')
+                ->everyMinute()
+                ->withoutOverlapping(60)
+                ->when(function (): bool {
+                    if (Cache::has(KsefImportLauncher::REQUEST_KEY)) {
+                        return true;
+                    }
+
+                    $retryAt = (int) Cache::get('ksef-import-retry-at', 0);
+
+                    return $retryAt > 0 && time() >= $retryAt;
+                });
         });
     }
 }

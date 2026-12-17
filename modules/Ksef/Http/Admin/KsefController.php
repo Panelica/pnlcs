@@ -4,14 +4,17 @@ namespace Modules\Ksef\Http\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\KsefImportedInvoice;
+use App\Models\KsefImportRun;
 use App\Models\KsefInvoice;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\View\View;
-use Modules\Ksef\Jobs\ImportKsefInvoicesJob;
 use Modules\Ksef\Jobs\SubmitInvoiceJob;
+use Modules\Ksef\KsefImportLauncher;
 use Modules\Ksef\KsefClient;
 use Modules\Ksef\KsefService;
+use Modules\Ksef\KsefSettings;
+use Modules\Ksef\Support\ImportedInvoiceXml;
 
 class KsefController extends Controller
 {
@@ -30,14 +33,22 @@ class KsefController extends Controller
             : 'sent';
 
         $year = (int) $request->input('year', now()->year);
-        $month = (int) $request->input('month', now()->month);
+        $imported = in_array($tab, ['sales', 'costs'], true);
+        $month = (int) $request->input('month', $imported ? 0 : now()->month);
 
         if ($year < 2000 || $year > (int) now()->year + 1) {
             $year = (int) now()->year;
         }
-        if ($month < 1 || $month > 12) {
+        if ($imported) {
+            if ($month < 0 || $month > 12) {
+                $month = 0;
+            }
+        } elseif ($month < 1 || $month > 12) {
             $month = (int) now()->month;
         }
+
+        $groups = collect();
+        $environment = (string) KsefSettings::resolve()['environment'];
 
         if ($tab === 'sent') {
             // A submission still pending, or one that failed on its first try,
@@ -57,27 +68,63 @@ class KsefController extends Controller
                 ->orderByDesc('id')
                 ->paginate(20);
         } else {
-            $records = KsefImportedInvoice::query()
+            $query = KsefImportedInvoice::query()
+                ->where('environment', $environment)
                 ->where('direction', $tab === 'sales' ? 'sales' : 'cost')
                 ->whereYear('issue_date', $year)
-                ->whereMonth('issue_date', $month)
                 ->orderByDesc('issue_date')
-                ->paginate(20);
+                ->orderByDesc('id');
+
+            if ($month > 0) {
+                $query->whereMonth('issue_date', $month);
+            }
+
+            $records = $query->get();
+
+            // Imported invoices are shown grouped by year and month, with
+            // monthly totals, instead of a flat paginated list.
+            $groups = $records
+                ->groupBy(function (KsefImportedInvoice $invoice): string {
+                    return $invoice->issue_date?->format('Y-m') ?? '0000-00';
+                })
+                ->sortKeysDesc()
+                ->map(function ($rows, string $key): array {
+                    return [
+                        'key' => $key,
+                        'year' => substr($key, 0, 4),
+                        'month' => (int) substr($key, 5, 2),
+                        'records' => $rows,
+                        'count' => $rows->count(),
+                        'net' => (float) $rows->sum(fn ($r) => (float) $r->net),
+                        'vat' => (float) $rows->sum(fn ($r) => (float) $r->vat),
+                        'gross' => (float) $rows->sum(fn ($r) => (float) $r->gross),
+                    ];
+                })
+                ->values();
         }
+
+        $importRun = KsefImportRun::where('environment', $environment)->latest('id')->first();
 
         return view('admin.ksef.index', [
             'records' => $records,
+            'groups' => $groups,
             'tab' => $tab,
             'year' => $year,
             'month' => $month,
             'years' => range((int) now()->year + 1, 2020),
             'months' => range(1, 12),
+            'environment' => $environment,
+            'environmentLabels' => KsefSettings::environmentLabels(),
+            'importRun' => $importRun,
         ]);
     }
 
     public function showImported(KsefImportedInvoice $imported): View
     {
-        return view('admin.ksef.imported-show', ['imported' => $imported]);
+        return view('admin.ksef.imported-show', [
+            'imported' => $imported,
+            'document' => ImportedInvoiceXml::parse($imported->xml),
+        ]);
     }
 
     public function downloadImportedXml(KsefImportedInvoice $imported): Response
@@ -90,11 +137,11 @@ class KsefController extends Controller
         ]);
     }
 
-    public function import()
+    public function import(KsefImportLauncher $launcher)
     {
-        ImportKsefInvoicesJob::dispatch();
+        $result = $launcher->start();
 
-        return back()->with('success', __('messages.ksef.import_queued'));
+        return back()->with($result['started'] ? 'success' : 'error', $result['message']);
     }
 
     /**

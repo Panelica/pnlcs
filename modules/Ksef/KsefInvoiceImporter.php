@@ -6,9 +6,12 @@ use App\Models\KsefImportedInvoice;
 use App\Models\KsefImportRun;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
+use Modules\Ksef\Support\ImportedInvoiceXml;
 use Modules\Ksef\Support\Nip;
+use Modules\Ksef\Support\RateLimitedException;
 use Throwable;
 
 /**
@@ -29,17 +32,49 @@ class KsefInvoiceImporter
             return $this->result('error', 0, 0, 0, 0, __('messages.ksef.missing_credentials'));
         }
 
-        $last = KsefImportRun::where('status', 'ok')->latest('finished_at')->first();
-        $firstImport = $from === null && $last === null;
-        $from = $from ?? ($firstImport
-            ? CarbonImmutable::now()->startOfYear()
-            : ($last?->to_date?->toImmutable()->subDay() ?? CarbonImmutable::now()->startOfYear()));
-        $from = CarbonImmutable::instance($from);
+        $environment = (string) $settings['environment'];
+
+        // A partial run covered its metadata ranges; only the XML download
+        // failed for some invoices. Use it as the anchor so a single download
+        // error does not force a full-year re-import on every schedule tick.
+        // Runs and invoices belong to one KSeF environment: switching
+        // integration/demo -> prod starts its own first import instead of
+        // reusing the test environment's cursor.
+        $last = KsefImportRun::where('environment', $environment)
+            ->whereIn('status', ['ok', 'partial'])
+            ->whereNotNull('finished_at')
+            ->latest('finished_at')
+            ->first();
+
+        $latestStored = KsefImportedInvoice::where('environment', $environment)
+            ->whereNotNull('permanent_storage_date')
+            ->max('permanent_storage_date');
+
+        if ($from === null) {
+            if ($last !== null) {
+                $from = CarbonImmutable::instance($last->to_date)->subDay();
+                $dateType = 'PermanentStorage';
+            } elseif ($latestStored !== null) {
+                // Earlier runs may have ended as "error" after fetching most
+                // invoices (e.g. token expiry or a 429). Resume from what is
+                // already stored instead of re-downloading the whole year.
+                $from = CarbonImmutable::parse($latestStored)->subDay();
+                $dateType = 'PermanentStorage';
+            } else {
+                $from = CarbonImmutable::now()->startOfYear();
+                $dateType = 'Issue';
+            }
+        } else {
+            $from = CarbonImmutable::instance($from);
+            $dateType = $last === null && $latestStored === null ? 'Issue' : 'PermanentStorage';
+        }
+
         $to = CarbonImmutable::now();
-        $dateType = $firstImport ? 'Issue' : 'PermanentStorage';
 
         $run = KsefImportRun::create([
+            'environment' => $environment,
             'started_at' => now(),
+            'last_activity_at' => now(),
             'status' => 'running',
             'date_type' => $dateType,
             'from_date' => $from,
@@ -50,6 +85,7 @@ class KsefInvoiceImporter
         $created = 0;
         $updated = 0;
         $errors = 0;
+        $xmlAttempted = [];
 
         try {
             $token = $this->client->authenticate($settings);
@@ -57,19 +93,26 @@ class KsefInvoiceImporter
 
             foreach ([['Subject1', 'sales'], ['Subject2', 'cost']] as [$subject, $direction]) {
                 foreach ($this->ranges($from, $to) as [$rangeFrom, $rangeTo]) {
-                    $offset = 0;
+                    // KSeF's pageOffset is a page index (0 = first page), not
+                    // an item offset. Sending 100 after the first page asked
+                    // for item 10 000 and failed with HTTP 400 (code 21405).
+                    $page = 0;
                     $pages = 0;
 
                     do {
-                        $response = $this->client->queryInvoiceMetadata(
+                        $response = $this->withTokenRefresh(
+                            fn (string $accessToken) => $this->client->queryInvoiceMetadata(
+                                $accessToken,
+                                $endpoint,
+                                $subject,
+                                $rangeFrom->toIso8601String(),
+                                $rangeTo->toIso8601String(),
+                                $dateType,
+                                $page,
+                                100,
+                            ),
                             $token,
-                            $endpoint,
-                            $subject,
-                            $rangeFrom->toIso8601String(),
-                            $rangeTo->toIso8601String(),
-                            $dateType,
-                            $offset,
-                            100,
+                            $settings,
                         );
 
                         $invoices = $response['invoices'] ?? $response['data'] ?? [];
@@ -87,40 +130,60 @@ class KsefInvoiceImporter
 
                             if ($ksefNumber === '') {
                                 $errors++;
+                                $this->touchRun($run, $fetched, $created, $updated, $errors);
 
                                 continue;
                             }
 
-                            try {
-                                $xml = $this->client->downloadInvoice($token, $endpoint, $ksefNumber);
-                            } catch (Throwable $e) {
-                                $xml = null;
-                                $errors++;
-                                Log::warning('KSeF import: XML download failed', ['ksef_number' => $ksefNumber, 'error' => $e->getMessage()]);
+                            $existing = KsefImportedInvoice::where('environment', $environment)
+                                ->where('ksef_number', $ksefNumber)
+                                ->first();
+                            $xml = filled($existing?->xml) ? $existing->xml : null;
+
+                            if ($xml === null) {
+                                $xmlAttempted[$ksefNumber] = true;
+
+                                try {
+                                    $xml = $this->withTokenRefresh(
+                                        fn (string $accessToken) => $this->client->downloadInvoice($accessToken, $endpoint, $ksefNumber),
+                                        $token,
+                                        $settings,
+                                    );
+                                } catch (RateLimitedException $e) {
+                                    throw $e;
+                                } catch (Throwable $e) {
+                                    $xml = null;
+                                    $errors++;
+                                    Log::warning('KSeF import: XML download failed', ['ksef_number' => $ksefNumber, 'error' => $e->getMessage()]);
+                                }
                             }
 
-                            $record = $this->record($metadata, $direction, $xml, $ksefNumber);
+                            $record = $this->record($metadata, $direction, $xml, $ksefNumber, $environment, $existing);
 
-                            if ($record === null) {
-                                continue;
+                            if ($record !== null) {
+                                if ($record->wasRecentlyCreated) {
+                                    $created++;
+                                } else {
+                                    $updated++;
+                                }
                             }
 
-                            if ($record->wasRecentlyCreated) {
-                                $created++;
-                            } else {
-                                $updated++;
-                            }
+                            $this->touchRun($run, $fetched, $created, $updated, $errors);
                         }
 
                         $count = count($invoices);
-                        $offset += $count;
+                        $page++;
                         $pages++;
                     } while ($count === 100 && $pages < 100);
                 }
             }
 
+            $this->backfillMissingXml($token, $endpoint, $environment, $xmlAttempted, $settings, $run, $fetched, $created, $updated, $errors);
+            $this->repairXmlAmounts($environment, $run, $fetched, $created, $updated, $errors);
+
             $run->update([
                 'finished_at' => now(),
+                'last_activity_at' => now(),
                 'status' => $errors > 0 ? 'partial' : 'ok',
                 'fetched' => $fetched,
                 'created' => $created,
@@ -135,6 +198,7 @@ class KsefInvoiceImporter
 
             $run->update([
                 'finished_at' => now(),
+                'last_activity_at' => now(),
                 'status' => 'error',
                 'fetched' => $fetched,
                 'created' => $created,
@@ -172,9 +236,150 @@ class KsefInvoiceImporter
         return $ranges;
     }
 
-    private function record(array $metadata, string $direction, ?string $xml, string $ksefNumber): ?KsefImportedInvoice
+    /**
+     * Download XML for older imported invoices that still have no document.
+     * A failed download keeps the metadata row and is retried on a later run.
+     *
+     * @param  array<string, bool>  $attempted  KSeF numbers already tried in this run
+     */
+    private function backfillMissingXml(
+        string $token,
+        string $endpoint,
+        string $environment,
+        array $attempted,
+        array $settings,
+        KsefImportRun $run,
+        int $fetched,
+        int $created,
+        int &$updated,
+        int &$errors,
+    ): void {
+        $limit = (int) config('ksef.import.backfill_per_run', 200);
+        if ($limit <= 0) {
+            return;
+        }
+
+        $query = KsefImportedInvoice::query()
+            ->where('environment', $environment)
+            ->where(function ($q): void {
+                $q->whereNull('xml')->orWhere('xml', '');
+            })
+            ->orderByDesc('issue_date')
+            ->orderByDesc('id')
+            ->limit($limit);
+
+        if ($attempted !== []) {
+            $query->whereNotIn('ksef_number', array_keys($attempted));
+        }
+
+        foreach ($query->pluck('ksef_number') as $ksefNumber) {
+            try {
+                $xml = $this->withTokenRefresh(
+                    fn (string $accessToken) => $this->client->downloadInvoice($accessToken, $endpoint, (string) $ksefNumber),
+                    $token,
+                    $settings,
+                );
+                KsefImportedInvoice::where('environment', $environment)->where('ksef_number', $ksefNumber)->update([
+                    'xml' => $xml,
+                    'imported_at' => now(),
+                    'updated_at' => now(),
+                ]);
+                $updated++;
+            } catch (RateLimitedException $e) {
+                throw $e;
+            } catch (Throwable $e) {
+                $errors++;
+                Log::warning('KSeF import: XML backfill failed', ['ksef_number' => $ksefNumber, 'error' => $e->getMessage()]);
+            }
+
+            $this->touchRun($run, $fetched, $created, $updated, $errors);
+        }
+    }
+
+    /**
+     * Some FA(3) variants (for example advance invoices) report zero header
+     * totals in KSeF metadata even though their line items carry the value.
+     * Repair those stored amounts from the already downloaded XML.
+     */
+    private function repairXmlAmounts(
+        string $environment,
+        KsefImportRun $run,
+        int $fetched,
+        int $created,
+        int &$updated,
+        int &$errors,
+    ): void {
+        $rows = KsefImportedInvoice::query()
+            ->where('environment', $environment)
+            ->whereNotNull('xml')
+            ->where('xml', '<>', '')
+            ->where(function ($query): void {
+                foreach (['net', 'vat', 'gross'] as $column) {
+                    $query->orWhereNull($column)->orWhere($column, 0);
+                }
+            })
+            ->get();
+
+        foreach ($rows as $row) {
+            $totals = ImportedInvoiceXml::parse($row->xml)['totals'] ?? [];
+            $updates = [];
+
+            foreach (['net', 'vat', 'gross'] as $key) {
+                $current = $row->{$key};
+                $fromXml = $totals[$key] ?? 0.0;
+
+                if (($current === null || (float) $current == 0.0) && (float) $fromXml > 0.0) {
+                    $updates[$key] = $fromXml;
+                }
+            }
+
+            if ($updates !== []) {
+                $row->update($updates);
+                $updated++;
+                $this->touchRun($run, $fetched, $created, $updated, $errors);
+            }
+        }
+    }
+
+    private function touchRun(KsefImportRun $run, int $fetched, int $created, int $updated, int $errors): void
+    {
+        $run->forceFill([
+            'fetched' => $fetched,
+            'created' => $created,
+            'updated' => $updated,
+            'errors' => $errors,
+            'last_activity_at' => now(),
+        ])->save();
+    }
+
+    /**
+     * KSeF access tokens expire during a long throttled import. Refresh the
+     * token once and retry the request when the API answers 401.
+     *
+     * @template T
+     *
+     * @param  callable(string): T  $callback
+     * @return T
+     */
+    private function withTokenRefresh(callable $callback, string &$token, array $settings): mixed
+    {
+        try {
+            return $callback($token);
+        } catch (RequestException $e) {
+            if (! $e->response || $e->response->status() !== 401) {
+                throw $e;
+            }
+
+            $token = $this->client->authenticate($settings);
+
+            return $callback($token);
+        }
+    }
+
+    private function record(array $metadata, string $direction, ?string $xml, string $ksefNumber, string $environment, ?KsefImportedInvoice $existing = null): ?KsefImportedInvoice
     {
         $parsed = $this->parseXml($xml);
+        $xmlTotals = filled($xml) ? ImportedInvoiceXml::parse($xml)['totals'] : null;
 
         $seller = $this->party($metadata, 'seller', 'subject1');
         $buyer = $this->party($metadata, 'buyer', 'subject2');
@@ -189,7 +394,7 @@ class KsefInvoiceImporter
         }
 
         return KsefImportedInvoice::updateOrCreate(
-            ['ksef_number' => $ksefNumber],
+            ['environment' => $environment, 'ksef_number' => $ksefNumber],
             [
                 'direction' => $direction,
                 'invoice_number' => $this->value($metadata, ['invoiceNumber', 'invoice_number']) ?? $parsed['invoice_number'],
@@ -200,12 +405,12 @@ class KsefInvoiceImporter
                 'seller_name' => $seller['name'] ?? $parsed['seller_name'],
                 'buyer_nip' => Nip::normalize($buyer['nip'] ?? $parsed['buyer_nip'] ?? ''),
                 'buyer_name' => $buyer['name'] ?? $parsed['buyer_name'],
-                'net' => $this->amount($metadata, ['netAmount', 'net_amount']) ?? $parsed['net'],
-                'vat' => $this->amount($metadata, ['vatAmount', 'vat_amount']) ?? $parsed['vat'],
-                'gross' => $this->amount($metadata, ['grossAmount', 'gross_amount']) ?? $parsed['gross'],
+                'net' => $this->pickAmount($this->amount($metadata, ['netAmount', 'net_amount']), $xmlTotals['net'] ?? null, $parsed['net'] ?? null),
+                'vat' => $this->pickAmount($this->amount($metadata, ['vatAmount', 'vat_amount']), $xmlTotals['vat'] ?? null, $parsed['vat'] ?? null),
+                'gross' => $this->pickAmount($this->amount($metadata, ['grossAmount', 'gross_amount']), $xmlTotals['gross'] ?? null, $parsed['gross'] ?? null),
                 'currency' => $this->value($metadata, ['currency', 'currencyCode']) ?? $parsed['currency'],
                 'metadata' => $metadata,
-                'xml' => $xml,
+                'xml' => $xml ?? $existing?->xml,
                 'imported_at' => now(),
             ]
         );
@@ -295,6 +500,19 @@ class KsefInvoiceImporter
         } catch (Throwable) {
             return null;
         }
+    }
+
+    private function pickAmount(?float $metadata, ?float $xml, ?float $fallback): ?float
+    {
+        if ($metadata !== null && ! ($metadata == 0.0 && $xml !== null && $xml > 0.0)) {
+            return $metadata;
+        }
+
+        if ($xml !== null && ($xml != 0.0 || $metadata === null)) {
+            return $xml;
+        }
+
+        return $fallback ?? $metadata;
     }
 
     private function amount(array $data, array $keys): ?float

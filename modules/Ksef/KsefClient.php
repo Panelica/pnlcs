@@ -4,7 +4,10 @@ namespace Modules\Ksef;
 
 use App\Models\Invoice;
 use App\Models\KsefInvoice;
+use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Modules\Ksef\Support\Crypto;
 use Modules\Ksef\Support\InvoiceXmlBuilder;
 use Modules\Ksef\Support\Nip;
@@ -20,10 +23,95 @@ use Modules\Ksef\Support\XadesSigner;
  */
 class KsefClient
 {
+    protected float $lastRequestAt = 0.0;
+
     public function __construct(
         protected InvoiceXmlBuilder $xml,
         protected XadesSigner $signer,
     ) {}
+
+    /**
+     * Run an HTTP request respecting KSeF's rate limit (16 requests/minute)
+     * and retrying rate-limit/transient responses with backoff.
+     */
+    protected function send(callable $callback, bool $retry = true): Response
+    {
+        $attempts = $retry ? max(1, (int) config('ksef.http.retry_times', 4)) : 1;
+
+        for ($attempt = 1; ; $attempt++) {
+            $this->throttle();
+            $response = $callback();
+            $this->lastRequestAt = microtime(true);
+
+            if ($attempt >= $attempts || ! $this->shouldRetry($response)) {
+                return $response;
+            }
+
+            $delay = $this->retryDelaySeconds($response, $attempt);
+            $maxDelay = max(1, (int) config('ksef.http.max_retry_delay_seconds', 120));
+
+            if ($response->status() === 429 && $delay > $maxDelay) {
+                Cache::put('ksef-rate-limited-until', time() + $delay, $delay + 60);
+                Cache::put('ksef-import-retry-at', time() + $delay, $delay + 60);
+                Log::warning('KSeF HTTP rate limit exceeded', [
+                    'status' => 429,
+                    'retry_after_seconds' => $delay,
+                ]);
+
+                throw new \Modules\Ksef\Support\RateLimitedException(
+                    __('messages.ksef.rate_limited', [
+                        'minutes' => max(1, (int) ceil($delay / 60)),
+                    ]),
+                    $delay,
+                );
+            }
+
+            $delay = min($delay, $maxDelay);
+            Log::warning('KSeF HTTP retry scheduled', [
+                'status' => $response->status(),
+                'attempt' => $attempt,
+                'delay_seconds' => $delay,
+            ]);
+            sleep($delay);
+        }
+    }
+
+    protected function throttle(): void
+    {
+        $intervalMs = max(0, (int) config('ksef.http.request_interval_ms', 5000));
+        if ($intervalMs <= 0 || $this->lastRequestAt <= 0.0) {
+            return;
+        }
+
+        $jitterMs = $intervalMs > 0 ? random_int(0, min(300, (int) ($intervalMs / 10))) : 0;
+        $targetMs = $intervalMs + $jitterMs;
+        $elapsedMs = (microtime(true) - $this->lastRequestAt) * 1000;
+        if ($elapsedMs < $targetMs) {
+            usleep((int) round(($targetMs - $elapsedMs) * 1000));
+        }
+    }
+
+    protected function shouldRetry(Response $response): bool
+    {
+        $status = $response->status();
+
+        return $status === 429 || $status === 408 || $status >= 500;
+    }
+
+    protected function retryDelaySeconds(Response $response, int $attempt): int
+    {
+        $retryAfter = $response->header('Retry-After');
+        if (is_numeric($retryAfter) && (int) $retryAfter > 0) {
+            return (int) $retryAfter;
+        }
+
+        $base = max(1, (int) config('ksef.http.retry_delay_seconds', 5));
+        if ($response->status() === 429) {
+            return max(60, $base);
+        }
+
+        return min(60, $base * (2 ** ($attempt - 1)));
+    }
 
     /**
      * Run the authentication exchange and return an access token.
@@ -34,10 +122,10 @@ class KsefClient
         $nip = Nip::normalize((string) $settings['nip']);
 
         // 1. Challenge.
-        $challenge = Http::accept('application/json')
+        $challenge = $this->send(fn () => Http::accept('application/json')
             ->timeout((int) $settings['http']['request_timeout'])
             ->connectTimeout((int) $settings['http']['connect_timeout'])
-            ->post($endpoint.'/auth/challenge')
+            ->post($endpoint.'/auth/challenge'))
             ->throw()
             ->json();
 
@@ -53,12 +141,12 @@ class KsefClient
         );
 
         // 3. Submit the signed XML.
-        $initResponse = Http::accept('application/json')
+        $initResponse = $this->send(fn () => Http::accept('application/json')
             ->contentType('application/xml')
             ->timeout((int) $settings['http']['request_timeout'])
             ->connectTimeout((int) $settings['http']['connect_timeout'])
             ->withBody($signed, 'application/xml')
-            ->post($endpoint.'/auth/xades-signature');
+            ->post($endpoint.'/auth/xades-signature'));
 
         if (! $initResponse->successful()) {
             throw new \RuntimeException('KSeF auth rejected: '.(string) $initResponse->body());
@@ -77,11 +165,11 @@ class KsefClient
         $this->waitForAuth($endpoint, $referenceNumber, $authenticationToken, $settings);
 
         // 5. Redeem the temporary token for the access token.
-        $tokens = Http::withToken($authenticationToken)
+        $tokens = $this->send(fn () => Http::withToken($authenticationToken)
             ->accept('application/json')
             ->timeout((int) $settings['http']['request_timeout'])
             ->connectTimeout((int) $settings['http']['connect_timeout'])
-            ->post($endpoint.'/auth/token/redeem')
+            ->post($endpoint.'/auth/token/redeem'))
             ->throw()
             ->json();
 
@@ -118,7 +206,7 @@ class KsefClient
             // Open an online session.
             [$key, $iv, $encryptedKey, $publicKeyId] = $this->sessionCredentials($endpoint, $accessToken, $settings);
 
-            $sessionResponse = Http::withToken($accessToken)
+            $sessionResponse = $this->send(fn () => Http::withToken($accessToken)
                 ->accept('application/json')
                 ->timeout((int) $settings['http']['request_timeout'])
                 ->connectTimeout((int) $settings['http']['connect_timeout'])
@@ -133,7 +221,7 @@ class KsefClient
                         'initializationVector' => base64_encode($iv),
                         'publicKeyId' => $publicKeyId,
                     ],
-                ]);
+                ]), false);
 
             if (! $sessionResponse->successful()) {
                 return ['success' => false, 'request_xml' => $requestXml, 'message' => 'Session open: '.(string) $sessionResponse->body()];
@@ -150,7 +238,7 @@ class KsefClient
             // Encrypt the invoice and send it.
             $encrypted = Crypto::aes256Cbc($requestXml, $key, $iv);
 
-            $sendResponse = Http::withToken($accessToken)
+            $sendResponse = $this->send(fn () => Http::withToken($accessToken)
                 ->accept('application/json')
                 ->timeout((int) $settings['http']['request_timeout'])
                 ->connectTimeout((int) $settings['http']['connect_timeout'])
@@ -161,7 +249,7 @@ class KsefClient
                     'encryptedInvoiceSize' => strlen($encrypted),
                     'encryptedInvoiceContent' => base64_encode($encrypted),
                     'offlineMode' => false,
-                ]);
+                ]), false);
 
             if (! $sendResponse->successful()) {
                 return ['success' => false, 'request_xml' => $requestXml, 'message' => 'Invoice send: '.(string) $sendResponse->body()];
@@ -235,11 +323,11 @@ class KsefClient
     protected function waitForAuth(string $endpoint, string $referenceNumber, string $authenticationToken, array $settings): void
     {
         for ($i = 0; $i < 30; $i++) {
-            $status = Http::withToken($authenticationToken)
+            $status = $this->send(fn () => Http::withToken($authenticationToken)
                 ->accept('application/json')
                 ->timeout((int) $settings['http']['request_timeout'])
                 ->connectTimeout((int) $settings['http']['connect_timeout'])
-                ->get($endpoint."/auth/{$referenceNumber}")
+                ->get($endpoint."/auth/{$referenceNumber}"))
                 ->throw()
                 ->json();
 
@@ -273,7 +361,7 @@ class KsefClient
         int $pageOffset = 0,
         int $pageSize = 100,
     ): array {
-        $response = Http::withToken($accessToken)
+        $response = $this->send(fn () => Http::withToken($accessToken)
             ->accept('application/json')
             ->timeout((int) config('ksef.http.request_timeout', 60))
             ->connectTimeout((int) config('ksef.http.connect_timeout', 10))
@@ -288,7 +376,7 @@ class KsefClient
                     'from' => $from,
                     'to' => $to,
                 ],
-            ]);
+            ]));
 
         $response->throw();
 
@@ -300,11 +388,11 @@ class KsefClient
      */
     public function downloadInvoice(string $accessToken, string $endpoint, string $ksefNumber): string
     {
-        return Http::withToken($accessToken)
+        return $this->send(fn () => Http::withToken($accessToken)
             ->accept('application/xml')
             ->timeout((int) config('ksef.http.request_timeout', 60))
             ->connectTimeout((int) config('ksef.http.connect_timeout', 10))
-            ->get($endpoint.'/invoices/ksef/'.rawurlencode($ksefNumber))
+            ->get($endpoint.'/invoices/ksef/'.rawurlencode($ksefNumber)))
             ->throw()
             ->body();
     }
@@ -317,11 +405,11 @@ class KsefClient
     protected function pollInvoice(string $endpoint, string $token, string $sessionRef, string $invoiceRef, array $settings): array
     {
         for ($i = 0; $i < 10; $i++) {
-            $r = Http::withToken($token)
+            $r = $this->send(fn () => Http::withToken($token)
                 ->accept('application/json')
                 ->timeout((int) $settings['http']['request_timeout'])
                 ->connectTimeout((int) $settings['http']['connect_timeout'])
-                ->get($endpoint."/sessions/{$sessionRef}/invoices/{$invoiceRef}");
+                ->get($endpoint."/sessions/{$sessionRef}/invoices/{$invoiceRef}"));
 
             if ($r->successful()) {
                 $data = $r->json();
@@ -358,11 +446,11 @@ class KsefClient
      */
     protected function sessionCredentials(string $endpoint, string $accessToken, array $settings): array
     {
-        $certs = Http::withToken($accessToken)
+        $certs = $this->send(fn () => Http::withToken($accessToken)
             ->accept('application/json')
             ->timeout((int) $settings['http']['request_timeout'])
             ->connectTimeout((int) $settings['http']['connect_timeout'])
-            ->get($endpoint.'/security/public-key-certificates')
+            ->get($endpoint.'/security/public-key-certificates'))
             ->throw()
             ->json();
 
