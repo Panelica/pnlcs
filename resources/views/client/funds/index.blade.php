@@ -48,6 +48,16 @@
                 $presets    = collect([10, 25, 50, 100, 250, 500])->map(fn ($v) => $converted ? funds_round_preset($v * $exchangeRate) : $v)->unique()->values();
                 $minimum    = $converted ? funds_round_preset(5 * $exchangeRate) : 5;
                 $maximum    = $converted ? funds_round_preset(10000 * $exchangeRate) : 10000;
+                // Whole amounts written the way the currency writes them, the
+                // sign on the side the currency puts it ("Rs. 250", "250 kr").
+                [, $thouSep] = $signCurrency ? $signCurrency->separators() : ['.', ','];
+                $whole = function ($v) use ($signCurrency, $sign, $signIsPrefix, $thouSep) {
+                    $n = number_format((float) $v, 0, '', $thouSep);
+                    if (! $signCurrency) return $sign.$n;
+                    return $signIsPrefix ? $signCurrency->prefix.$n : $n.$signCurrency->suffix;
+                };
+                // Room for the sign inside the field, however long it is.
+                $signRoom = 'calc('.max(1, mb_strlen(trim((string) $sign))).'ch + 26px)';
             @endphp
 
             <div class="form-group">
@@ -55,7 +65,7 @@
                 <div class="pn-amount-grid">
                     @foreach($presets as $preset)
                     <button type="button" class="pn-amount-btn" onclick="setAmount({{ $preset }}, this)">
-                        {{ number_format($preset, 0, ',', '.') }} {{ $sign }}
+                        {{ $whole($preset) }}
                     </button>
                     @endforeach
                 </div>
@@ -64,18 +74,18 @@
                 <label class="form-label" for="amount">{{ __('client.funds.custom_amount') }}</label>
                 <div style="position:relative">
                     @if($signIsPrefix)
-                    <span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:15px;font-weight:600">{{ $sign }}</span>
+                    <span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-weight:600;pointer-events:none">{{ $sign }}</span>
                     @endif
                     <input type="number" id="amount" name="amount" value="{{ old("amount") }}"
                         min="{{ $minimum }}" max="{{ $maximum }}" step="0.01" required
-                        class="form-control" style="padding-left:{{ $signIsPrefix ? '34px' : '12px' }};padding-right:{{ $signIsPrefix ? '12px' : '44px' }}" placeholder="0,00"
+                        class="form-control" style="padding-left:{{ $signIsPrefix ? $signRoom : '12px' }};padding-right:{{ $signIsPrefix ? '12px' : $signRoom }}" placeholder="0.00"
                         @if($converted) data-rate="{{ $exchangeRate }}" @endif>
                     @if(! $signIsPrefix)
-                    <span style="position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:15px;font-weight:600">{{ $sign }}</span>
+                    <span style="position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-weight:600;pointer-events:none">{{ $sign }}</span>
                     @endif
                 </div>
                 <div class="form-hint">
-                    {{ number_format($minimum, 0, ',', '.') }} {{ $sign }} – {{ number_format($maximum, 0, ',', '.') }} {{ $sign }}
+                    {{ $whole($minimum) }} – {{ $whole($maximum) }}
                 </div>
             </div>
 
