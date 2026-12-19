@@ -81,7 +81,7 @@ class OrderController extends Controller
         // is not sold on is refused rather than billed at nothing, unless
         // staff set the price themselves.
         $product = \App\Models\Product::findOrFail($v['product_id']);
-        $listed = $product->priceFor($v['billing_cycle']);
+        $listed = $product->priceWithoutOptions($v['billing_cycle']);
         $price = isset($v['price']) && $v['price'] !== '' ? (float) $v['price'] : $listed;
         if ($price === null) {
             return back()->withInput()->withErrors(['billing_cycle' => __('client.cart.cycle_unavailable')]);

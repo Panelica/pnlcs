@@ -37,7 +37,7 @@
             @php
                 $pricedCycles = $product->pricedCycles($currency?->id);
                 $startingCycle = (string) array_key_first($pricedCycles);
-                $startingPrice = $pricedCycles[$startingCycle] ?? null;
+                $startingPrice = $startingCycle === '' ? null : $product->startingPriceFor($startingCycle, $currency?->id);
             @endphp
             <div class="pn-card pn-product-card {{ $product->is_featured ? "featured" : "" }}">
                 @if($product->is_featured)
@@ -48,7 +48,7 @@
                     {{-- A free product says so, not "$0.00 /monthly". --}}
                     <div class="pn-product-price">{{ __('common.billing.free') }}</div>
                 @elseif($startingPrice !== null)
-                    <div class="pn-product-price">{{ display_money_fmt($startingPrice) }} <span class="cycle">/{{ $startingCycle }}</span></div>
+                    <div class="pn-product-price">{{ $product->pricedByOptions() ? __('client.cart.price_from', ['price' => display_money_fmt($startingPrice)]) : display_money_fmt($startingPrice) }} <span class="cycle">/{{ $startingCycle }}</span></div>
                 @else
                     <div class="pn-product-price">{{ __('client.store.contact_us') }}</div>
                 @endif

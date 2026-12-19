@@ -121,6 +121,7 @@ class ProductFeed
             'taxed' => (bool) $product->tax,
             'order_url' => route('client.store.configure', array_filter(['product' => $product->slug, 'lang' => $language])),
             'prices' => $prices,
+            'priced_by_options' => $product->pricedByOptions(),
             'options' => $this->configOptions->groupsFor($product)
                 ->flatMap(fn ($group) => $group->options)
                 ->map(fn (ConfigOption $option) => $this->option($option, $cycles))

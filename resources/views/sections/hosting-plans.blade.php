@@ -31,7 +31,7 @@
             @php
                 $priced = $product->pricedCycles($currency?->id ?? null);
                 $priceCycle = isset($priced['monthly']) ? 'monthly' : (string) array_key_first($priced);
-                $monthlyPrice = $priced[$priceCycle] ?? null;
+                $monthlyPrice = $priceCycle === '' ? null : $product->startingPriceFor($priceCycle, $currency?->id ?? null);
                 $annualPrice = $priced['annually'] ?? null;
                 $configOptions = is_string($product->config_options) ? json_decode($product->config_options, true) : ($product->config_options ?? []);
                 // Hand-written feature lines win when an operator has set them;
@@ -55,7 +55,7 @@
                 <div class="plan-card__subtitle">{{ Str::limit($product->descriptionText(), 160) }}</div>
                 <div class="plan-card__pricing">
                     @if($monthlyPrice !== null)
-                        <div class="plan-card__price">{{ display_money_fmt($monthlyPrice) }}<small>/{{ $priceCycle === 'monthly' ? 'mo' : $priceCycle }}</small></div>
+                        <div class="plan-card__price">{{ $product->pricedByOptions() ? __('client.cart.price_from', ['price' => display_money_fmt($monthlyPrice)]) : display_money_fmt($monthlyPrice) }}<small>/{{ $priceCycle === 'monthly' ? 'mo' : $priceCycle }}</small></div>
                     @else
                         <div class="plan-card__price">{{ __('client.store.contact_us') }}</div>
                     @endif

@@ -2510,6 +2510,8 @@ return [
     'products.create_product' => 'Produkt erstellen',
     'products.delete_product' => 'Produkt löschen',
     'products.disable_cycle_hint' => 'Legen Sie -1 fest, um einen Abrechnungszyklus zu deaktivieren',
+    'products.priced_by_options' => 'Preis ergibt sich aus den konfigurierbaren Optionen',
+    'products.priced_by_options_hint' => 'Das Produkt darf für sich genommen 0 kosten: Der Kunde zahlt die gewählten Optionen, und eine Bestellung ohne kostenpflichtige Option wird abgelehnt. Der Shop zeigt den Preis der günstigsten Bestellung.',
     'products.edit_product' => 'Produkt bearbeiten',
     'products.featured' => 'Hervorgehoben',
     'products.group_name' => 'Gruppenname',

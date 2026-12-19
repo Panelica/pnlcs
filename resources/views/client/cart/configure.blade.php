@@ -124,6 +124,11 @@
                                              the operator offers more than one. --}}
                                         <div class="cycle-price">{{ __('common.billing.free') }}</div>
                                         @if(count($pricedCycles) > 1)<div class="cycle-label">{{ $cycle }}</div>@endif
+                                    @elseif($product->pricedByOptions())
+                                        {{-- The options below make the price: what the cheapest order costs. --}}
+                                        @php $fromPrice = $product->startingPriceFor($cycle, $currency?->id); @endphp
+                                        <div class="cycle-price">{{ $fromPrice === null ? display_money_fmt($cyclePrice) : __('client.cart.price_from', ['price' => display_money_fmt($fromPrice)]) }}</div>
+                                        <div class="cycle-label">{{ $cycle }}</div>
                                     @else
                                         <div class="cycle-price">{{ display_money_fmt($cyclePrice) }}</div>
                                         <div class="cycle-label">{{ $cycle }}</div>

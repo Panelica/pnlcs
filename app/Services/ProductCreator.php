@@ -36,6 +36,7 @@ class ProductCreator
             'pricing' => 'nullable|array',
             'pricing.*' => 'nullable|array',
             'pricing.*.*' => 'nullable|numeric|min:-1',
+            'priced_by_options' => 'nullable|boolean',
             'translations' => 'nullable|array',
             'translations.*.description' => 'nullable|string',
         ];
@@ -47,7 +48,8 @@ class ProductCreator
      */
     public function create(array $validated, array $pricing = [], ?string $packageName = null): Product
     {
-        unset($validated['pricing'], $validated['translations']);
+        $pricedByOptions = (bool) ($validated['priced_by_options'] ?? false);
+        unset($validated['pricing'], $validated['priced_by_options'], $validated['translations']);
 
         // An SSL certificate is issued by its SSL module, not provisioned by a
         // server module; the create form hides the module select for it.
@@ -64,6 +66,9 @@ class ProductCreator
         // The plan lives on the panel; the product records which one it sells.
         if ($packageName !== null && $packageName !== '') {
             $validated['config_options'] = ['package_name' => $packageName];
+        }
+        if ($pricedByOptions) {
+            $validated['config_options'] = ($validated['config_options'] ?? []) + ['priced_by_options' => true];
         }
 
         $product = Product::create($validated);

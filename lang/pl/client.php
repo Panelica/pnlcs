@@ -234,6 +234,8 @@ return [
         'product_unavailable' => 'Ten produkt nie jest dostępny do zamówienia.',
         'account_not_active' => 'Twoje konto nie może składać nowych zamówień. Skontaktuj się z pomocą techniczną.',
         'cycle_unavailable' => 'Ten produkt nie jest sprzedawany w wybranym cyklu rozliczeniowym.',
+        'choose_an_option' => 'Wybierz co najmniej jedną opcję: cena tego produktu wynika z wybranych opcji.',
+        'price_from' => 'od :price',
         'addon_invalid' => 'Ten moduł dodatkowy nie jest dostępny dla tego produktu.',
         'addon_not_on_cycle' => ':addon nie jest dostępny w wybranym okresie rozliczeniowym.',
         'option_invalid' => 'Wybór dla :option nie jest dostępny dla tego produktu.',

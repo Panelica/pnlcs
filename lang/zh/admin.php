@@ -2510,6 +2510,8 @@ return [
     'products.create_product' => '创建产品',
     'products.delete_product' => '删除产品',
     'products.disable_cycle_hint' => '将价格设为 -1.00 可禁用该计费周期。',
+    'products.priced_by_options' => '价格由可配置选项决定',
+    'products.priced_by_options_hint' => '产品本身的价格可以为 0：客户为所选选项付费，不含付费选项的订单会被拒绝。商店显示最便宜订单的价格。',
     'products.edit_product' => '编辑产品',
     'products.featured' => '推荐',
     'products.group_name' => '组名称',

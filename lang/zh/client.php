@@ -233,6 +233,8 @@ return [
         'product_unavailable' => '此产品当前无法订购。',
         'account_not_active' => '您的账户无法提交新订单，请联系技术支持。',
         'cycle_unavailable' => '此产品不提供所选计费周期。',
+        'choose_an_option' => '请至少选择一个选项：此产品的价格由所选选项决定。',
+        'price_from' => '起价 :price',
         'addon_invalid' => '此产品不支持该附加服务。',
         'addon_not_on_cycle' => ':addon 不支持您选择的计费周期。',
         'option_invalid' => '此产品不支持 :option 的所选值。',

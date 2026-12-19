@@ -16,6 +16,7 @@ see in the store.
 - the groups you publish, each with its name, slug, headline and tagline;
 - their products that are neither hidden nor retired: name, slug, description (as written and as HTML), whether tax
   applies, the order link, and the price and setup fee of each billing cycle the product is sold on;
+- `priced_by_options`: true when the options make the price, so a price of 0 is not a free product;
 - the product's configurable options and their values that are not hidden, priced on the product's cycles (a value
   not sold on a cycle has no price for it);
 - the product addons offered with it, priced the same way.

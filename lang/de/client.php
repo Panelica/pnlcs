@@ -233,6 +233,8 @@ return [
         'product_unavailable' => 'Dieses Produkt kann derzeit nicht bestellt werden.',
         'account_not_active' => 'Über Ihr Konto können derzeit keine neuen Bestellungen aufgegeben werden. Bitte kontaktieren Sie den Support.',
         'cycle_unavailable' => 'Dieses Produkt ist für den gewählten Abrechnungszeitraum nicht verfügbar.',
+        'choose_an_option' => 'Wählen Sie mindestens eine Option: Der Preis dieses Produkts ergibt sich aus den Optionen.',
+        'price_from' => 'ab :price',
         'addon_invalid' => 'Diese Zusatzleistung ist für dieses Produkt nicht verfügbar.',
         'addon_not_on_cycle' => ':addon ist für den gewählten Abrechnungszeitraum nicht verfügbar.',
         'option_invalid' => 'Die Auswahl für :option ist für dieses Produkt nicht verfügbar.',

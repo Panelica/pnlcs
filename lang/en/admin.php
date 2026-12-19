@@ -2510,6 +2510,8 @@ return [
     'products.create_product' => 'Create Product',
     'products.delete_product' => 'Delete Product',
     'products.disable_cycle_hint' => 'Set -1 to disable a billing cycle',
+    'products.priced_by_options' => 'Priced by its configurable options',
+    'products.priced_by_options_hint' => 'The product may cost 0 by itself: the customer pays for the options chosen, and an order with no paid option is refused. The store shows the price of the cheapest order.',
     'products.edit_product' => 'Edit Product',
     'products.featured' => 'Featured',
     'products.group_name' => 'Group Name',
