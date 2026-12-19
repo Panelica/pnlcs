@@ -22,6 +22,7 @@ gateway, fill in its keys, save and enable it.
 | **Tpay** (Poland) | Open API Client ID, Open API Client Secret, Security Code, Sandbox Mode | `/gateway/tpay/webhook` |
 | **iyzico** (Turkey) | API key, Secret key, Sandbox, Instalments offered, Payment group, Let the customer store their card | none: the result comes back with the customer from iyzico's page |
 | **Bank Transfer** | Account holder, up to several banks (name, IBAN or account number, sort code, SWIFT/BIC), an additional note | none: you confirm payments by hand |
+| **Stapleport Collect** | Gateway origin, Merchant ID, Shared secret, Sandbox | `/gateway/stapleport/callback` |
 
 A gateway is offered at checkout only once every required field has a value
 and it is enabled. An enabled gateway that is missing one says **Not offered**
@@ -41,6 +42,48 @@ For **Stripe**, copy the signing secret the dashboard shows for that endpoint
 into **Webhook Signing Secret**. Without it every incoming webhook is refused,
 because an unsigned one could claim any invoice was paid. PayPal payments are
 also re-checked with PayPal directly before an invoice is marked paid.
+
+## Stapleport Collect
+
+This optional gateway accepts one-time USDT payments on BNB Smart Chain.
+Enable it only for a USD shop billing in USD without conversion. The merchant
+accepts one USDT per dollar of the outstanding balance. A $12.50 balance
+therefore requests 12.50 USDT. Wallet network fees and Collect settlement
+costs may apply. Payment confirmation covers the invoice address. Check
+settlement to your treasury separately.
+
+1. Run a dedicated [Collect EPay 0.1.0 gateway](https://collect.stapleport.com/downloads/stapleport-collect-epay-0.1.0.zip)
+   with Node.js 24. Follow its README to install the SDK and configure a
+   persistent SQLite database, your public treasury address and HTTPS.
+   Keep private wallet keys off both servers.
+2. Start with `EPAY_NETWORK=sp-testnet`. Set `EPAY_NOTIFY_URL` to
+   `https://panel.example.org/gateway/stapleport/callback` and `EPAY_RETURN_URL`
+   to `https://panel.example.org/client/invoices`. Replace the panel address
+   with your canonical HTTPS URL. Allow direct GET notifications over public
+   IPv4. Disable caching and redact query strings and request bodies in logs.
+3. In **Setup → Payment Gateways → Stapleport Collect**, enter the gateway's
+   `EPAY_ORIGIN` (e.g. `https://pay.example.org` without a trailing slash),
+   `EPAY_PID` (1–12 digits, no leading zero) and `EPAY_KEY` (generate 32
+   random bytes encoded as hex). Leave **Sandbox** on and enable the gateway.
+   Open an unpaid USD invoice and try checkout. Test USDSP leaves the invoice
+   unpaid, even after a successful test transfer.
+4. For live payments, use a separate `EPAY_NETWORK=bsc` instance with its own
+   database, origin, merchant ID and secret. Update those settings in PNLCS
+   and switch **Sandbox** off. Keep the gateway and its key available while
+   orders are outstanding.
+
+!!! warning "Wallet alerts"
+    Coinbase Wallet has previously shown a warning for a domain associated
+    with Stapleport. If a wallet warns you, stop and verify the domain,
+    network and destination independently before proceeding.
+
+The customer submits a signed form to the gateway. The browser return only
+shows the invoice list. PNLCS verifies the notification and queries both order
+numbers before recording a live payment. Retrying an unchanged invoice opens
+the same checkout. For expired orders, changed balances or delayed payments,
+compare both ledgers before requesting another payment. Refunds are manual.
+Verify the recipient and the amount paid in USDT. Send the refund separately,
+then clear **Refund via gateway** when recording it in PNLCS.
 
 ## Stripe
 
@@ -123,8 +166,8 @@ stored card.
 ## Refunds
 
 A paid invoice can be refunded, fully or in part, from its page in the admin
-area. Gateway payments go back through the gateway; bank transfers are
-refunded outside PNLCS and recorded.
+area. Most payments go back through the gateway. Refund bank transfers and
+Stapleport Collect payments outside PNLCS and record them as offline refunds.
 
 **Refunds and disputes made at the gateway** are picked up by the webhook, so
 the invoice does not stay *Paid* when you refund from the gateway's own
