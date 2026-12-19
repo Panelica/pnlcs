@@ -1,0 +1,9 @@
+{
+    "name": "stapleport",
+    "type": "gateway",
+    "class": "Modules\\Gateways\\Stapleport\\StapleportModule",
+    "version": "1.0.0",
+    "display_name": "Stapleport Collect",
+    "description": "One-time USDT payments on BNB Smart Chain",
+    "author": {"name": "Stapleport"}
+}
