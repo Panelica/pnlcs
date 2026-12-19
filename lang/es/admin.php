@@ -2219,6 +2219,8 @@ return [
 	'products.create_product' => 'Crear producto',
 	'products.delete_product' => 'Eliminar producto',
 	'products.disable_cycle_hint' => 'Establezca -1 para deshabilitar un ciclo de facturación',
+	'products.priced_by_options' => 'El precio lo dan las opciones configurables',
+	'products.priced_by_options_hint' => 'El producto puede costar 0 por sí solo: el cliente paga las opciones elegidas y se rechaza un pedido sin ninguna opción de pago. La tienda muestra el precio del pedido más barato.',
 	'products.edit_product' => 'Editar producto',
 	'products.featured' => 'Presentado',
 	'products.group_name' => 'Nombre del grupo',

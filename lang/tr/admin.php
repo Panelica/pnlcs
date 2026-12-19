@@ -2479,6 +2479,8 @@ return [
     'products.create_product' => 'Ürün Oluştur',
     'products.delete_product' => 'Ürünü Sil',
     'products.disable_cycle_hint' => 'Bir faturalama döngüsünü kapatmak için -1 girin',
+    'products.priced_by_options' => 'Fiyatı yapılandırılabilir seçenekler belirler',
+    'products.priced_by_options_hint' => 'Ürünün kendisi 0 olabilir: müşteri seçtiği seçenekler için öder ve ücretli seçenek içermeyen sipariş reddedilir. Mağaza en ucuz siparişin fiyatını gösterir.',
     'products.edit_product' => 'Ürünü Düzenle',
     'products.featured' => 'Öne Çıkan',
     'products.group_name' => 'Grup Adı',

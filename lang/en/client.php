@@ -234,6 +234,8 @@ return [
         'product_unavailable' => 'That product is not available to order.',
         'account_not_active' => 'Your account cannot place new orders. Please contact support.',
         'cycle_unavailable' => 'This product is not sold on that billing cycle.',
+        'choose_an_option' => 'Choose at least one of the options: this product is priced by them.',
+        'price_from' => 'from :price',
         'addon_invalid' => 'That addon is not available for this product.',
         'addon_not_on_cycle' => ':addon is not available on the billing term you chose.',
         'option_invalid' => 'The selection for :option is not available for this product.',

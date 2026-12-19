@@ -391,7 +391,7 @@ class ServiceController extends Controller
                     return false;
                 }
 
-                $price = $product->priceFor($cycle);
+                $price = $product->startingPriceFor($cycle);
 
                 if ($price === null) {
                     return false;

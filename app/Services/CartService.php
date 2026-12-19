@@ -140,7 +140,7 @@ class CartService
         // request accepted any cycle in the enum, so posting an unpriced one
         // bought the product for nothing. A free product's zero is a real
         // price, but only on the cycles it is actually offered on.
-        if ($product->priceFor($billingCycle) === null || ($price <= 0 && $product->pay_type !== 'free')) {
+        if ($product->priceFor($billingCycle) === null || ($price <= 0 && $product->pay_type !== 'free' && ! $product->pricedByOptions())) {
             throw ValidationException::withMessages([
                 'billing_cycle' => __('client.cart.cycle_unavailable'),
             ]);
@@ -152,6 +152,13 @@ class CartService
         $normalised = $optionService->normalise($product, $configOptions, $billingCycle);
         $options = $optionService->toCartPayload($normalised);
         $price += $optionService->priceOf($normalised);
+
+        // Priced by its options alone: with nothing chosen it would be free.
+        if ($price <= 0 && $product->pricedByOptions()) {
+            throw ValidationException::withMessages([
+                'config_options' => __('client.cart.choose_an_option'),
+            ]);
+        }
 
         $data = $this->getData($cart);
 

@@ -100,7 +100,7 @@ class OrderApiController extends BaseApiController
 
             $cycle = strtolower((string) ($request->input("billingcycle.{$index}") ?? 'monthly'));
             $override = $request->input("priceoverride.{$index}");
-            $amount = $override !== null ? (float) $override : $product->priceFor($cycle);
+            $amount = $override !== null ? (float) $override : $product->priceWithoutOptions($cycle);
 
             if ($amount === null) {
                 continue;

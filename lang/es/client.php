@@ -239,6 +239,8 @@ return [
         'product_unavailable' => 'Ese producto no está disponible para ordenar.',
         'account_not_active' => 'Su cuenta no puede poner nuevas órdenes. Por favor contacte con soporte.',
         'cycle_unavailable' => 'Este producto no se vende en ese ciclo de facturación.',
+        'choose_an_option' => 'Elija al menos una de las opciones: el precio de este producto depende de ellas.',
+        'price_from' => 'desde :price',
         'addon_invalid' => 'Ese addon no está disponible para este producto.',
         'addon_not_on_cycle' => ':addon no está disponible en el plazo de facturación que elegiste.',
         'option_invalid' => 'La selección para :option no está disponible para este producto.',

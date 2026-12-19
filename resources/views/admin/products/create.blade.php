@@ -98,6 +98,11 @@
                 </div>
                 <p style="font-size:11px;color:#999;margin:6px 0 0;">{{ __('admin.products.disable_cycle_hint') }}</p>
                 <p style="font-size:11px;color:#999;margin:4px 0 0;">{{ __('admin.products.pricing_shop_currency_hint') }}</p>
+                <div style="margin:10px 0 0;">
+                    <input type="hidden" name="priced_by_options" value="0">
+                    <label style="font-weight:400;font-size:13px;display:flex;gap:6px;align-items:center;margin:0;"><input type="checkbox" name="priced_by_options" value="1" @checked(old('priced_by_options'))> {{ __('admin.products.priced_by_options') }}</label>
+                    <small style="display:block;color:#777;margin-top:4px;">{{ __('admin.products.priced_by_options_hint') }}</small>
+                </div>
             </div>
             @endif
         </div>
