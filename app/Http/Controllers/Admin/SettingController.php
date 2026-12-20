@@ -101,6 +101,8 @@ class SettingController extends Controller
         // Merging two client accounts (#563); off by default.
         \App\Services\ClientMergeService::SETTING,
         'AutoSuspensionDays', 'AutoSuspendInvoicedOnly', 'AutoTerminationDays', 'AutoTerminationEnabled',
+        // Warn a customer when a mailbox nears its size limit.
+        'MailboxUsageWarningPercent',
         'FraudLabsApiKey', 'FraudLabsEnabled',
         'MaxMindAccountId', 'MaxMindEnabled', 'MaxMindLicenseKey',
         'TwilioAccountSid', 'TwilioAuthToken', 'TwilioVerifyEnabled', 'TwilioVerifyServiceSid',
@@ -197,6 +199,7 @@ class SettingController extends Controller
             'RenewalNoticeDay' => 'sometimes|nullable|integer|between:0,28',
             'AutoSuspensionDays' => 'sometimes|nullable|integer|min:0',
             'AutoTerminationDays' => 'sometimes|nullable|integer|min:1',
+            'MailboxUsageWarningPercent' => 'sometimes|nullable|integer|in:0,70,75,80,85,90,95',
             'FraudTorExitScore' => 'sometimes|nullable|integer|between:0,100',
             'LateFeeType' => 'sometimes|nullable|in:none,flat,percent',
             'LateFeeAmount' => 'sometimes|nullable|numeric|min:0',

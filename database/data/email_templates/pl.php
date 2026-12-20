@@ -61,6 +61,10 @@ return [
         'subject' => 'Usługa kończy się {termination_date} - {product_name}',
         'message' => "Szanowny {client_name},\n\nTwoja usługa jest zawieszona z powodu nieopłaconej faktury i kończy się {termination_date}.\n\nProdukt: {product_name} {service_domain}\n\nJeśli faktura zostanie opłacona przed {termination_date}, usługa zostanie ponownie włączona i nie zakończy się.\n\nJeśli uważasz, że to błąd, skontaktuj się z naszym zespołem wsparcia.\n\n{CompanyName}",
     ],
+    'Mailbox Usage Warning' => [
+        'subject' => 'Skrzynki pocztowe prawie pełne w {service_domain} - {CompanyName}',
+        'message' => "Dzień dobry {client_name},\n\nte skrzynki pocztowe usługi {product_name} ({service_domain}) są bliskie limitu rozmiaru:\n\n{mailbox_list}\n\nPełna skrzynka nie przyjmuje nowych wiadomości, a nadawca otrzymuje komunikat o błędzie. Aby działały dalej, usuń lub zarchiwizuj stare wiadomości, zaczynając od tych z załącznikami, wysłanych i z kosza.\n\n{CompanyName}",
+    ],
     'Cancellation Confirmation' => [
         'subject' => 'Potwierdzenie anulowania - {CompanyName}',
         'message' => "Szanowny {client_name},\n\nTwoje zgłoszenie anulowania usługi {product_name} zostało potwierdzone.\n\n{CompanyName}",
