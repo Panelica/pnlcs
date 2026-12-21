@@ -14,7 +14,7 @@
                 <tr><td style="width:140px;"><strong>{{ __('admin.affiliates.client_label') }}</strong></td><td>{{ $affiliate->client?->first_name }} {{ $affiliate->client?->last_name }} ({{ $affiliate->client?->email }})</td></tr>
                 <tr><td><strong>{{ __('admin.affiliates.visitors_label') }}</strong></td><td>{{ number_format($affiliate->visitors) }}</td></tr>
                 <tr><td><strong>{{ __('admin.affiliates.balance_label') }}</strong></td><td><strong>{{ money_fmt($affiliate->balance - $affiliate->refunded) }}</strong></td></tr>
-                <tr><td><strong>di cui Rimborsato</strong></td><td>{{ money_fmt($affiliate->refunded) }}</td></tr>
+                <tr><td><strong>di cui Stornato</strong></td><td>{{ money_fmt($affiliate->refunded) }}</td></tr>
                 <tr><td><strong>{{ __('admin.affiliates.withdrawn_label') }}</strong></td><td>{{ money_fmt($affiliate->withdrawn) }}</td></tr>
                 <tr><td><strong>{{ __('admin.affiliates.referral_link') }}</strong></td><td><code>{{ $affiliate->link() }}</code></td></tr>
             </table>

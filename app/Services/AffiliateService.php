@@ -256,7 +256,7 @@ class AffiliateService
             'transaction_id' => 'AFFREV-'.strtoupper(uniqid()),
             'amount_in' => 0,
             'amount_out' => $reversal,
-            'description' => "Affiliate commission reversed — invoice#{$invoice->id} refunded",
+            'description' => "Affiliate commission reversed — invoice#{$invoice->id} stornato",
             'date' => now(),
         ]);
 
