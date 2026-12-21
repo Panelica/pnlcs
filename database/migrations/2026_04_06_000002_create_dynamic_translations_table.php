@@ -19,8 +19,8 @@ return new class extends Migration {
             });
 
             // Add unique index if not exists
-            $indexes = collect(
-                \Illuminate\Support\Facades\DB::select("PRAGMA index_list('dynamic_translations')")
+$indexes = collect(
+                \Illuminate\Support\Facades\DB::select("SHOW INDEX FROM dynamic_translations WHERE Key_name = 'idx_lang_group_key'")
             );
             if ($indexes->isEmpty()) {
                 Schema::table('dynamic_translations', function (Blueprint $table) {

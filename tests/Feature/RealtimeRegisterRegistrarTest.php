@@ -123,7 +123,8 @@ test('registering creates the contact once and sends the documented body', funct
         ->and($result['status'])->toBe('active')
         ->and($result['expiry_date'])->toBe('2028-01-01');
 
-    dump(Http::recorded()[1][0]->data());
+    expect($domain->fresh()->expiry_date->toDateString())->toBe('2028-01-01')
+        ->and($domain->fresh()->next_due_date->toDateString())->toBe('2028-01-01');
 
     Http::assertSent(fn ($request) => str_ends_with($request->url(), '/v2/customers/CUST123/contacts/cl1')
         && $request['name'] === 'Ada Lovelace'
