@@ -89,7 +89,13 @@
                 <td>{{ $tx->date?->timezone(display_tz())->format(datetime_fmt()) ?? 'N/A' }}</td>
                 <td>{{ $tx->description }}</td>
                 <td>{{ money_fmt(($tx->amount_in ?? 0) > 0 ? $tx->amount_in : $tx->amount_out) }}</td>
-                <td>{{ $tx->gateway ? payment_method_label((string) $tx->gateway) : '-' }}</td>
+                <td>
+                    @if($tx->gateway === 'affiliate_commission' && ($tx->amount_in ?? 0) <= 0 && ($tx->amount_out ?? 0) > 0)
+                        <span style="color:#c00;"><strong>{{ __('admin.affiliates.stornato') }}</strong></span>
+                    @else
+                        {{ $tx->gateway ? payment_method_label((string) $tx->gateway) : '-' }}
+                    @endif
+                </td>
             </tr>
             @empty
             <tr><td colspan="4" style="text-align:center;color:#999;">{{ __('admin.affiliates.no_referrals') }}</td></tr>

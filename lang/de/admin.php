@@ -342,6 +342,7 @@ return [
     'affiliates.visits' => 'Besuche',
     'affiliates.withdrawn' => 'Zurückgezogen',
     'affiliates.withdrawn_label' => 'Zurückgezogen:',
+    'affiliates.stornato' => 'Storniert',
     'amount' => 'Betrag',
     'announcements' => 'Ankündigungen',
     'announcements.category' => 'Kategorie',

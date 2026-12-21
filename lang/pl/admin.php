@@ -342,6 +342,7 @@ return [
     'affiliates.visits' => 'Wizyty',
     'affiliates.withdrawn' => 'Wypłacone',
     'affiliates.withdrawn_label' => 'Wypłacone:',
+    'affiliates.stornato' => 'Anulowane',
     'amount' => 'Kwota',
     'announcements' => 'Ogłoszenia',
     'announcements.category' => 'Kategoria',

@@ -216,6 +216,7 @@ return [
     'affiliates.visits' => 'Відвідування',
     'affiliates.withdrawn' => 'Виплачено',
     'affiliates.withdrawn_label' => 'Виплачено:',
+    'affiliates.stornato' => 'Скасовано',
     'amount' => 'Сума',
     'announcements' => 'Оголошення',
     'announcements.category' => 'Категорія',

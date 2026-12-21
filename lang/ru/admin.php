@@ -217,6 +217,7 @@ return [
     'affiliates.visits' => 'Посещения',
     'affiliates.withdrawn' => 'Выплачено',
     'affiliates.withdrawn_label' => 'Выплачено:',
+    'affiliates.stornato' => 'Аннулировано',
     'amount' => 'Сумма',
     'announcements' => 'Объявления',
     'announcements.category' => 'Категория',

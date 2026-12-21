@@ -342,6 +342,7 @@ return [
     'affiliates.visits' => '访问次数',
     'affiliates.withdrawn' => '已提现',
     'affiliates.withdrawn_label' => '已提现：',
+    'affiliates.stornato' => '冲销',
     'amount' => '金额',
     'announcements' => '公告',
     'announcements.category' => '分类',

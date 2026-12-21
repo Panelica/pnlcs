@@ -221,6 +221,7 @@ return [
     'affiliates.visits' => 'Visite',
     'affiliates.withdrawn' => 'Prelevato',
     'affiliates.withdrawn_label' => 'Prelevato:',
+    'affiliates.stornato' => 'Stornato',
     'amount' => 'Importo',
     'announcements' => 'Annunci',
     'announcements.category' => 'Categoria',

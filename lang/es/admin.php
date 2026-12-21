@@ -217,6 +217,7 @@ return [
 	'affiliates.visits' => 'Visitas',
 	'affiliates.withdrawn' => 'Retirado',
 	'affiliates.withdrawn_label' => 'Retirado:',
+	'affiliates.stornato' => 'Stornado',
 	'amount' => 'Cantidad',
 	'announcements' => 'Anuncios',
 	'announcements.category' => 'Categoría',

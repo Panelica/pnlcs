@@ -333,6 +333,7 @@ return [
     'affiliates.visits' => 'Ziyaret',
     'affiliates.withdrawn' => 'Çekilmiş',
     'affiliates.withdrawn_label' => 'Çekilmiş:',
+    'affiliates.stornato' => 'İptal Edilen',
     'amount' => 'Tutar',
     'announcements' => 'Duyurular',
     'announcements.category' => 'Kategori',
