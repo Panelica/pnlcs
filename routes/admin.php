@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AddonController;
 use App\Http\Controllers\Admin\AddonExecutionController;
 use App\Http\Controllers\Admin\AffiliateController;
+use Modules\Reports\AffiliateTree\Http\Admin\AffiliateTreeController;
 use App\Http\Controllers\Admin\AuthController;
 use App\Http\Controllers\Admin\BulkActionController;
 use App\Http\Controllers\Admin\CalendarController;
@@ -755,6 +756,7 @@ Route::middleware(['admin.auth', 'admin.2fa'])->prefix('admin')->name('admin.')-
         Route::put('affiliates/{affiliate}', [AffiliateController::class, 'update'])->name('affiliates.update');
         Route::post('affiliates/{affiliate}/payout', [AffiliateController::class, 'payout'])->name('affiliates.payout');
         Route::post('affiliates/{affiliate}/credit', [AffiliateController::class, 'credit'])->name('affiliates.credit');
+        Route::get('affiliate-tree', [AffiliateTreeController::class, 'index'])->name('admin.affiliate-tree.index');
     });
 
     // WHOIS Lookup — no permission required

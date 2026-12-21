@@ -73,36 +73,36 @@ final class RealtimeRegisterClient
 
     public function check(string $domain): array
     {
-        return $this->request('GET', '/domains/'.self::segment($domain).'/check');
+        return $this->request('GET', '/domains/'.self::domainSegment($domain).'/check');
     }
 
     public function get(string $domain): array
     {
-        return $this->request('GET', '/domains/'.self::segment($domain));
+        return $this->request('GET', '/domains/'.self::domainSegment($domain));
     }
 
     /** @param array<string, mixed> $payload */
     public function create(string $domain, array $payload): array
     {
-        return $this->request('POST', '/domains/'.self::segment($domain), $payload);
+        return $this->request('POST', '/domains/'.self::domainSegment($domain), $payload);
     }
 
     /** @param array<string, mixed> $payload */
     public function update(string $domain, array $payload): array
     {
-        return $this->request('POST', '/domains/'.self::segment($domain).'/update', $payload);
+        return $this->request('POST', '/domains/'.self::domainSegment($domain).'/update', $payload);
     }
 
     /** @param array<string, mixed> $payload */
     public function renew(string $domain, array $payload): array
     {
-        return $this->request('POST', '/domains/'.self::segment($domain).'/renew', $payload);
+        return $this->request('POST', '/domains/'.self::domainSegment($domain).'/renew', $payload);
     }
 
     /** @param array<string, mixed> $payload */
     public function transfer(string $domain, array $payload): array
     {
-        return $this->request('POST', '/domains/'.self::segment($domain).'/transfer', $payload);
+        return $this->request('POST', '/domains/'.self::domainSegment($domain).'/transfer', $payload);
     }
 
     /** @return array<string, mixed> */
@@ -147,7 +147,12 @@ final class RealtimeRegisterClient
 
     private static function segment(string $value): string
     {
-        return rawurlencode(strtolower(trim($value)));
+        return rawurlencode(trim($value));
+    }
+
+    private static function domainSegment(string $domain): string
+    {
+        return self::segment(strtolower(trim($domain)));
     }
 }
 

@@ -123,6 +123,8 @@ test('registering creates the contact once and sends the documented body', funct
         ->and($result['status'])->toBe('active')
         ->and($result['expiry_date'])->toBe('2028-01-01');
 
+    dump(Http::recorded()[1][0]->data());
+
     Http::assertSent(fn ($request) => str_ends_with($request->url(), '/v2/customers/CUST123/contacts/cl1')
         && $request['name'] === 'Ada Lovelace'
         && $request['organization'] === 'ACME'
@@ -301,7 +303,7 @@ test('sync maps expiry, status, privacy, lock and nameservers', function () {
         ->and($result['registrar_contact_id'])->toBe('cl1');
 });
 
-test('sync maps EXPIRED and PENDING_TRANSFER statuses', function () {
+test('sync maps an EXPIRED domain', function () {
     rtrSettings();
     $domain = rtrDomain();
 
@@ -310,6 +312,11 @@ test('sync maps EXPIRED and PENDING_TRANSFER statuses', function () {
     ]);
 
     expect((new RealtimeRegisterRegistrar)->syncDomain($domain)['status'])->toBe('expired');
+});
+
+test('sync maps a PENDING_TRANSFER domain', function () {
+    rtrSettings();
+    $domain = rtrDomain();
 
     Http::fake([
         '*/v2/domains/example.com' => Http::response(['status' => ['PENDING_TRANSFER']]),

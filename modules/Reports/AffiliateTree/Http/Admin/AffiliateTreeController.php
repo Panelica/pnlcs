@@ -5,6 +5,7 @@ namespace Modules\Reports\AffiliateTree\Http\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Affiliate;
 use App\Models\Client;
+use Illuminate\Support\Facades\View as ViewFacade;
 use Illuminate\View\View;
 
 class AffiliateTreeController extends Controller
@@ -19,6 +20,8 @@ class AffiliateTreeController extends Controller
 
         $totalAffiliates = $affiliates->count();
         $totalReferred = Client::whereNotNull('affiliate_id')->count();
+
+        ViewFacade::addNamespace('affiliatetree', __DIR__.'/../../resources/views');
 
         return view('affiliatetree::index', compact('tree', 'totalAffiliates', 'totalReferred'));
     }
