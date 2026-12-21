@@ -756,7 +756,7 @@ Route::middleware(['admin.auth', 'admin.2fa'])->prefix('admin')->name('admin.')-
         Route::put('affiliates/{affiliate}', [AffiliateController::class, 'update'])->name('affiliates.update');
         Route::post('affiliates/{affiliate}/payout', [AffiliateController::class, 'payout'])->name('affiliates.payout');
         Route::post('affiliates/{affiliate}/credit', [AffiliateController::class, 'credit'])->name('affiliates.credit');
-        Route::get('affiliate-tree', [AffiliateTreeController::class, 'index'])->name('admin.affiliate-tree.index');
+        Route::get('affiliate-tree', [AffiliateTreeController::class, 'index'])->name('affiliate-tree.index');
     });
 
     // WHOIS Lookup — no permission required
