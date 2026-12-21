@@ -243,10 +243,10 @@ class AffiliateService
             return;
         }
 
-        $reclaim = min($reversal, (float) $affiliate->balance);
+        $reclaim = min($reversal, (float) $affiliate->balance - (float) $affiliate->refunded);
 
         if ($reclaim > 0.009) {
-            $affiliate->decrement('balance', $reclaim);
+            $affiliate->increment('refunded', $reclaim);
         }
 
         Transaction::create([

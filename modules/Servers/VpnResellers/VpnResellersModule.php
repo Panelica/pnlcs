@@ -3,6 +3,7 @@
 namespace Modules\Servers\VpnResellers;
 
 use App\Contracts\ServerModuleInterface;
+use App\Models\Server;
 use App\Models\Service;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
@@ -36,7 +37,7 @@ class VpnResellersModule implements ServerModuleInterface
     /**
      * Verifica la connessione e la validità del token Bearer.
      */
-    public function testConnection($server): array
+    public function testConnection(Server $server): bool
     {
         try {
             $response = $this->client($server)->get($this->baseUrl($server) . '/accounts', [
@@ -44,21 +45,12 @@ class VpnResellersModule implements ServerModuleInterface
             ]);
 
             if (! $response->successful()) {
-                return [
-                    'success' => false,
-                    'message' => "VPNresellers HTTP {$response->status()}: " . mb_substr($response->body(), 0, 200),
-                ];
+                return false;
             }
 
-            return [
-                'success' => true,
-                'message' => 'Connessione a VPNresellers API riuscita.',
-            ];
+            return true;
         } catch (\Throwable $e) {
-            return [
-                'success' => false,
-                'message' => 'Errore connessione VPNresellers: ' . $e->getMessage(),
-            ];
+            return false;
         }
     }
 
@@ -173,7 +165,7 @@ class VpnResellersModule implements ServerModuleInterface
     /**
      * Sospende (disabilita) l'account VPN per morosità senza eliminarlo.
      */
-    public function suspend(Service $service): array
+    public function suspend(Service $service, string $reason = ''): array
     {
         try {
             $server    = $service->server;
@@ -226,7 +218,7 @@ class VpnResellersModule implements ServerModuleInterface
         ];
     }
 
-    public function changePackage(Service $service): array
+    public function changePackage(Service $service, array $newPackage): array
     {
         return [
             'success' => true,
@@ -234,7 +226,7 @@ class VpnResellersModule implements ServerModuleInterface
         ];
     }
 
-    public function usageUpdate($server): array
+    public function usageUpdate(Server $server): array
     {
         return [
             'success' => true,
