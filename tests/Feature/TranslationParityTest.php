@@ -209,7 +209,7 @@ const UNTRANSLATED_VALUE_BUDGET = [
     // "Server", the word German uses too.
     // +3 2026-12-17: KSeF environment names follow the API documentation:
     // "Integration", "Demo" and "Prod" are the same in German too.
-    'de' => 196,
+    'de' => 197,
     'pl' => 111,
     // +2 2026-12-17: KSeF environment names follow the API documentation:
     // "Demo" and "Prod" are the same in Chinese too.

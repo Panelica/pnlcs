@@ -94,6 +94,7 @@ return [
         'client.cart.domain',
         'client.contacts.kind_domain',
         'client.contacts.kind_support',
+        'client.domains.dns_name',
         'client.downloads.download_count',
         'client.downloads.page_title',
         'client.downloads.title',
