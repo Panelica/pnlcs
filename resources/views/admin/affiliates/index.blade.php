@@ -3,7 +3,10 @@
 @section('content')
 <div class="page-header" style="display:flex;justify-content:space-between;align-items:center;">
     <h1>{{ __('admin.affiliates.title') }}</h1>
-    <button type="button" class="btn btn-primary" onclick="document.getElementById('add-affiliate-form').style.display = document.getElementById('add-affiliate-form').style.display === 'none' ? 'block' : 'none';">{{ __('admin.affiliates.add_affiliate') }}</button>
+    <div style="display:flex;gap:8px;">
+        <button type="button" class="btn btn-primary" onclick="document.getElementById('add-affiliate-form').style.display = document.getElementById('add-affiliate-form').style.display === 'none' ? 'block' : 'none';">{{ __('admin.affiliates.add_affiliate') }}</button>
+        <a href="{{ route('admin.affiliate-tree.index') }}" class="btn btn-secondary">{{ __('admin.affiliates.view_tree') }}</a>
+    </div>
 </div>
 
 @if(!($availableClients ?? collect())->isEmpty())
@@ -43,7 +46,7 @@
     </div>
     <div class="card-body-flush">
         <table class="data-table">
-            <thead><tr><th>{{ __('common.table.client') }}</th><th>{{ __('admin.affiliates.visitors') }}</th><th>{{ __('common.table.type') }}</th><th>{{ __('common.table.rate') }}</th><th>{{ __('admin.affiliates.balance') }}</th><th>{{ __('admin.affiliates.stornato') }}</th><th>{{ __('admin.affiliates.withdrawn') }}</th><th>{{ __('common.table.actions') }}</th></tr></thead>
+            <thead><tr><th>{{ __('common.table.client') }}</th><th>{{ __('admin.affiliates.visitors') }}</th><th>{{ __('common.table.type') }}</th><th>{{ __('common.table.rate') }}</th><th>{{ __('admin.affiliates.generato') }}</th><th>{{ __('admin.affiliates.stornato') }}</th><th>{{ __('admin.affiliates.saldo') }}</th><th>{{ __('admin.affiliates.withdrawn') }}</th><th>{{ __('common.table.actions') }}</th></tr></thead>
             <tbody>
             @forelse($affiliates as $aff)
             <tr>
@@ -53,11 +56,12 @@
                 <td>{{ $aff->pay_type === 'percentage' ? $aff->pay_amount . '%' : '$' . number_format($aff->pay_amount, 2) }}@if($aff->recurring_pay_amount !== null) / {{ $aff->pay_type === 'percentage' ? $aff->recurring_pay_amount . '%' : '$' . number_format($aff->recurring_pay_amount, 2) }}@endif</td>
                 <td><strong>{{ money_fmt($aff->balance) }}</strong></td>
                 <td @if(($aff->refunded ?? 0) > 0) style="color:#c00;" @else style="color:#999;" @endif>{{ money_fmt($aff->refunded ?? 0) }}</td>
+                <td><strong>{{ money_fmt($aff->balance - ($aff->refunded ?? 0)) }}</strong></td>
                 <td>{{ money_fmt($aff->withdrawn) }}</td>
                 <td><a href="{{ route('admin.affiliates.show', $aff) }}" class="btn btn-sm btn-default">{{ __('common.actions.view') }}</a></td>
             </tr>
             @empty
-            <tr><td colspan="8" style="text-align:center;color:#999;">{{ __('admin.affiliates.no_affiliates') }}</td></tr>
+            <tr><td colspan="9" style="text-align:center;color:#999;">{{ __('admin.affiliates.no_affiliates') }}</td></tr>
             @endforelse
             </tbody>
         </table>
