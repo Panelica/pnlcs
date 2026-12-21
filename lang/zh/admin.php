@@ -4330,7 +4330,7 @@ return [
     'products.off' => '关',
     'settings.from_name_placeholder' => '例如 MyHosting 账单',
     'settings.smtp_security_none' => '无',
-    'appearance.logo_formats' => 'PNG、JPG、WebP，最大 2MB。',
+    'appearance.logo_formats' => 'PNG、JPG、WebP、SVG，最大 2MB。',
     'appearance.favicon_formats' => 'PNG、ICO，最大 512KB。',
     'appearance.theme_by' => 'v:version，作者 :author',
     'appearance.download_zip' => '下载 ZIP',

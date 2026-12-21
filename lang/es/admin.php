@@ -3869,7 +3869,7 @@ return [
 	'products.off' => 'Apagado',
 	'settings.from_name_placeholder' => 'p. ej., Facturación de MiHosting',
 	'settings.smtp_security_none' => 'Ninguno',
-	'appearance.logo_formats' => 'PNG, JPG, WebP. Máximo 2 MB.',
+	'appearance.logo_formats' => 'PNG, JPG, WebP, SVG. Máximo 2 MB.',
 	'appearance.favicon_formats' => 'PNG, ICO. Máximo 512 KB.',
 	'appearance.theme_by' => 'v:version por :author',
 	'appearance.download_zip' => 'Descargar ZIP',

@@ -669,7 +669,7 @@ class SettingController extends Controller
     public function uploadLogo(Request $request)
     {
         $request->validate([
-            'logo' => 'required|image|mimes:png,jpg,jpeg,webp|max:2048',
+            'logo' => 'required|image|mimes:png,jpg,jpeg,webp,svg|max:2048',
         ]);
 
         $file = $request->file('logo');

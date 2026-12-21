@@ -4330,7 +4330,7 @@ return [
     'products.off' => 'Kapalı',
     'settings.from_name_placeholder' => 'örn. Hostingim Fatura',
     'settings.smtp_security_none' => 'Yok',
-    'appearance.logo_formats' => 'PNG, JPG, WebP. En çok 2 MB.',
+    'appearance.logo_formats' => 'PNG, JPG, WebP, SVG. En çok 2 MB.',
     'appearance.favicon_formats' => 'PNG, ICO. En çok 512 KB.',
     'appearance.theme_by' => 'v:version · :author',
     'appearance.download_zip' => 'ZIP olarak indir',

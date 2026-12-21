@@ -4326,7 +4326,7 @@ return [
     'products.off' => 'Aus',
     'settings.from_name_placeholder' => 'z. B. MeinHosting Rechnungen',
     'settings.smtp_security_none' => 'Keine',
-    'appearance.logo_formats' => 'PNG, JPG, WebP. Max. 2 MB.',
+    'appearance.logo_formats' => 'PNG, JPG, WebP, SVG. Max. 2 MB.',
     'appearance.favicon_formats' => 'PNG, ICO. Max. 512 KB.',
     'appearance.theme_by' => 'v:version von :author',
     'appearance.download_zip' => 'ZIP herunterladen',

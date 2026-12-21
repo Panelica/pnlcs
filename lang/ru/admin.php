@@ -3796,7 +3796,7 @@ return [
     'products.off' => 'Выкл.',
     'settings.from_name_placeholder' => 'Например, MyHosting Billing',
     'settings.smtp_security_none' => 'Нет',
-    'appearance.logo_formats' => 'PNG, JPG, WebP. Макс. 2 МБ.',
+    'appearance.logo_formats' => 'PNG, JPG, WebP, SVG. Макс. 2 МБ.',
     'appearance.favicon_formats' => 'PNG, ICO. Макс. 512 КБ.',
     'appearance.theme_by' => 'v:version, автор :author',
     'appearance.download_zip' => 'Скачать ZIP',

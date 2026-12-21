@@ -4332,7 +4332,7 @@ return [
     'products.off' => 'Off',
     'settings.from_name_placeholder' => 'e.g. MyHosting Billing',
     'settings.smtp_security_none' => 'None',
-    'appearance.logo_formats' => 'PNG, JPG, WebP. Max 2MB.',
+    'appearance.logo_formats' => 'PNG, JPG, WebP, SVG. Max 2MB.',
     'appearance.favicon_formats' => 'PNG, ICO. Max 512KB.',
     'appearance.theme_by' => 'v:version by :author',
     'appearance.download_zip' => 'Download ZIP',

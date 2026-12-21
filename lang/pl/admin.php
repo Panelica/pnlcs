@@ -4330,7 +4330,7 @@ return [
     'products.off' => 'Wył.',
     'settings.from_name_placeholder' => 'np. MójHosting Rozliczenia',
     'settings.smtp_security_none' => 'Brak',
-    'appearance.logo_formats' => 'PNG, JPG, WebP. Maks. 2 MB.',
+    'appearance.logo_formats' => 'PNG, JPG, WebP, SVG. Maks. 2 MB.',
     'appearance.favicon_formats' => 'PNG, ICO. Maks. 512 KB.',
     'appearance.theme_by' => 'v:version, autor: :author',
     'appearance.download_zip' => 'Pobierz ZIP',

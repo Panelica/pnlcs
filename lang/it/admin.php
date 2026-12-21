@@ -3893,7 +3893,7 @@ return [
     'products.off' => 'Disattivato',
     'settings.from_name_placeholder' => 'es. Fatturazione MioHosting',
     'settings.smtp_security_none' => 'Nessuna',
-    'appearance.logo_formats' => 'PNG, JPG, WebP. Max 2MB.',
+    'appearance.logo_formats' => 'PNG, JPG, WebP, SVG. Max 2MB.',
     'appearance.favicon_formats' => 'PNG, ICO. Max 512KB.',
     'appearance.theme_by' => 'v:version di :author',
     'appearance.download_zip' => 'Scarica ZIP',
