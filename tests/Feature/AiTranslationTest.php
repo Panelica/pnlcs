@@ -266,6 +266,30 @@ test('the request carries the key and the model, and no temperature for gpt-5', 
         && ! array_key_exists('temperature', $r->data()));
 });
 
+test('with no model saved the request asks for gpt-6-luna, with no temperature', function () {
+    aiLanguage('fr');
+    Setting::set('OpenAIModel', '', 'general');
+    fakeOpenAi(fn ($english) => 'FR '.$english);
+
+    batch($this, 'fr', 'missing')->assertOk();
+
+    Http::assertSent(fn (ClientRequest $r) => $r->data()['model'] === 'gpt-6-luna'
+        && ! array_key_exists('temperature', $r->data()));
+});
+
+test('a saved gpt-4o-mini is still used as it is and still offered', function () {
+    aiLanguage('fr');
+    fakeOpenAi(fn ($english) => 'FR '.$english);
+
+    batch($this, 'fr', 'missing')->assertOk();
+    $html = $this->actingAs(aiAdmin(), 'admin')->get(route('admin.config.languages.index'))->assertOk()->getContent();
+
+    Http::assertSent(fn (ClientRequest $r) => $r->data()['model'] === 'gpt-4o-mini'
+        && $r->data()['temperature'] === 0.2);
+    expect(Setting::get('OpenAIModel'))->toBe('gpt-4o-mini')
+        ->and($html)->toContain('<option value="gpt-4o-mini" selected>');
+});
+
 test('the instructions name the target language', function () {
     aiLanguage();
     fakeOpenAi(fn ($english) => 'TR '.$english);
