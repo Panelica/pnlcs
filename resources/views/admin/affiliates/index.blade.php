@@ -57,7 +57,7 @@
                 <td><a href="{{ route('admin.affiliates.show', $aff) }}" class="btn btn-sm btn-default">{{ __('common.actions.view') }}</a></td>
             </tr>
             @empty
-            <tr><td colspan="7" style="text-align:center;color:#999;">{{ __('admin.affiliates.no_affiliates') }}</td></tr>
+            <tr><td colspan="8" style="text-align:center;color:#999;">{{ __('admin.affiliates.no_affiliates') }}</td></tr>
             @endforelse
             </tbody>
         </table>

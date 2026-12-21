@@ -88,7 +88,7 @@
             <tr>
                 <td>{{ $tx->date?->timezone(display_tz())->format(datetime_fmt()) ?? 'N/A' }}</td>
                 <td>{{ $tx->description }}</td>
-                <td>{{ money_fmt(($tx->amount_in ?? 0) > 0 ? $tx->amount_in : $tx->amount_out) }}</td>
+                <td @if($tx->gateway === 'affiliate_commission' && ($tx->amount_in ?? 0) <= 0 && ($tx->amount_out ?? 0) > 0) style="color:#c00;" @endif>{{ money_fmt(($tx->amount_in ?? 0) > 0 ? $tx->amount_in : $tx->amount_out) }}</td>
                 <td>
                     @if($tx->gateway === 'affiliate_commission' && ($tx->amount_in ?? 0) <= 0 && ($tx->amount_out ?? 0) > 0)
                         <span style="color:#c00;"><strong>{{ __('admin.affiliates.stornato') }}</strong></span>
