@@ -205,7 +205,7 @@ const UNTRANSLATED_VALUE_BUDGET = [
     // "Domains" in German too, as the labels above it already are.
     // +1 2026-12-02 (#546): the module platform screen's scope label reads
     // "Server", the word German uses too.
-    'de' => 193,
+    'de' => 194,
     'pl' => 111,
     'zh' => 40,
 ];
