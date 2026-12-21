@@ -52,7 +52,7 @@
                 <td>{{ ucfirst($aff->pay_type) }}</td>
                 <td>{{ $aff->pay_type === 'percentage' ? $aff->pay_amount . '%' : '$' . number_format($aff->pay_amount, 2) }}@if($aff->recurring_pay_amount !== null) / {{ $aff->pay_type === 'percentage' ? $aff->recurring_pay_amount . '%' : '$' . number_format($aff->recurring_pay_amount, 2) }}@endif</td>
                 <td><strong>{{ money_fmt($aff->balance) }}</strong></td>
-                <td @if($aff->refunded > 0) style="color:#c00;" @else style="color:#999;" @endif>{{ money_fmt($aff->refunded) }}</td>
+                <td @if(($aff->refunded ?? 0) > 0) style="color:#c00;" @else style="color:#999;" @endif>{{ money_fmt($aff->refunded ?? 0) }}</td>
                 <td>{{ money_fmt($aff->withdrawn) }}</td>
                 <td><a href="{{ route('admin.affiliates.show', $aff) }}" class="btn btn-sm btn-default">{{ __('common.actions.view') }}</a></td>
             </tr>
