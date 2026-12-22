@@ -20,7 +20,9 @@ trait LocalizesToRecipient
         $client = $this->resolveClient($source);
 
         $language = $client->language ?? null;
-        if (is_string($language) && $language !== '' && $language !== 'en') {
+        // English too: a mail sent while someone browses in another language
+        // would otherwise take that language instead of the client's.
+        if (is_string($language) && $language !== '') {
             $this->locale($language);
         }
     }

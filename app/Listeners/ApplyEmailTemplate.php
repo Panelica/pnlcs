@@ -73,12 +73,14 @@ class ApplyEmailTemplate
         }
 
         $client = $this->templates->clientFrom($event->data);
-        $locale = $client->language ?? null;
+        // With no client in the data (the email verification), the locale the
+        // mailable is being rendered in, so the subject matches the body.
+        $locale = $client->language ?? app()->getLocale();
 
         // The email is written in the recipient's language, so render its
         // subject/body (and any __() inside) in that locale, not the locale of
         // whichever request happened to trigger the send.
-        if ($locale && $locale !== '' && $locale !== app()->getLocale()) {
+        if ($locale && $locale !== app()->getLocale()) {
             app()->setLocale($locale);
         }
 
