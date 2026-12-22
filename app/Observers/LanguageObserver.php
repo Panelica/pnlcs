@@ -37,7 +37,7 @@ class LanguageObserver
                     'subject' => $shipped[$en->name]['subject'] ?? $en->subject,
                     'message' => $shipped[$en->name]['message'] ?? $en->message,
                     'custom' => false,
-                    'disabled' => false,
+                    'disabled' => (bool) $en->disabled,
                     'plaintext' => $en->plaintext ?? false,
                 ],
             );

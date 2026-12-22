@@ -53,6 +53,7 @@ class GeoLocale
         'RO' => 'ro', 'MD' => 'ro',
         'HR' => 'hr', 'BA' => 'hr', 'RS' => 'hr', 'ME' => 'hr',
         'MK' => 'mk',
+        'BG' => 'bg',
         'GR' => 'el',
         'SE' => 'sv',
         'DK' => 'da',

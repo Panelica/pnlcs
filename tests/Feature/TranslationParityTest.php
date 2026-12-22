@@ -51,7 +51,7 @@ const TRANSLATION_COMPLETE_LANGUAGES = [
 
 /** Translated by the community: reported, never a reason to fail the build. */
 const TRANSLATION_COMMUNITY_LANGUAGES = [
-    'ar', 'az', 'ca', 'cs', 'da', 'el', 'es', 'et', 'fa', 'fi', 'fr', 'he', 'hr',
+    'ar', 'az', 'bg', 'ca', 'cs', 'da', 'el', 'es', 'et', 'fa', 'fi', 'fr', 'he', 'hr',
     'hu', 'it', 'ja', 'ko', 'mk', 'nl', 'no', 'pt-br', 'ro', 'ru', 'sv', 'uk',
 ];
 
