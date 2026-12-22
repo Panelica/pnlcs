@@ -43,6 +43,12 @@ No beta came before this release. In a test before publishing, two identical
 shops, one on 1.38.0 and one on this version, ran the same 35 days of billing:
 the same invoices and the same 134 emails came out.
 
+Thank you [@hedon77](https://github.com/hedon77) (#713 to #720, #722),
+[@dnshouse](https://github.com/dnshouse) (#737, #739, #740, #742, #743),
+[@vvezzola](https://github.com/vvezzola) (#712, #731),
+[@samarthputhraya](https://github.com/samarthputhraya) (#730, #735) and
+[@davidcelekli](https://github.com/davidcelekli) (#726).
+
 ### Added
 
 - **A warning for mailboxes that are nearly full** (#731). Once a day PNLCS
