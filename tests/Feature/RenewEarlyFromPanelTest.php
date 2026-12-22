@@ -79,7 +79,7 @@ it('moves the due date on once the early invoice is paid', function () {
     app(PaymentService::class)->applyPayment($invoice, 'banktransfer', 'tx-early', null);
 
     expect($invoice->fresh()->status)->toBe(InvoiceStatus::Paid->value)
-        ->and($service->fresh()->next_due_date->toDateString())->toBe($due->copy()->addMonth()->toDateString());
+        ->and($service->fresh()->next_due_date->toDateString())->toBe($due->copy()->addMonthNoOverflow()->toDateString());
 });
 
 it('raises a renewal invoice for a domain', function () {

@@ -196,8 +196,9 @@ class ModuleServiceProvider extends ServiceProvider
             }
 
             $provider = trim((string) ($manifest['provider'] ?? ''));
+            $displayName = trim((string) ($manifest['display_name'] ?? ''));
 
-            $registry->registerDiscovered($type, $name, $class, $manifestPath, $provider);
+            $registry->registerDiscovered($type, $name, $class, $manifestPath, $provider, $displayName);
         }
     }
 }
