@@ -72,7 +72,7 @@ their sales on it.
   Tpay and bank transfer
 - Domain registrars: Enom, Namecheap, ResellerClub, OpenProvider,
   DomainNameAPI, HRD and OVH
-- Multi-language UI (30 locales, admin-editable translations)
+- Multi-language UI (31 locales, admin-editable translations)
 
 Bug reports, typos and translation improvements are always welcome. We read
 every issue; reproduction steps or a patch help us move fast.
@@ -124,7 +124,7 @@ Panelica is simply where PNLCS feels most at home.
 *Admin dashboard with revenue, orders, and ticket overview*
 
 ![Language Manager](docs/screenshots/admin-languages.png)
-*Built-in translation editor — 30 locales, over 8,000 translation keys, AI-assisted bulk translate*
+*Built-in translation editor — 31 locales, over 8,000 translation keys, AI-assisted bulk translate*
 
 ![Appearance & Themes](docs/screenshots/admin-appearance.png)
 *WordPress-style theme system with 16 built-in themes, logo/favicon upload, dark mode toggle, and homepage builder*
@@ -215,7 +215,7 @@ marked before it is chosen, not after it fails*
 
 ### Internationalization
 
-- **30 locales**, English active by default
+- **31 locales**, English active by default
 - **Complete in English, Turkish, German, Polish and Simplified Chinese**;
   the other languages are community translations and show English for any
   text they do not have yet
@@ -799,7 +799,7 @@ output shows.
 
 The wizard's seeding provides everything an installation starts with: four
 starter currencies (USD, EUR, GBP, TRY), ticket departments and statuses,
-38 email templates, 30 languages, the full translation set, the knowledge
+38 email templates, 31 languages, the full translation set, the knowledge
 base, and default homepage sections.
 
 *Headless installs only:* if you are scripting an installation with no
@@ -1704,7 +1704,7 @@ with email is appreciated.
 
 ### Translators
 
-PNLCS ships in 30 languages, and most of them are completed by the people who
+PNLCS ships in 31 languages, and most of them are completed by the people who
 use them. Everyone whose translation is merged is listed here, by language,
 for good. To join them, see [Translations](docs/developer/translations.md).
 

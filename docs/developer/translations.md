@@ -1,7 +1,7 @@
 # Translations
 
-PNLCS ships in 30 languages. English, Turkish, Polish, Chinese and German are
-complete, and the test suite keeps them complete. The other 25 are community
+PNLCS ships in 31 languages. English, Turkish, Polish, Chinese and German are
+complete, and the test suite keeps them complete. The other 26 are community
 languages: they are translated as people contribute, and any text a community
 language does not have yet is shown in English - never as a raw key, and never
 as a broken page. Every language you improve reaches every PNLCS install.
