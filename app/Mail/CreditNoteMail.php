@@ -51,10 +51,9 @@ class CreditNoteMail extends Mailable implements ShouldQueue
     public function attachments(): array
     {
         $pdf = app(InvoicePdfService::class)->generate($this->creditNote);
-        $num = str_replace(['/', '\\'], '-', (string) ($this->creditNote->invoice_num ?? $this->creditNote->id));
 
         return [
-            Attachment::fromData(fn () => $pdf->output(), "credit-note-{$num}.pdf")->withMime('application/pdf'),
+            Attachment::fromData(fn () => $pdf->output(), app(InvoicePdfService::class)->filename($this->creditNote, 'credit-note'))->withMime('application/pdf'),
         ];
     }
 }

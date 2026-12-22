@@ -889,11 +889,20 @@ class InvoicePdfService
     {
         $pdf = $this->generate($invoice);
 
+        return $pdf->download($this->filename($invoice));
+    }
+
+    /**
+     * The PDF's file name, for the download and for email attachments alike:
+     * "{prefix}-{number}.pdf". An addon that swaps the PDF can name its own
+     * documents by overriding this.
+     */
+    public function filename(Invoice $invoice, string $prefix = 'invoice'): string
+    {
         // The numbering scheme may put "/" or separators in the invoice
         // number, which the file name cannot carry.
         $num = str_replace(['/', '\\'], '-', (string) ($invoice->invoice_num ?? $invoice->id));
-        $filename = "invoice-{$num}.pdf";
 
-        return $pdf->download($filename);
+        return "{$prefix}-{$num}.pdf";
     }
 }

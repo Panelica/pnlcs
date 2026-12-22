@@ -71,10 +71,9 @@ class InvoicePaidMail extends Mailable implements ShouldQueue
         }
 
         $pdf = app(InvoicePdfService::class)->generate($this->vatInvoice);
-        $num = str_replace(['/', '\\'], '-', (string) ($this->vatInvoice->invoice_num ?? $this->vatInvoice->id));
 
         return [
-            Attachment::fromData(fn () => $pdf->output(), "vat-invoice-{$num}.pdf")
+            Attachment::fromData(fn () => $pdf->output(), app(InvoicePdfService::class)->filename($this->vatInvoice, 'vat-invoice'))
                 ->withMime('application/pdf'),
         ];
     }

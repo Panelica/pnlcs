@@ -637,7 +637,7 @@ class ServiceController extends Controller
         if (! $module || ! method_exists($module, 'hostingFeatures')) {
             return null;
         }
-        if (! in_array($feature, $module->hostingFeatures($service), true)) {
+        if (! in_array($feature, $service->hostingFeatureKeys(), true)) {
             return null;
         }
 

@@ -264,9 +264,19 @@ class Service extends Model
         }
 
         $module = app(\App\Services\ProvisioningService::class)->resolveModule($this);
-
-        return $module && method_exists($module, 'hostingFeatures')
+        $keys = $module && method_exists($module, 'hostingFeatures')
             ? $module->hostingFeatures($this)
             : [];
+
+        // An addon may narrow the list for this service: a hook that returns an
+        // array keeps only those tools. Hidden tools are refused by the tool
+        // pages as well (ServiceController::hostingModule).
+        foreach (run_hook('ServiceHostingFeatures', ['service' => $this, 'features' => $keys]) as $allowed) {
+            if (is_array($allowed)) {
+                $keys = array_values(array_intersect($keys, $allowed));
+            }
+        }
+
+        return $keys;
     }
 }
