@@ -2768,6 +2768,7 @@ class ConfigController extends Controller
         $registry = app(ModuleRegistry::class);
         $modules = [];
         $settings = [];
+        $fields = [];
         $active = [];
         $usage = [];
 
@@ -2776,12 +2777,13 @@ class ConfigController extends Controller
             if ($module) {
                 $modules[$name] = $module;
                 $settings[$name] = SslModuleSettings::getForModule($name);
+                $fields[$name] = $this->sslFields($module, (string) $name, $settings[$name]);
                 $active[$name] = $switchboard->isActive('ssl', $name);
                 $usage[$name] = $switchboard->usage('ssl', $name);
             }
         }
 
-        return view('admin.config.ssl-modules', compact('modules', 'settings', 'active', 'usage'));
+        return view('admin.config.ssl-modules', compact('modules', 'settings', 'fields', 'active', 'usage'));
     }
 
     public function toggleSslModule(Request $request, string $module, ModuleSwitchboard $switchboard)
@@ -2819,9 +2821,27 @@ class ConfigController extends Controller
             abort(404);
         }
 
+        $stored = SslModuleSettings::getForModule($module);
+        $fields = $this->sslFields($sslModule, $module, $stored);
+
+        if ($sslModule instanceof ModuleConfigProviderInterface && $fields !== []) {
+            try {
+                $schema = app(ModuleConfigSchema::class)->normalize($sslModule->configSchema('ssl'), ConfigScope::Ssl);
+            } catch (\Throwable) {
+                $schema = [];
+            }
+
+            if ($schema !== []) {
+                $error = app(ModuleConfigSchema::class)->validate($fields, $request->all(), 'settings', $stored);
+                if ($error !== null) {
+                    return back()->withInput()->withErrors(['settings' => $error]);
+                }
+            }
+        }
+
         $settings = $this->sanitiseModuleSettings(
             $this->readPostedSettings($request),
-            $this->secretFieldNames($sslModule->getConfigFields())
+            $this->secretFieldNames($fields)
         );
 
         foreach ($settings as $key => $value) {
@@ -2829,6 +2849,47 @@ class ConfigController extends Controller
         }
 
         return back()->with('success', __('messages.success.ssl_module_updated'));
+    }
+
+    /**
+     * The fields an SSL screen renders: the module's declared ssl schema when
+     * it has one, its legacy getConfigFields() otherwise. Dynamic selects are
+     * filled through the declared option sources.
+     *
+     * @param  array<string, mixed>  $values
+     * @return list<array<string, mixed>>
+     */
+    private function sslFields(?object $module, string $type, array $values): array
+    {
+        if ($module === null) {
+            return [];
+        }
+
+        if ($module instanceof ModuleConfigProviderInterface) {
+            try {
+                $fields = app(ModuleConfigSchema::class)->normalize($module->configSchema('ssl'), ConfigScope::Ssl);
+            } catch (\Throwable) {
+                $fields = [];
+            }
+
+            if ($fields !== []) {
+                return app(ModuleOptionsResolver::class)->resolve($fields, $module, 'ssl:'.$type, $values);
+            }
+        }
+
+        $legacy = method_exists($module, 'getConfigFields') ? (array) $module->getConfigFields() : [];
+        $fields = [];
+        foreach ($legacy as $key => $field) {
+            if (! is_array($field)) {
+                continue;
+            }
+            if (! isset($field['name']) && is_string($key)) {
+                $field['name'] = $key;
+            }
+            $fields[] = $field;
+        }
+
+        return $fields;
     }
 
     public function testSslConnection(string $module)
