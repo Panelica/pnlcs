@@ -97,10 +97,13 @@ class DomainController extends Controller
         // Whether the registrar lets the customer manage glue records.
         $canManageGlue = $module instanceof \App\Contracts\ManagesChildNameservers && strtolower((string) $domain->status) === 'active';
 
+        // Whether the registrar keeps a DNS zone the customer can edit here.
+        $canManageDns = app(DomainRegistrarActions::class)->dnsModule($domain) !== null;
+
         // An offer of this domain to another account, while it waits.
         $outgoingMove = \App\Models\DomainMoveRequest::with('toClient')->where('domain_id', $domain->id)->open()->first();
 
-        return view('client.domains.show', compact('domain', 'locked', 'hostings', 'restoreAmount', 'canTogglePrivacy', 'canEditContacts', 'canManageGlue', 'outgoingMove'));
+        return view('client.domains.show', compact('domain', 'locked', 'hostings', 'restoreAmount', 'canTogglePrivacy', 'canEditContacts', 'canManageGlue', 'canManageDns', 'outgoingMove'));
     }
 
     /**
@@ -322,6 +325,117 @@ class DomainController extends Controller
         return redirect()->route('client.domains.glue', $domain)->with(
             $result['success'] ? 'success' : 'error',
             $result['success'] ? __('client.domains.glue_deleted', ['host' => $host]) : trim(__('client.domains.glue_failed').' '.$result['message'])
+        );
+    }
+
+    /**
+     * The registrar's DNS zone for a domain with no hosting behind it. The
+     * records live at the registrar; nothing here is stored in the panel.
+     */
+    public function dns(Domain $domain)
+    {
+        $this->authorizeClientDomain($domain);
+        $actions = app(DomainRegistrarActions::class);
+        if (! ($module = $actions->dnsModule($domain))) {
+            return redirect()->route('client.domains.show', $domain)->with('error', __('client.domains.dns_unavailable'));
+        }
+
+        $records = $actions->dnsRecords($domain);
+        $types = $module->dnsRecordTypes();
+
+        return view('client.domains.dns', compact('domain', 'records', 'types'));
+    }
+
+    public function storeDns(Request $request, Domain $domain)
+    {
+        $this->authorizeClientDomain($domain);
+        $actions = app(DomainRegistrarActions::class);
+        if (! ($module = $actions->dnsModule($domain))) {
+            return redirect()->route('client.domains.show', $domain)->with('error', __('client.domains.dns_unavailable'));
+        }
+
+        $type = strtoupper((string) $request->input('type'));
+        $v = $request->validate([
+            'type' => ['required', 'string', \Illuminate\Validation\Rule::in($module->dnsRecordTypes())],
+            'name' => ['nullable', 'string', 'max:255'],
+            'content' => DomainRegistrarActions::dnsContentRules($type),
+            'ttl' => ['required', 'integer', 'min:60', 'max:86400'],
+            'priority' => [in_array($type, ['MX', 'SRV'], true) ? 'required' : 'nullable', 'integer', 'min:0', 'max:65535'],
+        ]);
+
+        $name = $actions->dnsName($domain, $v['name'] ?? '');
+        if ($name === null) {
+            return back()->withInput()->withErrors(['name' => __('client.domains.dns_name_invalid', ['domain' => $domain->domain])]);
+        }
+
+        $result = $actions->createDnsRecord($domain, $type, $name, $v['content'], (int) $v['ttl'], isset($v['priority']) ? (int) $v['priority'] : null);
+        if (! $result['success']) {
+            return back()->withInput()->with('error', trim(__('client.domains.dns_failed').' '.$result['message']));
+        }
+
+        return redirect()->route('client.domains.dns', $domain)->with('success', __('client.domains.dns_saved'));
+    }
+
+    public function updateDns(Request $request, Domain $domain)
+    {
+        $this->authorizeClientDomain($domain);
+        $actions = app(DomainRegistrarActions::class);
+        if (! $actions->dnsModule($domain)) {
+            return redirect()->route('client.domains.show', $domain)->with('error', __('client.domains.dns_unavailable'));
+        }
+
+        $type = strtoupper((string) $request->input('type'));
+        $v = $request->validate([
+            'record_id' => ['required', 'string', 'max:2048'],
+            'type' => ['required', 'string', 'max:10'],
+            'content' => DomainRegistrarActions::dnsContentRules($type),
+            'ttl' => ['required', 'integer', 'min:60', 'max:86400'],
+            'priority' => [in_array($type, ['MX', 'SRV'], true) ? 'required' : 'nullable', 'integer', 'min:0', 'max:65535'],
+        ]);
+
+        $result = $actions->updateDnsRecord($domain, $v['record_id'], $v['content'], (int) $v['ttl'], isset($v['priority']) ? (int) $v['priority'] : null);
+
+        return redirect()->route('client.domains.dns', $domain)->with(
+            $result['success'] ? 'success' : 'error',
+            $result['success'] ? __('client.domains.dns_saved') : trim(__('client.domains.dns_failed').' '.$result['message'])
+        );
+    }
+
+    public function destroyDns(Request $request, Domain $domain)
+    {
+        $this->authorizeClientDomain($domain);
+        $actions = app(DomainRegistrarActions::class);
+        if (! $actions->dnsModule($domain)) {
+            return redirect()->route('client.domains.show', $domain)->with('error', __('client.domains.dns_unavailable'));
+        }
+
+        $result = $actions->deleteDnsRecord($domain, (string) $request->validate(['record_id' => 'required|string|max:2048'])['record_id']);
+
+        return redirect()->route('client.domains.dns', $domain)->with(
+            $result['success'] ? 'success' : 'error',
+            $result['success'] ? __('client.domains.dns_deleted') : trim(__('client.domains.dns_failed').' '.$result['message'])
+        );
+    }
+
+    /**
+     * Point the domain at the registrar's DNS, on the customer's own click:
+     * it takes the domain away from whatever answers for it now.
+     */
+    public function useRegistrarDns(Domain $domain)
+    {
+        $this->authorizeClientDomain($domain);
+        $actions = app(DomainRegistrarActions::class);
+        if (! $actions->dnsModule($domain)) {
+            return redirect()->route('client.domains.show', $domain)->with('error', __('client.domains.dns_unavailable'));
+        }
+
+        $result = $actions->useRegistrarDns($domain);
+
+        return redirect()->route('client.domains.dns', $domain)->with(
+            $result['success'] ? 'success' : 'error',
+            $result['success']
+                ? __('client.domains.dns_ns_switched', ['nameservers' => implode(', ', $result['nameservers'])])
+                : trim(__('client.domains.dns_failed').' '.$result['message'])
         );
     }
 

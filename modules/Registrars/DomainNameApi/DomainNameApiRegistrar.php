@@ -4,6 +4,7 @@ namespace Modules\Registrars\DomainNameApi;
 
 use App\Contracts\ChecksAvailabilityInBulk;
 use App\Contracts\ManagesChildNameservers;
+use App\Contracts\ManagesDnsRecords;
 use App\Contracts\ManagesDomainContacts;
 use App\Contracts\ManagesWhoisPrivacy;
 use App\Contracts\RegistrarModuleInterface;
@@ -14,6 +15,7 @@ use App\Models\RegistrarSettings;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Sleep;
 
 /**
  * DomainNameAPI (Atak Domain) reseller module.
@@ -27,7 +29,7 @@ use Illuminate\Support\Facades\Log;
  * module can answer for .dev and .app: Google Registry runs no port-43 WHOIS
  * server for them, so a whois-based lookup cannot.
  */
-class DomainNameApiRegistrar implements ChecksAvailabilityInBulk, ManagesChildNameservers, ManagesDomainContacts, ManagesWhoisPrivacy, RegistrarModuleInterface, RestorableRegistrar, SyncsDomainData
+class DomainNameApiRegistrar implements ChecksAvailabilityInBulk, ManagesChildNameservers, ManagesDnsRecords, ManagesDomainContacts, ManagesWhoisPrivacy, RegistrarModuleInterface, RestorableRegistrar, SyncsDomainData
 {
     /** Dialling codes for the countries this reseller actually sells into. */
     private const DIAL_CODES = [
@@ -469,6 +471,322 @@ class DomainNameApiRegistrar implements ChecksAvailabilityInBulk, ManagesChildNa
         return $this->ok($response)
             ? ['success' => true, 'message' => '']
             : ['success' => false, 'message' => $this->errorOf($response, 'The nameserver could not be deleted.')];
+    }
+
+    // --------------------------------------------------------------- dns zone
+
+    /**
+     * The types a customer manages here. The gateway stores more (ALIAS, DS,
+     * NAPTR, PTR, TLSA); those are listed and left alone. NS is not a zone
+     * record on this API: delegation belongs to the nameserver calls.
+     */
+    private const DNS_TYPES = ['A', 'AAAA', 'CNAME', 'MX', 'TXT', 'SRV', 'CAA'];
+
+    /** When the last zone call went out; the gateway answers a burst with 429. */
+    private float $lastZoneCallAt = 0.0;
+
+    public function dnsRecordTypes(): array
+    {
+        return self::DNS_TYPES;
+    }
+
+    public function getDnsRecords(Domain $domain): ?array
+    {
+        $sets = $this->zoneSets($domain);
+        if ($sets === null) {
+            return null;
+        }
+
+        $records = [];
+        foreach ($sets as $set) {
+            foreach ($set['contents'] as $content) {
+                [$priority, $value] = $this->splitPriority($set['type'], $content);
+                $records[] = [
+                    'id' => $this->recordId($set['type'], $set['name'], $content),
+                    'type' => $set['type'],
+                    'name' => $set['name'],
+                    'content' => $value,
+                    'ttl' => $set['ttl'],
+                    'priority' => $priority,
+                    'editable' => $set['editable'],
+                ];
+            }
+        }
+
+        return $records;
+    }
+
+    /**
+     * The gateway keeps one SET per name and type, and a write replaces the
+     * whole set: a second POST for the same name and type drops the first
+     * value, and a DELETE naming one value removes them all. So every change
+     * to one record reads the set and writes it back complete. Behaviour as
+     * recorded by the registrar's own client library (domainreseller/php-dna,
+     * DNARest.php, "Verified live (2026-08-09)").
+     */
+    public function createDnsRecord(Domain $domain, string $type, string $name, string $content, int $ttl, ?int $priority = null): array
+    {
+        $type = strtoupper(trim($type));
+        if (! in_array($type, self::DNS_TYPES, true)) {
+            return ['success' => false, 'message' => "Record type {$type} cannot be managed here."];
+        }
+
+        $sets = $this->zoneSets($domain);
+        if ($sets === null) {
+            return ['success' => false, 'message' => $this->lastError ?? 'The zone could not be read.'];
+        }
+
+        $name = $name === '' ? '@' : strtolower($name);
+        $value = $this->joinPriority($type, $content, $priority);
+        $set = $this->findSet($sets, $type, $name);
+
+        if ($set !== null && ! $set['editable']) {
+            return ['success' => false, 'message' => 'This name holds a disabled record and cannot be changed from here.'];
+        }
+        foreach ($set['contents'] ?? [] as $existing) {
+            if ($this->sameValue($type, $existing, $value)) {
+                return ['success' => false, 'message' => 'This record already exists.'];
+            }
+        }
+
+        return $this->writeSet($domain, $type, $name, [...($set['contents'] ?? []), $value], $ttl);
+    }
+
+    public function updateDnsRecord(Domain $domain, string $id, string $content, int $ttl, ?int $priority = null): array
+    {
+        [$type, $name, $old] = $this->readRecordId($id);
+        $found = $this->locate($domain, $type, $name, $old);
+        if (isset($found['message'])) {
+            return ['success' => false, 'message' => $found['message']];
+        }
+
+        $value = $this->joinPriority($type, $content, $priority);
+        $contents = [];
+        foreach ($found['set']['contents'] as $i => $existing) {
+            if ($i !== $found['index'] && $this->sameValue($type, $existing, $value)) {
+                return ['success' => false, 'message' => 'This record already exists.'];
+            }
+            $contents[] = $i === $found['index'] ? $value : $existing;
+        }
+
+        return $this->writeSet($domain, $type, $name, $contents, $ttl);
+    }
+
+    public function deleteDnsRecord(Domain $domain, string $id): array
+    {
+        [$type, $name, $old] = $this->readRecordId($id);
+        $found = $this->locate($domain, $type, $name, $old);
+        if (isset($found['message'])) {
+            return ['success' => false, 'message' => $found['message']];
+        }
+
+        $remaining = $found['set']['contents'];
+        $stored = $remaining[$found['index']];
+        unset($remaining[$found['index']]);
+
+        if ($remaining !== []) {
+            return $this->writeSet($domain, $type, $name, array_values($remaining), $found['set']['ttl']);
+        }
+
+        // The last value: the set itself goes. DELETE wants the full name
+        // with its dot, and one current value even though it removes all.
+        $this->paceZoneCall();
+        $response = $this->call('DELETE', 'domains/zones', [
+            'domainName' => $domain->domain,
+            'Name' => ($name === '@' ? '' : $name.'.').strtolower($domain->domain).'.',
+            'Record' => $stored,
+            'RecordType' => $type,
+        ]);
+
+        return $this->ok($response)
+            ? ['success' => true, 'message' => '']
+            : ['success' => false, 'message' => $this->errorOf($response, 'The record could not be deleted.')];
+    }
+
+    /**
+     * zones/apply points the domain at the platform's nameservers when it is
+     * anywhere else, and changes nothing when it is already there. The client
+     * library calls it after every write; here it is its own action, since a
+     * customer saving a record on a domain served elsewhere has not asked for
+     * the domain to move.
+     */
+    public function useRegistrarDns(Domain $domain): array
+    {
+        $this->paceZoneCall();
+        $response = $this->call('POST', 'domains/zones/apply?'.http_build_query(['domainName' => $domain->domain]));
+        if (! $this->ok($response)) {
+            return ['success' => false, 'message' => $this->errorOf($response, 'The nameservers could not be changed.'), 'nameservers' => []];
+        }
+
+        return [
+            'success' => true,
+            'message' => '',
+            'nameservers' => array_values(array_filter(array_map('strval', (array) ($response['currentNameServers'] ?? [])))),
+        ];
+    }
+
+    /**
+     * The zone as the gateway keeps it: one entry per name and type.
+     *
+     * @return list<array{type: string, name: string, ttl: int, contents: list<string>, editable: bool}>|null
+     */
+    private function zoneSets(Domain $domain): ?array
+    {
+        $this->lastError = null;
+        $this->paceZoneCall();
+        $response = $this->call('GET', 'domains/zones', ['domainName' => $domain->domain]);
+        if (isset($response['_error']) || ! array_is_list($response)) {
+            $this->lastError = is_string($response['_error'] ?? null) ? $response['_error'] : null;
+
+            return null;
+        }
+
+        $apex = strtolower($domain->domain);
+        $sets = [];
+        foreach ($response as $set) {
+            if (! is_array($set)) {
+                continue;
+            }
+            // Names come back whole and dotted: "www.example.com.".
+            $name = strtolower(rtrim((string) ($set['name'] ?? ''), '.'));
+            $name = $name === $apex || $name === '' ? '@' : (str_ends_with($name, '.'.$apex) ? substr($name, 0, -strlen('.'.$apex)) : $name);
+            $type = strtoupper((string) ($set['type'] ?? ''));
+            $values = array_filter((array) ($set['records'] ?? []), fn ($r) => is_array($r) && (string) ($r['content'] ?? '') !== '');
+            if ($type === '' || $values === []) {
+                continue;
+            }
+
+            $sets[] = [
+                'type' => $type,
+                'name' => $name,
+                'ttl' => (int) ($set['ttl'] ?? 0),
+                'contents' => array_values(array_map(fn ($r) => (string) $r['content'], $values)),
+                // A write carries values only, so rewriting a set would switch
+                // a disabled value back on. Such a set is shown and not touched.
+                'editable' => in_array($type, self::DNS_TYPES, true)
+                    && ! array_filter($values, fn ($r) => (bool) ($r['disabled'] ?? false)),
+            ];
+        }
+
+        return $sets;
+    }
+
+    /** @return array{type: string, name: string, ttl: int, contents: list<string>, editable: bool}|null */
+    private function findSet(array $sets, string $type, string $name): ?array
+    {
+        foreach ($sets as $set) {
+            if ($set['type'] === $type && $set['name'] === $name) {
+                return $set;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The set a record id points into and where the value sits in it, read
+     * fresh, or a message saying why it cannot be changed.
+     *
+     * @return array{set: array, index: int}|array{message: string}
+     */
+    private function locate(Domain $domain, string $type, string $name, string $content): array
+    {
+        if ($type === '') {
+            return ['message' => 'The record was not found.'];
+        }
+
+        $sets = $this->zoneSets($domain);
+        if ($sets === null) {
+            return ['message' => $this->lastError ?? 'The zone could not be read.'];
+        }
+
+        $set = $this->findSet($sets, $type, $name);
+        $index = $set === null ? false : array_search($content, $set['contents'], true);
+        if ($index === false) {
+            return ['message' => 'The record was not found. It may have been changed elsewhere.'];
+        }
+        if (! $set['editable']) {
+            return ['message' => 'This record cannot be changed from here.'];
+        }
+
+        return ['set' => $set, 'index' => (int) $index];
+    }
+
+    /** @param list<string> $contents */
+    private function writeSet(Domain $domain, string $type, string $name, array $contents, int $ttl): array
+    {
+        $this->paceZoneCall();
+        // The gateway appends the zone itself, so the name goes relative and
+        // the domain itself as an empty string ("@" is refused).
+        $response = $this->call('POST', 'domains/zones?'.http_build_query(['domainName' => $domain->domain]), [
+            'zoneStruct' => [
+                'name' => $name === '@' ? '' : $name,
+                'ttl' => max(1, min(86400, $ttl)),
+                'type' => $type,
+                'contents' => array_values($contents),
+            ],
+        ]);
+
+        return $this->ok($response)
+            ? ['success' => true, 'message' => '']
+            : ['success' => false, 'message' => $this->errorOf($response, 'The record could not be saved.')];
+    }
+
+    /** MX and SRV carry their priority at the front of the value. */
+    private function splitPriority(string $type, string $content): array
+    {
+        if (in_array($type, ['MX', 'SRV'], true) && preg_match('/^(\d+)\s+(\S.*)$/', $content, $m)) {
+            return [(int) $m[1], $m[2]];
+        }
+
+        return [null, $content];
+    }
+
+    private function joinPriority(string $type, string $content, ?int $priority): string
+    {
+        $content = trim($content);
+
+        return in_array($type, ['MX', 'SRV'], true) ? ($priority ?? ($type === 'MX' ? 10 : 0)).' '.$content : $content;
+    }
+
+    /** The gateway hands TXT back quoted and host targets with a trailing dot. */
+    private function sameValue(string $type, string $a, string $b): bool
+    {
+        $normal = function (string $v) use ($type) {
+            $v = trim($v);
+            if ($type === 'TXT') {
+                return strlen($v) > 1 && $v[0] === '"' && str_ends_with($v, '"') ? substr($v, 1, -1) : $v;
+            }
+
+            return strtolower(rtrim($v, '.'));
+        };
+
+        return $normal($a) === $normal($b);
+    }
+
+    private function recordId(string $type, string $name, string $content): string
+    {
+        return rtrim(strtr(base64_encode(json_encode([$type, $name, $content], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)), '+/', '-_'), '=');
+    }
+
+    /** @return array{0: string, 1: string, 2: string} */
+    private function readRecordId(string $id): array
+    {
+        $parts = json_decode((string) base64_decode(strtr($id, '-_', '+/'), true), true);
+
+        return is_array($parts) && count($parts) === 3 && array_is_list($parts) && ! array_filter($parts, fn ($p) => ! is_string($p))
+            ? [$parts[0], $parts[1], $parts[2]]
+            : ['', '', ''];
+    }
+
+    /** Zone calls a second apart: one save is a read and a write. */
+    private function paceZoneCall(): void
+    {
+        $wait = 1.0 - (microtime(true) - $this->lastZoneCallAt);
+        if ($this->lastZoneCallAt > 0.0 && $wait > 0) {
+            Sleep::usleep((int) ($wait * 1_000_000));
+        }
+        $this->lastZoneCallAt = microtime(true);
     }
 
     // ---------------------------------------------------------------- helpers
