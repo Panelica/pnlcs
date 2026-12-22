@@ -2,6 +2,7 @@
 
 namespace Modules\Registrars\ResellerClub;
 
+use App\Contracts\ModuleConfigProviderInterface;
 use App\Contracts\RegistrarModuleInterface;
 use App\Contracts\SyncsDomainData;
 use App\Models\Domain;
@@ -11,7 +12,7 @@ use Carbon\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
-class ResellerClubRegistrar implements RegistrarModuleInterface, SyncsDomainData
+class ResellerClubRegistrar implements ModuleConfigProviderInterface, RegistrarModuleInterface, SyncsDomainData
 {
     protected string $apiUrl;
 
@@ -32,6 +33,30 @@ class ResellerClubRegistrar implements RegistrarModuleInterface, SyncsDomainData
         $this->availabilityUrl = $testMode ? $this->apiUrl : 'https://domaincheck.httpapi.com/api';
         $this->resellerId = $settings['reseller_id'] ?? '';
         $this->apiKey = $settings['api_key'] ?? '';
+    }
+
+    public function configSchema(string $scope): array
+    {
+        if ($scope !== 'registrar') {
+            return [];
+        }
+
+        return [
+            ['name' => 'reseller_id', 'label' => 'Reseller ID', 'type' => 'text', 'required' => true],
+            ['name' => 'api_key', 'label' => 'API Key', 'type' => 'password', 'required' => true],
+            ['name' => 'test_mode', 'label' => 'Test Mode', 'type' => 'bool', 'default' => '1'],
+        ];
+    }
+
+    /**
+     * The registrar scope stores the secrets encrypted in registrar_settings;
+     * there is no separate credential mapping.
+     *
+     * @return array<string, mixed>
+     */
+    public function credentialRequirement(): array
+    {
+        return ['kind' => 'none', 'required' => false, 'fields' => []];
     }
 
     public function getModuleName(): string
