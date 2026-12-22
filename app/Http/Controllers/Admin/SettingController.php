@@ -91,7 +91,7 @@ class SettingController extends Controller
         'Country', 'DateFormat', 'DefaultLanguage', 'DefaultPaymentMethod', 'Domain', 'CompanyWebsite',
         'DefaultNameserver1', 'DefaultNameserver2', 'DefaultNameserver3', 'DefaultNameserver4', 'DefaultNameserver5',
         'Email', 'EmailFromName', 'MailCopyTo',
-        'InvoiceNumberFormat', 'InvoiceNumberYearlyReset', 'InvoiceDueDays', 'InvoiceDueEndOfMonth', 'InvoiceDaysBeforeDue', 'PaymentReminderFirstDays', 'ConsolidatedBillingDay', 'ConsolidatedBillingMonths', 'RenewalNoticeDay', 'InvoiceRenewalsSeparately', 'InvoiceGenerateAsDraft', 'InvoiceLinePeriodDisplay',
+        'InvoiceNumberFormat', 'InvoiceNumberYearlyReset', 'InvoiceNumberFirst', 'InvoiceDueDays', 'InvoiceDueEndOfMonth', 'InvoiceDaysBeforeDue', 'PaymentReminderFirstDays', 'ConsolidatedBillingDay', 'ConsolidatedBillingMonths', 'RenewalNoticeDay', 'InvoiceRenewalsSeparately', 'InvoiceGenerateAsDraft', 'InvoiceLinePeriodDisplay',
         // The invoice document template: the built-in view or an uploaded one.
         // The tax page's two switches (#305).
         'TaxEnabled', 'TaxInclusivePrices', 'TaxRatesAutoUpdate',
@@ -105,7 +105,7 @@ class SettingController extends Controller
         'MaxMindAccountId', 'MaxMindEnabled', 'MaxMindLicenseKey',
         'TwilioAccountSid', 'TwilioAuthToken', 'TwilioVerifyEnabled', 'TwilioVerifyServiceSid',
         'WhatsappVerifyEnabled', 'WhatsappBusinessNumber', 'WhatsappAppSecret', 'WhatsappWebhookVerifyToken',
-        'ProformaEnabled', 'ProformaOrdersOnly', 'ProformaNumberFormat', 'HidePaidProformas', 'ProformaCombinedPaidEmail',
+        'ProformaEnabled', 'ProformaOrdersOnly', 'ProformaNumberFormat', 'ProformaNumberFirst', 'HidePaidProformas', 'ProformaCombinedPaidEmail',
         'LateFeeAmount', 'LateFeeMinDays', 'LateFeeType',
         'CreditNoteOnRefund',
         'MailEnabled', 'MailType', 'MaintenanceMode', 'PhoneNumber',
@@ -190,6 +190,8 @@ class SettingController extends Controller
             'DomainRenewalReminders' => 'sometimes|nullable|in:0,1',
             'PaymentReferenceSource' => 'sometimes|nullable|in:id,number',
             'InvoiceDueEndOfMonth' => 'sometimes|nullable|in:0,1',
+            'InvoiceNumberFirst' => 'sometimes|nullable|integer|min:0|max:999999999999',
+            'ProformaNumberFirst' => 'sometimes|nullable|integer|min:0|max:999999999999',
             'InvoiceLinePeriodDisplay' => 'sometimes|nullable|in:cycle,period,cycle_and_period',
             'InvoiceGenerateAsDraft' => 'sometimes|nullable|in:0,1',
             'ConsolidatedBillingDay' => 'sometimes|nullable|integer|between:0,28',

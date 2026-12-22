@@ -715,6 +715,11 @@
                 <label class="form-label" for="invoice-number-format">{{ __('admin.settings.invoice_number_format') }}</label>
                 <input type="text" id="invoice-number-format" name="InvoiceNumberFormat" value="{{ $settings['InvoiceNumberFormat'] ?? 'INV-{year}{month}-{num}' }}" class="form-control" placeholder="INV-{year}{month}-{num}">
             </div>
+            <div class="form-group" style="margin-top:10px;max-width:50%;">
+                <label class="form-label" for="invoice-number-first">{{ __('admin.settings.invoice_number_first') }}</label>
+                <input type="number" min="0" max="999999999999" id="invoice-number-first" name="InvoiceNumberFirst" value="{{ $settings['InvoiceNumberFirst'] ?? '' }}" class="form-control" placeholder="1">
+                <div style="font-size:12px;color:#777;margin-top:4px;">{{ __('admin.settings.invoice_number_first_hint') }}</div>
+            </div>
             <label style="font-size:13px;display:flex;align-items:center;gap:6px;cursor:pointer;margin-top:6px;">
                 <input type="hidden" name="InvoiceNumberYearlyReset" value="0"><input type="checkbox" name="InvoiceNumberYearlyReset" value="1" {{ !empty($settings['InvoiceNumberYearlyReset']) && $settings['InvoiceNumberYearlyReset'] == '1' ? 'checked' : '' }}>
                 {{ __('admin.settings.invoice_number_reset_year') }}
@@ -769,6 +774,11 @@
                         <span style="margin-left:14px;">{{ __('admin.settings.invoice_number_preview') }}:</span>
                         <code style="background:#f5f5f5;padding:1px 5px;border-radius:3px;font-weight:600;">{{ $proformaPreview }}</code>
                     </div>
+                </div>
+                <div class="form-group" style="margin-top:10px;max-width:50%;">
+                    <label class="form-label" for="proforma-number-first">{{ __('admin.settings.proforma_number_first') }}</label>
+                    <input type="number" min="0" max="999999999999" id="proforma-number-first" name="ProformaNumberFirst" value="{{ $settings['ProformaNumberFirst'] ?? '' }}" class="form-control" placeholder="1">
+                    <div style="font-size:12px;color:#777;margin-top:4px;">{{ __('admin.settings.invoice_number_first_hint') }}</div>
                 </div>
                 <label style="font-size:13px;display:flex;align-items:center;gap:6px;cursor:pointer;margin-top:10px;">
                     <input type="hidden" name="ProformaOrdersOnly" value="0"><input type="checkbox" name="ProformaOrdersOnly" value="1" {{ ($settings['ProformaOrdersOnly'] ?? '0') == '1' ? 'checked' : '' }}>
@@ -1024,6 +1034,7 @@
 })();
 
 document.getElementById('invoice-number-format').addEventListener('input', renderInvoicePreview);
+document.getElementById('invoice-number-first').addEventListener('input', renderInvoicePreview);
 document.addEventListener('DOMContentLoaded', renderInvoicePreview);
 
 function renderInvoicePreview() {
@@ -1033,7 +1044,8 @@ function renderInvoicePreview() {
     var yy = y.slice(-2);
     var m = ('0' + (now.getMonth() + 1)).slice(-2);
     var d = ('0' + now.getDate()).slice(-2);
-    var seq = String({{ $invoiceNextSeq }});
+    // The saved next number, or the first number being typed when that is higher.
+    var seq = String(Math.max({{ $invoiceNextSeq }}, parseInt(document.getElementById('invoice-number-first').value, 10) || 0));
     var out = fmt
         .replace(/\{year\}/g, y)
         .replace(/\{yy\}/g, yy)

@@ -80,6 +80,31 @@ class InvoiceService
     public static int $numberLockSeconds = 15;
 
     /**
+     * Run $callback holding the numbering lock, so two documents created at
+     * the same moment cannot read the same "highest number" and be given the
+     * same one. The lock is re-entrant within a connection.
+     *
+     * @template T
+     *
+     * @param  callable(): T  $callback
+     * @return T
+     */
+    public static function withNumberLock(callable $callback): mixed
+    {
+        $got = DB::selectOne('SELECT GET_LOCK(?, ?) AS got', [self::numberLock(), self::$numberLockSeconds]);
+
+        if ((int) ($got->got ?? 0) !== 1) {
+            throw new \RuntimeException('Could not obtain the invoice numbering lock.');
+        }
+
+        try {
+            return $callback();
+        } finally {
+            DB::selectOne('SELECT RELEASE_LOCK(?) AS released', [self::numberLock()]);
+        }
+    }
+
+    /**
      * Create a new invoice for a client with line items.
      * Calculates totals with tax automatically.
      */
@@ -649,6 +674,31 @@ class InvoiceService
         $type = $type ?: $this->defaultType();
         $format ??= $this->numberFormatFor($type);
 
+        // A series carried over from another system goes on from where that
+        // system stopped: the first number the shop sets is the lowest {num}
+        // issued here, and the series runs on from the issued numbers once
+        // they pass it.
+        return max($this->sequenceAfterIssued($format, $type), $this->firstNumberFor($type));
+    }
+
+    /**
+     * The setting that holds a series' first {num}: the lowest number it
+     * issues, so a series moved from another system continues instead of
+     * starting again at 1. Empty or 0 is no floor.
+     */
+    public static function firstNumberSetting(string $type): string
+    {
+        return $type === 'proforma' ? 'ProformaNumberFirst' : 'InvoiceNumberFirst';
+    }
+
+    public function firstNumberFor(string $type): int
+    {
+        return max(0, (int) Setting::get(self::firstNumberSetting($type), '0'));
+    }
+
+    /** The highest {num} already issued in the series, plus one. */
+    private function sequenceAfterIssued(string $format, string $type): int
+    {
         // A width on the placeholder only changes how the number is written,
         // not where it sits or which series it continues.
         $format = preg_replace(self::NUM_PLACEHOLDER, '{num}', (string) $format);
