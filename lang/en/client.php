@@ -1188,6 +1188,7 @@ return [
         'title' => 'Payment Methods',
         'type' => 'Type',
         'type_bankaccount' => 'Bank Account',
+        'type_cc' => 'Card',
         'type_creditcard' => 'Credit Card',
         'type_other' => 'Other',
         'type_paypal' => 'PayPal account',

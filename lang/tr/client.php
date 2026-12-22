@@ -1187,6 +1187,7 @@ return [
         'title' => 'Ödeme Yöntemleri',
         'type' => 'Tür',
         'type_bankaccount' => 'Banka Hesabı',
+        'type_cc' => 'Kart',
         'type_creditcard' => 'Kredi Kartı',
         'type_other' => 'Diğer',
         'type_paypal' => 'PayPal hesabı',

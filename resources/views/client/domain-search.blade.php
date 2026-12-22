@@ -87,8 +87,8 @@
         <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;">
             @foreach($results['alternatives'] as $alt)
             @if($alt)
-            <div style="background:var(--card);border:1px solid {{ $alt['available'] ? '#bbf7d0' : '#fecaca' }};border-radius:10px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
-                <div style="display:flex;align-items:center;gap:10px;">
+            <div style="background:var(--card);border:1px solid {{ $alt['available'] ? '#bbf7d0' : '#fecaca' }};border-radius:10px;padding:14px 16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
+                <div style="display:flex;align-items:center;gap:10px;min-width:0;">
                     <div style="width:28px;height:28px;border-radius:50%;background:{{ ($alt['checked'] ?? true) ? ($alt['available'] ? '#dcfce7' : '#fee2e2') : '#fef3c7' }};display:flex;align-items:center;justify-content:center;flex-shrink:0;">
                         @if($alt['available'] && ($alt['checked'] ?? true))
                         <svg width="14" height="14" fill="none" stroke="#16a34a" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
@@ -97,11 +97,11 @@
                         @endif
                     </div>
                     <div>
-                        <div style="font-weight:600;color:var(--text);font-size:15px;">{{ $alt['domain'] }}</div>
+                        <div style="font-weight:600;color:var(--text);font-size:15px;overflow-wrap:anywhere;">{{ $alt['domain'] }}</div>
                         <div style="font-size:12px;color:{{ ! ($alt['checked'] ?? true) ? '#b45309' : ($alt['available'] ? '#16a34a' : '#dc2626') }};font-weight:600;">{{ ! ($alt['checked'] ?? true) ? __('client.domain_search.could_not_check_short') : ($alt['available'] ? __('client.domain_search.available_short') : __('client.domain_search.taken')) }}</div>
                     </div>
                 </div>
-                <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;">
+                <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;margin-left:auto;">
                     @if($alt['available'] && ($alt['checked'] ?? true))
                     <div style="font-size:15px;font-weight:700;color:#1a4d80;">{{ domain_money_fmt($alt['price']) }}<span style="font-size:11px;font-weight:400;color:var(--muted);">/{{ __('client.domain_search.per_year') }}</span></div>
                     <form method="POST" action="{{ route('client.cart.add-domain') }}">
