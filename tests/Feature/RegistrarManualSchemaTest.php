@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Contracts\ModuleConfigProviderInterface;
-use App\Models\Admin;
-use App\Models\AdminRole;
 use Modules\Registrars\Manual\ManualRegistrar;
 use Tests\TestCase;
 
