@@ -41,9 +41,9 @@ class AiTranslationService
     public const MODES = ['missing', 'all'];
 
     /** Offered on the languages screen. Any other stored value still works. */
-    public const MODELS = ['gpt-4o-mini', 'gpt-4o', 'gpt-4.1-mini', 'gpt-4.1', 'gpt-5-mini', 'gpt-5'];
+    public const MODELS = ['gpt-6-luna', 'gpt-6.1-terra', 'gpt-6.2-sol'];
 
-    public const DEFAULT_MODEL = 'gpt-4o-mini';
+    public const DEFAULT_MODEL = 'gpt-6-luna';
 
     public function __construct(
         private OfficialTranslationRepository $official,
@@ -214,7 +214,7 @@ class AiTranslationService
 
         // The reasoning models accept only their default temperature and
         // answer a request that sets one with a 400.
-        if (! preg_match('/^(gpt-5|o\d)/', $model)) {
+        if (! preg_match('/^(gpt-5|gpt-6|o\d)/', $model)) {
             $payload['temperature'] = 0.2;
         }
 
