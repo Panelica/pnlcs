@@ -300,7 +300,7 @@ output shows.
 
 The wizard's seeding provides everything an installation starts with: four
 starter currencies (USD, EUR, GBP, TRY), ticket departments and statuses,
-25 email templates, 31 languages, the full translation set, the knowledge
+39 email templates, 31 languages, the full translation set, the knowledge
 base, and default homepage sections.
 
 *Headless installs only:* if you are scripting an installation with no
