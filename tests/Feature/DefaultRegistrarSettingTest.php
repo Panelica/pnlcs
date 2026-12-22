@@ -77,3 +77,21 @@ test('only staff who manage settings can set it', function () {
     $this->actingAs(defaultRegistrarAdmin(['manage_registrars']), 'admin')
         ->post(route('admin.settings.general.update'), ['default_registrar' => ''])->assertForbidden();
 });
+
+test('a theme copy of the registrars page from before the move still opens and saves', function () {
+    RegistrarSettings::updateOrCreate(['registrar' => 'namecheap', 'setting' => 'visible'], ['value' => '1']);
+    Setting::set('default_registrar', 'namecheap');
+    $admin = defaultRegistrarAdmin(['manage_registrars', 'manage_settings']);
+
+    // What such a copy reads and where it posts to.
+    $this->actingAs($admin, 'admin')->get(route('admin.config.registrars'))->assertOk()
+        ->assertViewHas('defaultRegistrar', 'namecheap');
+    $this->actingAs($admin, 'admin')->post(route('admin.config.registrars.default'), ['default_registrar' => ''])
+        ->assertRedirect()->assertSessionHasNoErrors();
+    expect((string) Setting::get('default_registrar'))->toBe('');
+
+    // The choice belongs to staff who manage settings, from there as well.
+    $this->actingAs(defaultRegistrarAdmin(['manage_registrars']), 'admin')
+        ->post(route('admin.config.registrars.default'), ['default_registrar' => 'namecheap'])->assertForbidden();
+    expect((string) Setting::get('default_registrar'))->toBe('');
+});

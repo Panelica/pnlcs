@@ -1324,6 +1324,10 @@ class ConfigController extends Controller
 
         return view('admin.config.registrars', [
             'registrars' => $registrars,
+            // Not used here since the form moved to General settings (#720). A theme's
+            // copy of this screen from before that reads it: without it the copy shows
+            // "none", and saves that.
+            'defaultRegistrar' => strtolower(trim((string) Setting::get('default_registrar', ''))),
         ]);
     }
 
