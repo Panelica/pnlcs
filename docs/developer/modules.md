@@ -39,7 +39,8 @@ above is `Modules\Gateways\AcmePay\AcmePayModule`.
 | `class` | yes | Fully qualified class name of the module |
 | `provider` | no | Fully qualified class of a Laravel service provider in the module's folder: its own routes, views, migrations and scheduled tasks (see below) |
 | `requires` | no | `{"pnlcs": ">=1.3 <2"}`: the PNLCS versions the module works with. An update to a version outside it does not start until the operator updates the module, disables it, or chooses to go ahead |
-| `version`, `display_name`, `description`, `author` | no | Informational |
+| `display_name` | no | What the forms call a `server` or `ssl` module. Without it they show its `getModuleName()`. Informational for the other types |
+| `version`, `description`, `author` | no | Informational |
 
 Two rules are enforced when the manifest is read, so a broken module cannot
 break a working installation:
