@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Contracts\ModuleConfigProviderInterface;
 use App\Models\Admin;
 use App\Models\AdminRole;
+use App\Models\RegistrarSettings;
 use Modules\Registrars\DomainNameApi\DomainNameApiRegistrar;
 use Tests\TestCase;
 
@@ -31,6 +32,22 @@ final class RegistrarDomainNameApiSchemaTest extends TestCase
             self::assertSame($field['type'] === 'yesno' ? 'bool' : $field['type'], $declared['type'], $field['name']);
             self::assertSame((bool) ($field['required'] ?? false), (bool) ($declared['required'] ?? false), $field['name']);
         }
+    }
+
+    public function test_the_test_key_alone_is_enough_on_the_test_environment(): void
+    {
+        $admin = Admin::factory()->create([
+            'role_id' => AdminRole::factory()->fullAdmin()->create()->id,
+        ]);
+
+        $this->actingAs($admin, 'admin')
+            ->post(route('admin.config.registrars.settings.update', 'domainnameapi'), [
+                'visible' => '1',
+                'settings' => ['reseller_id' => 'uuid-1', 'api_key' => '', 'api_key_test' => 'ote-key', 'test_mode' => '1', 'ns1' => '', 'ns2' => ''],
+            ])
+            ->assertSessionHasNoErrors();
+
+        self::assertSame('ote-key', RegistrarSettings::where('registrar', 'domainnameapi')->where('setting', 'api_key_test')->first()->value);
     }
 
     public function test_the_screen_renders_the_declared_fields(): void

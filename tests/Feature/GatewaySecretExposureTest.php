@@ -164,7 +164,7 @@ test('a setting a module never declares is still storable', function () {
     $this->actingAs(secretsAdmin(), 'admin')
         ->post(route('admin.config.registrars.settings.update', 'enom'), [
             'visible' => '1',
-            'settings' => ['name' => 'My Reseller Account', 'uid' => 'reseller1'],
+            'settings' => ['name' => 'My Reseller Account', 'uid' => 'reseller1', 'pw' => 'sekrit'],
         ])->assertRedirect();
 
     expect(RegistrarSettings::where('registrar', 'enom')->where('setting', 'name')->value('value'))

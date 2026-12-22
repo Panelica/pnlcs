@@ -2596,7 +2596,13 @@ class ConfigController extends Controller
             }
 
             if ($schema !== []) {
-                $error = app(ModuleConfigSchema::class)->validate($fields, $request->all(), 'settings', $stored);
+                // A registrar has to be complete to be used, not to be switched
+                // off: one switched on before its credentials were entered could
+                // otherwise not be switched off again.
+                $checked = $request->boolean('visible')
+                    ? $fields
+                    : array_map(fn (array $field) => ['required' => false] + $field, $fields);
+                $error = app(ModuleConfigSchema::class)->validate($checked, $request->all(), 'settings', $stored);
                 if ($error !== null) {
                     return back()->withInput()->withErrors(['settings' => $error]);
                 }

@@ -71,7 +71,8 @@ class DomainNameApiRegistrar implements ModuleConfigProviderInterface, ChecksAva
 
         return [
             ['name' => 'reseller_id', 'label' => 'Reseller ID (UUID)', 'type' => 'text', 'required' => true],
-            ['name' => 'api_key', 'label' => 'API Key (live)', 'type' => 'password', 'required' => true],
+            // Not required: on the test environment the OTE key alone is enough.
+            ['name' => 'api_key', 'label' => 'API Key (live)', 'type' => 'password', 'required' => false],
             ['name' => 'api_key_test', 'label' => 'API Key (OTE / test)', 'type' => 'password', 'required' => false],
             ['name' => 'test_mode', 'label' => 'Test Mode (OTE)', 'type' => 'bool', 'default' => '0'],
             ['name' => 'ns1', 'label' => 'Default Nameserver 1', 'type' => 'text', 'required' => false],
@@ -99,7 +100,7 @@ class DomainNameApiRegistrar implements ModuleConfigProviderInterface, ChecksAva
     {
         return [
             ['name' => 'reseller_id', 'label' => 'Reseller ID (UUID)', 'type' => 'text', 'required' => true],
-            ['name' => 'api_key', 'label' => 'API Key (live)', 'type' => 'password', 'required' => true],
+            ['name' => 'api_key', 'label' => 'API Key (live)', 'type' => 'password', 'required' => false],
             ['name' => 'api_key_test', 'label' => 'API Key (OTE / test)', 'type' => 'password', 'required' => false],
             ['name' => 'test_mode', 'label' => 'Test Mode (OTE)', 'type' => 'yesno', 'default' => '0'],
             ['name' => 'ns1', 'label' => 'Default Nameserver 1', 'type' => 'text', 'required' => false],
