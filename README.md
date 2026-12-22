@@ -266,7 +266,7 @@ marked before it is chosen, not after it fails*
 - **Webhooks** — inbound (gateway callbacks) and outbound (events)
 - **Queue workers** for email and background jobs
 - **Scheduled commands** — invoice generation, reminders, polling
-- **Hook system** — WHMCS-compatible `add_hook()` / `run_hook()` with 39 hook points, output hooks among them; a failing hook can never break billing or provisioning
+- **Hook system** — WHMCS-compatible `add_hook()` / `run_hook()` with over 60 hook points, output hooks among them; a failing hook can never break billing or provisioning
 - **Email piping** — inbound IMAP/POP3 mailboxes turn emails into tickets and replies
 - **Modular architecture** — add server / gateway / registrar modules
   without touching core
@@ -799,7 +799,7 @@ output shows.
 
 The wizard's seeding provides everything an installation starts with: four
 starter currencies (USD, EUR, GBP, TRY), ticket departments and statuses,
-38 email templates, 31 languages, the full translation set, the knowledge
+39 email templates, 31 languages, the full translation set, the knowledge
 base, and default homepage sections.
 
 *Headless installs only:* if you are scripting an installation with no
