@@ -41,7 +41,9 @@ exact shape our own production installs use:
    `cd ~/example.com && git clone https://github.com/Panelica/pnlcs.git pnlcs`
 4. `composer install`, `.env`, `key:generate`, `migrate --force` as in steps
    2-6 of the [server installation](native.md), using the panel's PHP 8.4 binary (on Panelica: `php84`). If MySQL
-   listens on a socket, add `DB_SOCKET=` with the panel's socket path.
+   listens on a socket, add `DB_SOCKET=` with the panel's socket path. If
+   `migrate` stops with `Specified key was too long` (error 1071), the server
+   creates MyISAM tables: add `DB_ENGINE=InnoDB`.
 5. Build the assets with the panel's Node (on Panelica, install one under
    Node.js Versions and use its `npm`).
 6. Point the webroot at `pnlcs/public` with a same-owner symlink:
