@@ -34,3 +34,11 @@ test('DB_ENGINE sets the engine for MySQL and MariaDB', function () {
     expect($config['connections']['mysql']['engine'])->toBe('InnoDB')
         ->and($config['connections']['mariadb']['engine'])->toBe('InnoDB');
 });
+
+test('a blank DB_ENGINE is the same as none', function () {
+    // "DB_ENGINE=" in .env: MySQL refuses the "engine = " it would send (1064).
+    $config = databaseConfigWithEngine('');
+
+    expect($config['connections']['mysql']['engine'])->toBeNull()
+        ->and($config['connections']['mariadb']['engine'])->toBeNull();
+});
