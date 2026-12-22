@@ -2,6 +2,7 @@
 
 use App\Mail\CreditNoteMail;
 use App\Mail\InvoiceCreatedMail;
+use App\Mail\ServiceWelcomeMail;
 use App\Models\Client;
 use App\Models\Invoice;
 use App\Models\Product;
@@ -111,4 +112,15 @@ test('a hidden tool is refused by its page, not only left off the menu', functio
 
     $this->actingAs($user)->get(route('client.services.ftp', $service))
         ->assertRedirect(route('client.services.show', $service));
+});
+
+test('the welcome mail gives no mail settings when the mailboxes are hidden', function () {
+    [, $service] = hookedHostingService();
+    $mailHost = fn () => (new ServiceWelcomeMail($service))->content()->with['mailHost'];
+
+    expect($mailHost())->not->toBeNull();
+
+    add_hook('ServiceHostingFeatures', 10, fn () => ['ftp']);
+
+    expect($mailHost())->toBeNull();
 });

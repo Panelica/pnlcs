@@ -111,7 +111,9 @@ class ServiceWelcomeMail extends Mailable implements ShouldQueue
         if (! $module || ! method_exists($module, 'hostingFeatures') || ! method_exists($module, 'mailHostname')) {
             return null;
         }
-        if (! in_array('emails', $module->hostingFeatures($this->service), true)) {
+        // The service's own list, not the module's: an addon may have hidden the
+        // mailboxes for it (ServiceHostingFeatures).
+        if (! in_array('emails', $this->service->hostingFeatureKeys(), true)) {
             return null;
         }
 
