@@ -232,7 +232,12 @@ test('two identical partial refunds both reach PayPal as their own request', fun
 });
 
 test('the token grant carries no PayPal-Request-Id', function () {
-    Http::fake(['*/v1/oauth2/token' => Http::response(['access_token' => 'tok'], 200)]);
+    // The refund too: left out, the test called PayPal's real sandbox, and
+    // failed whenever its name did not resolve.
+    Http::fake([
+        '*/v1/oauth2/token' => Http::response(['access_token' => 'tok'], 200),
+        '*/v2/payments/captures/*/refund' => Http::response(['id' => 'RE-1', 'status' => 'COMPLETED'], 201),
+    ]);
 
     app(PayPalModule::class)->refund('CAP-1', 1.0);
 
