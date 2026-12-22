@@ -6,6 +6,7 @@ use App\Contracts\ChecksAvailabilityInBulk;
 use App\Contracts\ManagesChildNameservers;
 use App\Contracts\ManagesDomainContacts;
 use App\Contracts\ManagesWhoisPrivacy;
+use App\Contracts\ModuleConfigProviderInterface;
 use App\Contracts\RegistrarModuleInterface;
 use App\Contracts\RestorableRegistrar;
 use App\Contracts\SyncsDomainData;
@@ -27,7 +28,7 @@ use Illuminate\Support\Facades\Log;
  * module can answer for .dev and .app: Google Registry runs no port-43 WHOIS
  * server for them, so a whois-based lookup cannot.
  */
-class DomainNameApiRegistrar implements ChecksAvailabilityInBulk, ManagesChildNameservers, ManagesDomainContacts, ManagesWhoisPrivacy, RegistrarModuleInterface, RestorableRegistrar, SyncsDomainData
+class DomainNameApiRegistrar implements ModuleConfigProviderInterface, ChecksAvailabilityInBulk, ManagesChildNameservers, ManagesDomainContacts, ManagesWhoisPrivacy, RegistrarModuleInterface, RestorableRegistrar, SyncsDomainData
 {
     /** Dialling codes for the countries this reseller actually sells into. */
     private const DIAL_CODES = [
@@ -60,6 +61,33 @@ class DomainNameApiRegistrar implements ChecksAvailabilityInBulk, ManagesChildNa
         $this->apiKey     = $testMode
             ? ($settings['api_key_test'] ?? $settings['api_key'] ?? '')
             : ($settings['api_key'] ?? '');
+    }
+
+    public function configSchema(string $scope): array
+    {
+        if ($scope !== 'registrar') {
+            return [];
+        }
+
+        return [
+            ['name' => 'reseller_id', 'label' => 'Reseller ID (UUID)', 'type' => 'text', 'required' => true],
+            ['name' => 'api_key', 'label' => 'API Key (live)', 'type' => 'password', 'required' => true],
+            ['name' => 'api_key_test', 'label' => 'API Key (OTE / test)', 'type' => 'password', 'required' => false],
+            ['name' => 'test_mode', 'label' => 'Test Mode (OTE)', 'type' => 'bool', 'default' => '0'],
+            ['name' => 'ns1', 'label' => 'Default Nameserver 1', 'type' => 'text', 'required' => false],
+            ['name' => 'ns2', 'label' => 'Default Nameserver 2', 'type' => 'text', 'required' => false],
+        ];
+    }
+
+    /**
+     * The registrar scope stores the secrets encrypted in registrar_settings;
+     * there is no separate credential mapping.
+     *
+     * @return array<string, mixed>
+     */
+    public function credentialRequirement(): array
+    {
+        return ['kind' => 'none', 'required' => false, 'fields' => []];
     }
 
     public function getModuleName(): string
