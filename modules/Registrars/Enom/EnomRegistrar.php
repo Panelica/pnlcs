@@ -2,6 +2,7 @@
 
 namespace Modules\Registrars\Enom;
 
+use App\Contracts\ModuleConfigProviderInterface;
 use App\Contracts\RegistrarModuleInterface;
 use App\Contracts\SyncsDomainData;
 use App\Models\Domain;
@@ -20,7 +21,7 @@ use Illuminate\Support\Facades\Log;
  *
  * Docs: https://www.enom.com/APICommandCatalog/
  */
-class EnomRegistrar implements RegistrarModuleInterface, SyncsDomainData
+class EnomRegistrar implements ModuleConfigProviderInterface, RegistrarModuleInterface, SyncsDomainData
 {
     protected string $apiUrl;
 
@@ -37,6 +38,30 @@ class EnomRegistrar implements RegistrarModuleInterface, SyncsDomainData
             : 'https://reseller.enom.com/interface.asp';
         $this->uid = $settings['uid'] ?? '';
         $this->pw = $settings['pw'] ?? '';
+    }
+
+    public function configSchema(string $scope): array
+    {
+        if ($scope !== 'registrar') {
+            return [];
+        }
+
+        return [
+            ['name' => 'uid', 'label' => 'eNom Username (UID)', 'type' => 'text', 'required' => true],
+            ['name' => 'pw', 'label' => 'eNom Password', 'type' => 'password', 'required' => true],
+            ['name' => 'test_mode', 'label' => 'Test Mode', 'type' => 'bool', 'default' => '1'],
+        ];
+    }
+
+    /**
+     * The registrar scope stores the secrets encrypted in registrar_settings;
+     * there is no separate credential mapping.
+     *
+     * @return array<string, mixed>
+     */
+    public function credentialRequirement(): array
+    {
+        return ['kind' => 'none', 'required' => false, 'fields' => []];
     }
 
     public function getModuleName(): string
