@@ -4,16 +4,44 @@ All notable changes to PNLCS are documented here. Newest first.
 
 ## 1.39.0 — 2026-12-23
 
-Eighteen reviewed pull requests. The income forecast counts every renewal of
-the next twelve months; it used to count each service once, so a monthly
-service showed one payment in a year. Every registrar PNLCS ships now
-declares its settings form on the module platform, and so does the SSL
-module. Customers can be told that a mailbox is nearly full before it starts
-refusing mail. Bulgarian joins the languages. And a few things customers see
-were put right: a cart message shown twice, links in a stored email that led
-to the sign-in page, long domain names running out of their box.
+Eighteen reviewed pull requests: a correct income forecast, a warning for
+mailboxes that are nearly full, Bulgarian, and fixes to things customers see.
 
-No beta came before this release.
+### Read this before you update
+
+The update keeps your settings and your data. Point 1 needs something from
+you; points 2 to 4 are changes you will notice. If none of them is about your
+shop, there is nothing to do.
+
+1. **If you translate with your own OpenAI key, choose a new model** under
+   Setup → Languages. OpenAI switched off `gpt-5` and `gpt-5-mini` on
+   11 December 2026, and switches off `gpt-4o`, `gpt-4o-mini`, `gpt-4.1` and
+   `gpt-4.1-mini` on 14 January 2027
+   ([OpenAI's list](https://developers.openai.com/api/docs/deprecations)).
+   The update does not change the model you saved, and once that model is gone
+   a translation run stops with an error. What is already translated stays.
+2. **If your invoice numbers begin with the counter**, such as `1/2026` from
+   `{num:1}/{year}`, the next invoice now gets the highest number issued plus
+   one. Before, it could jump ahead. With the year in the format the counter
+   starts again at 1 every January, with the month every month, even if "Reset
+   numbering each year" is off. Proforma numbers work the same way. A format
+   with something in front of `{num}`, like the default
+   `INV-{year}{month}-{num}`, and `{num}` on its own count as before. Setup →
+   General Settings → Invoicing shows the next number as "Preview".
+3. **Reports → Income Forecast shows higher figures.** A monthly service was
+   counted once in a year it renews twelve times. The new figures are the
+   correct ones; no new business came in.
+4. **The default registrar moved** from Setup → Domain Registrars to Setup →
+   General Settings → Domains. Your choice is kept. To change it, staff now
+   need the permission "manage settings"; "manage registrars" was enough
+   before.
+
+The mailbox warning, Bulgarian and `DB_ENGINE` are off until you turn them on.
+The Docker image is still `panelica/pnlcs-runtime:1.5`.
+
+No beta came before this release. In a test before publishing, two identical
+shops, one on 1.38.0 and one on this version, ran the same 35 days of billing:
+the same invoices and the same 134 emails came out.
 
 ### Added
 
@@ -21,10 +49,13 @@ No beta came before this release.
   reads how full the mailboxes of each active service are, and emails the
   customer once when one crosses the share of its limit you choose, 70 to 95
   percent. Off by default: Setup → General Settings → Automation. Plesk is the
-  first module that reports mailboxes. To see what a run would send, without
-  sending it: `php artisan pnlcs:mailbox-usage --dry-run`.
-- **Bulgarian** (#737), with its own email templates. Like every language, it
-  arrives switched off.
+  first module that reports mailboxes; the contributor checked it against Plesk
+  Obsidian on Linux and Windows, our own tests use simulated answers. Once it
+  is on, `php artisan pnlcs:mailbox-usage --dry-run` lists what the daily run
+  would send, without sending it.
+- **Bulgarian** (#737), with its own email templates. About 4 percent of the
+  texts, most of them in the admin area, still show in English. Like every
+  language, it arrives switched off.
 - **`DB_ENGINE`** (#740), for MySQL and MariaDB servers that create MyISAM
   tables by default. Installing on one stopped with error 1071,
   `Specified key was too long`; with `DB_ENGINE=InnoDB` in `.env` it goes
@@ -46,7 +77,8 @@ No beta came before this release.
   you were on (#720).
 - **New models for machine translation** (#735, asked for in #730):
   `gpt-6-luna`, `gpt-6.1-terra` and `gpt-6.2-sol`. OpenAI is shutting down all
-  six that were offered before; see "For operators". A model you saved is kept.
+  six that were offered before. A model you saved is kept; a shop that never
+  chose one moves to `gpt-6-luna`.
 
 ### Fixed
 
@@ -69,32 +101,14 @@ No beta came before this release.
 
 ### Database changes
 
-Three migrations, all additive and safe to run twice:
+Three migrations, all additive and safe to run twice. None rewrites an
+existing table, so they take seconds on a shop of any size:
 
 - the Bulgarian row in `languages`, switched off, with its email templates
   (#737);
 - the table `service_mailboxes`, empty until the warning is turned on (#731);
 - the email template "Mailbox Usage Warning" in every installed language
   (#731).
-
-### For operators
-
-- **If you translate with your own OpenAI key, choose a new model** under
-  Setup → Languages. `gpt-5` and `gpt-5-mini` stopped answering on 11 December
-  2026; `gpt-4o`, `gpt-4o-mini`, `gpt-4.1` and `gpt-4.1-mini` stop on
-  14 January 2027 ([OpenAI's list](https://developers.openai.com/api/docs/deprecations)).
-  The update does not change a model you saved.
-- **Nothing else needs an action after updating.** The mailbox warning,
-  Bulgarian and `DB_ENGINE` stay off until you turn them on.
-- **Three things change without a setting:**
-    - The income forecast shows higher figures than before. They are the
-      renewals that were missing, not new business.
-    - An invoice number that begins with `{num}` counts within the text behind
-      it. `{num:1}/{year}` starts again at 1 every January and
-      `{num:1}/{month}/{year}` every month, also with "Reset numbering each
-      year" off. Every other format, the default among them, counts as it did.
-    - The default registrar can only be changed by staff who may manage
-      settings. Permission for the registrars alone was enough before.
 
 ### For theme and module authors
 
@@ -113,6 +127,9 @@ Three migrations, all additive and safe to run twice:
 - A theme with its own copy of `admin/config/registrars.blade.php` from before
   this release keeps working: the address its default-registrar form posts to
   is still there, and now needs the permission to manage settings.
+- A theme with its own copy of `admin/settings/general.blade.php` keeps working
+  too, and saving it leaves the default registrar alone. The default registrar
+  and the mailbox warning are not on it until you add the two fields.
 
 ### Views a theme may override that changed
 
