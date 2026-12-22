@@ -130,6 +130,15 @@ return [
         'subject' => 'Nota di credito n. :number',
         'view' => 'Vedi la nota di credito',
     ],
+    'mailbox_usage_warning' => [
+        'subject' => 'Caselle quasi piene su :domain - :company',
+        'intro' => 'Queste caselle del tuo servizio :service sono vicine al loro limite di spazio:',
+        'col_mailbox' => 'Casella',
+        'col_used' => 'Usato',
+        'col_limit' => 'Limite',
+        'when_full' => 'Una casella piena rifiuta i nuovi messaggi, e chi le scrive riceve un errore.',
+        'what_to_do' => 'Per farle continuare a funzionare, elimina o archivia i messaggi vecchi, a partire da quelli con allegati, dalla posta inviata e dal cestino.',
+    ],
     'renewal_notice' => [
         'subject' => ':account: rinnovi che fattureremo il :date - :company',
         'intro' => 'Questi servizi e domini sono in scadenza. Li fattureremo il :date.',

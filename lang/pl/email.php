@@ -138,6 +138,15 @@ return [
         'subject' => 'Faktura korygująca nr :number',
         'view' => 'Zobacz fakturę korygującą',
     ],
+    'mailbox_usage_warning' => [
+        'subject' => 'Skrzynki pocztowe prawie pełne w :domain - :company',
+        'intro' => 'Te skrzynki pocztowe usługi :service są bliskie limitu rozmiaru:',
+        'col_mailbox' => 'Skrzynka',
+        'col_used' => 'Zajęte',
+        'col_limit' => 'Pojemność',
+        'when_full' => 'Pełna skrzynka nie przyjmuje nowych wiadomości, a nadawca otrzymuje komunikat o błędzie.',
+        'what_to_do' => 'Aby działały dalej, usuń lub zarchiwizuj stare wiadomości, zaczynając od tych z załącznikami, wysłanych i z kosza.',
+    ],
     'renewal_notice' => [
         'subject' => ':account: odnowienia, które zafakturujemy :date - :company',
         'intro' => 'Te usługi i domeny zbliżają się do odnowienia. Zafakturujemy je :date.',

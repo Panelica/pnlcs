@@ -137,6 +137,15 @@ return [
         'subject' => '贷项通知单 #:number',
         'view' => '查看贷项通知单',
     ],
+    'mailbox_usage_warning' => [
+        'subject' => ':domain 的邮箱即将存满 - :company',
+        'intro' => '您的服务 :service 中以下邮箱已接近容量上限：',
+        'col_mailbox' => '邮箱',
+        'col_used' => '已用',
+        'col_limit' => '上限',
+        'when_full' => '邮箱存满后会拒收新邮件，发件人会收到错误提示。',
+        'what_to_do' => '为保证正常使用，请删除或归档旧邮件，先从带附件的邮件、已发送邮件和垃圾箱开始。',
+    ],
     'renewal_notice' => [
         'subject' => ':account：我们将于 :date 开票的续费项目 - :company',
         'intro' => '以下服务和域名即将续费。我们将于 :date 开具发票。',

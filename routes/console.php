@@ -97,6 +97,9 @@ Schedule::command('pnlcs:ticket-escalation')->everyFifteenMinutes();
 // Usage Polling - hourly
 Schedule::command('pnlcs:usage-polling')->hourly();
 
+// Mailboxes nearly full: read from the servers and warn the customers, once a day
+Schedule::command('pnlcs:mailbox-usage')->dailyAt('08:30')->withoutOverlapping(120);
+
 // Proxmox reinstalls, restores and rollbacks: send the next task when one ends
 Schedule::command('pnlcs:proxmox-tasks')->everyMinute()->withoutOverlapping(10);
 // A node past its capacity line tells staff, once a day (#303).

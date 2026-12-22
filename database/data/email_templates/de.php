@@ -69,6 +69,10 @@ return [
         'subject' => 'Dienst endet am {termination_date} - {product_name}',
         'message' => "Guten Tag {client_name},\n\nIhr Dienst ist wegen einer unbezahlten Rechnung gesperrt und endet am {termination_date}.\n\nProdukt: {product_name} {service_domain}\n\nWird die Rechnung vor dem {termination_date} bezahlt, wird der Dienst wieder freigeschaltet und endet nicht.\n\nFalls Sie dies für einen Fehler halten, kontaktieren Sie bitte unseren Support.\n\nMit freundlichen Grüßen\nIhr {CompanyName}-Team",
     ],
+    'Mailbox Usage Warning' => [
+        'subject' => 'Postfächer fast voll bei {service_domain} - {CompanyName}',
+        'message' => "Guten Tag {client_name},\n\ndiese Postfächer Ihres Dienstes {product_name} ({service_domain}) haben ihre Größenbegrenzung fast erreicht:\n\n{mailbox_list}\n\nEin volles Postfach nimmt keine neuen Nachrichten an, und wer dorthin schreibt, erhält eine Fehlermeldung. Damit sie weiter funktionieren, löschen oder archivieren Sie alte Nachrichten, zuerst die mit Anhängen, die gesendeten Nachrichten und den Papierkorb.\n\n{CompanyName}",
+    ],
     'Cancellation Confirmation' => [
         'subject' => 'Kündigung bestätigt – {CompanyName}',
         'message' => "Guten Tag {client_name},\n\nIhre Kündigungsanfrage für {product_name} wurde bestätigt.\n\nMit freundlichen Grüßen\nIhr {CompanyName}-Team",
