@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\ActivityLog;
 use App\Models\Admin;
 use App\Models\AdminRole;
 use App\Models\RegistrarSettings;
@@ -31,6 +32,28 @@ test('the domains settings set the default registrar to one that is switched on,
     $this->actingAs($admin, 'admin')->post(route('admin.settings.general.update'), ['default_registrar' => ''])
         ->assertSessionHasNoErrors();
     expect((string) Setting::get('default_registrar'))->toBe('');
+});
+
+test('a chosen registrar that is switched off stays chosen when something else is saved', function () {
+    Setting::set('default_registrar', 'namecheap');
+    $admin = defaultRegistrarAdmin();
+
+    // The page offers it, marked, so the browser posts it back.
+    $this->actingAs($admin, 'admin')->get(route('admin.settings.general'))->assertOk()
+        ->assertSeeInOrder(['name="default_registrar"', 'value="namecheap" selected', __('common.status.inactive')], false);
+
+    $this->actingAs($admin, 'admin')->post(route('admin.settings.general.update'), ['CompanyName' => 'Shop', 'default_registrar' => 'namecheap'])
+        ->assertSessionHasNoErrors();
+    expect(Setting::get('default_registrar'))->toBe('namecheap')
+        ->and(ActivityLog::where('description', 'like', 'Default registrar set to%')->exists())->toBeFalse();
+
+    // Another one that is off is still refused, and none is still a choice.
+    $this->actingAs($admin, 'admin')->post(route('admin.settings.general.update'), ['default_registrar' => 'enom'])
+        ->assertSessionHasErrors('default_registrar');
+    $this->actingAs($admin, 'admin')->post(route('admin.settings.general.update'), ['default_registrar' => ''])
+        ->assertSessionHasNoErrors();
+    expect((string) Setting::get('default_registrar'))->toBe('')
+        ->and(ActivityLog::where('description', 'Default registrar set to none')->exists())->toBeTrue();
 });
 
 test('the registrars page no longer carries the selector', function () {

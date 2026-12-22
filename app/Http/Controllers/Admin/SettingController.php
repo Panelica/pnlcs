@@ -315,8 +315,11 @@ class SettingController extends Controller
 
         // An empty pick means none: the form posts '', which the request turns
         // into null on the way in.
-        if (array_key_exists('default_registrar', $data) && $data['default_registrar'] === null) {
-            $data['default_registrar'] = '';
+        if (array_key_exists('default_registrar', $data)) {
+            $data['default_registrar'] = (string) $data['default_registrar'];
+            if ($data['default_registrar'] !== strtolower(trim((string) Setting::get('default_registrar', '')))) {
+                \App\Models\ActivityLog::log('Default registrar set to '.($data['default_registrar'] !== '' ? $data['default_registrar'] : 'none'), auth('admin')->user()?->username);
+            }
         }
 
         // No mail type means the mailer configured in .env; choosing that
@@ -369,21 +372,29 @@ class SettingController extends Controller
 
     /**
      * The registrars a default can be picked from: every registrar that is
-     * switched on, manual excluded (manual means "no registrar").
+     * switched on, manual excluded (manual means "no registrar"). The one
+     * already chosen stays in the list while it is switched off: this form
+     * saves every tab at once, and a select that could not show the choice
+     * would clear it whenever something else is saved.
      *
      * @return array<string, string>
      */
     protected function defaultRegistrarChoices(): array
     {
         $registry = app(\App\Services\Module\ModuleRegistry::class);
+        $switchboard = app(\App\Services\Module\ModuleSwitchboard::class);
+        $stored = strtolower(trim((string) Setting::get('default_registrar', '')));
 
         return collect($registry->getRegistrarModules())
-            ->reject(fn ($name) => $name === 'manual')
-            ->filter(fn ($name) => app(\App\Services\Module\ModuleSwitchboard::class)->isActive('registrar', $name))
-            ->mapWithKeys(function ($name) use ($registry) {
+            ->push($stored)
+            ->unique()
+            ->reject(fn ($name) => in_array($name, ['', 'manual'], true))
+            ->filter(fn ($name) => $name === $stored || $switchboard->isActive('registrar', $name))
+            ->mapWithKeys(function ($name) use ($registry, $switchboard) {
                 $label = \App\Models\RegistrarSettings::where('registrar', $name)->get()->pluck('value', 'setting')->get('name');
+                $label = $label ?: ($registry->getRegistrarModule($name)?->getModuleName() ?? ucfirst($name));
 
-                return [$name => $label ?: ($registry->getRegistrarModule($name)?->getModuleName() ?? ucfirst($name))];
+                return [$name => $switchboard->isActive('registrar', $name) ? $label : $label.' ('.__('common.status.inactive').')'];
             })
             ->all();
     }
