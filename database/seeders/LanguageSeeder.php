@@ -40,6 +40,7 @@ class LanguageSeeder extends Seeder
             ['code' => 'az', 'name' => 'Azerbaijani', 'native_name' => 'Azərbaycan', 'flag_code' => 'az', 'direction' => 'ltr', 'is_active' => false, 'sort_order' => 28],
             ['code' => 'ca', 'name' => 'Catalan', 'native_name' => 'Català', 'flag_code' => 'es-ct', 'direction' => 'ltr', 'is_active' => false, 'sort_order' => 29],
             ['code' => 'mk', 'name' => 'Macedonian', 'native_name' => 'Македонски', 'flag_code' => 'mk', 'direction' => 'ltr', 'is_active' => false, 'sort_order' => 30],
+            ['code' => 'bg', 'name' => 'Bulgarian', 'native_name' => 'Български', 'flag_code' => 'bg', 'direction' => 'ltr', 'is_active' => false, 'sort_order' => 31],
         ];
 
         foreach ($languages as $lang) {
