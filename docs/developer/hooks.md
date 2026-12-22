@@ -82,6 +82,7 @@ $results = run_hook('MyCustomPoint', ['foo' => $bar]);
 | `ServiceSuspended` | service, reason | service suspended |
 | `ServiceUnsuspended` | service | suspension lifted (on a server, or locally for a service with none) |
 | `ServiceTerminated` | service | service terminated |
+| `ServiceHostingFeatures` | service, features | the client area asks which hosting tools a service offers (`features`: the keys its server module returned). Return an array of keys to keep only those; the tool pages refuse the others as well. Return nothing to leave the list alone |
 | `InvoiceCancelled` | invoice | an invoice was cancelled (admin, bulk action or API) |
 | `ClientEdit` | client, userid, changes, olddata | a client's own details changed (not the balance) |
 | `ClientDelete` | client, userid | a client is about to be deleted |

@@ -53,10 +53,8 @@ class PaymentReminderMail extends Mailable implements ShouldQueue
     {
         $pdf = app(InvoicePdfService::class)->generate($this->invoice);
 
-        $num = str_replace(['/', '\\'], '-', (string) ($this->invoice->invoice_num ?? $this->invoice->id));
-
         return [
-            Attachment::fromData(fn () => $pdf->output(), "invoice-{$num}.pdf")
+            Attachment::fromData(fn () => $pdf->output(), app(InvoicePdfService::class)->filename($this->invoice, 'invoice'))
                 ->withMime('application/pdf'),
         ];
     }
