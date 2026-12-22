@@ -12,8 +12,8 @@
     </a>
 </div>
 
-@if(session("success"))<div class="pn-alert pn-alert-success">{{ session("success") }}</div>@endif
-@if(session("error"))<div class="pn-alert pn-alert-error">{{ session("error") }}</div>@endif
+{{-- The flash messages are drawn by the layout (client/layouts/app); a copy
+     here showed each one twice. --}}
 
 @if(empty($totals["items"]))
 <div class="pn-card">

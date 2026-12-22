@@ -1187,6 +1187,7 @@ return [
         'title' => '付款方式',
         'type' => '类型',
         'type_bankaccount' => '银行账户',
+        'type_cc' => '银行卡',
         'type_creditcard' => '信用卡',
         'type_other' => '其他',
         'type_paypal' => 'PayPal 账户',

@@ -1188,6 +1188,7 @@ return [
         'title' => 'Metody płatności',
         'type' => 'Typ',
         'type_bankaccount' => 'Konto bankowe',
+        'type_cc' => 'Karta',
         'type_creditcard' => 'Karta kredytowa',
         'type_other' => 'Inne',
         'type_paypal' => 'Konto PayPal',
