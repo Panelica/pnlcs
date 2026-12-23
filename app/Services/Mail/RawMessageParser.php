@@ -17,6 +17,8 @@ class RawMessageParser
      *   from_email: string,
      *   from_name: string,
      *   message_id: ?string,
+     *   in_reply_to: ?string,
+     *   references: ?string,
      *   auto_submitted: bool,
      *   body_text: string,
      *   body_html: string,
@@ -41,6 +43,8 @@ class RawMessageParser
             'from_email'     => strtolower($fromEmail),
             'from_name'      => $fromName,
             'message_id'     => isset($headers['message-id']) ? trim($headers['message-id'], " \t<>") : null,
+            'in_reply_to'    => isset($headers['in-reply-to']) ? trim($headers['in-reply-to'], " \t<>") : null,
+            'references'     => isset($headers['references']) ? trim($headers['references'], " \t<>") : null,
             'auto_submitted' => $this->isAutoSubmitted($headers),
             'body_text'      => trim($bodyText),
             // The HTML part the text was read from, when the mail had no

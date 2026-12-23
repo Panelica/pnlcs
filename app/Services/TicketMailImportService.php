@@ -11,6 +11,7 @@ use App\Models\Ticket;
 use App\Models\TicketDepartment;
 use App\Models\TicketMailLog;
 use App\Services\Mail\RawMessageParser;
+use App\Support\TicketMailReferences;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -18,7 +19,8 @@ use Illuminate\Support\Str;
 /**
  * Email → ticket pipeline (WHMCS mail import parity).
  *
- * Subject containing [Ticket #123456] appends a reply to that ticket;
+ * Subject containing [Ticket #123456] appends a reply to that ticket, as does
+ * an In-Reply-To/References header naming a Message-ID we wrote;
  * anything else opens a new ticket. Auto-replies and mail loops are
  * dropped, unknown senders are rejected unless the department allows them.
  */
@@ -125,8 +127,13 @@ class TicketMailImportService
         $subject = $mail['subject'] !== '' ? $mail['subject'] : '(no subject)';
         $body = $mail['body_text'] !== '' ? $mail['body_text'] : '(empty message)';
 
-        // Reply to an existing ticket?
-        if (($tid = self::tidInSubject($subject)) !== null) {
+        // Reply to an existing ticket? The subject token first, then the
+        // threading headers: a mail client that dropped "[Ticket #551234]"
+        // still names our own Message-ID in In-Reply-To/References.
+        $tid = self::tidInSubject($subject)
+            ?? TicketMailReferences::ticketIdFrom($mail['in_reply_to'] ?? null, $mail['references'] ?? null);
+
+        if ($tid !== null) {
             $ticket = Ticket::where('tid', $tid)->first();
 
             if ($ticket && $this->senderMayReply($ticket, $client, $mail['from_email'])) {

@@ -44,6 +44,9 @@ class EventServiceProvider extends ServiceProvider
         // Must stay first: cancels the send when mail is disabled in settings.
         MessageSending::class => [
             SuppressMailWhenDisabled::class,
+            // The deterministic ticket Message-ID, on every ticket mail
+            // whatever template shapes the rest of it.
+            \App\Listeners\SetTicketMailMessageId::class,
             ApplyEmailTemplate::class,
             // AFTER the template: the operator's subject is branded too.
             BrandEmailSubject::class,
