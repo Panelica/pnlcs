@@ -324,6 +324,7 @@ Route::middleware(['admin.auth', 'admin.2fa'])->prefix('admin')->name('admin.')-
         Route::put('tickets/{ticket}', [TicketController::class, 'update'])->name('tickets.update');
         Route::delete('tickets/{ticket}', [TicketController::class, 'destroy'])->name('tickets.destroy');
         Route::post('tickets/bulk-delete', [TicketController::class, 'bulkDestroy'])->name('tickets.bulk-delete');
+        Route::post('tickets/bulk-close', [TicketController::class, 'bulkClose'])->name('tickets.bulk-close');
         Route::post('tickets/{ticket}/merge', [TicketController::class, 'merge'])->name('tickets.merge');
         Route::post('tickets/{ticket}/split', [TicketController::class, 'split'])->name('tickets.split');
     });
