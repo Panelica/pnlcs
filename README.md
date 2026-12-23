@@ -1458,8 +1458,9 @@ than opening a public GitHub issue; see [SECURITY.md](SECURITY.md).
 ## Backups
 
 PNLCS backs up its database automatically. The scheduled task
-`pnlcs:db-backup` runs **daily at 04:30** (through the cron runner from
-installation step 13), dumps the database to a gzip file and rotates old ones.
+`pnlcs:db-backup` runs **ninety minutes before the daily billing run**, 04:30
+by default (through the cron runner from installation step 13), dumps the
+database to a gzip file and rotates old ones.
 
 - **Where:** `storage/app/backups/db/pnlcs-YYYYMMDD-His.sql.gz`
 - **Retention:** the last **7** backups are kept (setting `db_backup_retention`)
