@@ -621,7 +621,6 @@ return [
         'national_id' => 'Nationale Identifikationsnummer',
         'company' => 'Unternehmen',
         'optional' => 'optional',
-        'leave_blank' => 'Dieses Feld leer lassen',
         'phone' => 'Telefon',
     ],
     'form.optional' => 'optional',

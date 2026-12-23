@@ -16,7 +16,7 @@
     anything other than a string is discarded rather than printed.
 --}}
 <div aria-hidden="true" style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden;">
-    <label for="{{ \App\Services\FormSpamGuard::FIELD }}">{{ __('client.form.leave_blank') }}</label>
+    <label for="{{ \App\Services\FormSpamGuard::FIELD }}">{{ __('client.contact.website_url') }}</label>
     <input type="text"
            id="{{ \App\Services\FormSpamGuard::FIELD }}"
            name="{{ \App\Services\FormSpamGuard::FIELD }}"
@@ -24,5 +24,7 @@
            autocomplete="off"
            tabindex="-1">
 </div>
-@php($opened = old(\App\Services\FormSpamGuard::STAMP))
+@php
+    $opened = old(\App\Services\FormSpamGuard::STAMP);
+@endphp
 <input type="hidden" name="{{ \App\Services\FormSpamGuard::STAMP }}" value="{{ is_string($opened) && $opened !== '' ? $opened : app(\App\Services\FormSpamGuard::class)->stamp() }}">

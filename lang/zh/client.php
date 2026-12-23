@@ -621,7 +621,6 @@ return [
         'national_id' => '身份证号',
         'company' => '公司',
         'optional' => '可选',
-        'leave_blank' => '请留空此字段',
         'phone' => '电话',
     ],
     'form.optional' => '可选',

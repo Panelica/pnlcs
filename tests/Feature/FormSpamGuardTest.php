@@ -17,8 +17,8 @@ use Illuminate\Support\Facades\Mail;
  * on, and a minimum time between the form being rendered and posted, which the
  * operator sets.
  *
- * ContactController already refused a filled `website_url`, but no view ever
- * rendered an input by that name, so nothing could fill it.
+ * The honeypot itself is pinned by ContactHoneypotTest; what is new here is the
+ * partial both live in, the timing and the setting.
  */
 
 beforeEach(fn () => Mail::fake());

@@ -89,4 +89,7 @@ behind them, so they are also where spam collects.
 
 To keep spam out in the first place, switch on reCAPTCHA for the contact form
 and the ticket form (**Setup → General Settings → reCAPTCHA**) and fill in the
-**Ticket Spam Filter**.
+**Ticket Spam Filter**. The contact form can also refuse what comes back faster than a
+person could type it, without asking anybody else: set **Minimum seconds
+between opening the contact form and sending it** on the same page under
+**Security**. It is 0, off, until you set it.
