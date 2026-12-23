@@ -70,7 +70,7 @@ test('client ticket view renders replies newest-first on request', function () {
 });
 
 /** The customer behind a ticket, able to open it. */
-function ticketCustomer(Ticket $ticket): User
+function replyOrderCustomer(Ticket $ticket): User
 {
     $user = User::factory()->create();
     $user->clients()->attach($ticket->client_id);
@@ -81,7 +81,7 @@ function ticketCustomer(Ticket $ticket): User
 test('the customer sees the oldest reply first until the browser remembers another choice', function () {
     $ticket = ticketWithReplies();
     $page = route('client.tickets.show', $ticket);
-    $this->actingAs(ticketCustomer($ticket));
+    $this->actingAs(replyOrderCustomer($ticket));
 
     $html = $this->get($page)->assertOk()
         ->assertSee(e(route('client.tickets.show', ['ticket' => $ticket, 'order' => 'newest'])), false)
@@ -106,7 +106,7 @@ test('the customer sees the oldest reply first until the browser remembers anoth
 test('an order nobody offers changes nothing', function (string $query) {
     $ticket = ticketWithReplies();
 
-    $html = $this->actingAs(ticketCustomer($ticket))
+    $html = $this->actingAs(replyOrderCustomer($ticket))
         ->get(route('client.tickets.show', $ticket).$query)
         ->assertOk()->assertCookieMissing('pnlcs_ticket_order')->getContent();
     expect(strpos($html, 'reply one'))->toBeLessThan(strpos($html, 'reply three'));
@@ -120,7 +120,7 @@ test('there is no link while there is nothing to turn round', function () {
     $ticket = ticketWithReplies();
     TicketReply::where('ticket_id', $ticket->id)->where('message', '!=', 'reply one')->delete();
 
-    $this->actingAs(ticketCustomer($ticket))->get(route('client.tickets.show', $ticket))
+    $this->actingAs(replyOrderCustomer($ticket))->get(route('client.tickets.show', $ticket))
         ->assertOk()->assertSee('reply one')->assertDontSee('reply-order-toggle', false);
     $this->actingAs(Admin::factory()->create(), 'admin')->get(route('admin.tickets.show', $ticket))
         ->assertOk()->assertSee('reply one')->assertDontSee('reply-order-toggle', false);
@@ -138,7 +138,7 @@ test('newest first goes by the date of a reply, not by the order it was stored i
         ->get(route('admin.tickets.show', ['ticket' => $ticket, 'order' => 'newest']))->assertOk()->getContent();
     expect($order($html))->toBe(['reply two', 'reply one', 'reply three']);
 
-    $html = $this->actingAs(ticketCustomer($ticket))
+    $html = $this->actingAs(replyOrderCustomer($ticket))
         ->get(route('client.tickets.show', ['ticket' => $ticket, 'order' => 'newest']))->assertOk()->getContent();
     expect($order($html))->toBe(['reply two', 'reply one', 'reply three']);
 });
