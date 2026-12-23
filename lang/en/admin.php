@@ -1536,6 +1536,9 @@ return [
     'edit' => 'Edit',
     'email_templates' => [
         'subject_tid_warning' => 'Saved. The mail import does not recognise a ticket number in this subject, so an emailed reply may open a new ticket instead of joining the one it answers. Add the number like this: [Ticket #{ticket_id}]',
+        'from_name' => 'From name',
+        'from_email' => 'From email',
+        'from_hint' => 'Sends this email from a different address. The name is used only when an address is set. Leave empty for the default sender (for ticket email, the department\'s address when it has one).',
         'source_builtin' => 'Not changed: this email goes out in the built-in design. Change the text below and your text is sent instead.',
         'source_custom' => 'Your text below is sent for this email, in place of the built-in one.',
         'use_builtin' => 'Use the built-in email',

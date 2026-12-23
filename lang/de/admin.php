@@ -1536,6 +1536,9 @@ return [
     'edit' => 'Bearbeiten',
     'email_templates' => [
         'subject_tid_warning' => 'Gespeichert. Der E-Mail-Import erkennt in diesem Betreff keine Ticketnummer. Eine Antwort per E-Mail eröffnet deshalb möglicherweise ein neues Ticket, statt im beantworteten zu landen. Fügen Sie die Nummer so ein: [Ticket #{ticket_id}]',
+        'from_name' => 'Absendername',
+        'from_email' => 'Absender-E-Mail',
+        'from_hint' => 'Sendet diese E-Mail von einer anderen Adresse. Der Name wird nur verwendet, wenn eine Adresse eingetragen ist. Leer lassen für den Standardabsender (bei Ticket-E-Mails die Adresse der Abteilung, sofern sie eine hat).',
         'source_builtin' => 'Unverändert: Diese E-Mail wird im eingebauten Design versendet. Wenn Sie den Text unten ändern, wird stattdessen Ihr Text gesendet.',
         'source_custom' => 'Für diese E-Mail wird Ihr Text unten anstelle der eingebauten E-Mail gesendet.',
         'use_builtin' => 'Eingebaute E-Mail verwenden',

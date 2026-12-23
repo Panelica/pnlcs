@@ -7,6 +7,7 @@ use App\Mail\Concerns\LocalizesToRecipient;
 use App\Models\Ticket;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
+use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
@@ -25,6 +26,27 @@ class TicketOpenedMail extends Mailable implements ShouldQueue
         $this->localizeTo($this->ticket);
     }
 
+    /**
+     * Departments carry their own support address; a reply that arrives from
+     * the address the customer wrote to reads like part of the same thread.
+     * Null when the department has none, so the global From applies.
+     *
+     * This sets the From header, and with no Sender or Return-Path header the
+     * SMTP envelope sender with it, on every copy of the mail: the customer's
+     * and the staff copies alike. A template from_email, applied later on
+     * MessageSending, replaces it.
+     */
+    private function departmentFrom(): ?Address
+    {
+        $email = $this->ticket->department?->email;
+
+        if (! $email || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return null;
+        }
+
+        return new Address($email, config('mail.from.name'));
+    }
+
     public function envelope(): Envelope
     {
         $tid = $this->ticket->tid ?? $this->ticket->id;
@@ -39,7 +61,9 @@ class TicketOpenedMail extends Mailable implements ShouldQueue
         // reply opens a new one, and the inbox gives no hint what it is about.
         return new Envelope(subject: $this->repeatsWhatWasWritten()
             ? "[Ticket #{$tid}] {$title}"
-            : "[Ticket #{$tid}] ".company_name());
+            : "[Ticket #{$tid}] ".company_name(),
+            from: $this->departmentFrom(),
+        );
     }
 
     /**

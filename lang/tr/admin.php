@@ -1526,6 +1526,9 @@ return [
     'edit' => 'Düzenle',
     'email_templates' => [
         'subject_tid_warning' => 'Kaydedildi. E-posta içe aktarma bu konu satırında bir talep numarası tanımıyor; e-postayla gelen bir yanıt, ait olduğu talebe eklenmek yerine yeni bir talep açabilir. Numarayı şöyle ekleyin: [Ticket #{ticket_id}]',
+        'from_name' => 'Gönderen adı',
+        'from_email' => 'Gönderen e-postası',
+        'from_hint' => 'Bu e-postayı farklı bir adresten gönderir. Ad yalnızca bir adres girildiğinde kullanılır. Varsayılan gönderen için boş bırakın (destek talebi e-postalarında, departmanın kendi adresi varsa o adres kullanılır).',
         'source_builtin' => 'Değiştirilmedi: bu e-posta hazır tasarımıyla gider. Aşağıdaki metni değiştirirseniz onun yerine sizin metniniz gönderilir.',
         'source_custom' => 'Bu e-posta için aşağıdaki metniniz, hazır e-postanın yerine gönderilir.',
         'use_builtin' => 'Hazır e-postayı kullan',
