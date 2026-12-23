@@ -80,6 +80,31 @@ class InvoiceService
     public static int $numberLockSeconds = 15;
 
     /**
+     * Run $callback holding the numbering lock, so two documents created at
+     * the same moment cannot read the same "highest number" and be given the
+     * same one. The lock is re-entrant within a connection.
+     *
+     * @template T
+     *
+     * @param  callable(): T  $callback
+     * @return T
+     */
+    public static function withNumberLock(callable $callback): mixed
+    {
+        $got = DB::selectOne('SELECT GET_LOCK(?, ?) AS got', [self::numberLock(), self::$numberLockSeconds]);
+
+        if ((int) ($got->got ?? 0) !== 1) {
+            throw new \RuntimeException('Could not obtain the invoice numbering lock.');
+        }
+
+        try {
+            return $callback();
+        } finally {
+            DB::selectOne('SELECT RELEASE_LOCK(?) AS released', [self::numberLock()]);
+        }
+    }
+
+    /**
      * Create a new invoice for a client with line items.
      * Calculates totals with tax automatically.
      */
