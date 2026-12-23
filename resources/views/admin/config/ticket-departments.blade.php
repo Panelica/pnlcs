@@ -69,9 +69,12 @@
     </div>
 </div>
 
-<div id="modal-edit-dept" style="display:none;position:fixed;inset:0;z-index:1050;align-items:center;justify-content:center;">
+{{-- Taller than most screens. The auto margin centres it where it fits and lets
+     the rest scroll into view where it does not: align-items:center cut off both
+     ends, the save button with them. --}}
+<div id="modal-edit-dept" style="display:none;position:fixed;inset:0;z-index:1050;overflow-y:auto;">
     <div style="position:fixed;inset:0;background:rgba(0,0,0,0.5);" onclick="document.getElementById('modal-edit-dept').style.display='none'"></div>
-    <div style="position:relative;background:#fff;border-radius:4px;width:460px;max-width:95%;box-shadow:0 5px 30px rgba(0,0,0,0.3);">
+    <div style="position:relative;margin:auto;background:#fff;border-radius:4px;width:460px;max-width:95%;box-shadow:0 5px 30px rgba(0,0,0,0.3);">
         <div style="padding:15px 20px;border-bottom:1px solid #e5e5e5;display:flex;align-items:center;justify-content:space-between;">
             <h4 style="margin:0;font-size:16px;">{{ __('admin.ticket_departments.edit_department') }}</h4>
             <button type="button" onclick="document.getElementById('modal-edit-dept').style.display='none'" style="background:none;border:none;font-size:22px;cursor:pointer;color:#777;">&times;</button>
