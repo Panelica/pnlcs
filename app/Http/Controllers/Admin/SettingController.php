@@ -510,11 +510,11 @@ class SettingController extends Controller
             $data["password"] = bcrypt($request->new_password);
         }
 
-        // Interface preferences ride along, merged so future keys on the same
-        // form do not erase each other.
-        $data['preferences'] = array_merge((array) ($admin->preferences ?? []), [
-            'ticket_reply_order' => $request->input('ticket_reply_order') === 'newest' ? 'newest' : 'oldest',
-        ]);
+        // Interface preferences: only what the form sent is written, so a
+        // choice it did not carry keeps its value.
+        if ($request->filled('ticket_reply_order')) {
+            $data['preferences'] = array_merge((array) $admin->preferences, $request->only('ticket_reply_order'));
+        }
 
         $admin->update($data);
 

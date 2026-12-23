@@ -41,7 +41,12 @@ test('a staff member with newest-first as preference opens tickets newest-first'
     $admin = Admin::factory()->create(['preferences' => ['ticket_reply_order' => 'newest']]);
     $ticket = prefTicket();
 
-    $html = $this->actingAs($admin, 'admin')->get(route('admin.tickets.show', $ticket))->assertOk()->getContent();
+    $html = $this->actingAs($admin, 'admin')->get(route('admin.tickets.show', $ticket))->assertOk()
+        // The link says and does the opposite of what is on the page: it has
+        // to name the order, or the saved choice would answer for it again.
+        ->assertSee(__('admin.tickets.order_oldest_first'))
+        ->assertSee(e(route('admin.tickets.show', ['ticket' => $ticket, 'order' => 'oldest'])), false)
+        ->getContent();
 
     expect(strpos($html, 'reply two'))->toBeLessThan(strpos($html, 'reply one'));
 });
@@ -77,4 +82,18 @@ test('the preference saves from the my account form and applies at once', functi
     $ticket = prefTicket();
     $html = $this->actingAs($admin, 'admin')->get(route('admin.tickets.show', $ticket))->assertOk()->getContent();
     expect(strpos($html, 'reply two'))->toBeLessThan(strpos($html, 'reply one'));
+});
+
+test('a form without the field leaves the saved preferences alone', function () {
+    Mail::fake();
+    $admin = Admin::factory()->create(['preferences' => ['ticket_reply_order' => 'newest', 'another_choice' => 'kept']]);
+    $language = Language::firstOrCreate(['code' => 'en'], ['name' => 'English', 'native_name' => 'English', 'is_active' => true, 'sort_order' => 1])->code;
+    $form = ['first_name' => 'New', 'last_name' => $admin->last_name, 'email' => $admin->email, 'language' => $language];
+
+    $this->actingAs($admin, 'admin')->post(route('admin.my-account.update'), $form)->assertSessionHasNoErrors();
+    expect($admin->fresh()->first_name)->toBe('New')
+        ->and($admin->fresh()->preferences)->toBe(['ticket_reply_order' => 'newest', 'another_choice' => 'kept']);
+
+    $this->actingAs($admin, 'admin')->post(route('admin.my-account.update'), $form + ['ticket_reply_order' => 'oldest'])->assertSessionHasNoErrors();
+    expect($admin->fresh()->preferences)->toEqual(['ticket_reply_order' => 'oldest', 'another_choice' => 'kept']);
 });

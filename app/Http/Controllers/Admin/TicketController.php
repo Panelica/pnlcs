@@ -133,12 +133,11 @@ class TicketController extends Controller
     {
         $ticket->load('department', 'client', 'replies.revisions', 'revisions', 'notes', 'feedback');
 
-        // ?order=newest: the thread reads bottom-up in long tickets - read the
-        // fresh end without scrolling there. The staff member's saved preference
-        // (My Account) is the default; the URL param always wins, so the header
-        // toggle keeps working per click. Display-only; stored order untouched.
-        $order = $request->query('order') ?? auth('admin')->user()?->preferences['ticket_reply_order'] ?? 'oldest';
-        if ($order === 'newest') {
+        // Which end of the thread comes first: what the link above the replies
+        // asks for (?order=), else the staff member's own choice under My
+        // Account, else the oldest. Display only; the stored order is untouched.
+        $newestFirst = ($request->query('order') ?? auth('admin')->user()?->preferences['ticket_reply_order'] ?? 'oldest') === 'newest';
+        if ($newestFirst) {
             $ticket->setRelation('replies', $ticket->replies->sortByDesc('id')->values());
         }
 
@@ -149,7 +148,7 @@ class TicketController extends Controller
             'staff' => \App\Models\Admin::orderBy('username')->get(['id', 'username', 'first_name', 'last_name']),
         ] : null;
 
-        return view('admin.tickets.show', compact('ticket', 'options'));
+        return view('admin.tickets.show', compact('ticket', 'options', 'newestFirst'));
     }
 
     public function reply(Request $request, Ticket $ticket)

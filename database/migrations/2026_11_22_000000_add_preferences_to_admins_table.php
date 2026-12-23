@@ -13,6 +13,10 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (Schema::hasColumn('admins', 'preferences')) {
+            return;
+        }
+
         Schema::table('admins', function (Blueprint $table) {
             $table->json('preferences')->nullable()->after('language');
         });
@@ -20,6 +24,10 @@ return new class extends Migration
 
     public function down(): void
     {
+        if (! Schema::hasColumn('admins', 'preferences')) {
+            return;
+        }
+
         Schema::table('admins', function (Blueprint $table) {
             $table->dropColumn('preferences');
         });

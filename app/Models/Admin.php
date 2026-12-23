@@ -33,8 +33,9 @@ class Admin extends Authenticatable
             "last_login" => "datetime",
             // As on the customer side: stored encrypted, one entry per code.
             "backup_codes" => "encrypted:array",
-                "preferences" => "array",
-    ];
+            // Interface choices of this staff member, keyed by name (My Account).
+            "preferences" => "array",
+        ];
     }
 
     protected static function booted(): void

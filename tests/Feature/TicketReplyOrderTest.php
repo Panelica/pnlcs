@@ -9,7 +9,9 @@ use App\Models\User;
 /*
  * Long threads read from the fresh end. ?order=newest flips the reply list
  * on both the admin and the customer ticket view; the default stays
- * oldest-first, and a toggle link flips between them.
+ * oldest-first, and a toggle link flips between them. The customer's browser
+ * remembers the choice in a cookie the server reads; staff have a preference
+ * for it (TicketReplyOrderPreferenceTest).
  */
 
 function ticketWithReplies(): Ticket
@@ -64,4 +66,61 @@ test('client ticket view renders replies newest-first on request', function () {
         ->assertOk()
         ->getContent();
     expect(strpos($newest, 'reply three'))->toBeLessThan(strpos($newest, 'reply one'));
+});
+
+/** The customer behind a ticket, able to open it. */
+function ticketCustomer(Ticket $ticket): User
+{
+    $user = User::factory()->create();
+    $user->clients()->attach($ticket->client_id);
+
+    return $user;
+}
+
+test('the customer sees the oldest reply first until the browser remembers another choice', function () {
+    $ticket = ticketWithReplies();
+    $page = route('client.tickets.show', $ticket);
+    $this->actingAs(ticketCustomer($ticket));
+
+    $html = $this->get($page)->assertOk()
+        ->assertSee(e(route('client.tickets.show', ['ticket' => $ticket, 'order' => 'newest'])), false)
+        ->assertCookieMissing('pnlcs_ticket_order')
+        ->getContent();
+    expect(strpos($html, 'reply one'))->toBeLessThan(strpos($html, 'reply three'));
+
+    $this->get($page.'?order=newest')->assertOk()->assertCookie('pnlcs_ticket_order', 'newest');
+
+    // The next visit asks for nothing and still reads newest-first, with the
+    // way back on the page.
+    $html = $this->withCookie('pnlcs_ticket_order', 'newest')->get($page)->assertOk()
+        ->assertSee(e(route('client.tickets.show', ['ticket' => $ticket, 'order' => 'oldest'])), false)
+        ->getContent();
+    expect(strpos($html, 'reply three'))->toBeLessThan(strpos($html, 'reply one'));
+
+    $html = $this->withCookie('pnlcs_ticket_order', 'newest')->get($page.'?order=oldest')->assertOk()
+        ->assertCookie('pnlcs_ticket_order', 'oldest')->getContent();
+    expect(strpos($html, 'reply one'))->toBeLessThan(strpos($html, 'reply three'));
+});
+
+test('an order nobody offers changes nothing', function (string $query) {
+    $ticket = ticketWithReplies();
+
+    $html = $this->actingAs(ticketCustomer($ticket))
+        ->get(route('client.tickets.show', $ticket).$query)
+        ->assertOk()->assertCookieMissing('pnlcs_ticket_order')->getContent();
+    expect(strpos($html, 'reply one'))->toBeLessThan(strpos($html, 'reply three'));
+
+    $html = $this->actingAs(Admin::factory()->create(), 'admin')
+        ->get(route('admin.tickets.show', $ticket).$query)->assertOk()->getContent();
+    expect(strpos($html, 'reply one'))->toBeLessThan(strpos($html, 'reply three'));
+})->with(['?order=sideways', '?order[]=newest']);
+
+test('there is no link while there is nothing to turn round', function () {
+    $ticket = ticketWithReplies();
+    $ticket->replies()->orderByDesc('id')->limit(2)->delete();
+
+    $this->actingAs(ticketCustomer($ticket))->get(route('client.tickets.show', $ticket))
+        ->assertOk()->assertSee('reply one')->assertDontSee('reply-order-toggle', false);
+    $this->actingAs(Admin::factory()->create(), 'admin')->get(route('admin.tickets.show', $ticket))
+        ->assertOk()->assertSee('reply one')->assertDontSee('reply-order-toggle', false);
 });

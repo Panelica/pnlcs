@@ -14,6 +14,7 @@ use App\Services\RecaptchaService;
 use App\Services\TicketService;
 use App\Services\TicketSpamService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -21,6 +22,9 @@ use Illuminate\Validation\Rule;
 class TicketController extends Controller
 {
     use ResolvesClient;
+
+    /** Which end of a ticket this browser reads first: `oldest` or `newest`. */
+    private const ORDER_COOKIE = 'pnlcs_ticket_order';
 
     public function index()
     {
@@ -131,8 +135,18 @@ class TicketController extends Controller
         abort_if($ticket->client_id !== $this->getClientId(), 403);
         $ticket->load('department.translations', 'replies', 'feedback');
 
-        // Same newest-first option the admin ticket view has.
-        if ($request->query('order') === 'newest') {
+        // The link above the replies asks for an order (?order=) and the browser
+        // keeps it for the next ticket. A cookie, not localStorage: the server
+        // reads it, so the page is right at once, and the message a reply comes
+        // back with is not lost to a second page load.
+        $order = $request->query('order');
+        if (in_array($order, ['oldest', 'newest'], true)) {
+            Cookie::queue(self::ORDER_COOKIE, $order, 60 * 24 * 365);
+        } else {
+            $order = $request->cookie(self::ORDER_COOKIE);
+        }
+        $newestFirst = $order === 'newest';
+        if ($newestFirst) {
             $ticket->setRelation('replies', $ticket->replies->sortByDesc('id')->values());
         }
 
@@ -145,7 +159,7 @@ class TicketController extends Controller
         // Whether the customer sees that staff edited or removed a message (#559).
         $showEditMarks = \App\Services\TicketMessageEditor::marksShownToClients();
 
-        return view('client.tickets.show', compact('ticket', 'staffNames', 'showEditMarks'));
+        return view('client.tickets.show', compact('ticket', 'staffNames', 'showEditMarks', 'newestFirst'));
     }
 
     /**
