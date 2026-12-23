@@ -1293,6 +1293,8 @@ return [
     ],
     'support_tickets' => 'Support-Tickets',
     'tickets' => [
+        'order_newest_first' => 'Neueste zuerst anzeigen',
+        'order_oldest_first' => 'Älteste zuerst anzeigen',
         'feedback_title' => 'Wie haben wir geholfen?',
         'feedback_question' => 'Wie bewerten Sie die Hilfe zu diesem Ticket?',
         'feedback_score_1' => 'Sehr schlecht',

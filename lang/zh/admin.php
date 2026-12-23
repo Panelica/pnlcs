@@ -3661,6 +3661,8 @@ return [
         'auto_refresh_1' => '每分钟',
         'auto_refresh_5' => '每 5 分钟',
         'auto_refresh_15' => '每 15 分钟',
+        'order_newest_first' => '最新回复在前',
+        'order_oldest_first' => '最早回复在前',
         'add_reply' => '添加回复',
         'back' => '返回',
         'client_label' => '客户：',

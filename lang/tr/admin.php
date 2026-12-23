@@ -3587,6 +3587,8 @@ return [
         'auto_refresh_1' => 'Her dakika',
         'auto_refresh_5' => '5 dakikada bir',
         'auto_refresh_15' => '15 dakikada bir',
+        'order_newest_first' => 'Önce en yeni göster',
+        'order_oldest_first' => 'Önce en eski göster',
         'add_reply' => 'Yanıt ekle',
         'back' => 'Geri',
         'client_label' => 'Müşteri:',

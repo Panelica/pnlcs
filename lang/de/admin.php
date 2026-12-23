@@ -3661,6 +3661,8 @@ return [
         'auto_refresh_1' => 'Jede Minute',
         'auto_refresh_5' => 'Alle 5 Min.',
         'auto_refresh_15' => 'Alle 15 Min.',
+        'order_newest_first' => 'Neueste zuerst anzeigen',
+        'order_oldest_first' => 'Älteste zuerst anzeigen',
         'add_reply' => 'Antwort hinzufügen',
         'back' => 'Zurück',
         'client_label' => 'Kunde:',

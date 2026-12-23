@@ -3661,6 +3661,8 @@ return [
         'auto_refresh_1' => 'Every minute',
         'auto_refresh_5' => 'Every 5 minutes',
         'auto_refresh_15' => 'Every 15 minutes',
+        'order_newest_first' => 'Show newest first',
+        'order_oldest_first' => 'Show oldest first',
         'add_reply' => 'Add reply',
         'back' => 'Back',
         'client_label' => 'Client:',

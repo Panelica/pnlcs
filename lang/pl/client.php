@@ -1294,6 +1294,8 @@ return [
     ],
     'support_tickets' => 'Bilety pomocy',
     'tickets' => [
+        'order_newest_first' => 'Pokaż najnowsze pierwsze',
+        'order_oldest_first' => 'Pokaż najstarsze pierwsze',
         'feedback_title' => 'Jak nam poszło?',
         'feedback_question' => 'Jak oceniasz pomoc otrzymaną w tym zgłoszeniu?',
         'feedback_score_1' => 'Bardzo źle',

@@ -1293,6 +1293,8 @@ return [
     ],
     'support_tickets' => '支持工单',
     'tickets' => [
+        'order_newest_first' => '最新回复在前',
+        'order_oldest_first' => '最早回复在前',
         'feedback_title' => '我们的服务如何？',
         'feedback_question' => '您如何评价此工单获得的帮助？',
         'feedback_score_1' => '非常差',
