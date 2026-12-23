@@ -165,13 +165,13 @@ class TicketController extends Controller
             'message' => 'required|string',
             'attachment' => self::ATTACHMENT_RULE,
         ]);
-        $ticket->replies()->create([
+        $reply = $ticket->replies()->create([
             'message' => $validated['message'],
             'admin' => auth('admin')->user()->username,
             'attachment' => $this->storeAttachment($request, $ticket),
         ]);
         $ticket->recordReply('Answered');
-        event(new TicketReplied($ticket, $validated['message'], true));
+        event(new TicketReplied($ticket->fresh(), $validated['message'], true, $reply->id));
 
         return back()->with('success', __('admin.messages.reply_added'));
     }

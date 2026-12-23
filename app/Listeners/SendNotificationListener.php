@@ -252,7 +252,7 @@ class SendNotificationListener
         try {
             if ($event->isStaffReply) {
                 if ($event->ticket->email) {
-                    Mail::to($event->ticket->email)->queue(new TicketReplyMail($event->ticket, $event->replyMessage, true));
+                    Mail::to($event->ticket->email)->queue(new TicketReplyMail($event->ticket, $event->replyMessage, true, $event->replyId));
                 }
             } else {
                 $adminEmail = Setting::get('Email', null);
