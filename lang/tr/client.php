@@ -234,7 +234,7 @@ return [
         'account_not_active' => 'Hesabınız yeni sipariş veremez. Lütfen destekle iletişime geçin.',
         'cycle_unavailable' => 'Bu ürün o faturalama döngüsünde satılmamaktadır.',
         'choose_an_option' => 'Bu ürünün fiyatı seçeneklerinden oluşur: en az birini seçin.',
-        'price_from' => 'başlangıç :price',
+        'price_from' => 'en az :price',
         'addon_invalid' => 'Bu eklenti bu ürün için mevcut değil.',
         'addon_not_on_cycle' => ':addon, seçtiğiniz faturalama döneminde mevcut değil.',
         'option_invalid' => ':option için yapılan seçim bu ürün için mevcut değil.',
