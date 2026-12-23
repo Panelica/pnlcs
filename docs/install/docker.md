@@ -83,7 +83,7 @@ Your installation, database and uploads are in the volumes, so they stay. The
 `1.5` tag is **rebuilt in place** when the base image or a package it carries
 is updated — the tag does not change, so there is nothing for the panel to
 announce; pulling it again is how you get the newer build. Each rebuild also
-gets a dated tag (`1.5-20261103`) if you want to pin one.
+gets a dated tag (`1.5-20261223`) if you want to pin one.
 
 To see whether your container is on the newest build of its tag:
 
