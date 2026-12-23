@@ -6,9 +6,9 @@ use App\Services\TicketMailImportService;
 
 /*
  * Outbound ticket mail carries the ticket number in its subject so replies
- * can be matched back to the ticket. A ticket template whose subject the
- * importer cannot match makes every reply open a new ticket, so saving one
- * now warns, while still saving.
+ * can be matched back to the ticket. A reply to a template whose subject the
+ * importer cannot match may open a new ticket, so saving one warns, while
+ * still saving.
  */
 
 test('saving a ticket template subject without the ticket number warns, and saves anyway', function () {
@@ -51,7 +51,7 @@ test('a ticket template subject the importer cannot match warns even with the pl
     ]);
 
     // Carries {ticket_id}, but the importer wants the word Ticket in front of
-    // the digits, so a reply to this subject would open a new ticket.
+    // the digits, so nothing in this subject leads back to the ticket.
     $this->actingAs($admin, 'admin')
         ->put(route('admin.config.email-templates.update', $template), [
             'subject' => 'Update on #{ticket_id}',

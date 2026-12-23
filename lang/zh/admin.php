@@ -1535,7 +1535,7 @@ return [
     'downloads.category_updated' => '分类已更新。',
     'edit' => '编辑',
     'email_templates' => [
-        'subject_tid_warning' => '工单模板主题缺少 {ticket_id} 会断开会话：回复将无法匹配回工单并会新建工单。已照常保存——请添加 {ticket_id}（例如 "[Ticket #{ticket_id}]"）以保持会话关联。',
+        'subject_tid_warning' => '已保存。邮件导入无法在此主题中识别工单编号，因此邮件回复可能会新建工单，而不是归入所回复的工单。请按此格式添加编号：[Ticket #{ticket_id}]',
         'source_builtin' => '未修改：此邮件以内置设计发送。修改下方文本后，将改为发送您的文本。',
         'source_custom' => '此邮件将发送您在下方填写的文本，以替代内置邮件。',
         'use_builtin' => '使用内置邮件',

@@ -1701,23 +1701,14 @@ class ConfigController extends Controller
 
         $template->update($validated);
 
-        // A ticket template's subject the mail importer cannot match severs
-        // the thread: it matches replies back by the ticket number, so every
-        // reply would open a new ticket. Saved anyway - the operator may know
-        // better - but never silently. Asking the importer itself, against
-        // the subject as it will be sent, is what keeps the two in step: a
-        // subject can carry {ticket_id} and still not match, because the
-        // importer also wants the word Ticket in front of the digits.
-        $subject = (string) $template->subject;
-        $rendered = str_replace(['{ticket_id}', '{ticket_tid}'], '551234', $subject);
-        $warning = null;
-        if ((string) $template->type === 'support' && filled($subject)
-            && ! TicketMailImportService::threadsInSubject($rendered)) {
-            $warning = __('admin.email_templates.subject_tid_warning');
-        }
-
-        if ($warning !== null) {
-            return back()->with('warning', $warning);
+        // The mail import threads a reply by the ticket number in its subject.
+        // A support template that drops the number is saved all the same - the
+        // operator may know better - but not without saying so. The importer
+        // itself is asked, about the subject as it will be sent: it wants more
+        // than the bare {ticket_id}.
+        if ($template->type === 'support' && filled($template->subject)
+            && ! TicketMailImportService::threadsInSubject(str_replace(['{ticket_id}', '{ticket_tid}'], '551234', $template->subject))) {
+            return back()->with('warning', __('admin.email_templates.subject_tid_warning'));
         }
 
         return back()->with('success', __('messages.success.template_updated'));
