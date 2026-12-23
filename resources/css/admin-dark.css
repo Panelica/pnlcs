@@ -6,9 +6,9 @@
    load it. It is for the screen; a printed page stays light. Every
    rule is scoped to html[data-app="admin"][data-theme="dark"].
 
-   Strategy: token flip + component overrides on top of the
-   WHMCS Blend sheet. app.css's back-compat layer uses !important,
-   so the surface rules below do too. --theme-* brand tokens are
+   Strategy: token flip + component overrides on top of app.css.
+   Its back-compat layer uses !important, so the surface rules
+   below do too. --theme-* brand tokens are
    deliberately NOT overridden: the navy nav, footer and table
    headers carry over into dark mode by design.
    =========================================================== */
@@ -448,7 +448,7 @@ html[data-app="admin"][data-theme="dark"] :is(.vps-btn.danger, .vps-card.danger 
 html[data-app="admin"][data-theme="dark"] .vps-note.ok { color: var(--dk-green); }
 html[data-app="admin"][data-theme="dark"] .vps-note.err { color: var(--dk-red); }
 html[data-app="admin"][data-theme="dark"] .vps-note.info { color: var(--dk-blue); }
-/* WHMCS import */
+/* The import from another billing system */
 html[data-app="admin"][data-theme="dark"] .wi { --wi-border: #2e3d57; --wi-muted: #a9b7cb; --wi-soft: #182338; color: var(--text); }
 html[data-app="admin"][data-theme="dark"] :is(.wi-steps, .wi-card, .wi-conn, .wi-tab:not(.wi-tab--active), .wi-fold, .wi-stat) { background: var(--card); }
 html[data-app="admin"][data-theme="dark"] :is(.wi-step--current, .wi-card__head h2, .wi-conn__name, .wi-fold > summary, .wi-record__title, .wi-stat__value) { color: var(--pn-heading); }
