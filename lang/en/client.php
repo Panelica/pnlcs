@@ -958,6 +958,7 @@ return [
         'renew_not_available' => 'Renewal is not available for this service.',
         'addons' => 'Add-ons',
         'amount' => 'Amount',
+        'total_with_addons' => 'Total with add-ons',
         'auto_renew' => 'Auto Renew',
         'back_to_service' => 'Back to Service',
         'back_to_services' => 'Back to My Services',

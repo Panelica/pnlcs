@@ -957,6 +957,7 @@ return [
         'renew_not_available' => 'Für diesen Dienst ist keine Verlängerung möglich.',
         'addons' => 'Zusatzoptionen',
         'amount' => 'Betrag',
+        'total_with_addons' => 'Gesamt inkl. Zusatzoptionen',
         'auto_renew' => 'Automatische Verlängerung',
         'back_to_service' => 'Zurück zum Dienst',
         'back_to_services' => 'Zurück zu den Diensten',

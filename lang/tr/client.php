@@ -957,6 +957,7 @@ return [
         'renew_not_available' => 'Bu hizmet için yenileme yapılamıyor.',
         'addons' => 'Eklentiler',
         'amount' => 'Tutar',
+        'total_with_addons' => 'Eklentiler dahil toplam',
         'auto_renew' => 'Otomatik Yenileme',
         'back_to_service' => 'Hizmete Dön',
         'back_to_services' => 'Hizmetlere Dön',

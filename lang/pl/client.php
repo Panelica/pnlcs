@@ -958,6 +958,7 @@ return [
         'renew_not_available' => 'Odnowienie tej usługi jest niedostępne.',
         'addons' => 'Moduły dodatkowe',
         'amount' => 'Kwota',
+        'total_with_addons' => 'Razem z modułami dodatkowymi',
         'auto_renew' => 'Automatyczne odnowienie',
         'back_to_service' => 'Wróć do usługi',
         'back_to_services' => 'Wróć do moich usług',

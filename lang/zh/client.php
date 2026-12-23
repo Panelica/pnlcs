@@ -957,6 +957,7 @@ return [
         'renew_not_available' => '此服务无法续费。',
         'addons' => '附加项',
         'amount' => '金额',
+        'total_with_addons' => '含附加项总额',
         'auto_renew' => '自动续费',
         'back_to_service' => '返回服务',
         'back_to_services' => '返回服务',

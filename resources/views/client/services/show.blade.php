@@ -244,6 +244,10 @@
                 @endif
             </span></li>
             <li><span class="k">{{ __('client.services.amount') }}</span><span class="v">{{ display_money_fmt($service->amount) }} / {{ cycle_label($service->billing_cycle) }}</span></li>
+            {{-- The amount above is the package alone; its active add-ons renew with it. --}}
+            @if($service->recurringTotalWithAddons() > (float) $service->amount + 0.009)
+            <li><span class="k">{{ __('client.services.total_with_addons') }}</span><span class="v">{{ display_money_fmt($service->recurringTotalWithAddons()) }} / {{ cycle_label($service->billing_cycle) }}</span></li>
+            @endif
             <li><span class="k">{{ __('client.services.next_due_date') }}</span><span class="v">{{ $service->next_due_date?->format(date_fmt()) ?? '—' }}
                 @if($canRenewEarly ?? false)
                 <form method="POST" action="{{ route('client.services.renew', $service) }}" style="display:inline;margin-left:8px;">@csrf
