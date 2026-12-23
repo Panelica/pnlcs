@@ -4,6 +4,7 @@ use App\Models\Admin;
 use App\Models\Client;
 use App\Models\Ticket;
 use App\Models\TicketDepartment;
+use App\Models\TicketReply;
 use App\Models\User;
 
 /*
@@ -117,10 +118,27 @@ test('an order nobody offers changes nothing', function (string $query) {
 
 test('there is no link while there is nothing to turn round', function () {
     $ticket = ticketWithReplies();
-    $ticket->replies()->orderByDesc('id')->limit(2)->delete();
+    TicketReply::where('ticket_id', $ticket->id)->where('message', '!=', 'reply one')->delete();
 
     $this->actingAs(ticketCustomer($ticket))->get(route('client.tickets.show', $ticket))
         ->assertOk()->assertSee('reply one')->assertDontSee('reply-order-toggle', false);
     $this->actingAs(Admin::factory()->create(), 'admin')->get(route('admin.tickets.show', $ticket))
         ->assertOk()->assertSee('reply one')->assertDontSee('reply-order-toggle', false);
+});
+
+test('newest first goes by the date of a reply, not by the order it was stored in', function () {
+    // Merging tickets stores the other ticket's first message last, with the
+    // date it was written on.
+    $ticket = ticketWithReplies();
+    TicketReply::where('ticket_id', $ticket->id)->where('message', 'reply three')->update(['created_at' => now()->subYear()]);
+
+    $order = fn (string $html) => collect(['reply one', 'reply two', 'reply three'])->sortBy(fn ($text) => strpos($html, $text))->values()->all();
+
+    $html = $this->actingAs(Admin::factory()->create(), 'admin')
+        ->get(route('admin.tickets.show', ['ticket' => $ticket, 'order' => 'newest']))->assertOk()->getContent();
+    expect($order($html))->toBe(['reply two', 'reply one', 'reply three']);
+
+    $html = $this->actingAs(ticketCustomer($ticket))
+        ->get(route('client.tickets.show', ['ticket' => $ticket, 'order' => 'newest']))->assertOk()->getContent();
+    expect($order($html))->toBe(['reply two', 'reply one', 'reply three']);
 });

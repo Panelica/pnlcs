@@ -147,7 +147,7 @@ class TicketController extends Controller
         }
         $newestFirst = $order === 'newest';
         if ($newestFirst) {
-            $ticket->setRelation('replies', $ticket->replies->sortByDesc('id')->values());
+            $ticket->setRelation('replies', $ticket->replies->reverse()->values());
         }
 
         // A reply stores the staff member's sign-in username (ticket_replies.admin).

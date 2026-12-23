@@ -92,7 +92,7 @@ test('a form without the field leaves the saved preferences alone', function () 
 
     $this->actingAs($admin, 'admin')->post(route('admin.my-account.update'), $form)->assertSessionHasNoErrors();
     expect($admin->fresh()->first_name)->toBe('New')
-        ->and($admin->fresh()->preferences)->toBe(['ticket_reply_order' => 'newest', 'another_choice' => 'kept']);
+        ->and($admin->fresh()->preferences)->toEqual(['ticket_reply_order' => 'newest', 'another_choice' => 'kept']);
 
     $this->actingAs($admin, 'admin')->post(route('admin.my-account.update'), $form + ['ticket_reply_order' => 'oldest'])->assertSessionHasNoErrors();
     expect($admin->fresh()->preferences)->toEqual(['ticket_reply_order' => 'oldest', 'another_choice' => 'kept']);

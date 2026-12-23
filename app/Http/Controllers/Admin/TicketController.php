@@ -143,7 +143,7 @@ class TicketController extends Controller
         // Account, else the oldest. Display only; the stored order is untouched.
         $newestFirst = ($request->query('order') ?? auth('admin')->user()?->preferences['ticket_reply_order'] ?? 'oldest') === 'newest';
         if ($newestFirst) {
-            $ticket->setRelation('replies', $ticket->replies->sortByDesc('id')->values());
+            $ticket->setRelation('replies', $ticket->replies->reverse()->values());
         }
 
         // For the options panel.
