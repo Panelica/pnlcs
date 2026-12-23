@@ -31,7 +31,7 @@ class InvoiceGenerationService
      *
      * The run checks for an open invoice before it makes one, but two runs at
      * once can both pass that check and bill the same renewal twice. With a
-     * button in the admin next to the 06:00 schedule and the API, two at once
+     * button in the admin next to the daily schedule and the API, two at once
      * is no longer far-fetched, so every entry point takes the same lock.
      *
      * @return array{generated: int, skipped: int, errors: int, invoice_ids: int[]}|null

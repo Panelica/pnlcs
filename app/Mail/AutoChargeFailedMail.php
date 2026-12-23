@@ -19,7 +19,7 @@ use Illuminate\Queue\SerializesModels;
  * NOT ONE PER ATTEMPT. The charger sends this on the first refusal — while
  * there is still something the customer can do about it — and again if it
  * gives up, and never in between. Three of these on top of the reminder chain
- * the operator already runs at 08:00 (late1, late3, late7) would be six emails
+ * the operator already runs (late1, late3, late7) would be six emails
  * about one invoice in a week, which is how a billing system teaches people to
  * filter it into a folder they never open.
  *

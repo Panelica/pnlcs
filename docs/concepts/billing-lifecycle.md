@@ -50,8 +50,9 @@ automatic renewal off; what they keep needs nothing from them. The list comes
 from the same query the billing run uses, so it is what they are invoiced for,
 less what they cancel in between.
 
-The notice goes out once a month (`pnlcs:renewal-notice`, daily at 09:30, does
-nothing on other days). `php artisan pnlcs:renewal-notice --dry-run` prints
+The notice goes out once a month (`pnlcs:renewal-notice`, daily, at 09:30 by
+default, does nothing on other days).
+`php artisan pnlcs:renewal-notice --dry-run` prints
 what it would send, on any day. The wording is the **Renewal Notice** email
 template, with `{billing_date}`, `{cancel_by}`, `{account_name}` and
 `{renewal_list}`.

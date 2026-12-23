@@ -18,9 +18,9 @@ changed.
 ### Billing
 
 The daily billing chain starts at **Setup → General Settings → Invoicing →
-Daily billing run starts at**, 06:00 unless changed. The nine rows below
-marked `start ±N` move with that setting, each keeping its distance from the
-start in minutes; the clock times shown are the defaults.
+Daily billing run starts at**, 06:00 unless changed. The rows marked
+`start ±N`, here and in the tables below, move with that setting, each keeping
+its distance from the start in minutes; the clock times shown are the defaults.
 
 A change applies from the scheduler's next minute. A start later today runs the
 chain today, also when it has already run; nothing is invoiced, charged or sent

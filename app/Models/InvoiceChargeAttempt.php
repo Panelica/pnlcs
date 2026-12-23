@@ -106,7 +106,7 @@ class InvoiceChargeAttempt extends Model
      * Stripe may already have pruned, which is not a replay at all but a second
      * charge with a familiar name. So the rescue sweep runs every fifteen
      * minutes instead (`pnlcs:auto-charge --rescue`, routes/console.php): well
-     * inside this window, and ahead of the 07:30 late fee that would change the
+     * inside this window, and ahead of the late fee that would change the
      * amount and make a replay unprovable in the other direction.
      */
     public const REPLAY_WINDOW_SECONDS = 23 * 3600;
@@ -798,8 +798,8 @@ class InvoiceChargeAttempt extends Model
      * MIDNIGHT, NOT THE CLOCK TIME OF THE LAST ATTEMPT, and the difference is a
      * whole day of somebody's dunning cycle.
      *
-     * What reads this column is a once-a-day job. pnlcs:auto-charge runs at
-     * 06:45 and scopeDue() takes rows whose next_attempt_at has passed, so a
+     * What reads this column is a once-a-day job, at 06:45 unless the operator
+     * moved it. scopeDue() takes rows whose next_attempt_at has passed, so a
      * retry written as "now plus three days" becomes due at 06:45:03 on day
      * three — three seconds after the run that was supposed to make it, because
      * the moment it was written was AFTER a gateway round-trip while the moment
@@ -822,7 +822,7 @@ class InvoiceChargeAttempt extends Model
      * day it was already meant to fall on, never on an earlier day: the
      * interval is at least AutoCharge::MINIMUM_RETRY_DAYS, so the boundary
      * taken is tomorrow's at the very soonest. Nothing is charged at midnight
-     * either — the run that acts on it is still the 06:45 one.
+     * either — the run that acts on it is still the daily one.
      *
      * AND NEVER INSIDE THE GATEWAY'S MEMORY. Rounding down opens a gap the
      * clock-time version did not have: at an interval of one day, a refusal

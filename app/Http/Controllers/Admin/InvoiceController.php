@@ -181,7 +181,7 @@ class InvoiceController extends Controller
      * Charge the customer's stored card for this invoice, now.
      *
      * Through AutoChargeService::chargeNow, so through the same claim as the
-     * scheduled run: pressing the button twice, or while the 06:45 run has the
+     * scheduled run: pressing the button twice, or while that run has the
      * invoice, charges once.
      */
     public function chargeNow(Invoice $invoice, AutoChargeService $charger): RedirectResponse
@@ -708,7 +708,7 @@ class InvoiceController extends Controller
     /**
      * Run the due-invoice billing now (#562), for every client or for one.
      *
-     * This is the run the scheduler starts at 06:00 and the API's geninvoices
+     * This is the run the scheduler starts once a day and the API's geninvoices
      * starts, nothing else: the same window, the same guards against billing a
      * renewal twice, the same split into invoices. Staff no longer need a
      * cron line or an API call to bill a renewal that should go out today.
