@@ -45,6 +45,8 @@ class ReportController extends Controller
             'columns' => $data['columns'] ?? [],
             'rows' => $data['rows'] ?? [],
             'totals' => $data['totals'] ?? null,
+            'summary' => $data['summary'] ?? [],
+            'notes' => $data['notes'] ?? [],
             'hasDateFilter' => $report->hasDateFilter(),
             'periodFilter' => method_exists($report, 'periodFilter') ? $report->periodFilter() : null,
             'canExport' => $report->canExport(),
