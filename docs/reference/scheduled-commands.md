@@ -22,10 +22,14 @@ Daily billing run starts at**, 06:00 unless changed. The nine rows below
 marked `start ±N` move with that setting, each keeping its distance from the
 start in minutes; the clock times shown are the defaults.
 
-A start from 22:30 to 23:14 puts midnight between the card charge and the
-suspension or the late fee. Those two go by calendar date, so they would run
-for a date whose card charge is still almost a day away — the reverse of the
-order the chain exists to keep. Pick an earlier start, or one from 23:15 on.
+A change applies from the scheduler's next minute. A start later today runs the
+chain today, also when it has already run; nothing is invoiced, charged or sent
+twice. A start that has passed today runs from tomorrow on.
+
+A start from 22:30 to 23:14 is refused. It would put midnight between the card
+charge and the suspension or the late fee, which go by calendar date and would
+then come before that day's charge. A start in the last two hours is refused as
+well: the chain would begin in the middle, without the charge.
 
 | Command | When | What it does |
 |---|---|---|

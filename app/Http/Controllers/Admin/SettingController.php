@@ -232,7 +232,7 @@ class SettingController extends Controller
 
         $data = $request->only(self::GENERAL_KEYS);
 
-        $this->rejectBillingRunAlreadyUnderWay($data);
+        $this->checkBillingRunTime($data);
 
         // An unticked checkbox is absent from the request, not false - so each
         // one is preceded in the form by a hidden field of the same name
@@ -415,26 +415,31 @@ class SettingController extends Controller
     }
 
     /**
-     * Refuse a new billing start time whose chain would already be partway
-     * through. The scheduler picks the change up within a minute, and would
-     * then run only the jobs still ahead: suspension and the late fee, without
-     * the card charge that is meant to come first.
+     * Refuse a new billing start time that would suspend or add a late fee
+     * without the card charge that is meant to come first: one with midnight
+     * between them (BillingSchedule::splitsCharge), and one whose chain would
+     * already be partway through. The scheduler picks the change up within a
+     * minute and would run only the jobs still ahead.
      *
      * @param  array<string, mixed>  $data
      *
      * @throws \Illuminate\Validation\ValidationException
      */
-    private function rejectBillingRunAlreadyUnderWay(array $data): void
+    private function checkBillingRunTime(array $data): void
     {
         $start = $data['BillingRunTime'] ?? null;
         if ($start === null || $start === \App\Support\BillingSchedule::start()) {
             return;
         }
 
-        if (\App\Support\BillingSchedule::isUnderWay($start, now())) {
-            throw \Illuminate\Validation\ValidationException::withMessages([
-                'BillingRunTime' => __('admin.settings.billing_run_time_under_way'),
-            ]);
+        $refusal = match (true) {
+            \App\Support\BillingSchedule::splitsCharge($start) => 'billing_run_time_midnight',
+            \App\Support\BillingSchedule::isUnderWay($start, now()) => 'billing_run_time_under_way',
+            default => null,
+        };
+
+        if ($refusal !== null) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['BillingRunTime' => __('admin.settings.'.$refusal)]);
         }
     }
 

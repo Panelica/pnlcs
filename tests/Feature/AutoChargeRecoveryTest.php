@@ -942,7 +942,7 @@ test('an abandoned charge whose card is gone is parked once, not on every sweep 
     $emails = 0;
     Illuminate\Support\Facades\Event::listen(Illuminate\Mail\Events\MessageSending::class, function () use (&$emails) { $emails++; });
 
-    // Four hours of routes/console.php:57.
+    // Four hours of the sweep in routes/console.php.
     foreach (range(1, 4 * 4) as $ignored) {
         $this->travel(15)->minutes();
         Artisan::call('pnlcs:auto-charge', ['--rescue' => true]);

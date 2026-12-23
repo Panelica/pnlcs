@@ -49,8 +49,8 @@ use Modules\Gateways\Stripe\StripeModule;
  * counted as a real request at the payment network. What is counted is
  * therefore not POSTs but requests that could have moved somebody's money.
  *
- * Time is walked, never jumped. routes/console.php:31 (06:45 daily) and :57
- * (everyFifteenMinutes rescue), tick by tick.
+ * Time is walked, never jumped. routes/console.php (06:45 daily and
+ * everyFifteenMinutes rescue), tick by tick.
  */
 
 beforeEach(function () {

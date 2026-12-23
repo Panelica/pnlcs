@@ -22,11 +22,10 @@ use Illuminate\Console\Command;
  *
  * Those are the default times. The chain starts at the BillingRunTime setting
  * and every job keeps its distance from that start (App\Support\BillingSchedule),
- * so the reasoning below holds for any start whose whole chain falls on one
- * date. A start from 22:30 to 23:14 does not: it leaves this charge before
- * midnight and the suspension or the late fee after it, and those two go by
- * calendar date, so they run for a date this has not reached yet
- * (App\Support\BillingSchedule's docblock has the band).
+ * so the reasoning below holds for any start the settings form accepts. It
+ * refuses 22:30 to 23:14, which would put midnight between this charge and the
+ * suspension or the late fee: those two go by calendar date and would run for a
+ * date this has not reached yet.
  *
  * After 06:00 because an invoice has to exist before it can be paid, and a
  * customer whose card works should not wait a day for the money to be taken.

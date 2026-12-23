@@ -26,8 +26,8 @@ use Throwable;
  * the start. A start from 22:30 to 23:14 leaves the card charge (+45) before
  * midnight and the suspension (+60) or the late fee (+90) after it, so those
  * two run for a date whose charge retry is still some twenty-three hours away
- * instead of an hour behind them. From 23:15 the whole tail lands on one date
- * again.
+ * instead of an hour behind them. The settings form refuses such a start
+ * (splitsCharge()). From 23:15 the whole tail lands on one date again.
  */
 final class BillingSchedule
 {
@@ -127,6 +127,17 @@ final class BillingSchedule
         $elapsed = $elapsed < 0 ? $elapsed + self::MINUTES_PER_DAY : $elapsed;
 
         return $elapsed < self::LENGTH_MINUTES;
+    }
+
+    /**
+     * Whether midnight falls between the card charge and the late fee, the last
+     * job that punishes: see the class comment.
+     */
+    public static function splitsCharge(string $start): bool
+    {
+        $times = self::times($start);
+
+        return $times['pnlcs:auto-charge'] > $times['pnlcs:apply-late-fees'];
     }
 
     /**

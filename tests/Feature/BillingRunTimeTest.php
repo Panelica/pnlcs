@@ -1,12 +1,24 @@
 <?php
 
+use App\Mail\InvoiceCreatedMail;
+use App\Mail\PaymentReminderMail;
+use App\Mail\RenewalNoticeMail;
+use App\Mail\ServiceSuspensionMail;
 use App\Models\Admin;
 use App\Models\AdminRole;
+use App\Models\Client;
+use App\Models\Invoice;
+use App\Models\InvoiceItem;
+use App\Models\Product;
+use App\Models\ProductGroup;
+use App\Models\Service;
 use App\Models\Setting;
 use App\Support\BillingSchedule;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schedule as ScheduleFacade;
 
 /*
@@ -103,9 +115,8 @@ test('a configured start moves the whole chain and keeps every gap', function ()
 
 test('a chain that crosses midnight wraps instead of producing an impossible time', function () {
     // 23:30 puts the charge, the suspension and the late fee all after
-    // midnight, so they still share a date and still run in order. Starts
-    // from 22:30 to 23:14 split the chain across two dates, which the
-    // BillingSchedule docblock spells out; the wrap itself is only arithmetic.
+    // midnight, so they still share a date and still run in order. The starts
+    // that split them, 22:30 to 23:14, are refused (below).
     Setting::set('BillingRunTime', '23:30');
 
     $chain = brtChain(brtSchedule());
@@ -196,6 +207,75 @@ test('a start whose chain would already be partway through is refused', function
     expect(Setting::get('BillingRunTime'))->toBe('11:00');
 });
 
+test('a start with midnight between the charge and the suspension or the late fee is refused', function (string $start, bool $refused) {
+    Setting::set('BillingRunTime', '06:00');
+    $this->travelTo(Carbon::parse('2026-10-05 12:00:00'));
+
+    $response = $this->actingAs(brtAdmin(), 'admin')
+        ->post(route('admin.settings.general.update'), ['BillingRunTime' => $start]);
+
+    $refused
+        ? $response->assertSessionHasErrors(['BillingRunTime' => __('admin.settings.billing_run_time_midnight')])
+        : $response->assertSessionHasNoErrors();
+    expect(Setting::get('BillingRunTime'))->toBe($refused ? '06:00' : $start);
+})->with([
+    ['22:29', false], // charge 23:14, late fee 23:59
+    ['22:30', true],  // charge 23:15, late fee 00:00
+    ['23:14', true],  // charge 23:59, suspension 00:14
+    ['23:15', false], // charge 00:00
+]);
+
+test('a later start on a day the chain has already run repeats nothing', function () {
+    // What moving 06:00 to 20:00 at noon does: every job runs twice that day.
+    Mail::fake();
+    Setting::set('LateFeeType', 'flat');
+    Setting::set('LateFeeAmount', '5');
+    Setting::set('LateFeeMinDays', '3');
+    Setting::set('ConsolidatedBillingDay', '1');
+    Setting::set('RenewalNoticeDay', '5');
+    $this->travelTo(Carbon::parse('2026-10-05 06:00:00'));
+
+    // One customer who is behind, and one whose renewal comes next month.
+    [$behind, $good] = Client::factory()->count(2)->create();
+    $product = Product::factory()->create(['group_id' => ProductGroup::factory()->create()->id]);
+    foreach ([[$behind, '2026-10-10'], [$good, '2026-11-08']] as [$client, $due]) {
+        Service::factory()->create([
+            'client_id' => $client->id, 'product_id' => $product->id, 'status' => 'active', 'auto_renew' => true,
+            'billing_cycle' => 'Monthly', 'amount' => 10, 'next_due_date' => $due, 'domain' => uniqid().'.example.test',
+        ]);
+    }
+    // 12 days late, for the fee, and three days ahead, for the reminder.
+    foreach (['2026-09-23', '2026-10-08'] as $due) {
+        Invoice::factory()->create(['client_id' => $behind->id, 'status' => 'unpaid', 'subtotal' => 20, 'total' => 20, 'due_date' => $due, 'date' => '2026-09-20'])
+            ->forceFill(['created_at' => '2026-09-20 06:00:00'])->save();
+    }
+
+    $day = function () {
+        foreach (['generate-invoices', 'mark-overdue', 'auto-charge', 'auto-suspend', 'apply-late-fees', 'auto-terminate', 'payment-reminders', 'renewal-notice'] as $command) {
+            Artisan::call('pnlcs:'.$command);
+        }
+
+        return [
+            'mails' => collect([InvoiceCreatedMail::class, ServiceSuspensionMail::class, PaymentReminderMail::class, RenewalNoticeMail::class])
+                ->mapWithKeys(fn ($mail) => [class_basename($mail) => Mail::queued($mail)->count()])->all(),
+            'invoices' => Invoice::count(),
+            'late fees' => InvoiceItem::where('type', 'LateFee')->count(),
+            'owed' => (float) Invoice::sum('total'),
+            'services' => Service::orderBy('id')->get(['status', 'next_due_date'])->toArray(),
+        ];
+    };
+
+    $morning = $day();
+    // The first run did something in every step that could repeat.
+    expect($morning['mails'])->toBe(['InvoiceCreatedMail' => 1, 'ServiceSuspensionMail' => 1, 'PaymentReminderMail' => 2, 'RenewalNoticeMail' => 1])
+        ->and($morning['invoices'])->toBe(3)
+        ->and($morning['late fees'])->toBe(1)
+        ->and($morning['owed'])->toBe(55.0);
+
+    $this->travelTo(Carbon::parse('2026-10-05 20:00:00'));
+    expect($day())->toBe($morning);
+});
+
 test('saving the page without changing the start is never refused, even mid-chain', function () {
     // The invoicing form carries this field every time it is saved; an
     // operator changing something else at 06:50 must not be turned away.
@@ -232,7 +312,7 @@ test('the settings page offers the field and says what it means in the display t
 });
 
 test('the complete languages carry these strings', function (string $locale) {
-    foreach (['billing_run_time', 'billing_run_time_hint', 'billing_run_time_local', 'billing_run_time_under_way'] as $key) {
+    foreach (['billing_run_time', 'billing_run_time_hint', 'billing_run_time_local', 'billing_run_time_midnight', 'billing_run_time_under_way'] as $key) {
         // Compared with English as well: a missing key falls back to it.
         expect(trans("admin.settings.{$key}", [], $locale))
             ->not->toBe("admin.settings.{$key}")
