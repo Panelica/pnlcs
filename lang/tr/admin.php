@@ -3582,6 +3582,11 @@ return [
     'ticket_statuses.edit_marks_hint' => 'Açık: düzenlenen mesajda "düzenlendi" yazar, kaldırılan yanıtın yerinde "mesaj kaldırıldı" satırı kalır. Kapalı: müşteri ikisini de görmez. Personel her zaman görür.',
     'ticket_statuses.edit_marks_saved' => 'Kaydedildi.',
     'tickets' => [
+        'auto_refresh' => 'Otomatik yenile',
+        'auto_refresh_off' => 'Kapalı',
+        'auto_refresh_1' => 'Her dakika',
+        'auto_refresh_5' => '5 dakikada bir',
+        'auto_refresh_15' => '15 dakikada bir',
         'add_reply' => 'Yanıt ekle',
         'back' => 'Geri',
         'client_label' => 'Müşteri:',

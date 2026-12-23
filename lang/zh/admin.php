@@ -3656,6 +3656,11 @@ return [
     'ticket_statuses.edit_marks_hint' => '开启：编辑过的消息显示“已编辑”，删除的回复会留下“消息已删除”一行。关闭：客户两者都看不到。员工始终可见。',
     'ticket_statuses.edit_marks_saved' => '已保存。',
     'tickets' => [
+        'auto_refresh' => '自动刷新',
+        'auto_refresh_off' => '关闭',
+        'auto_refresh_1' => '每分钟',
+        'auto_refresh_5' => '每 5 分钟',
+        'auto_refresh_15' => '每 15 分钟',
         'add_reply' => '添加回复',
         'back' => '返回',
         'client_label' => '客户：',

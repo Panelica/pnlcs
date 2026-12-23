@@ -3656,6 +3656,11 @@ return [
     'ticket_statuses.edit_marks_hint' => 'On: an edited message says "edited" and a removed reply leaves a "message removed" line. Off: customers see neither. Staff always see both.',
     'ticket_statuses.edit_marks_saved' => 'Saved.',
     'tickets' => [
+        'auto_refresh' => 'Auto-refresh',
+        'auto_refresh_off' => 'Off',
+        'auto_refresh_1' => 'Every minute',
+        'auto_refresh_5' => 'Every 5 minutes',
+        'auto_refresh_15' => 'Every 15 minutes',
         'add_reply' => 'Add reply',
         'back' => 'Back',
         'client_label' => 'Client:',
