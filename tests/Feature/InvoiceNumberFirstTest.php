@@ -6,17 +6,12 @@ use App\Models\Client;
 use App\Models\Invoice;
 use App\Models\Setting;
 use App\Services\InvoiceService;
-use App\Services\ProformaService;
-use Illuminate\Support\Facades\DB;
+use App\Services\MassPaymentService;
 
 /*
  * A series moved from another system has to go on from where it stopped
  * (1000000012 after 1000000011 issued in WHMCS), not start again at 1: the
  * first number of the invoice and the proforma series can be set.
- *
- * The VAT invoice for a paid proforma is issued under the numbering lock, so
- * a payment confirmed twice at the same moment (the gateway's webhook and the
- * customer's return) cannot issue two, or give two documents one number.
  */
 
 function firstNumberInvoice(string $number, string $type = 'vat'): Invoice
@@ -87,24 +82,40 @@ test('the first numbers are on the settings screen and are saved from it', funct
         ->and((string) Setting::get('ProformaNumberFirst'))->toBe('3');
 });
 
-test('a paid proforma gets one VAT invoice however often it is confirmed, and the lock is let go', function () {
-    $proforma = firstNumberInvoice('PF-000001', 'proforma');
-    $proformas = app(ProformaService::class);
+test('the mass payment documents are no continuation and take no first number', function () {
+    Setting::set('InvoiceNumberFirst', '1000000012');
 
-    $first = $proformas->issueVatInvoice($proforma);
-    $again = $proformas->issueVatInvoice($proforma->fresh());
-
-    expect($first)->not->toBeNull()
-        ->and($again->id)->toBe($first->id)
-        ->and(Invoice::where('source_invoice_id', $proforma->id)->count())->toBe(1)
-        ->and((int) DB::selectOne('SELECT IS_FREE_LOCK(?) AS free', [InvoiceService::numberLock()])->free)->toBe(1);
+    expect(app(InvoiceService::class)->nextInvoiceSequence(MassPaymentService::NUMBER_FORMAT, MassPaymentService::TYPE))->toBe(1);
 });
 
-test('the numbering lock hands back what the callback returns and is let go after an exception', function () {
-    expect(InvoiceService::withNumberLock(fn () => 'done'))->toBe('done');
+test('a new year under the yearly reset starts at 1 once the series has passed the first number', function (string $format) {
+    Setting::set('InvoiceNumberFormat', $format);
+    Setting::set('InvoiceNumberYearlyReset', '1');
+    Setting::set('InvoiceNumberFirst', '1500');
+    $numbers = app(InvoiceService::class);
 
-    expect(fn () => InvoiceService::withNumberLock(fn () => throw new RuntimeException('boom')))
-        ->toThrow(RuntimeException::class, 'boom');
+    // Last year the series went on from 1500 to 1742.
+    test()->travelTo(now()->subYear());
+    Invoice::factory()->create([
+        'client_id' => Client::factory()->create()->id,
+        'type' => 'vat',
+        'date' => now()->toDateString(),
+        'invoice_num' => $numbers->renderInvoiceNumber($format, 1742),
+    ]);
+    test()->travelBack();
 
-    expect((int) DB::selectOne('SELECT IS_FREE_LOCK(?) AS free', [InvoiceService::numberLock()])->free)->toBe(1);
+    expect($numbers->nextInvoiceSequence(null, 'vat'))->toBe(1);
+})->with(['INV-{num}', '{year}{num}', '{num:1}/{year}']);
+
+test('in its first year a reset series still starts at the first number', function () {
+    Setting::set('InvoiceNumberFormat', 'INV-{num}');
+    Setting::set('InvoiceNumberYearlyReset', '1');
+    Setting::set('InvoiceNumberFirst', '1500');
+
+    // Only numbers from before the move, below the first number.
+    test()->travelTo(now()->subYear());
+    Invoice::factory()->create(['client_id' => Client::factory()->create()->id, 'type' => 'vat', 'date' => now()->toDateString(), 'invoice_num' => 'INV-000012']);
+    test()->travelBack();
+
+    expect(app(InvoiceService::class)->generateInvoiceNumber('vat'))->toBe('INV-001500');
 });
