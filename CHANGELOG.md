@@ -2,6 +2,150 @@
 
 All notable changes to PNLCS are documented here. Newest first.
 
+## 1.39.0 — 2026-12-23
+
+Eighteen reviewed pull requests: a correct income forecast, a warning for
+mailboxes that are nearly full, Bulgarian, and fixes to things customers see.
+
+### Read this before you update
+
+The update keeps your settings and your data. Point 1 needs something from
+you; points 2 to 4 are changes you will notice. If none of them is about your
+shop, there is nothing to do.
+
+1. **If you translate with your own OpenAI key, choose a new model** under
+   Setup → Languages. OpenAI switched off `gpt-5` and `gpt-5-mini` on
+   11 December 2026, and switches off `gpt-4o`, `gpt-4o-mini`, `gpt-4.1` and
+   `gpt-4.1-mini` on 14 January 2027
+   ([OpenAI's list](https://developers.openai.com/api/docs/deprecations)).
+   The update does not change the model you saved, and once that model is gone
+   a translation run stops with an error. What is already translated stays.
+2. **If your invoice numbers begin with the counter**, such as `1/2026` from
+   `{num:1}/{year}`, the next invoice now gets the highest number issued plus
+   one. Before, it could jump ahead. With the year in the format the counter
+   starts again at 1 every January, with the month every month, even if "Reset
+   numbering each year" is off. Proforma numbers work the same way. A format
+   with something in front of `{num}`, like the default
+   `INV-{year}{month}-{num}`, and `{num}` on its own count as before. Setup →
+   General Settings → Invoicing shows the next number as "Preview".
+3. **Reports → Income Forecast shows higher figures.** A monthly service was
+   counted once in a year it renews twelve times. The new figures are the
+   correct ones; no new business came in.
+4. **The default registrar moved** from Setup → Domain Registrars to Setup →
+   General Settings → Domains. Your choice is kept. To change it, staff now
+   need the permission "manage settings"; "manage registrars" was enough
+   before.
+
+The mailbox warning, Bulgarian and `DB_ENGINE` are off until you turn them on.
+The Docker image is still `panelica/pnlcs-runtime:1.5`.
+
+No beta came before this release. In a test before publishing, two identical
+shops, one on 1.38.0 and one on this version, ran the same 35 days of billing:
+the same invoices and the same 134 emails came out.
+
+Thank you [@hedon77](https://github.com/hedon77) (#713 to #720, #722),
+[@dnshouse](https://github.com/dnshouse) (#737, #739, #740, #742, #743),
+[@vvezzola](https://github.com/vvezzola) (#712, #731),
+[@samarthputhraya](https://github.com/samarthputhraya) (#730, #735) and
+[@davidcelekli](https://github.com/davidcelekli) (#726).
+
+### Added
+
+- **A warning for mailboxes that are nearly full** (#731). Once a day PNLCS
+  reads how full the mailboxes of each active service are, and emails the
+  customer once when one crosses the share of its limit you choose, 70 to 95
+  percent. Off by default: Setup → General Settings → Automation. Plesk is the
+  first module that reports mailboxes; the contributor checked it against Plesk
+  Obsidian on Linux and Windows, our own tests use simulated answers. Once it
+  is on, `php artisan pnlcs:mailbox-usage --dry-run` lists what the daily run
+  would send, without sending it.
+- **Bulgarian** (#737), with its own email templates. About 4 percent of the
+  texts, most of them in the admin area, still show in English. Like every
+  language, it arrives switched off.
+- **`DB_ENGINE`** (#740), for MySQL and MariaDB servers that create MyISAM
+  tables by default. Installing on one stopped with error 1071,
+  `Specified key was too long`; with `DB_ENGINE=InnoDB` in `.env` it goes
+  through. Not set, nothing changes.
+- **An addon can hide hosting tools of a service** (#742), with the
+  `ServiceHostingFeatures` hook. The service page, the dashboard, the tool
+  pages and the welcome mail all follow it.
+
+### Changed
+
+- **Registrar settings render from the form each module declares**: Namecheap
+  (#714), OpenProvider (#715), eNom (#716), ResellerClub (#717), DomainNameAPI
+  (#718) and Manual (#719), after HRD and OVH. GoGetSSL does the same for SSL
+  (#722). Saved settings stay as they are. A save now checks that the fields
+  the module cannot work without are filled in; a registrar can always be
+  switched off, complete or not.
+- **The default registrar moved** to Setup → General Settings → Domains, with
+  the other domain settings, and saving General Settings returns to the tab
+  you were on (#720).
+- **New models for machine translation** (#735, asked for in #730):
+  `gpt-6-luna`, `gpt-6.1-terra` and `gpt-6.2-sol`. OpenAI is shutting down all
+  six that were offered before. A model you saved is kept; a shop that never
+  chose one moves to `gpt-6-luna`.
+
+### Fixed
+
+- **The income forecast** (#726) counted a monthly service once in a year it
+  renews twelve times, and left out a service due today. A service that will
+  not be invoiced again - renewal off, a cancellation waiting, a one-time
+  price - still shows once, at its due date.
+- **Invoice numbers that begin with `{num}`** (#712), such as
+  `{num:1}/{year}`. The next number was the highest row id plus one, so the
+  series skipped numbers, and drafts issued one after the other were given the
+  same one. It now continues from the highest number issued in the series.
+- **The cart showed each message twice** (#739). In the same change: links in a
+  stored email open in a new tab, a long domain name wraps in the search
+  results, and a saved card reads "Card" instead of a translation key.
+- **A new language keeps the email templates you switched off** switched off
+  (#737). They were all on in the new language.
+- **A yes/no setting** in a registrar's declared form is drawn as yes/no, not
+  as a text field (#713).
+- **A module you added** is listed under the name its manifest gives (#743).
+
+### Database changes
+
+Three migrations, all additive and safe to run twice. None rewrites an
+existing table, so they take seconds on a shop of any size:
+
+- the Bulgarian row in `languages`, switched off, with its email templates
+  (#737);
+- the table `service_mailboxes`, empty until the warning is turned on (#731);
+- the email template "Mailbox Usage Warning" in every installed language
+  (#731).
+
+### For theme and module authors
+
+- A server module that implements `App\Contracts\MailboxUsageProvider` - one
+  method, `mailboxUsage(Service)` - joins the mailbox warning
+  ([guide](https://github.com/Panelica/pnlcs/blob/v1.39.0/docs/guides/mailbox-usage-warning.md)).
+- `ServiceHostingFeatures` receives `service` and `features`. Return an array
+  of keys to keep only those; return nothing to leave the list alone.
+- `InvoicePdfService::filename($invoice, $prefix)` names the PDF for the
+  download and for every mail that attaches it (#742). An addon that swaps the
+  PDF service can override it.
+- An SSL module can declare its form with `configSchema('ssl')`.
+  `getConfigFields()` is still the fallback.
+- `display_name` in `pnlcs.json` is what the forms call a server or SSL
+  module (#743).
+- A theme with its own copy of `admin/config/registrars.blade.php` from before
+  this release keeps working: the address its default-registrar form posts to
+  is still there, and now needs the permission to manage settings.
+- A theme with its own copy of `admin/settings/general.blade.php` keeps working
+  too, and saving it leaves the default registrar alone. The default registrar
+  and the mailbox warning are not on it until you add the two fields.
+
+### Views a theme may override that changed
+
+- `admin/config/registrars.blade.php`
+- `admin/config/ssl-modules.blade.php`
+- `admin/settings/general.blade.php`
+- `client/cart/index.blade.php`
+- `client/domain-search.blade.php`
+- `client/emails/show.blade.php`
+
 ## 1.38.0 — 2026-12-15
 
 Fifty-one reviewed pull requests. Three threads run through it. The module

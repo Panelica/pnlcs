@@ -20,33 +20,27 @@
 </div>
 
 <!-- Status Filter Tabs -->
-<div style="margin-bottom:16px;border-bottom:1px solid #ddd;display:flex;gap:0;flex-wrap:wrap;">
-    @foreach([
-        "all" => __('common.form.all'),
-        "unpaid" => __('admin.invoices.filter_unpaid'),
-        {{-- Was missing: an invoice moves here when the customer files a
-             transfer notification, and it showed under no tab at all - an
-             invoice waiting for approval must be in plain sight. --}}
-        "payment_pending" => __('admin.invoices.filter_payment_pending'),
-        "paid" => __('admin.invoices.filter_paid'),
-        "overdue" => __('admin.invoices.filter_overdue'),
-        "cancelled" => __('admin.invoices.filter_cancelled'),
-        "draft" => __('admin.invoices.filter_draft'),
+@php
+    // Was missing from the tabs: an invoice moves to payment_pending when the
+    // customer files a transfer notification, and it showed under no tab at
+    // all - an invoice waiting for approval must be in plain sight. The
+    // charge-review filter is not a status: the invoices whose automatic card
+    // payment was sent and whose outcome could not be established, which is
+    // where the dashboard count links to. Offered only where the shop collects
+    // by card: a tab for something that cannot happen is worse than no tab.
+    $invoiceTabs = [
+        'all' => __('common.form.all'),
+        'unpaid' => __('admin.invoices.filter_unpaid'),
+        'payment_pending' => __('admin.invoices.filter_payment_pending'),
+        'paid' => __('admin.invoices.filter_paid'),
+        'overdue' => __('admin.invoices.filter_overdue'),
+        'cancelled' => __('admin.invoices.filter_cancelled'),
+        'draft' => __('admin.invoices.filter_draft'),
     ] + (\App\Support\AutoCharge::enabled()
-        {{-- Not a status. The invoices whose automatic card payment was sent
-             and whose outcome could not be established, which is where the
-             dashboard count links to. Offered only where the shop collects by
-             card: a tab for something that cannot happen is worse than no
-             tab. --}}
         ? [\App\Http\Controllers\Admin\InvoiceController::CHARGE_REVIEW_FILTER => __('admin.invoices.filter_charge_review')]
-        : []) as $val => $label)
-    @php $isActive = (request("status","unpaid") === $val); @endphp
-    <a href="{{ route("admin.invoices.index", ["status" => $val]) }}"
-       style="display:inline-block;padding:8px 16px;font-size:13px;text-decoration:none;color:{{ $isActive ? "#1a4d80" : "#666" }};font-weight:{{ $isActive ? "700" : "400" }};border-bottom:{{ $isActive ? "3px solid #1a4d80" : "3px solid transparent" }};margin-bottom:-1px;">
-        {{ $label }}
-    </a>
-    @endforeach
-</div>
+        : []);
+@endphp
+<x-status-tabs route="admin.invoices.index" :items="$invoiceTabs" :active="request('status', 'unpaid')" />
 
 <!-- Table -->
 <form id="bulk-form" method="POST" action="{{ route("admin.bulk.invoice-action") }}">
@@ -58,6 +52,7 @@
             <strong style="font-size:12px;color:#777;margin-right:6px;">{{ __('admin.invoices.bulk_actions') }}:</strong>
             <button type="submit" class="btn btn-success btn-sm" data-action="paid">{{ __('admin.invoices.mark_paid_btn') }}</button>
             <button type="submit" class="btn btn-danger btn-sm" data-action="cancel">{{ __('common.actions.cancel') }}</button>
+            <button type="submit" class="btn btn-danger btn-sm" data-action="cancel_no_rebill" data-confirm="{{ __('admin.invoices.confirm_cancel_no_rebill_selected') }}">{{ __('admin.invoices.cancel_no_rebill') }}</button>
             <button type="submit" class="btn btn-default btn-sm" data-action="send">{{ __('admin.invoices.send') }}</button>
             <button type="submit" class="btn btn-warning btn-sm" data-action="remind">{{ __('admin.invoices.remind') }}</button>
             <button type="submit" class="btn btn-default btn-sm" data-action="merge" data-confirm="{{ __('admin.invoices.confirm_merge') }}">{{ __('admin.invoices.merge') }}</button>
@@ -102,7 +97,7 @@
                         ? __('common.status.' . $statusKey)
                         : status_label($invoice->status ?? ""));
                 $badgeStyle = $statusKey === "overdue"
-                    ? "background:#fff3cd !important;color:#856404 !important;"
+                    ? "background:var(--dk-amber-bg, #fff3cd) !important;color:var(--dk-amber, #856404) !important;"
                     : "";
                 @endphp
                 <tr>

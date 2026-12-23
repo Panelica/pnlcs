@@ -2,6 +2,7 @@
 
 namespace Modules\Servers\Plesk;
 
+use App\Contracts\MailboxUsageProvider;
 use App\Contracts\ModuleConfigProviderInterface;
 use App\Contracts\ModuleManifestInterface;
 use App\Contracts\UsageProvider;
@@ -34,7 +35,7 @@ use Modules\Servers\AbstractServerModule;
  *  - PUT    /domains/{id}                 update (plan change)
  *  - GET    /clients/{id}/statistics      disk/traffic usage
  */
-class PleskModule extends AbstractServerModule implements ModuleConfigProviderInterface, ModuleManifestInterface, UsageProvider
+class PleskModule extends AbstractServerModule implements MailboxUsageProvider, ModuleConfigProviderInterface, ModuleManifestInterface, UsageProvider
 {
     /** Marks a reseller plan in a product's package, and a reseller in an account id. */
     public const RESELLER_PREFIX = 'reseller:';
@@ -123,6 +124,64 @@ class PleskModule extends AbstractServerModule implements ModuleConfigProviderIn
             'disk' => ['used' => isset($stats['disk_space']) ? (int) $stats['disk_space'] : null, 'limit' => null],
             'bandwidth' => ['used' => isset($stats['traffic']) ? (int) $stats['traffic'] : null, 'limit' => null],
         ];
+    }
+
+    /**
+     * The mailboxes of the subscription, on its main domain and on the
+     * domains added to it, as the XML API reports them.
+     *
+     * A mailbox set to the default size (-1) has the subscription's mailbox
+     * size limit; when that is unlimited too, the mailbox has no limit (0).
+     * Null when the service has no subscription id or the server gave no
+     * answer.
+     */
+    public function mailboxUsage(Service $service): ?array
+    {
+        $server = $this->getServer($service);
+        $id = $this->subscriptionId($service);
+        if (! $server || $id === null) {
+            return null;
+        }
+
+        $xml = $this->xmlApi($server,
+            "<webspace><get><filter><id>{$id}</id></filter><dataset><gen_info/><limits/></dataset></get></webspace>"
+            ."<site><get><filter><parent-id>{$id}</parent-id></filter><dataset><gen_info/></dataset></get></site>");
+        $webspace = $xml?->xpath('//webspace/get/result[status="ok"][data]')[0] ?? null;
+        if ($webspace === null) {
+            return null;
+        }
+
+        $default = (int) ($webspace->xpath('data/limits/limit[name="mbox_quota"]/value')[0] ?? -1);
+        $domains = [$id => (string) $webspace->data->gen_info->name];
+        foreach ($xml->xpath('//site/get/result[status="ok"][data]') ?: [] as $site) {
+            $domains[(string) $site->id] = (string) $site->data->gen_info->name;
+        }
+
+        $requests = '';
+        foreach (array_keys($domains) as $siteId) {
+            $requests .= "<get_info><filter><site-id>{$siteId}</site-id></filter><mailbox/><mailbox-usage/></get_info>";
+        }
+        $mail = $this->xmlApi($server, "<mail>{$requests}</mail>");
+        $answers = $mail?->xpath('//mail/get_info') ?: [];
+        if (count($answers) !== count($domains)) {
+            return null;
+        }
+
+        $mailboxes = [];
+        foreach (array_values($domains) as $index => $domain) {
+            foreach ($answers[$index]->xpath('result[status="ok"]/mailname[mailbox/enabled="true"]') ?: [] as $mailname) {
+                $limit = (int) ($mailname->mailbox->quota ?? -1);
+                $limit = $limit < 0 ? $default : $limit;
+
+                $mailboxes[] = [
+                    'address' => "{$mailname->name}@{$domain}",
+                    'used' => (int) ($mailname->mailbox->usage ?? 0),
+                    'limit' => max(0, $limit),
+                ];
+            }
+        }
+
+        return $mailboxes;
     }
 
     public function getModuleName(): string

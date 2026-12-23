@@ -1,11 +1,12 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace("_", "-", app()->getLocale()) }}" dir="{{ $textDirection ?? 'ltr' }}">
+<html lang="{{ str_replace("_", "-", app()->getLocale()) }}" dir="{{ $textDirection ?? 'ltr' }}" data-app="admin"@if(\App\Support\AdminTheme::isDark()) data-theme="dark"@endif>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield("title", "Admin") - {{ company_name() }}</title>
     @vite(["resources/css/app.css"])
+    @include('admin.partials.dark-sheet')
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous">
     @if(!empty($customFavicon))
     <link rel="icon" href="{{ $customFavicon }}" type="image/png">
@@ -287,6 +288,9 @@
                 <ul class="dropdown-menu" style="right:0; left:auto;">
                     <li><a href="{{ route('admin.my-account') }}">{{ __('admin.nav.my_account') }}</a></li>
                     <li><a href="/" target="_blank">{{ __('admin.nav.client_area') }}</a></li>
+                    @if($darkSheet = \App\Support\AdminTheme::darkSheet())
+                    <li><a href="#" id="admin-dark-switch" role="switch" aria-checked="{{ \App\Support\AdminTheme::isDark() ? 'true' : 'false' }}" data-sheet="{{ $darkSheet }}" onclick="event.preventDefault(); toggleAdminDark(this);">{{ __('admin.appearance.dark_mode') }}</a></li>
+                    @endif
                     <li class="divider"></li>
                     <li>
                         <a href="#" onclick="event.preventDefault(); document.getElementById('logout-form').submit();">{{ __('common.actions.logout') }}</a>
@@ -310,6 +314,9 @@
         $routeName = Route::currentRouteName() ?? '';
         $segment = request()->segment(2) ?? 'dashboard';
     @endphp
+
+    {{-- ── An addon's own section, on that addon's pages ── --}}
+    @include('admin.partials.addon-sidebar')
 
     {{-- ── Dashboard Sidebar ── --}}
     @if($segment === '' || $segment === 'dashboard' || $routeName === 'admin.dashboard')
@@ -641,6 +648,18 @@ function toggleSidebar() {
     if (!sidebar) return;
     sidebar.classList.toggle("collapsed");
     localStorage.setItem("pnlcs_sidebar_collapsed", sidebar.classList.contains("collapsed") ? "1" : "0");
+}
+// The page switches where it stands: a half-written reply must survive it.
+function toggleAdminDark(link) {
+    var root = document.documentElement, dark = root.getAttribute("data-theme") !== "dark";
+    if (dark && !document.getElementById("admin-dark-sheet")) {
+        var sheet = document.createElement("link");
+        sheet.id = "admin-dark-sheet"; sheet.rel = "stylesheet"; sheet.media = "screen"; sheet.href = link.dataset.sheet;
+        document.head.appendChild(sheet);
+    }
+    dark ? root.setAttribute("data-theme", "dark") : root.removeAttribute("data-theme");
+    link.setAttribute("aria-checked", dark ? "true" : "false");
+    document.cookie = "{{ \App\Support\AdminTheme::COOKIE }}=" + (dark ? "dark" : "light") + ";path=/;max-age=31536000;SameSite=Lax";
 }
 </script>
 @stack('scripts')

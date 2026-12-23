@@ -7,6 +7,7 @@ use App\Http\Controllers\Concerns\ResolvesClient;
 use App\Http\Controllers\Controller;
 use App\Models\Ticket;
 use App\Models\TicketDepartment;
+use App\Services\FormSpamGuard;
 use App\Services\RecaptchaService;
 use App\Services\TicketService;
 use App\Services\TicketSpamService;
@@ -36,9 +37,14 @@ class ContactController extends Controller
             return $stop;
         }
 
-        // Honeypot spam protection
-        if ($request->filled('website_url')) {
-            return back()->with('success', __('messages.success.thank_you'));
+        // The honeypot, and the "was this form open long enough" screen when
+        // the operator has set one. Answered like a success on purpose: a
+        // filler told it was refused retries with the trap left empty, while
+        // one told the message was received moves on. The same message a real
+        // send gets, so the two answers cannot be told apart. Nothing is
+        // stored either way.
+        if (! app(FormSpamGuard::class)->passes($request)) {
+            return back()->with('success', __('messages.success.your_message_has_been_sent_we_will_get_back_to_you'));
         }
         $validated = $request->validate([
             'name' => 'required|string|max:100',

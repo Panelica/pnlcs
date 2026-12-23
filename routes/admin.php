@@ -324,6 +324,7 @@ Route::middleware(['admin.auth', 'admin.2fa'])->prefix('admin')->name('admin.')-
         Route::put('tickets/{ticket}', [TicketController::class, 'update'])->name('tickets.update');
         Route::delete('tickets/{ticket}', [TicketController::class, 'destroy'])->name('tickets.destroy');
         Route::post('tickets/bulk-delete', [TicketController::class, 'bulkDestroy'])->name('tickets.bulk-delete');
+        Route::post('tickets/bulk-close', [TicketController::class, 'bulkClose'])->name('tickets.bulk-close');
         Route::post('tickets/{ticket}/merge', [TicketController::class, 'merge'])->name('tickets.merge');
         Route::post('tickets/{ticket}/split', [TicketController::class, 'split'])->name('tickets.split');
     });
@@ -517,7 +518,10 @@ Route::middleware(['admin.auth', 'admin.2fa'])->prefix('admin')->name('admin.')-
         Route::middleware('admin.permission:manage_registrars')->group(function () {
             Route::get('registrars', [ConfigController::class, 'registrars'])->name('registrars');
             Route::post('registrar-balance/check', [RegistrarBalanceController::class, 'check'])->middleware('throttle:6,1')->name('registrar-balance.check');
-            Route::post('registrars/default', [ConfigController::class, 'updateDefaultRegistrar'])->name('registrars.default');
+            // The default registrar moved to General settings (#720). A theme with its own
+            // copy of this screen from before that still posts here, and a copy that names
+            // a missing route cannot be drawn at all.
+            Route::post('registrars/default', [SettingController::class, 'updateGeneral'])->middleware('admin.permission:manage_settings')->name('registrars.default');
             Route::post('registrars/{registrar}/settings', [ConfigController::class, 'updateRegistrarSettings'])->name('registrars.settings.update');
             Route::post('registrars/{registrar}/test', [ConfigController::class, 'testRegistrar'])->name('registrars.test');
             Route::post('registrars/{registrar}/sync-prices', [ConfigController::class, 'syncRegistrarPrices'])->middleware('throttle:6,1')->name('registrars.sync-prices');

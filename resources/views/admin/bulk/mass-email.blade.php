@@ -64,7 +64,7 @@
                     </label>
                     @foreach($clients as $client)
                     <label style="display:flex;align-items:center;gap:6px;font-size:12px;margin-bottom:2px;cursor:pointer;">
-                        <input type="checkbox" name="client_ids[]" value="{{ $client->id }}" @checked($matched !== null && in_array($client->id, $matched, true))> {{ $client->first_name }} {{ $client->last_name }} ({{ $client->email }})
+                        <input type="checkbox" name="client_ids[]" value="{{ $client->id }}" @checked($matched !== null && in_array($client->id, $matched, true))> {{ $client->select_label }}
                     </label>
                     @endforeach
                 </div>
@@ -97,7 +97,7 @@
                     </label>
                     @foreach($clients as $client)
                     <label style="display:flex;align-items:center;gap:6px;font-size:12px;margin-bottom:2px;cursor:pointer;">
-                        <input type="checkbox" name="client_ids[]" value="{{ $client->id }}"> {{ $client->first_name }} {{ $client->last_name }}
+                        <input type="checkbox" name="client_ids[]" value="{{ $client->id }}"> {{ $client->select_label }}
                     </label>
                     @endforeach
                 </div>

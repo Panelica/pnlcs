@@ -481,6 +481,7 @@ class ProductController extends Controller
             'pricing' => 'nullable|array',
             'pricing.*' => 'nullable|array',
             'pricing.*.*' => 'nullable|numeric|min:-1',
+            'priced_by_options' => 'nullable|boolean',
             'upgrade_paths' => 'nullable|array',
             'upgrade_paths.*' => 'integer|exists:products,id',
             'free_domain_tlds' => 'nullable|string|max:500',
@@ -489,7 +490,7 @@ class ProductController extends Controller
             'translations' => 'nullable|array',
             'translations.*.description' => 'nullable|string',
         ]);
-        unset($validated['pricing'], $validated['upgrade_paths'], $validated['translations']);
+        unset($validated['pricing'], $validated['priced_by_options'], $validated['upgrade_paths'], $validated['translations']);
 
         // An SSL certificate is issued by its SSL module, not provisioned by a
         // server module. The form hides the module select for it, so whatever
@@ -569,6 +570,17 @@ class ProductController extends Controller
                 unset($config['package_name']);
             } else {
                 $config['package_name'] = $package;
+            }
+            $product->update(['config_options' => $config]);
+        }
+
+        // Whether the price is the sum of the options chosen, when the form
+        // carried the box (a hidden 0 before it).
+        if ($request->has('priced_by_options')) {
+            $config = $this->productConfig($product->fresh());
+            unset($config['priced_by_options']);
+            if ($request->boolean('priced_by_options')) {
+                $config['priced_by_options'] = true;
             }
             $product->update(['config_options' => $config]);
         }

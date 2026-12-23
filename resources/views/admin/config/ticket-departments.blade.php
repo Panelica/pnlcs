@@ -31,7 +31,7 @@
             </td>
             <td style="text-align:right;">
                 <button type="button" class="btn btn-default btn-xs"
-                    onclick="openEditDept({{ json_encode(['id'=>$dept->id,'name'=>$dept->name,'email'=>$dept->email,'description'=>$dept->description,'hidden'=>$dept->hidden,'import_active'=>$dept->import_active,'import_protocol'=>$dept->import_protocol,'import_host'=>$dept->import_host,'import_port'=>$dept->import_port,'import_encryption'=>$dept->import_encryption,'import_username'=>$dept->import_username,'import_folder'=>$dept->import_folder,'import_delete'=>$dept->import_delete,'import_allow_unknown'=>$dept->import_allow_unknown,'import_trim_quotes'=>$dept->import_trim_quotes,'translations'=>$dept->translations->mapWithKeys(fn ($t) => [$t->language => ['name' => $t->name]])]) }})">{{ __('common.actions.edit') }}</button>
+                    onclick="openEditDept({{ json_encode(['id'=>$dept->id,'name'=>$dept->name,'email'=>$dept->email,'description'=>$dept->description,'hidden'=>$dept->hidden,'send_from_address'=>$dept->send_from_address,'import_active'=>$dept->import_active,'import_protocol'=>$dept->import_protocol,'import_host'=>$dept->import_host,'import_port'=>$dept->import_port,'import_encryption'=>$dept->import_encryption,'import_username'=>$dept->import_username,'import_folder'=>$dept->import_folder,'import_delete'=>$dept->import_delete,'import_allow_unknown'=>$dept->import_allow_unknown,'import_trim_quotes'=>$dept->import_trim_quotes,'translations'=>$dept->translations->mapWithKeys(fn ($t) => [$t->language => ['name' => $t->name]])]) }})">{{ __('common.actions.edit') }}</button>
                 <form method="POST" action="{{ route('admin.config.ticket-departments.destroy', $dept) }}" style="display:inline;" onsubmit="return pnConfirm(event, @js(__('admin.ticket_departments.confirm_delete')))">
                     @csrf @method('DELETE')
                     <button type="submit" class="btn btn-danger btn-xs">{{ __('common.actions.delete') }}</button>
@@ -69,9 +69,12 @@
     </div>
 </div>
 
-<div id="modal-edit-dept" style="display:none;position:fixed;inset:0;z-index:1050;align-items:center;justify-content:center;">
+{{-- Taller than most screens. The auto margin centres it where it fits and lets
+     the rest scroll into view where it does not: align-items:center cut off both
+     ends, the save button with them. --}}
+<div id="modal-edit-dept" style="display:none;position:fixed;inset:0;z-index:1050;overflow-y:auto;">
     <div style="position:fixed;inset:0;background:rgba(0,0,0,0.5);" onclick="document.getElementById('modal-edit-dept').style.display='none'"></div>
-    <div style="position:relative;background:#fff;border-radius:4px;width:460px;max-width:95%;box-shadow:0 5px 30px rgba(0,0,0,0.3);">
+    <div style="position:relative;margin:auto;background:#fff;border-radius:4px;width:460px;max-width:95%;box-shadow:0 5px 30px rgba(0,0,0,0.3);">
         <div style="padding:15px 20px;border-bottom:1px solid #e5e5e5;display:flex;align-items:center;justify-content:space-between;">
             <h4 style="margin:0;font-size:16px;">{{ __('admin.ticket_departments.edit_department') }}</h4>
             <button type="button" onclick="document.getElementById('modal-edit-dept').style.display='none'" style="background:none;border:none;font-size:22px;cursor:pointer;color:#777;">&times;</button>
@@ -80,7 +83,9 @@
             @csrf @method('PUT')
             <div style="padding:20px;">
                 <div class="form-group"><label class="form-label">{{ __('admin.ticket_departments.department_name') }}</label><input type="text" name="name" id="ed-name" required class="form-control"></div>
-                <div class="form-group"><label class="form-label">{{ __('common.form.email_address') }}</label><input type="email" name="email" id="ed-email" class="form-control"></div>
+                <div class="form-group"><label class="form-label">{{ __('common.form.email_address') }}</label><input type="email" name="email" id="ed-email" class="form-control">
+                    <label style="font-size:13px;display:flex;align-items:center;gap:6px;cursor:pointer;margin-top:8px;"><input type="checkbox" name="send_from_address" value="1" id="ed-send-from"> {{ __('admin.ticket_departments.send_from_address') }}</label>
+                    <small style="color:#999;">{{ __('admin.ticket_departments.send_from_hint') }}</small></div>
                 <div class="form-group"><label class="form-label">{{ __('common.form.description') }}</label><textarea name="description" id="ed-desc" rows="2" class="form-control"></textarea></div>
                 <div id="ed-translations">
                 @include('admin.partials.translation-fields', ['languages' => $translationLanguages ?? collect(), 'model' => null,
@@ -131,6 +136,7 @@ function openEditDept(d) {
     document.getElementById('ed-email').value = d.email || '';
     document.getElementById('ed-desc').value = d.description || '';
     document.getElementById('ed-hidden').checked = !!d.hidden;
+    document.getElementById('ed-send-from').checked = !!d.send_from_address;
     document.getElementById('ed-imp-active').checked = !!d.import_active;
     document.getElementById('ed-imp-protocol').value = d.import_protocol || 'imap';
     document.getElementById('ed-imp-enc').value = d.import_encryption || 'ssl';

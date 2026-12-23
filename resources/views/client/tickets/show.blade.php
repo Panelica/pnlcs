@@ -51,7 +51,14 @@
     @endif
 </div>
 
-{{-- Replies --}}
+{{-- Replies, and which end of them comes first --}}
+@if($ticket->replies->count() > 1)
+<div style="text-align:right;margin-bottom:8px;">
+    <a href="{{ route('client.tickets.show', ['ticket' => $ticket, 'order' => $newestFirst ? 'oldest' : 'newest']) }}" id="reply-order-toggle" style="font-size:12px;">
+        {{ $newestFirst ? __('client.tickets.order_oldest_first') : __('client.tickets.order_newest_first') }}
+    </a>
+</div>
+@endif
 @foreach($ticket->replies as $reply)
 @if($reply->removed_at)
     {{-- Staff removed it: a line where it was, or nothing if the operator hides the marks. --}}

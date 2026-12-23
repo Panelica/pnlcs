@@ -19,7 +19,9 @@
 
 <div class="pn-card">
     <div class="pn-card-body">
-        <iframe sandbox="" srcdoc="{{ $email->message }}" style="width:100%;min-height:560px;border:0;background:var(--card);border-radius:8px"></iframe>
+        {{-- Links in the email open in a new tab: inside the sandbox the page has
+             no session, so following one drew the sign-in page in the frame. --}}
+        <iframe sandbox="allow-popups allow-popups-to-escape-sandbox" srcdoc="{{ '<base target="_blank">'.$email->message }}" style="width:100%;min-height:560px;border:0;background:var(--card);border-radius:8px"></iframe>
     </div>
 </div>
 

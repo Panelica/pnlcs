@@ -642,7 +642,7 @@ test('a charge whose answer never came back is never repeated once the gateway h
     // This was one travel(3)->days() followed by a single sweep. A row three
     // days cold parks under any reading of the deadline, so the test passed
     // against a build in which the deadline never arrived at all: it skipped
-    // the two hundred and eighty-eight sweeps routes/console.php:47 would
+    // the two hundred and eighty-eight sweeps routes/console.php would
     // really have run in between, and every one of them refreshed the lease the
     // deadline was being measured from. A test that only passes by missing the
     // runs that would break it is worse than no test.
@@ -703,7 +703,7 @@ test('the fifteen-minute sweep presents an unanswerable charge a handful of time
 
     expect($calls->count())->toBe(1);
 
-    // THE SCHEDULE AS IT IS ACTUALLY WRITTEN: routes/console.php:47 runs
+    // THE SCHEDULE AS IT IS ACTUALLY WRITTEN: routes/console.php runs
     // `pnlcs:auto-charge --rescue` everyFifteenMinutes(). Twenty-six hours of
     // it, which is past the lease, past the cap and past Stripe's retention.
     //

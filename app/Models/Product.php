@@ -184,6 +184,13 @@ class Product extends Model
                 return $price;
             }
 
+            // A product whose whole price is in its configurable options is
+            // sold at zero on the cycles it offers, plus what is chosen; with
+            // nothing chosen the cart refuses it.
+            if ($price == 0 && $this->pricedByOptions()) {
+                return 0.0;
+            }
+
             // A free product's zero is a real price: the checkout accepts it and
             // the zero-total invoice settles itself as paid (OrderService). Without
             // this the product had no billing cycle at all and could not be
@@ -203,6 +210,75 @@ class Product extends Model
         }
 
         return null;
+    }
+
+    /**
+     * Whether the product may cost nothing by itself, its price being the sum
+     * of the configurable options chosen (config_options "priced_by_options").
+     */
+    public function pricedByOptions(): bool
+    {
+        return (bool) data_get($this->config_options, 'priced_by_options', false) && $this->pay_type !== 'free';
+    }
+
+    /**
+     * What the product costs where no option can be chosen (an order placed by
+     * staff or the API), or null when it cannot be priced there: one priced by
+     * its options has no price of its own, and zero is not one.
+     */
+    public function priceWithoutOptions(string $cycle, ?int $currencyId = null): ?float
+    {
+        $price = $this->priceFor($cycle, $currencyId);
+
+        return $price !== null && $price <= 0 && $this->pricedByOptions() ? null : $price;
+    }
+
+    /**
+     * The price a listing shows for a cycle, or null when there is none. For
+     * most products it is the price. One priced by its options starts at the
+     * least an order of it costs: its own price, the cheapest choice of every
+     * option the order form requires and, when that still comes to nothing,
+     * the cheapest option that adds a price.
+     */
+    public function startingPriceFor(string $cycle, ?int $currencyId = null): ?float
+    {
+        $price = $this->priceFor($cycle, $currencyId);
+
+        if ($price === null || ! $this->pricedByOptions()) {
+            return $price;
+        }
+
+        $required = 0.0;
+        $steps = [];
+
+        foreach (app(\App\Services\ConfigOptionService::class)->groupsFor($this) as $group) {
+            foreach ($group->getRelation('options') as $option) {
+                $prices = $option->subs
+                    ->filter(fn (ConfigOptionSub $sub) => $sub->offeredOn($cycle))
+                    ->map(fn (ConfigOptionSub $sub) => $sub->priceFor($cycle));
+
+                if ($option->isQuantity() || $option->isCheckbox()) {
+                    // Priced by its first value, and taken only when asked for.
+                    $first = $option->subs->first();
+                    $unit = $first && $first->offeredOn($cycle) ? $first->priceFor($cycle) : 0.0;
+                    $required += $option->isQuantity() ? $unit * (int) ($option->qty_minimum ?? 0) : 0.0;
+                    $steps[] = $unit;
+                } elseif ($prices->isNotEmpty()) {
+                    $cheapest = $prices->min();
+                    $required += $cheapest;
+                    $steps[] = ($prices->filter(fn (float $p) => $p > $cheapest)->min() ?? $cheapest) - $cheapest;
+                }
+            }
+        }
+
+        $total = $price + $required;
+
+        if ($total <= 0) {
+            $steps = array_filter($steps, fn (float $step) => $step > 0);
+            $total = $steps === [] ? 0.0 : min($steps);
+        }
+
+        return $total > 0 ? round($total, 2) : null;
     }
 
     /** Whether a price row sells the product on at least one cycle (zero or more). */

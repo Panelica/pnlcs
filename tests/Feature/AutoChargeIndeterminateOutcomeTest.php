@@ -36,7 +36,7 @@ use Illuminate\Support\Sleep;
  * days and then runs the charger once proves nothing about a defect that is
  * made of the runs in between: the 06:45 daily that finds the scheduled row,
  * and the fifteen-minute rescue sweep that either brings the row to rest inside
- * the window or does not. The loop below is routes/console.php:22 and :47 as
+ * the window or does not. The loop below is routes/console.php as
  * they are actually written, tick by tick, for longer than three days.
  */
 
@@ -87,8 +87,8 @@ function indeterminateInvoice(float $total): array
 /**
  * The crontab, stepped in the intervals it really runs at.
  *
- * routes/console.php:22 registers the daily collection at 06:45 and :47
- * registers `pnlcs:auto-charge --rescue` everyFifteenMinutes(), in that order,
+ * routes/console.php registers the daily collection at 06:45 and
+ * `pnlcs:auto-charge --rescue` everyFifteenMinutes(), in that order,
  * which is the order ScheduleRunCommand walks due events in — so on the tick
  * they share, the daily goes first.
  */

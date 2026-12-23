@@ -94,7 +94,14 @@
     </div>
 </div>
 
-{{-- Replies --}}
+{{-- Replies, and which end of them comes first --}}
+@if($ticket->replies->count() > 1)
+<div style="text-align:right;margin-bottom:8px;">
+    <a href="{{ route('admin.tickets.show', ['ticket' => $ticket, 'order' => $newestFirst ? 'oldest' : 'newest']) }}" id="reply-order-toggle" style="font-size:12px;">
+        {{ $newestFirst ? __('admin.tickets.order_oldest_first') : __('admin.tickets.order_newest_first') }}
+    </a>
+</div>
+@endif
 @foreach($ticket->replies as $reply)
 <div style="margin-bottom:10px;border-radius:4px;overflow:hidden;border:1px solid {{ $reply->admin ? '#bce8f1' : '#ddd' }};border-left:4px solid {{ $reply->admin ? '#31708f' : '#ccc' }};">
     <div style="padding:8px 15px;background:{{ $reply->admin ? '#d9edf7' : '#f9f9f9' }};display:flex;justify-content:space-between;align-items:center;">

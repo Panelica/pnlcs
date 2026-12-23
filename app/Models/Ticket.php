@@ -6,6 +6,9 @@ use App\Models\Concerns\HasAttachmentPaths;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * @property TicketDepartment|null $department
+ */
 class Ticket extends Model
 {
     use HasAttachmentPaths;

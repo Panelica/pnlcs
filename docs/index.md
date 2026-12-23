@@ -27,7 +27,7 @@ language, with no prior WHMCS experience assumed. It also holds the complete
   HestiaCP, aaPanel, Proxmox and Vultr when an order is paid
 - **Take payments** via Stripe, PayPal, Authorize.Net, iyzico, Mollie, Razorpay, Tpay and bank transfer
 - **Support your customers** with tickets, a knowledge base and announcements
-- **Run in 30 languages**, with themes, staff roles, reports and an API
+- **Run in 31 languages**, with themes, staff roles, reports and an API
 
 ## How this guide is organized
 

@@ -39,7 +39,8 @@ above is `Modules\Gateways\AcmePay\AcmePayModule`.
 | `class` | yes | Fully qualified class name of the module |
 | `provider` | no | Fully qualified class of a Laravel service provider in the module's folder: its own routes, views, migrations and scheduled tasks (see below) |
 | `requires` | no | `{"pnlcs": ">=1.3 <2"}`: the PNLCS versions the module works with. An update to a version outside it does not start until the operator updates the module, disables it, or chooses to go ahead |
-| `version`, `display_name`, `description`, `author` | no | Informational |
+| `display_name` | no | What the forms call a `server` or `ssl` module. Without it they show its `getModuleName()`. Informational for the other types |
+| `version`, `description`, `author` | no | Informational |
 
 Two rules are enforced when the manifest is read, so a broken module cannot
 break a working installation:
@@ -204,11 +205,49 @@ class ReviewsModule implements AddonModuleInterface, AdminMenuProvider
 Available locations: `clients`, `orders`, `billing`, `support`, `utilities`
 and `extensions`. An entry has no icon: the navigation prints the label alone,
 so an addon that wants an icon puts it on its own page heading. Links are
-main-menu entries; `children` is supported for compatibility but new entries
-should stay flat. A missing route, a malformed
+main-menu entries; keep an entry flat unless it asks for a sidebar section
+(below), where `children` are the section's links. A missing route, a malformed
 entry or an inactive addon is skipped and logged, so one addon cannot break the
 navigation. The addon's own page (`output()`) lives at
 `/admin/config/addons/modules/<name>`.
+
+**A sidebar section for an addon with several pages.** An addon that is a
+small application of its own - several screens, not one link - can ask for a
+section in the admin sidebar. Set `sidebar` on the entry and list the screens as
+`children`:
+
+```php
+public function adminMenu(): array
+{
+    return [[
+        'location' => 'support',
+        'label' => 'Reviews',
+        'route' => 'reviews.admin.index',
+        'permission' => 'manage_tickets',
+        'sidebar' => true,
+        'icon' => 'fa-star',
+        'children' => [
+            ['label' => 'Overview', 'route' => 'reviews.admin.index'],
+            ['label' => 'Waiting', 'route' => 'reviews.admin.waiting', 'badge' => $waiting, 'badge_style' => 'warning'],
+            ['label' => 'Settings', 'route' => 'reviews.admin.settings', 'permission' => 'manage_settings'],
+        ],
+    ]];
+}
+```
+
+While one of the entry's pages is open, the sidebar starts with a section
+headed by the label and listing the children, the open one marked. On every
+other page nothing changes, and the entry stays in its menu as before. A page
+belongs to the entry when its address is the entry's or a child's, or lies
+under one of them, so keep the addon's pages under one path. A child that
+repeats the entry's own address is its home and is marked only on that page.
+
+- `icon` is a Font Awesome name (`fa-star`), shown in the section heading only;
+  without it the heading shows a puzzle piece.
+- `badge` on a child is a whole number shown beside the link when it is above
+  zero; `badge_style` is `warning` or `info`, and red without it.
+- `adminMenu()` runs on every admin page. Read a count from something cheap - a
+  cached figure or one indexed query - never from a remote call.
 
 `sidebar()` remains for addons that do not implement `AdminMenuProvider`; its
 entries are shown in **Extensions** as a compatibility fallback. An addon that
@@ -295,6 +334,8 @@ A module can offer more than its interface requires:
 | `accountOnServer(Service): ?bool` (servers) | ask staff what happens to the account before they close a service record (mark it Terminated or Cancelled, or delete it) while the account is still on the server: `true` it is there, `false` it is gone, `null` the module cannot tell. Without it, an active or suspended service is taken to have its account ([guide](../guides/connect-a-server.md#ending-a-service)) |
 | `optionRemovalWarnings(Service)` (servers), a list of sentences | warn the customer, on the **Upgrade / Downgrade** page where they choose a plan's options again, what giving up an option the service has would lose for good (backups kept under it, for instance) |
 | `domainHostedOn(Server, string $domain): ?bool` (servers) | refuse an order, while the customer orders, for a domain that is already set up on the servers the order would go to; `null` (could not ask) lets the order through |
+| `mailDomains(Service)` (servers), `id => name` like `accountDomains()` | offer the customer only these domains on the **Email Accounts** page, for an account where not every domain can have mailboxes; refuse the others in `createEmail()` as well. Without it, all domains of the account are offered |
+| `mailDomainsNotice(Service): ?string` (servers) | show this sentence there when no domain is offered, instead of the standard one |
 | `needsServerRecord(): bool` (servers), returning `false` | for a module that sells through an account kept elsewhere: it is not offered on **Setup → Servers**, and the product form asks `listPackages(null)` for its plans (an exception's message is shown as the reason when it cannot list them) |
 
 `customFunctions()` and `clientFunctions()` are given the service, so a module

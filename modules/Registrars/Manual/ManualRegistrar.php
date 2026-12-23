@@ -3,6 +3,7 @@
 namespace Modules\Registrars\Manual;
 
 use App\Contracts\CannotManageTransferLock;
+use App\Contracts\ModuleConfigProviderInterface;
 use App\Contracts\RegistrarModuleInterface;
 use App\Models\Domain;
 
@@ -12,8 +13,28 @@ use App\Models\Domain;
  * For domains managed manually (no API integration).
  * Register/transfer/renew operations update the domain record locally.
  */
-class ManualRegistrar implements CannotManageTransferLock, RegistrarModuleInterface
+class ManualRegistrar implements ModuleConfigProviderInterface, CannotManageTransferLock, RegistrarModuleInterface
 {
+    public function configSchema(string $scope): array
+    {
+        if ($scope !== 'registrar') {
+            return [];
+        }
+
+        return [];
+    }
+
+    /**
+     * The registrar scope stores the secrets encrypted in registrar_settings;
+     * there is no separate credential mapping.
+     *
+     * @return array<string, mixed>
+     */
+    public function credentialRequirement(): array
+    {
+        return ['kind' => 'none', 'required' => false, 'fields' => []];
+    }
+
     public function getModuleName(): string
     {
         return "Manual";

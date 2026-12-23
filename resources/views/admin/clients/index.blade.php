@@ -14,24 +14,28 @@
     </div>
 </div>
 
+@php
+    $clientTabs = [
+        '' => __('common.misc.all_statuses'),
+        'active' => __('admin.clients.active'),
+        'inactive' => __('admin.clients.inactive'),
+        'closed' => __('admin.clients.closed'),
+    ];
+@endphp
+
+<!-- Status Filter Tabs -->
+<x-status-tabs route="admin.clients.index" :items="$clientTabs" :active="request('status')" :query="request()->only('search', 'group_id')" />
+
 <!-- Filter Bar -->
 <div class="card" style="margin-bottom:16px;">
     <div class="card-body" style="padding:12px 16px;">
         <form method="GET" style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;">
+            @if(is_string(request('status')))<input type="hidden" name="status" value="{{ request('status') }}">@endif
             <div class="form-group" style="margin:0;flex:1;min-width:200px;">
                 <label class="form-label">{{ __('common.actions.search') }}</label>
                 <input type="text" name="search" value="{{ request("search") }}"
                     placeholder="{{ __('common.placeholder.search_clients') }}"
                     class="form-control">
-            </div>
-            <div class="form-group" style="margin:0;">
-                <label class="form-label">{{ __('admin.clients.status_label') }}</label>
-                <select name="status" class="form-control" style="width:auto;">
-                    <option value="">{{ __('common.misc.all_statuses') }}</option>
-                    <option value="active" {{ request("status") == "active" ? "selected" : "" }}>{{ __('admin.clients.active') }}</option>
-                    <option value="inactive" {{ request("status") == "inactive" ? "selected" : "" }}>{{ __('admin.clients.inactive') }}</option>
-                    <option value="closed" {{ request("status") == "closed" ? "selected" : "" }}>{{ __('admin.clients.closed') }}</option>
-                </select>
             </div>
             <div class="form-group" style="margin:0;">
                 <label class="form-label">{{ __('admin.clients.group_label') }}</label>

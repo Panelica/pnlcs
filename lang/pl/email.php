@@ -138,6 +138,15 @@ return [
         'subject' => 'Faktura korygująca nr :number',
         'view' => 'Zobacz fakturę korygującą',
     ],
+    'mailbox_usage_warning' => [
+        'subject' => 'Skrzynki pocztowe prawie pełne w :domain - :company',
+        'intro' => 'Te skrzynki pocztowe usługi :service są bliskie limitu rozmiaru:',
+        'col_mailbox' => 'Skrzynka',
+        'col_used' => 'Zajęte',
+        'col_limit' => 'Pojemność',
+        'when_full' => 'Pełna skrzynka nie przyjmuje nowych wiadomości, a nadawca otrzymuje komunikat o błędzie.',
+        'what_to_do' => 'Aby działały dalej, usuń lub zarchiwizuj stare wiadomości, zaczynając od tych z załącznikami, wysłanych i z kosza.',
+    ],
     'renewal_notice' => [
         'subject' => ':account: odnowienia, które zafakturujemy :date - :company',
         'intro' => 'Te usługi i domeny zbliżają się do odnowienia. Zafakturujemy je :date.',
@@ -327,6 +336,8 @@ return [
         'ticket_id' => 'Identyfikator zgłoszenia',
         'view_conversation' => 'Zaloguj się do swojego konta, aby zobaczyć całą rozmowę i odpowiedzieć.',
         'reply_above' => 'Prosimy pisać odpowiedź powyżej tej linii.',
+        'customer_replied' => 'Klient odpowiedział na to zgłoszenie.',
+        'file_too_large' => 'Do tej odpowiedzi dołączono plik zbyt duży na wiadomość e-mail. Można go pobrać ze zgłoszenia.',
     ],
     'ksef_issued' => [
         'subject' => 'e-Faktura (KSeF) - #:number',

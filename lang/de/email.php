@@ -137,6 +137,15 @@ return [
         'subject' => 'Gutschrift Nr. :number',
         'view' => 'Gutschrift ansehen',
     ],
+    'mailbox_usage_warning' => [
+        'subject' => 'Postfächer fast voll bei :domain - :company',
+        'intro' => 'Diese Postfächer Ihres Dienstes :service haben ihre Größenbegrenzung fast erreicht:',
+        'col_mailbox' => 'Postfach',
+        'col_used' => 'Belegt',
+        'col_limit' => 'Begrenzung',
+        'when_full' => 'Ein volles Postfach nimmt keine neuen Nachrichten an, und wer dorthin schreibt, erhält eine Fehlermeldung.',
+        'what_to_do' => 'Damit sie weiter funktionieren, löschen oder archivieren Sie alte Nachrichten, zuerst die mit Anhängen, die gesendeten Nachrichten und den Papierkorb.',
+    ],
     'renewal_notice' => [
         'subject' => ':account: Verlängerungen, die wir am :date in Rechnung stellen - :company',
         'intro' => 'Diese Dienste und Domains stehen zur Verlängerung an. Wir stellen sie am :date in Rechnung.',
@@ -326,6 +335,8 @@ return [
         'ticket_id' => 'Ticket-ID',
         'view_conversation' => 'Melden Sie sich in Ihrem Kundenkonto an, um die gesamte Unterhaltung einzusehen und zu antworten.',
         'reply_above' => 'Bitte schreiben Sie Ihre Antwort oberhalb dieser Zeile.',
+        'customer_replied' => 'Der Kunde hat auf dieses Ticket geantwortet.',
+        'file_too_large' => 'Zu dieser Antwort gehört eine Datei, die für eine E-Mail zu groß ist. Sie können sie im Ticket herunterladen.',
     ],
     'ksef_issued' => [
         'subject' => 'E-Rechnung (KSeF) – Nr. :number',

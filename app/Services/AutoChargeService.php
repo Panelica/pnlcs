@@ -102,7 +102,7 @@ use Illuminate\Support\Sleep;
  *    and stretching it past their pruning is how a replay becomes a second
  *    charge. So the cadence moves. `pnlcs:auto-charge --rescue` runs every
  *    fifteen minutes over in-flight rows only (routes/console.php) — inside the
- *    lease, well inside the window, and ahead of the 07:30 late fee that would
+ *    lease, well inside the window, and ahead of the late fee that would
  *    change the amount and make the replay unprovable.
  *
  *    EXACTLY ONE PATH CREDITS. The webhook credits the same payment by the same
@@ -120,8 +120,9 @@ use Illuminate\Support\Sleep;
  *    that must NOT be treated that way is the crash replay in (2): a changed
  *    amount is exactly what makes a replay unprovable, so it stops and asks for
  *    a person instead of charging 55 on top of a 50 that may already be gone.
- *    The schedule keeps the two apart as well: this runs at 06:45 and the late
- *    fee at 07:30, so a fee never lands between a charge and its own retry.
+ *    The schedule keeps the two apart as well: the late fee runs forty-five
+ *    minutes after this, so a fee never lands between a charge and its own
+ *    retry.
  *
  * 4. THE CLIENT HAS ACCOUNT CREDIT COVERING PART OF THE INVOICE.
  *    The card is asked for PaymentService::balance(), which is the invoice
@@ -172,10 +173,10 @@ class AutoChargeService
     /**
      * How many cards one run may present.
      *
-     * The arithmetic is the reason for the number. This is scheduled at 06:45
-     * and pnlcs:auto-suspend runs at 07:00, so a run has fifteen minutes before
-     * it starts overlapping the job that switches customers off. At two
-     * requests a second, a thousand charges take eight minutes and twenty
+     * The arithmetic is the reason for the number. pnlcs:auto-suspend starts
+     * fifteen minutes after this (App\Support\BillingSchedule), so that is how
+     * long a run has before it overlaps the job that switches customers off.
+     * At two requests a second, a thousand charges take eight minutes and twenty
      * seconds, which fits with room for the slow ones. A backlog larger than
      * that drains over the following mornings rather than running into the
      * suspension job, and `--limit` lets an operator working by hand say
@@ -395,12 +396,12 @@ class AutoChargeService
                 // Without this, a single throwable on invoice #3 stops
                 // invoices #4 to #1000 being looked at at all: they are not
                 // charged, not reported and not retried until tomorrow, and
-                // every one of those customers is suspended at 07:00 and fee'd
-                // at 07:30 for a bill the shop was configured to pay. The
+                // every one of those customers is suspended and fee'd within
+                // the hour for a bill the shop was configured to pay. The
                 // realistic thrower is not the gateway (StripeModule catches
                 // its own connection errors) but a deadlock or a lock-wait
                 // timeout inside PaymentService::applyPayment's lockForUpdate,
-                // at 06:45, while the rest of the billing chain is running.
+                // while the rest of the billing chain is running.
                 //
                 // This is the shape every other unattended per-item loop in
                 // PNLCS already uses — InvoiceGenerationService.php:141 and
@@ -488,7 +489,7 @@ class AutoChargeService
      * card choice, the claim, the gateway, settle(). So a charge from this
      * button cannot overlap a scheduled one (the claim arbitrates), an answer
      * that never comes back is replayed by the rescue sweep, and a refusal
-     * mails the customer exactly as it would have at 06:45.
+     * mails the customer exactly as it would have in that run.
      *
      * What staff asking changes, and only that:
      * - the invoice need not be inside the days-before-due window;
@@ -961,7 +962,7 @@ class AutoChargeService
      * last one is worth an email because nothing else will happen and the
      * invoice is now theirs to pay. The attempt in the middle says nothing the
      * first one did not, and the operator's own reminder chain is already
-     * writing to this customer at 08:00 on seven separate days
+     * writing to this customer on seven separate days
      * (PaymentReminderCommand::STAGES). Six emails about one invoice in a week
      * is how a billing system teaches somebody to filter it.
      *
@@ -1100,7 +1101,7 @@ class AutoChargeService
         //
         // Between the gateway answering and the credit being recorded there is
         // a database transaction that takes lockForUpdate on the invoice, and
-        // on a busy install at 06:45 that is exactly where a deadlock or a
+        // on a busy install during the run that is exactly where a deadlock or a
         // lock-wait timeout lands. Without this line a throw there left the
         // card charged, the invoice unpaid, no transaction row anywhere, and
         // nothing in PNLCS that knew the money had gone: the customer got a
@@ -1944,7 +1945,7 @@ class AutoChargeService
             // for ever while the invoice that would have paid today never
             // enters the result set at all. Nothing counts it, because nothing
             // has seen it: the run reports "Considered 2, charged 0" and the
-            // customer is suspended at 07:00 and fee'd at 07:30 for an invoice
+            // customer is suspended and fee'd within the hour for an invoice
             // the shop was configured to pay. Proven at --limit 1 with two
             // exhausted invoices ahead of one live one; the default cap of 1000
             // needs 2000 of them, which is years of a busy shop, and --limit is

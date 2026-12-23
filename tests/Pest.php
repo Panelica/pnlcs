@@ -126,6 +126,7 @@ pest()->group('serial')->in(
     'Feature/AddonUpgradeTest.php',
     'Feature/AdminMenuProviderTest.php',
     'Feature/ModuleDiscoveryTest.php',
+    'Feature/ModuleDisplayNameTest.php',
     'Feature/ModuleServiceProvidersTest.php',
     /*
      * And these five share one file: storage/app/invoice-templates/custom.html,

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Events\TicketReplied;
 use App\Http\Controllers\Controller;
+use App\Models\Client;
 use App\Models\Ticket;
 use App\Models\TicketDepartment;
 use App\Support\ListSorting;
@@ -32,6 +33,13 @@ class TicketController extends Controller
         // mail from an unknown sender. Where contact-form spam collects.
         if ($request->boolean('guests')) {
             $query->whereNull('client_id');
+        }
+        // The staff member's own queue. tickets.flag holds the assignee's
+        // admin id (the "assigned to" box on the ticket page writes it); a
+        // member of staff with none assigned gets an empty list rather than
+        // everybody else's, which is the honest answer.
+        if ($request->boolean('mine')) {
+            $query->where('flag', auth('admin')->id());
         }
         $sorting = ListSorting::for($request, 'tickets', [
             'subject' => 'tickets.title',
@@ -66,6 +74,13 @@ class TicketController extends Controller
 
         return view('admin.tickets.create', [
             'client' => $client,
+            // Suggestions for the client box, in the order of the other admin
+            // client lists, so staff can pick by name as well as type an id or
+            // an email address. Only for a role that may see the client list:
+            // answering tickets does not include reading everybody's address.
+            'clients' => ! $client && auth('admin')->user()?->hasPermission('list_clients')
+                ? Client::forAdminSelect()->get(['id', 'first_name', 'last_name', 'company_name', 'email'])
+                : collect(),
             'departments' => TicketDepartment::orderBy('sort_order')->get(['id', 'name']),
             'services' => $client ? \App\Models\Service::where('client_id', $client->id)->with('product:id,name')->orderByDesc('id')->get(['id', 'product_id', 'domain', 'module_data']) : collect(),
         ]);
@@ -122,9 +137,17 @@ class TicketController extends Controller
         return ctype_digit($input) ? \App\Models\Client::find((int) $input) : \App\Models\Client::where('email', $input)->first();
     }
 
-    public function show(Ticket $ticket)
+    public function show(Request $request, Ticket $ticket)
     {
         $ticket->load('department', 'client', 'replies.revisions', 'revisions', 'notes', 'feedback');
+
+        // Which end of the thread comes first: what the link above the replies
+        // asks for (?order=), else the staff member's own choice under My
+        // Account, else the oldest. Display only; the stored order is untouched.
+        $newestFirst = ($request->query('order') ?? auth('admin')->user()?->preferences['ticket_reply_order'] ?? 'oldest') === 'newest';
+        if ($newestFirst) {
+            $ticket->setRelation('replies', $ticket->replies->reverse()->values());
+        }
 
         // For the options panel.
         $options = auth('admin')->user()?->hasPermission('manage_tickets') ? [
@@ -133,7 +156,7 @@ class TicketController extends Controller
             'staff' => \App\Models\Admin::orderBy('username')->get(['id', 'username', 'first_name', 'last_name']),
         ] : null;
 
-        return view('admin.tickets.show', compact('ticket', 'options'));
+        return view('admin.tickets.show', compact('ticket', 'options', 'newestFirst'));
     }
 
     public function reply(Request $request, Ticket $ticket)
@@ -142,13 +165,13 @@ class TicketController extends Controller
             'message' => 'required|string',
             'attachment' => self::ATTACHMENT_RULE,
         ]);
-        $ticket->replies()->create([
+        $reply = $ticket->replies()->create([
             'message' => $validated['message'],
             'admin' => auth('admin')->user()->username,
             'attachment' => $this->storeAttachment($request, $ticket),
         ]);
         $ticket->recordReply('Answered');
-        event(new TicketReplied($ticket, $validated['message'], true));
+        event(new TicketReplied($ticket, $validated['message'], true, $reply->id));
 
         return back()->with('success', __('admin.messages.reply_added'));
     }
@@ -356,5 +379,33 @@ class TicketController extends Controller
         }
 
         return back()->with('success', __('admin.tickets.bulk_deleted', ['count' => $deleted]));
+    }
+
+    /**
+     * Close the tickets ticked on the list. The same service path the options
+     * panel uses, so TicketClosed (and its hook) fires per ticket;
+     * already-closed tickets are skipped - no double event, no duplicate log.
+     * Closing never emails the customer: TicketClosed has no listener in
+     * EventServiceProvider, only the addon-hook bridge, and nothing in
+     * modules/ registers those hooks.
+     */
+    public function bulkClose(Request $request): \Illuminate\Http\RedirectResponse
+    {
+        $validated = $request->validate([
+            'ticket_ids' => 'required|array|min:1|max:500',
+            'ticket_ids.*' => 'integer',
+        ]);
+
+        $service = app(\App\Services\TicketService::class);
+        $by = auth('admin')->user()->username;
+        $closed = 0;
+        foreach (Ticket::whereIn('id', $validated['ticket_ids'])
+            ->whereRaw('LOWER(status) <> ?', ['closed'])->get() as $ticket) {
+            $service->closeTicket($ticket);
+            \App\Models\ActivityLog::log("Ticket #{$ticket->tid} closed (bulk) by {$by}", $by, $ticket->client_id);
+            $closed++;
+        }
+
+        return back()->with('success', __('admin.tickets.bulk_closed', ['count' => $closed]));
     }
 }

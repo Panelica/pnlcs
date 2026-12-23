@@ -9,19 +9,12 @@
     @endif
 </div>
 
+@php
+    $orderTabs = ['' => __('common.form.all')] + collect(['pending', 'active', 'fraud', 'cancelled'])->mapWithKeys(fn ($v) => [$v => status_label($v)])->all();
+@endphp
+
 <!-- Status Filter Tabs -->
-<div style="margin-bottom:16px;border-bottom:1px solid #ddd;display:flex;gap:0;flex-wrap:wrap;">
-    @foreach(["", "pending", "active", "fraud", "cancelled"] as $val)
-    @php
-        $label = $val === "" ? __('common.form.all') : status_label($val);
-        $isActive = (request("status", "") == $val);
-    @endphp
-    <a href="{{ route("admin.orders.index", ["status" => $val]) }}"
-       style="display:inline-block;padding:8px 16px;font-size:13px;text-decoration:none;color:{{ $isActive ? "#1a4d80" : "#666" }};font-weight:{{ $isActive ? "700" : "400" }};border-bottom:{{ $isActive ? "3px solid #1a4d80" : "3px solid transparent" }};margin-bottom:-1px;">
-        {{ $label }}
-    </a>
-    @endforeach
-</div>
+<x-status-tabs route="admin.orders.index" :items="$orderTabs" :active="request('status')" />
 
 <!-- Table -->
 <form id="order-bulk-form" method="POST" action="{{ route('admin.orders.bulk') }}">

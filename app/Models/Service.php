@@ -3,9 +3,14 @@
 namespace App\Models;
 
 use App\Enums\ServiceStatus;
+use App\Services\BillingCycleChange;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * @property Collection<int, ServiceAddon> $addons
+ */
 class Service extends Model
 {
     use HasFactory;
@@ -167,6 +172,30 @@ class Service extends Model
         return $this->hasMany(ServiceUsageMetric::class)->orderBy('sort_order')->orderBy('id');
     }
 
+    /**
+     * This service's own amount plus every active addon on the same cycle,
+     * each addon counted once at its amount - the same line the billing
+     * engine invoices for it. Addons billing on another cycle are skipped,
+     * not converted - a normalized guess would show a number the billing
+     * engine never charges.
+     *
+     * Cycles are compared on their normalized key, since the same cycle is
+     * stored with different spellings in different places.
+     */
+    public function recurringTotalWithAddons(): float
+    {
+        $total = (float) $this->amount;
+        $cycle = BillingCycleChange::key((string) $this->billing_cycle);
+
+        foreach ($this->addons as $addon) {
+            if ($addon->isActive() && BillingCycleChange::key((string) $addon->billing_cycle) === $cycle) {
+                $total += (float) $addon->amount;
+            }
+        }
+
+        return $total;
+    }
+
     public function sslOrder()
     {
         return $this->hasOne(SslOrder::class);
@@ -264,9 +293,19 @@ class Service extends Model
         }
 
         $module = app(\App\Services\ProvisioningService::class)->resolveModule($this);
-
-        return $module && method_exists($module, 'hostingFeatures')
+        $keys = $module && method_exists($module, 'hostingFeatures')
             ? $module->hostingFeatures($this)
             : [];
+
+        // An addon may narrow the list for this service: a hook that returns an
+        // array keeps only those tools. Hidden tools are refused by the tool
+        // pages as well (ServiceController::hostingModule).
+        foreach (run_hook('ServiceHostingFeatures', ['service' => $this, 'features' => $keys]) as $allowed) {
+            if (is_array($allowed)) {
+                $keys = array_values(array_intersect($keys, $allowed));
+            }
+        }
+
+        return $keys;
     }
 }

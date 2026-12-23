@@ -43,6 +43,18 @@ PNLCS ships ready-made templates: invoice created, payment confirmation,
 reminders, order confirmation, service welcome, suspension, domain renewal and
 more. Change their wording under **Setup → Email Templates**.
 
+## Ticket emails
+
+- **Files from staff replies.** A file added to a ticket reply stays on the
+  ticket. To send it with the email as well, set the largest size, in MB, under
+  **Setup → General Settings → Notifications → Mail Configuration**. For a file
+  over that size the email says that it can be downloaded from the ticket. `0`,
+  the default, sends no files.
+- **Who hears about a ticket.** The company email is told about every new ticket
+  and every client reply. Staff can be told as well: tick their departments
+  under **Setup → Admin Accounts**, and choose new tickets, client replies or
+  both. Client replies are off until you tick them.
+
 ## What was sent
 
 Every email PNLCS sends to a customer is recorded. Customers read theirs under

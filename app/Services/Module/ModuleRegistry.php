@@ -31,6 +31,9 @@ class ModuleRegistry
     /** @var array<string, string> "type name" => service provider class a discovered module's manifest names */
     protected array $providers = [];
 
+    /** @var array<string, array<string, string>> type => key => the "display_name" a discovered module's manifest gives */
+    protected array $displayNames = [];
+
     /** @var array<string, list<array<string, mixed>>> "type:name:scope" => normalised fields */
     protected array $configSchemas = [];
 
@@ -86,7 +89,7 @@ class ModuleRegistry
      *
      * Returns whether the module was registered.
      */
-    public function registerDiscovered(string $type, string $name, string $class, string $manifestPath, string $provider = ''): bool
+    public function registerDiscovered(string $type, string $name, string $class, string $manifestPath, string $provider = '', string $displayName = ''): bool
     {
         $contract = self::TYPE_CONTRACTS[$type] ?? null;
 
@@ -102,6 +105,13 @@ class ModuleRegistry
         };
 
         $this->discovered[$type][self::key($name)] = $manifestPath;
+
+        // The name the module wants on the forms, as the built-ins have theirs
+        // in DISPLAY_NAMES: its getModuleName() is the key servers are found
+        // by, which makes a poor label.
+        if ($displayName !== '') {
+            $this->displayNames[$type][self::key($name)] = $displayName;
+        }
 
         // Only a module that was registered brings its provider: one the core
         // shadows, or whose class is not of its type, adds no routes either.
@@ -186,6 +196,7 @@ class ModuleRegistry
                 // makes a poor label; only use it when it says something more.
                 $name = (string) ($this->getServerModule($key)?->getModuleName() ?? '');
                 $names[$key] = self::DISPLAY_NAMES[$key]
+                    ?? $this->displayNames['server'][$key]
                     ?? (strtolower($name) === $key || $name === '' ? ucfirst($key) : $name);
             } catch (\Throwable) {
                 $names[$key] = ucfirst($key);
@@ -213,6 +224,7 @@ class ModuleRegistry
             try {
                 $name = (string) ($this->getSslModule($key)?->getModuleName() ?? '');
                 $names[$key] = self::DISPLAY_NAMES[$key]
+                    ?? $this->displayNames['ssl'][$key]
                     ?? (strtolower($name) === $key || $name === '' ? ucfirst($key) : $name);
             } catch (\Throwable) {
                 $names[$key] = ucfirst($key);

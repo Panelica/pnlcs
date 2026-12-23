@@ -15,7 +15,7 @@ class Admin extends Authenticatable
     protected $fillable = [
         "role_id", "username", "email", "password", "first_name", "last_name",
         "signature", "is_disabled", "support_departments", "ticket_notifications",
-        "second_factor_type", "second_factor_secret", "backup_codes", "language",
+        "second_factor_type", "second_factor_secret", "backup_codes", "language", "preferences",
         "last_login", "last_login_ip",
     ];
 
@@ -33,6 +33,8 @@ class Admin extends Authenticatable
             "last_login" => "datetime",
             // As on the customer side: stored encrypted, one entry per code.
             "backup_codes" => "encrypted:array",
+            // Interface choices of this staff member, keyed by name (My Account).
+            "preferences" => "array",
         ];
     }
 

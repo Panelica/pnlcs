@@ -13,23 +13,22 @@
     </a>
 </div>
 
+@php
+    $domainTabs = ['' => __('common.misc.all_statuses')] + collect($statuses)->mapWithKeys(fn ($s) => [$s => status_label($s)])->all();
+@endphp
+
+<!-- Status Filter Tabs -->
+<x-status-tabs route="admin.domains.index" :items="$domainTabs" :active="request('status')" :query="request()->only('search', 'registrar')" />
+
 <!-- Filter Bar -->
 <div class="card" style="margin-bottom:16px;">
     <div class="card-body" style="padding:12px 16px;">
         <form method="GET" action="{{ route("admin.domains.index") }}" style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;">
+            @if(is_string(request('status')))<input type="hidden" name="status" value="{{ request('status') }}">@endif
             <div class="form-group" style="margin:0;flex:1;min-width:180px;">
                 <label class="form-label">{{ __('common.actions.search') }}</label>
                 <input type="text" name="search" value="{{ request("search") }}"
                     placeholder="{{ __('admin.domains.search_placeholder') }}" class="form-control">
-            </div>
-            <div class="form-group" style="margin:0;">
-                <label class="form-label">{{ __('admin.domains.status_label') }}</label>
-                <select name="status" class="form-control" style="width:auto;">
-                    <option value="">{{ __('common.misc.all_statuses') }}</option>
-                    @foreach($statuses as $s)
-                    <option value="{{ $s }}" {{ request("status") == $s ? "selected" : "" }}>{{ status_label($s) }}</option>
-                    @endforeach
-                </select>
             </div>
             @if($registrars->count() > 0)
             <div class="form-group" style="margin:0;">

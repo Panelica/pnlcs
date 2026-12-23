@@ -15,6 +15,7 @@
     .ssy-sub{color:#6b7280;font-size:11.5px}
     .ssy-hint{font-size:11px;color:#047857}
     .ssy-table tr[hidden]{display:none}
+    .ssy-table tr.ssy-linking td:nth-child(n+5) > :not([data-ssy-service]){visibility:hidden}
     .ssy-upload{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12.5px}
 </style>
 
@@ -26,7 +27,8 @@
 
 @php
     $linkedCount = collect($rows)->filter(fn ($row) => $row['service'] !== null)->count();
-    $clientLabels = $clients->mapWithKeys(fn ($client) => [$client->id => $client->display_name.($client->email ? ' · '.$client->email : '')]);
+    $offersLink = collect($rows)->contains(fn ($row) => $row['service'] === null && $linkable[$row['id']]->isNotEmpty());
+    $clientLabels = $clients->mapWithKeys(fn ($client) => [$client->id => $client->select_label]);
 @endphp
 
 <div class="card" style="margin-bottom:14px;">
@@ -111,6 +113,14 @@
                     </td>
                 @else
                     <td>
+                        @if ($linkable[$row['id']]->isNotEmpty())
+                            <select name="link[{{ $row['id'] }}][service_id]" class="form-control" style="width:200px;margin-bottom:4px;" title="{{ __('admin.server_sync.link_help') }}" data-ssy-service disabled>
+                                <option value="">{{ __('admin.server_sync.link_new') }}</option>
+                                @foreach ($linkable[$row['id']] as $own)
+                                    <option value="{{ $own->id }}">#{{ $own->id }} · {{ $own->domain ?: '-' }} · {{ $own->client?->select_label }}</option>
+                                @endforeach
+                            </select>
+                        @endif
                         <input type="text" name="{{ $key }}[client_id]" list="ssy-clients" value="{{ $row['client_id'] }}" class="form-control" style="width:90px;" data-ssy-client disabled>
                         <div class="ssy-sub" data-ssy-client-name>{{ $row['client_id'] ? ($clientLabels[$row['client_id']] ?? '') : '' }}</div>
                     </td>
@@ -146,7 +156,7 @@
     @if ($canImport)
         <div style="margin-top:12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
             <button type="submit" class="btn btn-primary" id="ssy-submit" disabled>{{ __('admin.server_sync.import') }}</button>
-            <span class="ssy-sub">{{ __('admin.server_sync.import_help') }}</span>
+            <span class="ssy-sub">{{ __('admin.server_sync.import_help') }}@if ($offersLink) {{ __('admin.server_sync.link_help') }}@endif</span>
         </div>
     @else
         <p class="ssy-sub" style="margin-top:12px;">{{ __('admin.server_sync.no_permission') }}</p>
@@ -181,10 +191,16 @@
 
     rows.forEach((row) => {
         const pick = row.querySelector('[data-ssy-pick]');
-        pick?.addEventListener('change', () => {
-            row.querySelectorAll('input:not([data-ssy-pick]), select').forEach((field) => { field.disabled = !pick.checked; });
-            refresh();
-        });
+        const service = row.querySelector('[data-ssy-service]');
+        // An existing service keeps its billing: linked to one, the row sends none.
+        const enable = () => {
+            row.querySelectorAll('input:not([data-ssy-pick]), select').forEach((field) => {
+                field.disabled = !pick.checked || (field !== service && !!service?.value);
+            });
+            row.classList.toggle('ssy-linking', !!service?.value);
+        };
+        pick?.addEventListener('change', () => { enable(); refresh(); });
+        service?.addEventListener('change', enable);
         // The cycle list follows the product: what it sells, keeping the cycle already chosen when it still sells it.
         const product = row.querySelector('[data-ssy-product]');
         const cycle = row.querySelector('[data-ssy-cycle]');

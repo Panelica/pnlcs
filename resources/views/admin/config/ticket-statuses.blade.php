@@ -45,7 +45,7 @@
         @foreach($statuses as $status)
         <tr>
             <td style="font-weight:600;">
-                <span style="display:inline-block;width:12px;height:12px;border-radius:2px;background:{{ $status->color ?? '#999' }};margin-right:6px;vertical-align:middle;"></span>
+                <span class="pn-true-color" style="display:inline-block;width:12px;height:12px;border-radius:2px;background:{{ $status->color ?? '#999' }};margin-right:6px;vertical-align:middle;"></span>
                 {{ $status->title }}
             </td>
             <td style="font-family:monospace;font-size:12px;">{{ $status->color ?? '-' }}</td>

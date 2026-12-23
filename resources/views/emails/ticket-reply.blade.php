@@ -7,9 +7,13 @@
 @endif
 <h2 style="color:#405189;">{{ $companyName }}</h2>
 
+@if($toStaff ?? false)
+<p>{{ __('email.ticket_reply.customer_replied') }}</p>
+@else
 <p>{{ __('email.common.greeting', ['name' => $ticket->client?->first_name ?? __('email.common.customer')]) }}</p>
 
 <p>{{ __('email.ticket_reply.new_reply') }}</p>
+@endif
 
 <table style="width:100%;border-collapse:collapse;margin:20px 0;">
 <tr><td style="padding:8px;border-bottom:1px solid #eee;"><strong>{{ __('email.ticket_reply.ticket_id') }}</strong></td><td style="padding:8px;border-bottom:1px solid #eee;">#{{ $ticket->tid ?? $ticket->id }}</td></tr>
@@ -22,9 +26,17 @@
 <p style="margin:5px 0 0 0;">{{ $replyMessage }}</p>
 </div>
 
+@if($fileTooLarge ?? false)
+<p>{{ __('email.ticket_reply.file_too_large') }}</p>
+@endif
+
+@if($toStaff ?? false)
+@include('emails.partials.action', ['url' => route('admin.tickets.show', $ticket->id), 'label' => __('email.common.view_ticket')])
+@else
 <p>{{ __('email.ticket_reply.view_conversation') }}</p>
 
 @include('emails.partials.action', ['url' => route('client.tickets.show', $ticket->id), 'label' => __('email.common.view_ticket')])
+@endif
 
 <p style="color:#888;font-size:12px;margin-top:30px;">{{ $companyName }}</p>
 </body></html>

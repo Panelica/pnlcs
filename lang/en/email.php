@@ -138,6 +138,15 @@ return [
         'subject' => 'Credit note :number',
         'view' => 'View the credit note',
     ],
+    'mailbox_usage_warning' => [
+        'subject' => 'Mailboxes almost full on :domain - :company',
+        'intro' => 'These mailboxes of your service :service are close to their size limit:',
+        'col_mailbox' => 'Mailbox',
+        'col_used' => 'Used',
+        'col_limit' => 'Limit',
+        'when_full' => 'A full mailbox refuses new messages, and whoever writes to it gets an error.',
+        'what_to_do' => 'To keep them working, delete or archive old messages, starting with the ones that carry attachments, the sent mail and the trash.',
+    ],
     'renewal_notice' => [
         'subject' => ':account: renewals we will invoice on :date - :company',
         'intro' => 'These services and domains are coming up for renewal. We will invoice them on :date.',
@@ -327,6 +336,8 @@ return [
         'ticket_id' => 'Ticket ID',
         'view_conversation' => 'Log in to your account to view the full conversation and respond.',
         'reply_above' => 'Please write your reply above this line.',
+        'customer_replied' => 'The customer has replied to this ticket.',
+        'file_too_large' => 'This reply comes with a file that is too large for an email. You can download it from the ticket.',
     ],
     'ksef_issued' => [
         'subject' => 'e-Invoice (KSeF) - #:number',

@@ -65,6 +65,15 @@
             <textarea name="message" rows="10" class="form-control" style="font-family:monospace;font-size:12px;">{{ $tpl->message }}</textarea>
         </div>
         <div class="form-group">
+            <label class="form-label">{{ __('admin.email_templates.from_name') }}</label>
+            <input type="text" name="from_name" value="{{ $tpl->from_name }}" class="form-control">
+        </div>
+        <div class="form-group">
+            <label class="form-label">{{ __('admin.email_templates.from_email') }}</label>
+            <input type="email" name="from_email" value="{{ $tpl->from_email }}" class="form-control">
+            <div style="font-size:12px;color:#777;margin-top:4px;">{{ __('admin.email_templates.from_hint') }}</div>
+        </div>
+        <div class="form-group">
             <label class="form-label">{{ __('admin.email_templates.copy_to') }}</label>
             <input type="text" name="copy_to" value="{{ $tpl->copy_to }}" class="form-control">
             <div style="font-size:12px;color:#777;margin-top:4px;">{{ __('admin.email_templates.copy_to_hint') }}</div>

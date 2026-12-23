@@ -32,7 +32,7 @@
                 @php
                     $priced = $product->pricedCycles($currency?->id ?? null);
                     $priceCycle = isset($priced['monthly']) ? 'monthly' : (string) array_key_first($priced);
-                    $monthlyPrice = $priced[$priceCycle] ?? null;
+                    $monthlyPrice = $priceCycle === '' ? null : $product->startingPriceFor($priceCycle, $currency?->id ?? null);
                     $configOptions = is_string($product->config_options) ? json_decode($product->config_options, true) : ($product->config_options ?? []);
                     $specs = [];
                     for ($i = 1; $i <= 5; $i++) {
@@ -55,7 +55,7 @@
                         @endforeach
                     </div>
                     @if($monthlyPrice !== null)
-                        <div class="vps-card__price">{{ display_money_fmt($monthlyPrice) }}<small>/{{ $priceCycle === 'monthly' ? 'mo' : $priceCycle }}</small></div>
+                        <div class="vps-card__price">{{ $product->pricedByOptions() ? __('client.cart.price_from', ['price' => display_money_fmt($monthlyPrice)]) : display_money_fmt($monthlyPrice) }}<small>/{{ $priceCycle === 'monthly' ? 'mo' : $priceCycle }}</small></div>
                     @else
                         <div class="vps-card__price">{{ __('client.store.contact_us') }}</div>
                     @endif

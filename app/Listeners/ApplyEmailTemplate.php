@@ -146,8 +146,13 @@ class ApplyEmailTemplate
                 $event->message->addBcc($address);
             }
 
-            foreach ($this->contactRecipients($event, $template) as $address) {
-                $event->message->addCc($address);
+            // Not on the copy of a member of staff: the customer's contacts
+            // got one mail for each of them, with the staff's own addresses
+            // on it.
+            if (! ($event->data['toStaff'] ?? false)) {
+                foreach ($this->contactRecipients($event, $template) as $address) {
+                    $event->message->addCc($address);
+                }
             }
         }
 

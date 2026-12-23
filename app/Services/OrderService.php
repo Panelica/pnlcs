@@ -194,11 +194,15 @@ class OrderService
                     }
 
                     // Addons are billed separately and renew on their own dates.
+                    // Their lines are added after the product's own line (and
+                    // its setup fee) so the invoice reads product first, then
+                    // its addons, as renewal invoices already do.
+                    $addonLines = [];
                     if (! empty($item['addons'])) {
                         $addonService = app(AddonService::class);
                         foreach ($addonService->attachToService($service, $item['addons'], $order) as $serviceAddon) {
                             $line = $addonService->lineItem($serviceAddon, null, true);
-                            $invoiceItems[] = [
+                            $addonLines[] = [
                                 'type' => $line['type'],
                                 'rel_id' => $line['rel_id'],
                                 'description' => $line['description'],
@@ -235,6 +239,10 @@ class OrderService
                             'amount' => $setupFee,
                             'taxed' => (bool) ($product->tax ?? true),
                         ];
+                    }
+
+                    foreach ($addonLines as $addonLine) {
+                        $invoiceItems[] = $addonLine;
                     }
                 }
             }

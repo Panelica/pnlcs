@@ -137,6 +137,15 @@ return [
         'subject' => 'İade faturası #:number',
         'view' => 'İade faturasını görüntüle',
     ],
+    'mailbox_usage_warning' => [
+        'subject' => ':domain üzerinde posta kutuları dolmak üzere - :company',
+        'intro' => ':service hizmetinizin şu posta kutuları boyut sınırına yaklaştı:',
+        'col_mailbox' => 'Posta kutusu',
+        'col_used' => 'Kullanılan',
+        'col_limit' => 'Sınır',
+        'when_full' => 'Dolu bir posta kutusu yeni iletileri reddeder ve ona yazan kişi bir hata iletisi alır.',
+        'what_to_do' => 'Çalışmaya devam etmeleri için eski iletileri silin veya arşivleyin; ekli iletilerden, gönderilmiş postadan ve çöp kutusundan başlayın.',
+    ],
     'renewal_notice' => [
         'subject' => ':account: :date tarihinde faturalayacağımız yenilemeler - :company',
         'intro' => 'Bu hizmetlerin ve alan adlarının yenileme zamanı yaklaşıyor. Bunları :date tarihinde faturalayacağız.',
@@ -326,6 +335,8 @@ return [
         'ticket_id' => 'Destek Talebi No',
         'view_conversation' => 'Yazışmanın tamamını görmek ve yanıtlamak için hesabınıza giriş yapın.',
         'reply_above' => 'Lütfen yanıtınızı bu satırın üstüne yazın.',
+        'customer_replied' => 'Müşteri bu talebe yanıt verdi.',
+        'file_too_large' => 'Bu yanıtta e-posta için çok büyük bir dosya var. Dosyayı talepten indirebilirsiniz.',
     ],
     'ksef_issued' => [
         'subject' => 'e-Fatura (KSeF) - #:number',

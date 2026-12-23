@@ -57,6 +57,14 @@
                         @endphp
                         <small class="language-active-hint" style="color:#999;display:block;margin-top:4px;">{{ $hintBefore }}@if($admin->role?->hasPermission('manage_settings'))<a href="{{ route('admin.config.languages.index') }}">{{ $languagesMenu }}</a>@else{{ $languagesMenu }}@endif{{ $hintAfter }}</small>
                     </div>
+                    <div class="form-group">
+                        <label class="form-label">{{ __('admin.settings.ticket_reply_order') }}</label>
+                        <select name="ticket_reply_order" class="form-control">
+                            @php $replyOrder = old('ticket_reply_order', $admin->preferences['ticket_reply_order'] ?? 'oldest'); @endphp
+                            <option value="oldest" {{ $replyOrder === 'oldest' ? 'selected' : '' }}>{{ __('admin.settings.ticket_reply_order_oldest') }}</option>
+                            <option value="newest" {{ $replyOrder === 'newest' ? 'selected' : '' }}>{{ __('admin.settings.ticket_reply_order_newest') }}</option>
+                        </select>
+                    </div>
                 </div>
             </div>
 

@@ -2184,6 +2184,8 @@ return [
     'products.create_product' => 'Создать продукт',
     'products.delete_product' => 'Удалить продукт',
     'products.disable_cycle_hint' => 'Укажите -1, чтобы отключить период оплаты',
+    'products.priced_by_options' => 'Цена складывается из настраиваемых опций',
+    'products.priced_by_options_hint' => 'Сам продукт может стоить 0: клиент платит за выбранные опции, а заказ без платной опции отклоняется. Магазин показывает цену самого дешёвого заказа.',
     'products.edit_product' => 'Редактировать продукт',
     'products.featured' => 'Рекомендуемый',
     'products.group_name' => 'Название группы',

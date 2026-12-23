@@ -72,7 +72,7 @@ their sales on it.
   Tpay and bank transfer
 - Domain registrars: Enom, Namecheap, ResellerClub, OpenProvider,
   DomainNameAPI, HRD and OVH
-- Multi-language UI (30 locales, admin-editable translations)
+- Multi-language UI (31 locales, admin-editable translations)
 
 Bug reports, typos and translation improvements are always welcome. We read
 every issue; reproduction steps or a patch help us move fast.
@@ -124,7 +124,7 @@ Panelica is simply where PNLCS feels most at home.
 *Admin dashboard with revenue, orders, and ticket overview*
 
 ![Language Manager](docs/screenshots/admin-languages.png)
-*Built-in translation editor — 30 locales, over 8,000 translation keys, AI-assisted bulk translate*
+*Built-in translation editor — 31 locales, over 8,000 translation keys, AI-assisted bulk translate*
 
 ![Appearance & Themes](docs/screenshots/admin-appearance.png)
 *WordPress-style theme system with 16 built-in themes, logo/favicon upload, dark mode toggle, and homepage builder*
@@ -215,7 +215,7 @@ marked before it is chosen, not after it fails*
 
 ### Internationalization
 
-- **30 locales**, English active by default
+- **31 locales**, English active by default
 - **Complete in English, Turkish, German, Polish and Simplified Chinese**;
   the other languages are community translations and show English for any
   text they do not have yet
@@ -266,7 +266,7 @@ marked before it is chosen, not after it fails*
 - **Webhooks** — inbound (gateway callbacks) and outbound (events)
 - **Queue workers** for email and background jobs
 - **Scheduled commands** — invoice generation, reminders, polling
-- **Hook system** — WHMCS-compatible `add_hook()` / `run_hook()` with 39 hook points, output hooks among them; a failing hook can never break billing or provisioning
+- **Hook system** — WHMCS-compatible `add_hook()` / `run_hook()` with over 60 hook points, output hooks among them; a failing hook can never break billing or provisioning
 - **Email piping** — inbound IMAP/POP3 mailboxes turn emails into tickets and replies
 - **Modular architecture** — add server / gateway / registrar modules
   without touching core
@@ -799,7 +799,7 @@ output shows.
 
 The wizard's seeding provides everything an installation starts with: four
 starter currencies (USD, EUR, GBP, TRY), ticket departments and statuses,
-38 email templates, 30 languages, the full translation set, the knowledge
+39 email templates, 31 languages, the full translation set, the knowledge
 base, and default homepage sections.
 
 *Headless installs only:* if you are scripting an installation with no
@@ -1017,7 +1017,9 @@ exact shape our own production installs use:
    `cd ~/example.com && git clone https://github.com/Panelica/pnlcs.git pnlcs`
 4. `composer install`, `.env`, `key:generate`, `migrate --force` as in steps
    2-6, using the panel's PHP 8.4 binary (on Panelica: `php84`). If MySQL
-   listens on a socket, add `DB_SOCKET=` with the panel's socket path.
+   listens on a socket, add `DB_SOCKET=` with the panel's socket path. If
+   `migrate` stops with `Specified key was too long` (error 1071), the server
+   creates MyISAM tables: add `DB_ENGINE=InnoDB`.
 5. Build the assets with the panel's Node (on Panelica, install one under
    Node.js Versions and use its `npm`).
 6. Point the webroot at `pnlcs/public` with a same-owner symlink:
@@ -1456,8 +1458,9 @@ than opening a public GitHub issue; see [SECURITY.md](SECURITY.md).
 ## Backups
 
 PNLCS backs up its database automatically. The scheduled task
-`pnlcs:db-backup` runs **daily at 04:30** (through the cron runner from
-installation step 13), dumps the database to a gzip file and rotates old ones.
+`pnlcs:db-backup` runs **ninety minutes before the daily billing run**, 04:30
+by default (through the cron runner from installation step 13), dumps the
+database to a gzip file and rotates old ones.
 
 - **Where:** `storage/app/backups/db/pnlcs-YYYYMMDD-His.sql.gz`
 - **Retention:** the last **7** backups are kept (setting `db_backup_retention`)
@@ -1704,10 +1707,11 @@ with email is appreciated.
 
 ### Translators
 
-PNLCS ships in 30 languages, and most of them are completed by the people who
+PNLCS ships in 31 languages, and most of them are completed by the people who
 use them. Everyone whose translation is merged is listed here, by language,
 for good. To join them, see [Translations](docs/developer/translations.md).
 
+- **Bulgarian**: [@dnshouse](https://github.com/dnshouse)
 - **Chinese (Simplified)**: [@Harry326485](https://github.com/Harry326485)
 - **German**: Dirk Mehmke; Dejan Wolf (WHOST, Austria)
 - **Italian**: [@vvezzola](https://github.com/vvezzola)

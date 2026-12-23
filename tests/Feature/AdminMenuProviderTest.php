@@ -53,6 +53,11 @@ const ADMIN_MENU_TEST_DIRS = [
     'modules/Addons/ZzAdminMenuBoth',
     'modules/Addons/ZzAdminMenuRoute',
     'modules/Addons/ZzAdminMenuPermission',
+    'modules/Addons/ZzAdminMenuSidebar',
+    'modules/Addons/ZzAdminMenuPlain',
+    'modules/Addons/ZzAdminMenuChild',
+    'modules/Addons/ZzAdminMenuPrefix',
+    'modules/Addons/ZzAdminMenuStrict',
 ];
 
 afterEach(function () {
@@ -181,4 +186,112 @@ it('hides a published link without its permission', function () {
     $this->actingAs($admin, 'admin');
 
     expect(adminMenuManager()->getAdminMenuItems())->toBe([]);
+});
+
+/*
+ * A sidebar section for an addon's own pages. The entry asks for it with
+ * `sidebar`; it is drawn only while one of the entry's pages is open. Each
+ * test writes its own addon: a class cannot be declared twice in one run.
+ */
+function sidebarAddon(string $folder, string $entry): void
+{
+    writeAdminMenuAddon($folder, "return [{$entry}];");
+    Setting::set('addon_'.strtolower($folder).'_active', '1', 'addons');
+    adminMenuManager();
+}
+
+it('gives an entry that asks for it a sidebar section on its own pages', function () {
+    $home = route('admin.whois.index');
+    sidebarAddon('ZzAdminMenuSidebar', "[
+        'location' => 'support', 'label' => 'Zz Tools', 'url' => '{$home}', 'sidebar' => true, 'icon' => 'fa-truck',
+        'children' => [
+            ['label' => 'Zz Home', 'url' => '{$home}'],
+            ['label' => 'Zz Queue', 'url' => '{$home}/queue', 'badge' => 3],
+            ['label' => 'Zz Late', 'url' => '{$home}/late', 'badge' => '2', 'badge_style' => 'warning'],
+            ['label' => 'Zz Quiet', 'url' => '{$home}/quiet', 'badge' => 0],
+        ],
+    ]");
+    $this->actingAs(Admin::factory()->create(), 'admin');
+
+    $this->get($home)
+        ->assertOk()
+        ->assertSee('<div class="sidebar-header"><i class="fas fa-truck"></i> Zz Tools</div>', false)
+        ->assertSee('<li><a href="'.$home.'" class="active">Zz Home</a></li>', false)
+        ->assertSee('<li><a href="'.$home.'/queue">Zz Queue <span class="sb-badge">3</span></a></li>', false)
+        ->assertSee('Zz Late <span class="sb-badge sb-badge-warning">2</span>', false)
+        ->assertSee('<li><a href="'.$home.'/quiet">Zz Quiet</a></li>', false);
+
+    // On any other page: no section, and the menu entry is the link it always was.
+    $this->get(route('admin.config.addons.modules'))
+        ->assertOk()
+        ->assertDontSee('fa-truck"></i> Zz Tools', false)
+        ->assertDontSee('sb-badge">3<', false)
+        ->assertSee('<li><a href="'.$home.'">Zz Tools</a></li>', false);
+});
+
+it('draws no sidebar section for an entry that did not ask for one', function () {
+    $home = route('admin.whois.index');
+    sidebarAddon('ZzAdminMenuPlain', "['location' => 'utilities', 'label' => 'Zz Tools', 'url' => '{$home}', 'icon' => 'fa-truck',
+        'children' => [['label' => 'Zz Queue', 'url' => '{$home}/queue', 'badge' => 3]]]");
+
+    $this->actingAs(Admin::factory()->create(), 'admin')
+        ->get($home)
+        ->assertOk()
+        ->assertDontSee('</i> Zz Tools</div>', false)
+        ->assertDontSee('sb-badge">3<', false);
+
+    expect(collect(adminMenuManager()->getAdminMenuItems()['utilities'])->firstWhere('label', 'Zz Tools'))
+        ->not->toHaveKeys(['sidebar', 'icon']);
+});
+
+it('opens the section on a page under a child, and marks the nearest link', function () {
+    $page = route('admin.whois.index');
+    sidebarAddon('ZzAdminMenuChild', "[
+        'location' => 'utilities', 'label' => 'Zz Tools', 'url' => '/admin/zz-elsewhere', 'sidebar' => true,
+        'children' => [
+            ['label' => 'Zz Section', 'url' => '".dirname($page)."'],
+            ['label' => 'Zz Page', 'url' => '{$page}?tab=one'],
+        ],
+    ]");
+
+    $this->actingAs(Admin::factory()->create(), 'admin')
+        ->get($page)
+        ->assertOk()
+        ->assertSee('<i class="fas fa-puzzle-piece"></i> Zz Tools</div>', false)
+        ->assertSee('<li><a href="'.$page.'?tab=one" class="active">Zz Page</a></li>', false)
+        ->assertSee('<li><a href="'.dirname($page).'">Zz Section</a></li>', false);
+});
+
+it('does not take a path that merely starts the same for an addon page', function () {
+    $home = route('admin.whois.index');
+    sidebarAddon('ZzAdminMenuPrefix', "['location' => 'utilities', 'label' => 'Zz Tools', 'url' => '".substr($home, 0, -1)."', 'sidebar' => true]");
+
+    $this->actingAs(Admin::factory()->create(), 'admin')
+        ->get($home)
+        ->assertOk()
+        ->assertDontSee('</i> Zz Tools</div>', false);
+});
+
+it('keeps only a Font Awesome name as the icon and only a known badge style', function () {
+    sidebarAddon('ZzAdminMenuStrict', "[
+        'location' => 'utilities', 'label' => 'Zz Tools', 'url' => '/admin/zz', 'sidebar' => true,
+        'icon' => 'fa-x\"><script>',
+        'children' => [
+            ['label' => 'Zz A', 'url' => '/admin/zz/a', 'badge' => 4, 'badge_style' => 'x\" onclick=\"y'],
+            ['label' => 'Zz B', 'url' => '/admin/zz/b', 'badge' => -1],
+            ['label' => 'Zz C', 'url' => '/admin/zz/c', 'badge' => 'many'],
+        ],
+    ]");
+
+    expect(collect(adminMenuManager()->getAdminMenuItems()['utilities'])->firstWhere('label', 'Zz Tools'))->toBe([
+        'label' => 'Zz Tools',
+        'url' => '/admin/zz',
+        'children' => [
+            ['label' => 'Zz A', 'url' => '/admin/zz/a', 'badge' => 4],
+            ['label' => 'Zz B', 'url' => '/admin/zz/b'],
+            ['label' => 'Zz C', 'url' => '/admin/zz/c'],
+        ],
+        'sidebar' => true,
+        'icon' => 'fa-puzzle-piece',
+    ]);
 });

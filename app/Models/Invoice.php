@@ -243,9 +243,28 @@ class Invoice extends Model {
                 ->orWhereDoesntHave('replacementInvoice');
         });
     }
-    protected function casts(): array { return ['date' => 'date', 'due_date' => 'date', 'date_paid' => 'datetime', 'subtotal' => 'decimal:2', 'credit' => 'decimal:2', 'tax' => 'decimal:2', 'total' => 'decimal:2', 'buyer_custom_fields' => 'array', 'seller_bank_accounts' => 'array', 'seller_snapshot_at' => 'datetime']; }
+    protected function casts(): array { return ['date' => 'date', 'due_date' => 'date', 'date_paid' => 'datetime', 'subtotal' => 'decimal:2', 'credit' => 'decimal:2', 'tax' => 'decimal:2', 'total' => 'decimal:2', 'buyer_custom_fields' => 'array', 'seller_bank_accounts' => 'array', 'seller_snapshot_at' => 'datetime', 'rebill_renewals' => 'boolean']; }
 
     public function client() { return $this->belongsTo(Client::class); }
+
+    /**
+     * Whether this invoice bills a renewal the invoice run could raise again:
+     * a service, addon or domain line with the due date it was raised for.
+     *
+     * The first invoice of an order has no such line. An addon bought later is
+     * the exception: its first line carries the due date that comes after the
+     * period it bills. Such an addon is pending until it is paid, so a line of
+     * a pending addon does not count.
+     */
+    public function billsRenewals(): bool
+    {
+        $lines = $this->items()->whereIn('type', ['Hosting', 'Addon', 'Domain'])->whereNotNull('due_date')->get(['type', 'rel_id']);
+        [$addons, $others] = $lines->partition(fn ($line) => $line->type === 'Addon');
+
+        return $others->isNotEmpty()
+            || ServiceAddon::whereIn('id', $addons->pluck('rel_id'))->where('status', '!=', 'pending')->exists();
+    }
+
     /**
      * What is still owed on this invoice.
      *

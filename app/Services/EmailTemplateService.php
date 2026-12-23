@@ -41,6 +41,7 @@ class EmailTemplateService
         'DomainRenewalReminderMail' => 'Domain Renewal Reminder',
         'DomainMoveOfferedMail' => 'Domain Move Offered',
         'InvoiceCreatedMail' => 'Invoice Created',
+        'MailboxUsageWarningMail' => 'Mailbox Usage Warning',
         'InvoiceOverdueMail' => 'Invoice Overdue',
         'InvoicePaidMail' => 'Invoice Payment Confirmation',
         'OrderConfirmationMail' => 'Order Confirmation',
@@ -271,6 +272,8 @@ class EmailTemplateService
             'reason' => 'suspend_reason',
             // The day a suspended service ends unless its invoice is paid.
             'terminationDate' => 'termination_date',
+            // The mailbox usage warning: one line per mailbox that is nearly full.
+            'mailboxList' => 'mailbox_list',
             // The address change warning is about two addresses and carries
             // nothing else; the counts below are what their subjects are made
             // of - "expiring in 14 days" reads as "expiring in {} days"

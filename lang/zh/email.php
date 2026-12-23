@@ -137,6 +137,15 @@ return [
         'subject' => '贷项通知单 #:number',
         'view' => '查看贷项通知单',
     ],
+    'mailbox_usage_warning' => [
+        'subject' => ':domain 的邮箱即将存满 - :company',
+        'intro' => '您的服务 :service 中以下邮箱已接近容量上限：',
+        'col_mailbox' => '邮箱',
+        'col_used' => '已用',
+        'col_limit' => '上限',
+        'when_full' => '邮箱存满后会拒收新邮件，发件人会收到错误提示。',
+        'what_to_do' => '为保证正常使用，请删除或归档旧邮件，先从带附件的邮件、已发送邮件和垃圾箱开始。',
+    ],
     'renewal_notice' => [
         'subject' => ':account：我们将于 :date 开票的续费项目 - :company',
         'intro' => '以下服务和域名即将续费。我们将于 :date 开具发票。',
@@ -326,6 +335,8 @@ return [
         'ticket_id' => '工单编号',
         'view_conversation' => '请登录客户中心查看完整对话并回复。',
         'reply_above' => '请在此行上方填写您的回复。',
+        'customer_replied' => '客户已回复此工单。',
+        'file_too_large' => '此回复附带的文件过大，无法通过邮件发送。您可以从工单中下载。',
     ],
     'ksef_issued' => [
         'subject' => '电子发票 (KSeF) - #:number',

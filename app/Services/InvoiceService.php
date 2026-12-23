@@ -1016,14 +1016,38 @@ class InvoiceService
         }
     }
 
-    public function cancelInvoice(Invoice $invoice): Invoice
+    /**
+     * Cancel an invoice, and record whether its renewals may be raised again.
+     *
+     * $stopRebill false, the default, is the behaviour as it has always been:
+     * the generator treats the cancelled invoice as settled and raises the
+     * renewal again, which is what staff voiding a wrong invoice are relying
+     * on. True says the customer should never have been sent it - the renewal
+     * is held back for the period this invoice covered, and no further. On an
+     * invoice without a renewal there is nothing to hold back, and nothing is
+     * recorded.
+     */
+    public function cancelInvoice(Invoice $invoice, bool $stopRebill = false): Invoice
     {
         $status = strtolower((string) $invoice->status);
 
-        // A paid invoice is refunded, not cancelled; an already cancelled one
-        // must not hand its money over a second time.
-        if (in_array($status, [InvoiceStatus::Paid->value, InvoiceStatus::Cancelled->value], true)) {
+        // A paid invoice is refunded, not cancelled.
+        if ($status === InvoiceStatus::Paid->value) {
             return $invoice;
+        }
+
+        // An already cancelled one must not hand its money over a second time -
+        // but staff who come back and say the renewal is not to be raised again
+        // are answering a question the first cancellation never asked them, and
+        // dropping that on the floor told them it had been recorded when it had
+        // not. Record it, hand nothing back, and raise no second event.
+        if ($status === InvoiceStatus::Cancelled->value) {
+            if ($stopRebill && $invoice->rebill_renewals !== false && $invoice->billsRenewals()) {
+                $invoice->rebill_renewals = false;
+                $invoice->save();
+            }
+
+            return $invoice->fresh();
         }
 
         app(PaymentService::class)->returnPaymentsToCredit(
@@ -1037,7 +1061,12 @@ class InvoiceService
         // invoice it was taken for was voided, and nothing gave it back.
         $this->returnAppliedCredit($invoice);
 
-        $invoice->update(['status' => InvoiceStatus::Cancelled->value]);
+        // Set rather than mass-assigned: rebill_renewals is deliberately absent
+        // from the model's $fillable, because it means nothing except on a
+        // cancelled invoice. This method is the only thing that writes it.
+        $invoice->rebill_renewals = ! ($stopRebill && $invoice->billsRenewals());
+        $invoice->status = InvoiceStatus::Cancelled->value;
+        $invoice->save();
         // Admin, bulk action and API all cancel through here.
         event(new InvoiceCancelled($invoice->fresh()));
 

@@ -477,6 +477,20 @@ test('a second run that starts inside the first charges nothing', function () {
         ->and(autoChargeAttempt($invoice)->attempts)->toBe(1);
 });
 
+test('a second run later the same day does not ask a card that was refused again', function () {
+    // The billing run moved to a later hour (BillingRunTime) runs again today.
+    autoChargeOn();
+    $calls = autoChargeGateway(fn () => ['success' => false, 'status' => 'failed', 'message' => 'card_declined']);
+    $this->travelTo(now()->startOfDay()->setTime(6, 45));
+    autoChargeReady(100.0);
+
+    autoChargeRun();
+    $this->travelTo(now()->startOfDay()->setTime(20, 45));
+    autoChargeRun();
+
+    expect($calls->count())->toBe(1);
+});
+
 test('with the arbitrator row gone mid-charge the same overlap charges the card twice', function () {
     autoChargeOn();
 

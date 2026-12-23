@@ -21,7 +21,7 @@
                         <select name="client_id" required class="form-control">
                             <option value="">{{ __('admin.quotes.select_client') }}</option>
                             @foreach($clients as $client)
-                            <option value="{{ $client->id }}" {{ old('client_id')==$client->id?'selected':'' }}>{{ $client->full_name }} ({{ $client->email }})</option>
+                            <option value="{{ $client->id }}" {{ old('client_id')==$client->id?'selected':'' }}>{{ $client->select_label }}</option>
                             @endforeach
                         </select>
                     </div>

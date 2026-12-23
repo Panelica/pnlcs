@@ -39,7 +39,7 @@ class QuoteController extends Controller
 
     public function create()
     {
-        $clients = Client::orderBy('first_name')->get();
+        $clients = Client::forAdminSelect()->get();
         return view('admin.quotes.create', compact('clients'));
     }
 
@@ -77,7 +77,7 @@ class QuoteController extends Controller
     public function edit(Quote $quote)
     {
         $quote->load('items');
-        $clients = Client::orderBy('first_name')->get();
+        $clients = Client::forAdminSelect()->get();
         return view('admin.quotes.edit', compact('quote', 'clients'));
     }
 

@@ -74,6 +74,7 @@ use App\Services\Module\ModuleSwitchboard;
 use App\Services\NotificationService;
 use App\Services\PaymentFeeService;
 use App\Services\ServerAccountSync;
+use App\Services\TicketMailImportService;
 use App\Services\TicketMessageEditor;
 use App\Support\Addons\AddonPayloadSanitizer;
 use App\Support\ApiReference;
@@ -114,7 +115,7 @@ class ConfigController extends Controller
     }
 
     /**
-     * Who is told about a new ticket, from the staff form.
+     * Who is told about new tickets and client replies, from the staff form.
      *
      * Admin has carried support_departments and ticket_notifications since
      * the first release, and nothing set or read them: the new-ticket alert
@@ -122,7 +123,7 @@ class ConfigController extends Controller
      * notification_settings with both fields, so a request that does not
      * carry them (an older form, a script) leaves them as they are.
      */
-    private function ticketAlertSettings(Request $request): array
+    private function ticketAlertSettings(Request $request, ?Admin $admin = null): array
     {
         if (! $request->has('notification_settings')) {
             return [];
@@ -136,6 +137,10 @@ class ConfigController extends Controller
         return [
             'support_departments' => array_values(array_unique(array_map('intval', (array) $request->input('support_departments', [])))),
             'ticket_notifications' => $request->boolean('ticket_notifications'),
+            // The other preferences are the member of staff's own (My Account).
+            'preferences' => array_merge((array) $admin?->preferences, [
+                'ticket_reply_notifications' => $request->boolean('ticket_reply_notifications'),
+            ]),
         ];
     }
 
@@ -215,7 +220,7 @@ class ConfigController extends Controller
         } else {
             unset($v['password']);
         }
-        $admin->update($v + $this->ticketAlertSettings($request));
+        $admin->update($v + $this->ticketAlertSettings($request, $admin));
 
         if ($passwordChanged) {
             AdminActivity::record($admin, AdminActivity::PASSWORD_CHANGED, [
@@ -1324,30 +1329,11 @@ class ConfigController extends Controller
 
         return view('admin.config.registrars', [
             'registrars' => $registrars,
+            // Not used here since the form moved to General settings (#720). A theme's
+            // copy of this screen from before that reads it: without it the copy shows
+            // "none", and saves that.
             'defaultRegistrar' => strtolower(trim((string) Setting::get('default_registrar', ''))),
         ]);
-    }
-
-    /**
-     * The registrar a domain is registered with, and looked up at, when its
-     * extension names none (OrderService::registrarForTld, DomainAvailability).
-     * It could only be set in the database before. Only a registrar that is
-     * switched on can be chosen; empty means none.
-     */
-    public function updateDefaultRegistrar(Request $request)
-    {
-        $choices = collect(app(ModuleRegistry::class)->getRegistrarModules())
-            ->reject(fn ($name) => $name === 'manual')
-            ->filter(fn ($name) => app(ModuleSwitchboard::class)->isActive('registrar', $name))
-            ->values()->all();
-
-        $data = $request->validate(['default_registrar' => ['nullable', 'string', Rule::in($choices)]]);
-        $value = (string) ($data['default_registrar'] ?? '');
-
-        Setting::set('default_registrar', $value);
-        ActivityLog::log('Default registrar set to '.($value !== '' ? $value : 'none'), auth('admin')->user()?->username);
-
-        return back()->with('success', __('admin.registrars.default_saved'));
     }
 
     // ===== EMAIL TEMPLATES =====
@@ -1547,7 +1533,7 @@ class ConfigController extends Controller
     {
         return view('admin.config.billable-items', [
             'billableItems' => BillableItem::with('client')->orderBy('id', 'desc')->paginate(25),
-            'clients' => Client::orderBy('first_name')->get(['id', 'first_name', 'last_name', 'company_name']),
+            'clients' => Client::forAdminSelect()->get(['id', 'first_name', 'last_name', 'company_name', 'email']),
         ]);
     }
 
@@ -1624,6 +1610,7 @@ class ConfigController extends Controller
         ] + self::DEPARTMENT_TRANSLATION_RULES);
         $translations = (array) ($v['translations'] ?? []);
         unset($v['translations']);
+        $v['send_from_address'] = $request->boolean('send_from_address');
         $v['import_active'] = $request->boolean('import_active');
         $v['import_delete'] = $request->boolean('import_delete');
         $v['import_allow_unknown'] = $request->boolean('import_allow_unknown');
@@ -1718,6 +1705,16 @@ class ConfigController extends Controller
             || (array_key_exists('message', $validated) && $normal($validated['message']) !== $normal($template->message));
 
         $template->update($validated);
+
+        // The mail import threads a reply by the ticket number in its subject.
+        // A support template that drops the number is saved all the same - the
+        // operator may know better - but not without saying so. The importer
+        // itself is asked, about the subject as it will be sent: it wants more
+        // than the bare {ticket_id}.
+        if ($template->type === 'support' && filled($template->subject)
+            && ! TicketMailImportService::threadsInSubject(str_replace(['{ticket_id}', '{ticket_tid}'], '551234', $template->subject))) {
+            return back()->with('warning', __('admin.email_templates.subject_tid_warning'));
+        }
 
         return back()->with('success', __('messages.success.template_updated'));
     }
@@ -2596,7 +2593,13 @@ class ConfigController extends Controller
             }
 
             if ($schema !== []) {
-                $error = app(ModuleConfigSchema::class)->validate($fields, $request->all(), 'settings', $stored);
+                // A registrar has to be complete to be used, not to be switched
+                // off: one switched on before its credentials were entered could
+                // otherwise not be switched off again.
+                $checked = $request->boolean('visible')
+                    ? $fields
+                    : array_map(fn (array $field) => ['required' => false] + $field, $fields);
+                $error = app(ModuleConfigSchema::class)->validate($checked, $request->all(), 'settings', $stored);
                 if ($error !== null) {
                     return back()->withInput()->withErrors(['settings' => $error]);
                 }
@@ -2785,6 +2788,7 @@ class ConfigController extends Controller
         $registry = app(ModuleRegistry::class);
         $modules = [];
         $settings = [];
+        $fields = [];
         $active = [];
         $usage = [];
 
@@ -2793,12 +2797,13 @@ class ConfigController extends Controller
             if ($module) {
                 $modules[$name] = $module;
                 $settings[$name] = SslModuleSettings::getForModule($name);
+                $fields[$name] = $this->sslFields($module, (string) $name, $settings[$name]);
                 $active[$name] = $switchboard->isActive('ssl', $name);
                 $usage[$name] = $switchboard->usage('ssl', $name);
             }
         }
 
-        return view('admin.config.ssl-modules', compact('modules', 'settings', 'active', 'usage'));
+        return view('admin.config.ssl-modules', compact('modules', 'settings', 'fields', 'active', 'usage'));
     }
 
     public function toggleSslModule(Request $request, string $module, ModuleSwitchboard $switchboard)
@@ -2836,9 +2841,27 @@ class ConfigController extends Controller
             abort(404);
         }
 
+        $stored = SslModuleSettings::getForModule($module);
+        $fields = $this->sslFields($sslModule, $module, $stored);
+
+        if ($sslModule instanceof ModuleConfigProviderInterface && $fields !== []) {
+            try {
+                $schema = app(ModuleConfigSchema::class)->normalize($sslModule->configSchema('ssl'), ConfigScope::Ssl);
+            } catch (\Throwable) {
+                $schema = [];
+            }
+
+            if ($schema !== []) {
+                $error = app(ModuleConfigSchema::class)->validate($fields, $request->all(), 'settings', $stored);
+                if ($error !== null) {
+                    return back()->withInput()->withErrors(['settings' => $error]);
+                }
+            }
+        }
+
         $settings = $this->sanitiseModuleSettings(
             $this->readPostedSettings($request),
-            $this->secretFieldNames($sslModule->getConfigFields())
+            $this->secretFieldNames($fields)
         );
 
         foreach ($settings as $key => $value) {
@@ -2846,6 +2869,47 @@ class ConfigController extends Controller
         }
 
         return back()->with('success', __('messages.success.ssl_module_updated'));
+    }
+
+    /**
+     * The fields an SSL screen renders: the module's declared ssl schema when
+     * it has one, its legacy getConfigFields() otherwise. Dynamic selects are
+     * filled through the declared option sources.
+     *
+     * @param  array<string, mixed>  $values
+     * @return list<array<string, mixed>>
+     */
+    private function sslFields(?object $module, string $type, array $values): array
+    {
+        if ($module === null) {
+            return [];
+        }
+
+        if ($module instanceof ModuleConfigProviderInterface) {
+            try {
+                $fields = app(ModuleConfigSchema::class)->normalize($module->configSchema('ssl'), ConfigScope::Ssl);
+            } catch (\Throwable) {
+                $fields = [];
+            }
+
+            if ($fields !== []) {
+                return app(ModuleOptionsResolver::class)->resolve($fields, $module, 'ssl:'.$type, $values);
+            }
+        }
+
+        $legacy = method_exists($module, 'getConfigFields') ? (array) $module->getConfigFields() : [];
+        $fields = [];
+        foreach ($legacy as $key => $field) {
+            if (! is_array($field)) {
+                continue;
+            }
+            if (! isset($field['name']) && is_string($key)) {
+                $field['name'] = $key;
+            }
+            $fields[] = $field;
+        }
+
+        return $fields;
     }
 
     public function testSslConnection(string $module)

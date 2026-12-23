@@ -198,6 +198,30 @@ final class RegistrarConfigAdapterTest extends TestCase
         self::assertSame(0, RegistrarSettings::where('registrar', 'schemareg')->count());
     }
 
+    public function test_switching_off_does_not_ask_for_the_missing_credentials(): void
+    {
+        RegistrarSettings::create(['registrar' => 'schemareg', 'setting' => 'visible', 'value' => '1']);
+
+        $this->actingAs($this->admin(), 'admin')
+            ->post(route('admin.config.registrars.settings.update', 'schemareg'), [
+                'settings' => ['api_key' => '', 'api_secret' => '', 'region' => 'eu', 'margin' => '0'],
+            ])
+            ->assertSessionHasNoErrors();
+
+        self::assertSame('0', RegistrarSettings::where('registrar', 'schemareg')->where('setting', 'visible')->first()->value);
+    }
+
+    public function test_a_wrong_value_is_refused_when_switching_off_too(): void
+    {
+        $this->actingAs($this->admin(), 'admin')
+            ->post(route('admin.config.registrars.settings.update', 'schemareg'), [
+                'settings' => ['region' => 'not-a-region'],
+            ])
+            ->assertSessionHasErrors('settings');
+
+        self::assertSame(0, RegistrarSettings::where('registrar', 'schemareg')->count());
+    }
+
     public function test_a_cross_field_rule_is_applied(): void
     {
         $this->actingAs($this->admin(), 'admin')

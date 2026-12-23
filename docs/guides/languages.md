@@ -1,6 +1,6 @@
 # Languages & Translations
 
-PNLCS ships in **30 languages**. English, Turkish, Polish, Chinese and German
+PNLCS ships in **31 languages**. English, Turkish, Polish, Chinese and German
 are complete; the others cover most of the interface and fall back to English
 where a text is missing.
 

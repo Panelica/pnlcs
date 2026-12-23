@@ -57,17 +57,17 @@
     </div>
 </div>
 
-{{-- Stats Row --}}
+{{-- Stats Row: each card jumps to its tab on the same page. --}}
 <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:15px;">
-    <div class="stat-card"><div class="stat-value">{{ $serviceCount }}</div><div class="stat-label">{{ __('admin.clients.services') }}</div></div>
-    <div class="stat-card"><div class="stat-value">{{ $domainCount }}</div><div class="stat-label">{{ __('admin.clients.domains') }}</div></div>
-    <div class="stat-card"><div class="stat-value">{{ $invoiceCount }}</div><div class="stat-label">{{ __('admin.clients.invoices') }}</div></div>
-    <div class="stat-card"><div class="stat-value">{{ $ticketCount }}</div><div class="stat-label">{{ __('admin.clients.tickets') }}</div></div>
+    <a class="stat-card" href="{{ route('admin.clients.show', ['client' => $client, 'tab' => 'services']) }}" style="text-decoration:none;color:inherit;display:block;"><div class="stat-value">{{ $serviceCount }}</div><div class="stat-label">{{ __('admin.clients.services') }}</div></a>
+    <a class="stat-card" href="{{ route('admin.clients.show', ['client' => $client, 'tab' => 'domains']) }}" style="text-decoration:none;color:inherit;display:block;"><div class="stat-value">{{ $domainCount }}</div><div class="stat-label">{{ __('admin.clients.domains') }}</div></a>
+    <a class="stat-card" href="{{ route('admin.clients.show', ['client' => $client, 'tab' => 'invoices']) }}" style="text-decoration:none;color:inherit;display:block;"><div class="stat-value">{{ $invoiceCount }}</div><div class="stat-label">{{ __('admin.clients.invoices') }}</div></a>
+    <a class="stat-card" href="{{ route('admin.clients.show', ['client' => $client, 'tab' => 'tickets']) }}" style="text-decoration:none;color:inherit;display:block;"><div class="stat-value">{{ $ticketCount }}</div><div class="stat-label">{{ __('admin.clients.tickets') }}</div></a>
     {{-- The total of the client's unpaid invoices. Red only when something is
          owed: red at zero read as an "UNPAID" status on a client who owed
-         nothing. --}}
+         nothing. Jumps to the invoices tab, where the unpaid rows live. --}}
     @php $owes = (float) $unpaidInvoices > 0.009; @endphp
-    <div class="stat-card" @if($owes) style="border-color:#d9534f;" @endif><div class="stat-value" @if($owes) style="color:#d9534f;" @endif>{{ money_fmt($unpaidInvoices) }}</div><div class="stat-label">{{ __('admin.clients.unpaid_invoices') }}</div></div>
+    <a class="stat-card" href="{{ route('admin.clients.show', ['client' => $client, 'tab' => 'invoices']) }}" style="text-decoration:none;color:inherit;display:block;@if($owes)border-color:#d9534f;@endif"><div class="stat-value" @if($owes) style="color:#d9534f;" @endif>{{ money_fmt($unpaidInvoices) }}</div><div class="stat-label">{{ __('admin.clients.unpaid_invoices') }}</div></a>
 </div>
 
 {{-- Tab Navigation --}}
@@ -438,7 +438,7 @@ $tabs = ['summary'=>__('admin.clients.tab_summary'),'services'=>__('admin.client
             <td><a href="{{ route('admin.services.show', $service) }}" style="color:#337ab7;">{{ $service->product?->name ?? 'N/A' }}</a></td>
             <td>{{ $service->domain ?? '-' }}</td>
             <td>{{ cycle_label($service->billing_cycle) }}</td>
-            <td>{{ money_fmt($service->amount) }}</td>
+            <td>{{ money_fmt($service->amount) }}@if($service->recurringTotalWithAddons() > (float) $service->amount + 0.009)<span style="color:#999;"> ({{ __('admin.services.total_with_addons') }}: {{ money_fmt($service->recurringTotalWithAddons()) }})</span>@endif</td>
             <td>{{ $service->next_due_date?->format(date_fmt()) ?? '-' }}</td>
             <td><span class="badge-{{ strtolower($service->status) }}">{{ status_label($service->status) }}</span></td>
         </tr>

@@ -50,8 +50,9 @@ automatic renewal off; what they keep needs nothing from them. The list comes
 from the same query the billing run uses, so it is what they are invoiced for,
 less what they cancel in between.
 
-The notice goes out once a month (`pnlcs:renewal-notice`, daily at 09:30, does
-nothing on other days). `php artisan pnlcs:renewal-notice --dry-run` prints
+The notice goes out once a month (`pnlcs:renewal-notice`, daily, at 09:30 by
+default, does nothing on other days).
+`php artisan pnlcs:renewal-notice --dry-run` prints
 what it would send, on any day. The wording is the **Renewal Notice** email
 template, with `{billing_date}`, `{cancel_by}`, `{account_name}` and
 `{renewal_list}`.
@@ -97,6 +98,21 @@ amount or a percentage.
 
 Services and domains can **auto-renew**: PNLCS creates the renewal invoice and,
 where a stored payment method exists, attempts payment automatically.
+
+**Cancelling a renewal invoice** does not stop the renewal: the next nightly run
+raises it again. That is what you want when the invoice was wrong and you expect
+a corrected one. When it should not come back, choose **Cancel, Do Not Raise
+Again** instead, on the invoice or as a bulk action. Over the API, send
+`stop_rebill` with `status=cancelled` to `updateinvoice`.
+
+The service, addon or domain then keeps its due date, and **nothing is invoiced
+for it while that date stands**. The cancelled invoice says so. Once the date
+moves on, because a renewal is paid or staff change it, the next invoice is
+raised as usual. To bill the item without waiting for that, create an invoice
+for the client and choose it there; the client can also use **Renew now**.
+
+To stop billing a service for good, switch its auto-renew off or cancel the
+service.
 
 ## Refunds
 

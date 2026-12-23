@@ -2,6 +2,7 @@
 
 namespace Modules\Registrars\OpenProvider;
 
+use App\Contracts\ModuleConfigProviderInterface;
 use App\Contracts\RegistrarModuleInterface;
 use App\Contracts\SyncsDomainData;
 use App\Models\Domain;
@@ -23,7 +24,7 @@ use Illuminate\Support\Facades\Log;
  * Responses arrive wrapped: {code: 0, desc, data}. Zero is success; anything
  * else carries the reason in desc, which is what the operator sees.
  */
-class OpenProviderRegistrar implements RegistrarModuleInterface, SyncsDomainData
+class OpenProviderRegistrar implements ModuleConfigProviderInterface, RegistrarModuleInterface, SyncsDomainData
 {
     protected string $apiUrl;
 
@@ -44,6 +45,30 @@ class OpenProviderRegistrar implements RegistrarModuleInterface, SyncsDomainData
             : 'https://api.openprovider.eu/v1beta';
         $this->username = $settings['username'] ?? '';
         $this->password = $settings['password'] ?? '';
+    }
+
+    public function configSchema(string $scope): array
+    {
+        if ($scope !== 'registrar') {
+            return [];
+        }
+
+        return [
+            ['name' => 'username', 'label' => 'Openprovider Username', 'type' => 'text', 'required' => true],
+            ['name' => 'password', 'label' => 'Password', 'type' => 'password', 'required' => true],
+            ['name' => 'test_mode', 'label' => 'Sandbox Mode', 'type' => 'bool', 'default' => '1'],
+        ];
+    }
+
+    /**
+     * The registrar scope stores the secrets encrypted in registrar_settings;
+     * there is no separate credential mapping.
+     *
+     * @return array<string, mixed>
+     */
+    public function credentialRequirement(): array
+    {
+        return ['kind' => 'none', 'required' => false, 'fields' => []];
     }
 
     public function getModuleName(): string

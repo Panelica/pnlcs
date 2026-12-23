@@ -40,6 +40,8 @@ class SettingController extends Controller
 
         return view('admin.settings.general', [
             'settings' => $settings,
+            'defaultRegistrar' => strtolower(trim((string) Setting::get('default_registrar', ''))),
+            'defaultRegistrarChoices' => $this->defaultRegistrarChoices(),
             'mailTransport' => (string) config('mail.default'),
             'balanceRegistrars' => \App\Console\Commands\RegistrarBalanceCheckCommand::watchable(),
             'languages' => Language::active()->orderBy('sort_order')->get(),
@@ -90,8 +92,11 @@ class SettingController extends Controller
         'Address', 'CompanyCity', 'CompanyName',
         'Country', 'DateFormat', 'DefaultLanguage', 'DefaultPaymentMethod', 'Domain', 'CompanyWebsite',
         'DefaultNameserver1', 'DefaultNameserver2', 'DefaultNameserver3', 'DefaultNameserver4', 'DefaultNameserver5',
+        'default_registrar',
         'Email', 'EmailFromName', 'MailCopyTo',
-        'InvoiceNumberFormat', 'InvoiceNumberYearlyReset', 'InvoiceNumberFirst', 'InvoiceDueDays', 'InvoiceDueEndOfMonth', 'InvoiceDaysBeforeDue', 'PaymentReminderFirstDays', 'ConsolidatedBillingDay', 'ConsolidatedBillingMonths', 'RenewalNoticeDay', 'InvoiceRenewalsSeparately', 'InvoiceGenerateAsDraft', 'InvoiceLinePeriodDisplay',
+        // Files of a staff reply sent with its email, up to this many MB; 0 is off.
+        \App\Mail\TicketReplyMail::ATTACHMENT_LIMIT,
+        'InvoiceNumberFormat', 'InvoiceNumberYearlyReset', 'InvoiceNumberFirst', 'InvoiceDueDays', 'InvoiceDueEndOfMonth', 'InvoiceDaysBeforeDue', 'BillingRunTime', 'PaymentReminderFirstDays', 'ConsolidatedBillingDay', 'ConsolidatedBillingMonths', 'RenewalNoticeDay', 'InvoiceRenewalsSeparately', 'InvoiceGenerateAsDraft', 'InvoiceLinePeriodDisplay',
         // The invoice document template: the built-in view or an uploaded one.
         // The tax page's two switches (#305).
         'TaxEnabled', 'TaxInclusivePrices', 'TaxRatesAutoUpdate',
@@ -101,6 +106,8 @@ class SettingController extends Controller
         // Merging two client accounts (#563); off by default.
         \App\Services\ClientMergeService::SETTING,
         'AutoSuspensionDays', 'AutoSuspendInvoicedOnly', 'AutoTerminationDays', 'AutoTerminationEnabled',
+        // Warn a customer when a mailbox nears its size limit.
+        'MailboxUsageWarningPercent',
         'FraudLabsApiKey', 'FraudLabsEnabled',
         'MaxMindAccountId', 'MaxMindEnabled', 'MaxMindLicenseKey',
         'TwilioAccountSid', 'TwilioAuthToken', 'TwilioVerifyEnabled', 'TwilioVerifyServiceSid',
@@ -128,6 +135,8 @@ class SettingController extends Controller
         // Record storefront domain searches (admin.domains.searches); on by default.
         'DomainSearchLog', 'DomainRenewalReminders',
         'RecaptchaEnabled', 'RecaptchaTicketsEnabled', 'RecaptchaSignupEnabled', 'RecaptchaLoginEnabled', 'RecaptchaPasswordEnabled', 'RecaptchaSiteKey', 'RecaptchaSecretKey',
+        // The contact form's minimum fill time (App\Services\FormSpamGuard); 0 is off.
+        'FormGuardMinSeconds',
         'EmailVerificationRequired',
         // Refuse sign-ups and the forms that mail somebody from Tor exits, and
         // score an order placed from one (App\Services\TorExitList).
@@ -179,12 +188,15 @@ class SettingController extends Controller
             'Email' => 'sometimes|nullable|email|max:255',
             'SystemEmailAddress' => 'sometimes|nullable|email|max:255',
             'MailCopyTo' => ['sometimes', 'nullable', 'string', 'max:255', new \App\Rules\EmailList],
+            // Staff can add a file of 10 MB at most (TicketController).
+            \App\Mail\TicketReplyMail::ATTACHMENT_LIMIT => 'sometimes|nullable|integer|between:0,10',
             'AbuseEmail' => 'sometimes|nullable|email|max:255',
             'DpoEmail' => 'sometimes|nullable|email|max:255',
             'Timezone' => 'sometimes|nullable|timezone:all',
             'MailType' => 'sometimes|nullable|in:php_mail,smtp',
             'SMTPPort' => 'sometimes|nullable|integer|between:1,65535',
             'SMTPSecurity' => 'sometimes|nullable|in:tls,ssl,none',
+            'FormGuardMinSeconds' => 'sometimes|nullable|integer|between:0,'.\App\Services\FormSpamGuard::MAX_MIN_SECONDS,
             'InvoiceDueDays' => 'sometimes|nullable|integer|min:0',
             'PaymentReminderFirstDays' => 'sometimes|nullable|integer|in:7,3,1,0',
             'DomainRenewalReminders' => 'sometimes|nullable|in:0,1',
@@ -192,6 +204,9 @@ class SettingController extends Controller
             'InvoiceDueEndOfMonth' => 'sometimes|nullable|in:0,1',
             'InvoiceNumberFirst' => 'sometimes|nullable|integer|min:0|max:999999999999',
             'ProformaNumberFirst' => 'sometimes|nullable|integer|min:0|max:999999999999',
+            // Required when sent: an empty start time must not quietly become
+            // the default while the operator believes they set something else.
+            'BillingRunTime' => 'sometimes|required|date_format:H:i',
             'InvoiceLinePeriodDisplay' => 'sometimes|nullable|in:cycle,period,cycle_and_period',
             'InvoiceGenerateAsDraft' => 'sometimes|nullable|in:0,1',
             'ConsolidatedBillingDay' => 'sometimes|nullable|integer|between:0,28',
@@ -199,6 +214,7 @@ class SettingController extends Controller
             'RenewalNoticeDay' => 'sometimes|nullable|integer|between:0,28',
             'AutoSuspensionDays' => 'sometimes|nullable|integer|min:0',
             'AutoTerminationDays' => 'sometimes|nullable|integer|min:1',
+            'MailboxUsageWarningPercent' => 'sometimes|nullable|integer|in:0,70,75,80,85,90,95',
             'FraudTorExitScore' => 'sometimes|nullable|integer|between:0,100',
             'LateFeeType' => 'sometimes|nullable|in:none,flat,percent',
             'LateFeeAmount' => 'sometimes|nullable|numeric|min:0',
@@ -210,12 +226,15 @@ class SettingController extends Controller
             'DomainSyncRdapMaxPerRun' => 'sometimes|nullable|integer|min:0|max:10000',
             'DomainSyncBatchSize' => 'sometimes|nullable|integer|min:1|max:1000',
             'DomainSyncDelayMs' => 'sometimes|nullable|integer|min:0|max:10000',
+            'default_registrar' => ['sometimes', 'nullable', 'string', \Illuminate\Validation\Rule::in(array_keys($this->defaultRegistrarChoices()))],
             'RegistrarBalanceThreshold' => 'sometimes|nullable|numeric|min:0',
             'TaxExemptionNotice' => 'sometimes|nullable|string|max:500',
             \App\Support\BillingAddressRequirement::SETTING => ['sometimes', 'nullable', \Illuminate\Validation\Rule::in(\App\Support\BillingAddressRequirement::MODES)],
         ]);
 
         $data = $request->only(self::GENERAL_KEYS);
+
+        $this->checkBillingRunTime($data);
 
         // An unticked checkbox is absent from the request, not false - so each
         // one is preceded in the form by a hidden field of the same name
@@ -311,6 +330,15 @@ class SettingController extends Controller
             }
         }
 
+        // An empty pick means none: the form posts '', which the request turns
+        // into null on the way in.
+        if (array_key_exists('default_registrar', $data)) {
+            $data['default_registrar'] = (string) $data['default_registrar'];
+            if ($data['default_registrar'] !== strtolower(trim((string) Setting::get('default_registrar', '')))) {
+                \App\Models\ActivityLog::log('Default registrar set to '.($data['default_registrar'] !== '' ? $data['default_registrar'] : 'none'), auth('admin')->user()?->username);
+            }
+        }
+
         // No mail type means the mailer configured in .env; choosing that
         // option removes a stored choice rather than storing an empty one.
         if (array_key_exists('MailType', $data) && blank($data['MailType'])) {
@@ -329,7 +357,92 @@ class SettingController extends Controller
             $torExits->refresh();
         }
 
-        return back()->with('success', __('messages.success.settings_updated'));
+        return $this->settingsRedirect($request)->with('success', __('messages.success.settings_updated'));
+    }
+
+    /** Tabs the general settings page is split into. */
+    private const SETTINGS_TABS = ['company', 'invoicing', 'domains', 'notifications', 'security', 'automation', 'seo'];
+
+    /**
+     * Back to the settings page on the tab the form was saved from. The
+     * browser never sends the address fragment, so the active tab travels in
+     * a hidden field. Forms from other screens post here too and carry no
+     * field: they go back where they came from, as before. Unknown values
+     * land on the page top, and the invoice template helpers name their tab
+     * as the fallback.
+     */
+    protected function settingsRedirect(Request $request, ?string $fallbackTab = null): \Illuminate\Http\RedirectResponse
+    {
+        $tab = (string) $request->input('settings_tab', '');
+        if ($tab === '' && $fallbackTab === null) {
+            return back();
+        }
+
+        if (! in_array($tab, self::SETTINGS_TABS, true)) {
+            $tab = in_array($fallbackTab, self::SETTINGS_TABS, true) ? $fallbackTab : '';
+        }
+
+        $url = route('admin.settings.general').($tab !== '' ? '#'.$tab : '');
+
+        return redirect()->to($url);
+    }
+
+    /**
+     * The registrars a default can be picked from: every registrar that is
+     * switched on, manual excluded (manual means "no registrar"). The one
+     * already chosen stays in the list while it is switched off: this form
+     * saves every tab at once, and a select that could not show the choice
+     * would clear it whenever something else is saved.
+     *
+     * @return array<string, string>
+     */
+    protected function defaultRegistrarChoices(): array
+    {
+        $registry = app(\App\Services\Module\ModuleRegistry::class);
+        $switchboard = app(\App\Services\Module\ModuleSwitchboard::class);
+        $stored = strtolower(trim((string) Setting::get('default_registrar', '')));
+
+        return collect($registry->getRegistrarModules())
+            ->push($stored)
+            ->unique()
+            ->reject(fn ($name) => in_array($name, ['', 'manual'], true))
+            ->filter(fn ($name) => $name === $stored || $switchboard->isActive('registrar', $name))
+            ->mapWithKeys(function ($name) use ($registry, $switchboard) {
+                $label = \App\Models\RegistrarSettings::where('registrar', $name)->get()->pluck('value', 'setting')->get('name');
+                $label = $label ?: ($registry->getRegistrarModule($name)?->getModuleName() ?? ucfirst($name));
+
+                return [$name => $switchboard->isActive('registrar', $name) ? $label : $label.' ('.__('common.status.inactive').')'];
+            })
+            ->all();
+    }
+
+    /**
+     * Refuse a new billing start time that would suspend or add a late fee
+     * without the card charge that is meant to come first: one with midnight
+     * between them (BillingSchedule::splitsCharge), and one whose chain would
+     * already be partway through. The scheduler picks the change up within a
+     * minute and would run only the jobs still ahead.
+     *
+     * @param  array<string, mixed>  $data
+     *
+     * @throws \Illuminate\Validation\ValidationException
+     */
+    private function checkBillingRunTime(array $data): void
+    {
+        $start = $data['BillingRunTime'] ?? null;
+        if ($start === null || $start === \App\Support\BillingSchedule::start()) {
+            return;
+        }
+
+        $refusal = match (true) {
+            \App\Support\BillingSchedule::splitsCharge($start) => 'billing_run_time_midnight',
+            \App\Support\BillingSchedule::isUnderWay($start, now()) => 'billing_run_time_under_way',
+            default => null,
+        };
+
+        if ($refusal !== null) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['BillingRunTime' => __('admin.settings.'.$refusal)]);
+        }
     }
 
     public function testEmail(Request $request)
@@ -422,6 +535,7 @@ class SettingController extends Controller
             "email"        => "required|email|unique:admins,email," . $admin->id,
             "signature"    => "nullable|string|max:1000",
             'language' => 'required|string|exists:languages,code',
+            'ticket_reply_order' => 'nullable|in:oldest,newest',
             "new_password" => "nullable|min:8|confirmed",
         ]);
 
@@ -434,6 +548,12 @@ class SettingController extends Controller
         $passwordChanged = $request->filled("new_password");
         if ($passwordChanged) {
             $data["password"] = bcrypt($request->new_password);
+        }
+
+        // Interface preferences: only what the form sent is written, so a
+        // choice it did not carry keeps its value.
+        if ($request->filled('ticket_reply_order')) {
+            $data['preferences'] = array_merge((array) $admin->preferences, $request->only('ticket_reply_order'));
         }
 
         $admin->update($data);
@@ -754,7 +874,7 @@ class SettingController extends Controller
         $parsed = \App\Services\InvoicePdfService::parseTemplateFilename($name);
 
         if ($parsed === null) {
-            return redirect()->to(route('admin.settings.general').'#invoicing')
+            return $this->settingsRedirect($request, 'invoicing')
                 ->with('error', __('admin.settings.invoice_template_name_invalid'));
         }
 
@@ -766,7 +886,7 @@ class SettingController extends Controller
         $filename = $parsed['language'].'_invoice_template_v'.$parsed['version'].'.html';
         file_put_contents($dir.'/'.$filename, (string) file_get_contents($file->getRealPath()));
 
-        return redirect()->to(route('admin.settings.general').'#invoicing')
+        return $this->settingsRedirect($request, 'invoicing')
             ->with('success', __('admin.settings.invoice_template_uploaded'));
     }
 
@@ -785,7 +905,7 @@ class SettingController extends Controller
             unlink($path);
         }
 
-        return redirect()->to(route('admin.settings.general').'#invoicing')
+        return $this->settingsRedirect($request, 'invoicing')
             ->with('success', __('admin.settings.invoice_template_removed'));
     }
 
