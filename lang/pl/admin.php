@@ -3044,6 +3044,7 @@ return [
         'terminated' => 'Zakończony',
         'title' => 'Produkty/Usługi',
         'search_placeholder' => 'Domena, nazwa użytkownika, adres IP lub ID usługi',
+        'total_with_addons' => 'Razem z dodatkami',
         'unsuspend' => 'Przywróć',
         'unsuspend_account' => 'Przywróć',
         'username' => 'Nazwa użytkownika',

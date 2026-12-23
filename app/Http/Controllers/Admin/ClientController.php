@@ -263,7 +263,7 @@ class ClientController extends Controller
 
         switch ($tab) {
             case 'services':
-                $data['services'] = $client->services()->with('product')->orderBy('id', 'desc')->paginate(15);
+                $data['services'] = $client->services()->with(['product', 'addons' => fn ($a) => $a->where('status', 'active')])->orderBy('id', 'desc')->paginate(15);
                 // For the "add existing service" form (used when migrating a
                 // customer in by hand): only real, sellable products and the
                 // servers an operator can place them on.
