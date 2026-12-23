@@ -455,7 +455,7 @@ class InvoiceController extends Controller
      */
     public function create(Request $request): View
     {
-        $clients = Client::orderBy('first_name')->get();
+        $clients = Client::forAdminSelect()->get();
         // r139-gateways: this box picks the gateway the invoice is paid
         // through, and it was filled from the payment_methods table - every
         // customer's stored method, unscoped, labelled with that customer's own

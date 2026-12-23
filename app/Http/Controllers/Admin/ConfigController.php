@@ -1528,7 +1528,7 @@ class ConfigController extends Controller
     {
         return view('admin.config.billable-items', [
             'billableItems' => BillableItem::with('client')->orderBy('id', 'desc')->paginate(25),
-            'clients' => Client::orderBy('first_name')->get(['id', 'first_name', 'last_name', 'company_name']),
+            'clients' => Client::forAdminSelect()->get(['id', 'first_name', 'last_name', 'company_name']),
         ]);
     }
 

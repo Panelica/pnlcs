@@ -44,7 +44,7 @@ class ServerSyncController extends Controller
             'rows' => $rows,
             'error' => $error,
             'products' => $products,
-            'clients' => Client::orderBy('company_name')->orderBy('last_name')->get(['id', 'first_name', 'last_name', 'company_name', 'email']),
+            'clients' => Client::forAdminSelect()->get(['id', 'first_name', 'last_name', 'company_name', 'email']),
             'productCycles' => $this->productCycles($products),
             'cycleNames' => implode(', ', [...ProductCreator::CYCLES, '2months … 11months']),
             'priceListColumns' => ServerAccountSync::PRICE_LIST_COLUMNS,
