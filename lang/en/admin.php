@@ -4148,6 +4148,7 @@ return [
     'tickets.merge_done' => 'Ticket #:from merged into #:into.',
     'tickets.select_none' => 'Select at least one ticket.',
     'tickets.only_guests' => 'Only tickets without an account',
+    'tickets.only_mine' => 'Assigned to me',
     'tickets.guest' => 'No account',
     'updates' => [
         'title' => 'Updates',

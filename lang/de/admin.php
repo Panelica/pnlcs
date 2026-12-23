@@ -4142,6 +4142,7 @@ return [
     'tickets.merge_done' => 'Ticket #:from mit #:into zusammengeführt.',
     'tickets.select_none' => 'Wählen Sie mindestens ein Ticket aus.',
     'tickets.only_guests' => 'Nur Tickets ohne Kundenkonto',
+    'tickets.only_mine' => 'Mir zugewiesen',
     'tickets.guest' => 'Kein Konto',
     'updates' => [
         'title' => 'Aktualisierungen',

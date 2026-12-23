@@ -4146,6 +4146,7 @@ return [
     'tickets.merge_done' => '#:from talebi #:into ile birleştirildi.',
     'tickets.select_none' => 'En az bir destek talebi seçin.',
     'tickets.only_guests' => 'Yalnızca hesapsız talepler',
+    'tickets.only_mine' => 'Bana atananlar',
     'tickets.guest' => 'Hesapsız',
     'updates' => [
         'title' => 'Güncellemeler',

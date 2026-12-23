@@ -33,6 +33,13 @@ class TicketController extends Controller
         if ($request->boolean('guests')) {
             $query->whereNull('client_id');
         }
+        // The staff member's own queue. tickets.flag holds the assignee's
+        // admin id (the "assigned to" box on the ticket page writes it); a
+        // member of staff with none assigned gets an empty list rather than
+        // everybody else's, which is the honest answer.
+        if ($request->boolean('mine')) {
+            $query->where('flag', auth('admin')->id());
+        }
         $sorting = ListSorting::for($request, 'tickets', [
             'subject' => 'tickets.title',
             'department' => fn ($q, $dir) => $q->orderBy(
