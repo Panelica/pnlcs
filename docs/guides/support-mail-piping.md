@@ -62,6 +62,21 @@ by email is stored as it arrives; only replies are cut.
 Nothing is lost when a cut is wrong: under the reply on the ticket page,
 **Show original email** opens the mail as it arrived.
 
+## Send from the department's address
+
+Ticket emails are sent from the shop's own sender. To send a department's ticket
+emails from the address its customers write to, tick **Send this department's
+ticket email from this address** when you edit the department. It is off until
+you do.
+
+Check first that your mail server may send for that address: its domain needs
+SPF and DKIM records that cover the server, and the SMTP account has to accept
+the address as a sender. Otherwise the emails are refused or land in spam.
+Bounces go to the department's address.
+
+A sender entered on an email template (**Setup → Email Templates → Edit**)
+replaces both.
+
 ## Safety built in
 
 - **Auto-replies and bounces** (out-of-office, mailer-daemon, no-reply) are

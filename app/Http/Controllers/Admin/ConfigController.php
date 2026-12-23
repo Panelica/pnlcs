@@ -1606,6 +1606,7 @@ class ConfigController extends Controller
         ] + self::DEPARTMENT_TRANSLATION_RULES);
         $translations = (array) ($v['translations'] ?? []);
         unset($v['translations']);
+        $v['send_from_address'] = $request->boolean('send_from_address');
         $v['import_active'] = $request->boolean('import_active');
         $v['import_delete'] = $request->boolean('import_delete');
         $v['import_allow_unknown'] = $request->boolean('import_allow_unknown');
