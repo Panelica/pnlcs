@@ -6,7 +6,7 @@ use App\Models\Domain;
 
 /*
  * Six admin lists filter by status. The ticket, service, order and invoice
- * lists each carried a copy of the same underline tabs, and the client and
+ * lists each carried a copy of the same tabs, and the client and
  * domain lists answered with a status dropdown instead. All six now render
  * the x-status-tabs component; the client and domain lists keep their own
  * forms for the rest of their filters.
