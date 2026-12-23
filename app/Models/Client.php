@@ -267,6 +267,32 @@ class Client extends Model
     }
 
     /**
+     * The language the customer reads the site in, and so their email: their
+     * own if it is switched on, else the shop's default - the rule SetLocale
+     * applies to the site. clients.language is "en" by default, also for
+     * customers made through the API, so in a shop with English switched off
+     * that "en" was often never a choice.
+     */
+    public function siteLocale(): string
+    {
+        $default = (string) Setting::get('DefaultLanguage', config('app.locale', 'en'));
+        $language = strtolower(trim((string) $this->language));
+
+        if ($language === '') {
+            return $default;
+        }
+
+        try {
+            $active = Language::where('is_active', true)->pluck('code')
+                ->map(fn ($code) => strtolower((string) $code))->all();
+        } catch (\Throwable) {
+            return $language;
+        }
+
+        return in_array($language, $active, true) ? $language : $default;
+    }
+
+    /**
      * The address invoices and other billing mail goes to.
      *
      * The sign-in address belongs to the account owner and is often a
