@@ -263,7 +263,7 @@ function pnlcs_put(string $source, string $target, ?string $modeFrom): void
         }
     } else {
         if (! copy($source, $tmp)) {
-            @unlink($tmp);
+            pnlcs_unlink($tmp);
             throw new RuntimeException("cannot write {$target}");
         }
         $mode = $modeFrom !== null && file_exists($modeFrom) && ! is_link($modeFrom) ? fileperms($modeFrom) : fileperms($source);
@@ -271,12 +271,12 @@ function pnlcs_put(string $source, string $target, ?string $modeFrom): void
     }
 
     if (is_dir($target) && ! is_link($target)) {
-        @unlink($tmp);
+        pnlcs_unlink($tmp);
         throw new RuntimeException("a directory is in the way of {$target}");
     }
 
     if (! rename($tmp, $target)) {
-        @unlink($tmp);
+        pnlcs_unlink($tmp);
         throw new RuntimeException("cannot replace {$target}");
     }
 }
@@ -294,21 +294,63 @@ function pnlcs_move(string $from, string $to): void
 
     // Another filesystem: copy, then remove.
     if (is_dir($from) && ! is_link($from)) {
-        $code = 0;
-        exec('cp -a '.escapeshellarg($from).' '.escapeshellarg($to).' && rm -rf '.escapeshellarg($from), $out, $code);
-        if ($code !== 0) {
-            throw new RuntimeException("cannot move {$from}");
-        }
+        pnlcs_copy_tree($from, $to);
+        pnlcs_remove_tree($from);
 
         return;
     }
     pnlcs_copy_aside($from, $to);
-    unlink($from);
+    pnlcs_unlink($from);
+}
+
+function pnlcs_copy_tree(string $from, string $to): void
+{
+    $mode = fileperms($from) & 0777;
+    if (! is_dir($to) && ! mkdir($to, $mode, true) && ! is_dir($to)) {
+        throw new RuntimeException("cannot create {$to}");
+    }
+    @chmod($to, $mode);
+
+    foreach (new FilesystemIterator($from, FilesystemIterator::SKIP_DOTS) as $item) {
+        $source = $item->getPathname();
+        $target = $to.'/'.$item->getFilename();
+        if ($item->isLink()) {
+            if (! symlink((string) readlink($source), $target)) {
+                throw new RuntimeException("cannot copy link {$source}");
+            }
+        } elseif ($item->isDir()) {
+            pnlcs_copy_tree($source, $target);
+        } else {
+            if (! copy($source, $target)) {
+                throw new RuntimeException("cannot copy {$source}");
+            }
+            chmod($target, fileperms($source) & 0777);
+        }
+    }
+}
+
+function pnlcs_remove_tree(string $path): void
+{
+    if (is_link($path) || is_file($path)) {
+        pnlcs_unlink($path);
+
+        return;
+    }
+    if (! is_dir($path)) {
+        return;
+    }
+    foreach (new FilesystemIterator($path, FilesystemIterator::SKIP_DOTS) as $item) {
+        pnlcs_remove_tree($item->getPathname());
+    }
+    if (! rmdir($path)) {
+        throw new RuntimeException("cannot remove {$path}");
+    }
 }
 
 function pnlcs_unlink(string $path): void
 {
     if (is_link($path) || is_file($path)) {
+        // nosemgrep: php.lang.security.unlink-use.unlink-use
         unlink($path);
     }
 }

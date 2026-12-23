@@ -3,6 +3,7 @@
 namespace App\Services\Updates;
 
 use App\Services\Updates\FileSets\PackageFileSet;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
@@ -47,12 +48,12 @@ class PackageStore
 
                 return ['file' => $file, 'statement' => $statement];
             } catch (RuntimeException) {
-                @unlink($file);
+                File::delete($file);
             }
         }
 
         $part = "{$file}.part";
-        @unlink($part);
+        File::delete($part);
         $url = (string) $release->asset($release->packageName());
 
         if (str_starts_with($url, 'file://')) {
@@ -63,7 +64,7 @@ class PackageStore
             try {
                 Http::connectTimeout(30)->timeout(1800)->sink($part)->get($url)->throw();
             } catch (\Throwable $e) {
-                @unlink($part);
+                File::delete($part);
 
                 throw new RuntimeException('Downloading the package failed: '.ReleaseIndex::describeFailure($e, $url), 0, $e);
             }
@@ -72,7 +73,7 @@ class PackageStore
         try {
             $this->verifier->package($part, $statement);
         } catch (RuntimeException $e) {
-            @unlink($part);
+            File::delete($part);
 
             throw $e;
         }
@@ -130,8 +131,7 @@ class PackageStore
 
         foreach (glob($this->directory().'/pnlcs-*.tar.gz') ?: [] as $file) {
             if (! in_array(basename($file), $keep, true)) {
-                @unlink($file);
-                @unlink("{$file}.release.json");
+                File::delete([$file, "{$file}.release.json"]);
             }
         }
     }

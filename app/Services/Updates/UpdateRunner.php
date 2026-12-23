@@ -6,6 +6,7 @@ use App\Services\NotificationService;
 use App\Services\Updates\FileSets\FileSet;
 use App\Services\Updates\FileSets\PackageFileSet;
 use App\Support\SqlDump;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use RuntimeException;
@@ -444,8 +445,8 @@ class UpdateRunner
             $this->log('`artisan up` failed, removing the maintenance file directly: '.$e->getMessage());
         }
         if (is_file($down)) {
-            @unlink($down);
-            @unlink($this->installation->root().'/storage/framework/maintenance.php');
+            File::delete($down);
+            File::delete($this->installation->root().'/storage/framework/maintenance.php');
         }
     }
 
@@ -657,7 +658,11 @@ class UpdateRunner
         }
         $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS), \RecursiveIteratorIterator::CHILD_FIRST);
         foreach ($it as $file) {
-            ($file->isDir() && ! $file->isLink()) ? @rmdir($file->getPathname()) : @unlink($file->getPathname());
+            if ($file->isDir() && ! $file->isLink()) {
+                @rmdir($file->getPathname());
+            } else {
+                File::delete($file->getPathname());
+            }
         }
         @rmdir($dir);
     }

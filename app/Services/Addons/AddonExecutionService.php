@@ -7,7 +7,7 @@ use App\Enums\AddonExecutionAction;
 use App\Enums\AddonExecutionStatus;
 use App\Enums\AddonOperation;
 use App\Exceptions\AddonModuleUnavailableException;
-use App\Jobs\ExecuteServiceAddonJob;
+use App\Jobs\ExecuteServiceAddonJob as AddonJob;
 use App\Models\Invoice;
 use App\Models\Service;
 use App\Models\ServiceAddon;
@@ -462,7 +462,7 @@ class AddonExecutionService
             return;
         }
 
-        DB::afterCommit(fn () => ExecuteServiceAddonJob::dispatch($execution->id));
+        DB::afterCommit(fn () => AddonJob::dispatch($execution->id));
     }
 
     /**

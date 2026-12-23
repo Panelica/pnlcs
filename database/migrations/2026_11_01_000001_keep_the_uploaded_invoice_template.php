@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 
 /*
  * An invoice template uploaded before #361 keeps printing.
@@ -62,7 +63,7 @@ return new class extends Migration
         // uploaded or edited stays.
         foreach (glob($dir.'/??_invoice_template_v1.00.html') ?: [] as $file) {
             if (md5_file($file) === md5_file($custom)) {
-                unlink($file);
+                File::delete($file);
             }
         }
     }

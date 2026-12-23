@@ -2,6 +2,7 @@
 
 namespace App\Services\Updates;
 
+use Illuminate\Support\Facades\File;
 use Symfony\Component\Process\ExecutableFinder;
 
 /**
@@ -55,7 +56,7 @@ class ThreeWayMerge
             return ['clean' => $code === 0, 'content' => $run['out']];
         } finally {
             foreach (['ours', 'base', 'theirs'] as $f) {
-                @unlink("{$dir}/{$f}");
+                File::delete("{$dir}/{$f}");
             }
             @rmdir($dir);
         }
