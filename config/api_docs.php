@@ -631,10 +631,11 @@ return [
             'notes' => ['string', 'Notes.'],
             'transid' => ['string', 'With status=paid: the payment reference.'],
             'gateway' => ['string', 'With status=paid: the gateway it was paid through. Default manual.'],
+            'stop_rebill' => ['boolean', 'With status=cancelled: do not raise this invoice\'s renewals again for the period it covers. Default false, which raises them again as before.'],
         ],
         'returns' => ['invoiceid' => 'integer'],
         'errors' => [404 => 'No such invoice.'],
-        'notes' => 'status=paid records the payment the way the admin area does (transaction, paid event, provisioning). status=cancelled hands back any credit applied. Other statuses only change the label.',
+        'notes' => 'status=paid records the payment the way the admin area does (transaction, paid event, provisioning). status=cancelled hands back any credit applied, and with stop_rebill=true holds back the renewals it covered - only for that period, the item keeping its due date. Other statuses only change the label.',
     ],
     'addinvoicepayment' => [
         'section' => 'invoices',

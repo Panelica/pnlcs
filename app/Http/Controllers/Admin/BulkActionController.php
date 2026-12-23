@@ -127,7 +127,7 @@ class BulkActionController extends Controller
         $validated = $request->validate([
             'invoice_ids' => 'required|array|min:1',
             'invoice_ids.*' => 'exists:invoices,id',
-            'action' => 'required|in:paid,cancel,send,remind,publish,delete_draft,merge',
+            'action' => 'required|in:paid,cancel,cancel_no_rebill,send,remind,publish,delete_draft,merge',
         ]);
 
         // Merging is one act on the selection, not one per invoice: all of
@@ -173,6 +173,7 @@ class BulkActionController extends Controller
                 'delete_draft' => $invoiceService->deleteDraft($invoice),
                 'paid' => $this->bulkPaid($invoice),
                 'cancel' => $this->bulkCancel($invoice, $invoiceService),
+                'cancel_no_rebill' => $this->bulkCancel($invoice, $invoiceService, stopRebill: true),
                 'send' => $this->bulkSend($invoice),
                 'remind' => $this->bulkRemind($invoice),
                 default => false,
@@ -195,13 +196,17 @@ class BulkActionController extends Controller
         return true;
     }
 
-    private function bulkCancel(Invoice $invoice, InvoiceService $invoiceService): bool
+    /**
+     * $stopRebill is the "cancel and do not raise these renewals again"
+     * button; plain cancel leaves them to be raised as it always has.
+     */
+    private function bulkCancel(Invoice $invoice, InvoiceService $invoiceService, bool $stopRebill = false): bool
     {
         if (strtolower((string) $invoice->status) === 'paid') {
             return false;
         }
 
-        $invoiceService->cancelInvoice($invoice);
+        $invoiceService->cancelInvoice($invoice, $stopRebill);
 
         return true;
     }

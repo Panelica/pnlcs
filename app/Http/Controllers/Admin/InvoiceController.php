@@ -865,16 +865,25 @@ class InvoiceController extends Controller
 
     /**
      * Cancel an invoice.
+     *
+     * stop_rebill is the "do not raise these renewals again" box on the cancel
+     * form: without it the renewal is raised again as it always has been, which
+     * is what voiding a wrong invoice relies on.
      */
-    public function cancel(Invoice $invoice): RedirectResponse
+    public function cancel(Request $request, Invoice $invoice): RedirectResponse
     {
         if (strtolower((string) $invoice->status) === InvoiceStatus::Paid->value) {
             return back()->with('error', __('messages.error.paid_invoices_cannot_be_cancelled'));
         }
 
-        $this->invoiceService->cancelInvoice($invoice);
+        $stopRebill = $request->boolean('stop_rebill');
 
-        return back()->with('success', __('admin.messages.invoice_cancelled', ['num' => $invoice->invoice_num]));
+        $this->invoiceService->cancelInvoice($invoice, $stopRebill);
+
+        return back()->with('success', __(
+            $stopRebill ? 'admin.messages.invoice_cancelled_no_rebill' : 'admin.messages.invoice_cancelled',
+            ['num' => $invoice->invoice_num]
+        ));
     }
 
     /**

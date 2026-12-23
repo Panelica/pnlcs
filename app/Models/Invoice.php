@@ -243,7 +243,7 @@ class Invoice extends Model {
                 ->orWhereDoesntHave('replacementInvoice');
         });
     }
-    protected function casts(): array { return ['date' => 'date', 'due_date' => 'date', 'date_paid' => 'datetime', 'subtotal' => 'decimal:2', 'credit' => 'decimal:2', 'tax' => 'decimal:2', 'total' => 'decimal:2', 'buyer_custom_fields' => 'array', 'seller_bank_accounts' => 'array', 'seller_snapshot_at' => 'datetime']; }
+    protected function casts(): array { return ['date' => 'date', 'due_date' => 'date', 'date_paid' => 'datetime', 'subtotal' => 'decimal:2', 'credit' => 'decimal:2', 'tax' => 'decimal:2', 'total' => 'decimal:2', 'buyer_custom_fields' => 'array', 'seller_bank_accounts' => 'array', 'seller_snapshot_at' => 'datetime', 'rebill_renewals' => 'boolean']; }
 
     public function client() { return $this->belongsTo(Client::class); }
     /**

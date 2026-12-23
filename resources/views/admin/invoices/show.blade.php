@@ -28,6 +28,17 @@
         @if(!in_array($st, ['paid', 'cancelled', 'refunded', 'draft']))
         <form method="POST" action="{{ route('admin.invoices.cancel', $invoice) }}" style="display:inline;" onsubmit="return pnConfirm(event, @js(__('admin.invoices.confirm_cancel')))">
             @csrf
+            {{-- Offered only where there is a renewal to hold back. On an
+                 invoice of one-off charges the choice would mean nothing. --}}
+            @if($invoice->items->whereIn('type', ['Hosting', 'Addon', 'Domain'])->isNotEmpty())
+            <label style="display:block; margin-bottom:.25rem;">
+                <input type="checkbox" name="stop_rebill" value="1">
+                {{ __('admin.invoices.stop_rebill') }}
+            </label>
+            {{-- Said in full rather than hidden in a tooltip: that only this
+                 period is held back is the part staff need to read. --}}
+            <small style="display:block; margin-bottom:.5rem; color:#777;">{{ __('admin.invoices.stop_rebill_help') }}</small>
+            @endif
             <button type="submit" class="btn btn-danger btn-sm">{{ __('common.actions.cancel') }}</button>
         </form>
         @endif
