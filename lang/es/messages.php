@@ -1,16 +1,13 @@
 <?php
 
 return [
-    // Shown on the invoice after any gateway sends the customer back
-    // with ?payment=success|failed|orphan.
     'payment_return' => [
         'paid' => 'Pago recibido. Gracias.',
         'failed' => 'El pago no se ha completado. Puede intentarlo de nuevo o elegir otro método de pago.',
         'invoice_missing' => 'No encontramos la factura de este pago. Póngase en contacto con soporte.',
     ],
     'banktransfer.no_accounts' => 'Aún no se han establecido datos bancarios para las transferencias. Por favor contáctenos.',
-    'registrar_balance' =>
-    [
+    'registrar_balance' => [
         'low_subject' => 'El saldo de la cuenta del registrador es bajo: quedan :amount :currency',
         'low_body' => 'El saldo de su cuenta del registrador de dominios (:registrar) ha bajado a :amount :currency.
 
@@ -24,14 +21,12 @@ Error: :error
 
 Es posible que el acceso a la API no funcione. Mientras no se pueda leer el saldo, tampoco se podrán generar avisos de saldo bajo.',
     ],
-    'stripe' =>
-    [
+    'stripe' => [
         'processing' => 'Procesando...',
         'save_card' => 'Guardar esta tarjeta y pagar con ella automáticamente mis próximas facturas. Puedo desactivarlo o eliminar la tarjeta en la página de métodos de pago.',
         'save_card_new' => 'Guardar también esta tarjeta. Mi tarjeta guardada se mantiene; en la página de métodos de pago elijo cuál paga mis facturas.',
     ],
-    'iyzico' =>
-    [
+    'iyzico' => [
         'page_title' => 'Pago seguro',
         'cancel' => 'Cancelar y volver a la factura',
         'continue' => 'Continuar',
@@ -46,8 +41,7 @@ Es posible que el acceso a la API no funcione. Mientras no se pueda leer el sald
         'no_token' => 'iyzico no devolvió el token del formulario.',
         'not_completed' => 'El pago no se completó.',
         'no_refund_line' => 'iyzico no devolvió ninguna línea de transacción para el reembolso.',
-        'autocharge' =>
-        [
+        'autocharge' => [
             'no_card_form' => 'iyzico no puede almacenar una tarjeta por su cuenta; una tarjeta se guarda cuando un cliente paga una factura y pide que se guarde.',
             'card_not_saved' => 'El cliente no pidió que se guardara esta tarjeta.',
             'not_your_payment' => 'Ese pago no pertenece a esta cuenta.',
@@ -80,8 +74,7 @@ Es posible que el acceso a la API no funcione. Mientras no se pueda leer el sald
     'email.test_body' => 'Este es un email de prueba enviado desde PNLCS para verificar su configuración de correo está funcionando correctamente.',
     'email.test_sent' => 'E-mail de prueba enviado con éxito :address.',
     'email.test_subject' => 'Correo de prueba de PNLCS',
-    'error' =>
-    [
+    'error' => [
         'note_update_failed' => 'No podía guardar la nota.',
         'withdrawal_not_possible' => 'No se puede realizar ese retiro. El importe mínimo que podemos pagar es :minimum y no puede superar su saldo.',
         'cannot_remove_own_role_management' => 'No puede quitar la gestión de roles a su propio rol, ya que nadie podría volver a concederla.',
@@ -172,12 +165,10 @@ Es posible que el acceso a la API no funcione. Mientras no se pueda leer el sald
     'banktransfer.swift' => 'SWIFT/BIC',
     'banktransfer.transfer_pending' => 'Su factura será marcada como pagada una vez que la transferencia sea confirmada por un administrador.',
     'banktransfer.use_invoice_reference' => 'Escriba este código en la descripción de la transferencia:',
-    'info' =>
-    [
+    'info' => [
         'payment_notification_already_pending' => 'Usted ya tiene una notificación de pago bajo revisión para esta factura.',
     ],
-    'success' =>
-    [
+    'success' => [
         'payment_notification_submitted' => '¡Gracias! Su notificación de pago fue presentada y será revisada en breve.',
         '2fa_disabled' => 'La autenticación de dos factores discapacitada.',
         '2fa_enabled' => 'Se habilita la autenticación de dos factores.',
@@ -558,8 +549,7 @@ Es posible que el acceso a la API no funcione. Mientras no se pueda leer el sald
     'company_lookup.deactivated' => 'Compañía Lookup desactivado.',
     'company_lookup.key_configured' => 'Configurado',
     'company_lookup.key_missing' => 'No configurado',
-    'auto_charge' =>
-    [
+    'auto_charge' => [
         'needs_review_subject' => 'Compruebe la puerta de pago: :count Las facturas pueden haberse cobrado',
         'needs_review_body' => 'Se envió un pago automático con tarjeta para la(s) factura(s) a continuación y su resultado nunca se registró, por lo que el dinero puede haber salido de la tarjeta de un cliente sin quedar registrado aquí.
 
@@ -567,4 +557,30 @@ Facturas: :invoices
 
 Abra la pasarela de pago y averigüe qué pasó con cada una de ellas. Nada automático volverá a cobrar estas facturas: el panel le está esperando, en la propia página de cada factura.',
     ],
+    'error.upgrade_after_renewal_paid' => 'Este servicio tiene una factura de renovación pendiente de ser pagada. Primero paga y luego cambia el paquete.',
+    'ksef.imported_invoice' => 'KSeF factura',
+    'ksef.download_xml' => 'Descargar XML',
+    'ksef.back' => 'Atrás',
+    'ksef.direction' => 'Dirección',
+    'ksef.xml' => 'Factura XML',
+    'ksef.xml_missing' => 'No se pudo descargar el XML de esta factura; Los metadatos anteriores están disponibles.',
+    'ksef.tab_sent' => 'Facturas enviadas',
+    'ksef.tab_sales' => 'Facturas de ventas',
+    'ksef.tab_costs' => 'facturas de costos',
+    'ksef.filter_year' => 'Año',
+    'ksef.filter_month' => 'Mes',
+    'ksef.filter' => 'Filtrar',
+    'ksef.import_queued' => 'KSeF la importación de facturas está en cola.',
+    'ksef.import' => 'Importar desde KSeF',
+    'ksef.import_ok' => 'KSeF importación de factura finalizada.',
+    'ksef.none_in_period' => 'No hay facturas en el período seleccionado.',
+    'ksef.issue_date' => 'Fecha de asunto',
+    'ksef.invoice_number' => 'Número de factura',
+    'ksef.seller' => 'Vendedor',
+    'ksef.buyer' => 'Comprador',
+    'ksef.net' => 'Neto',
+    'ksef.vat' => 'VAT',
+    'ksef.gross' => 'Bruto',
+    'ksef.currency' => 'Divisa',
+    'ksef.imported_at' => 'Importado',
 ];

@@ -80,6 +80,7 @@ return [
         'skip_exists' => 'já existe',
         'skip_not_found' => 'não encontrado (modo de atualização)',
         'skip_other_client' => 'pertence a outro cliente, mantido como está',
+        'skip_open_invoice' => 'fatura em aberto (:status), não importada',
     ],
     'log_date' => 'Data',
     'log_total' => 'Lidos',
@@ -106,7 +107,6 @@ return [
         'product_id_not_found' => 'O id de produto mapeado ":id" não existe no PNLCS.',
         'server_not_found' => 'Servidor ":name" não encontrado no PNLCS.',
     ],
-
     'steps' => [
         'connect' => 'Conectar',
         'map' => 'Mapear os campos',
@@ -125,4 +125,6 @@ return [
     'product_mapping_hint' => 'Mapeie produtos WHMCS para produtos PNLCS. "Corresponder por nome" vincula ao produto PNLCS de mesmo nome, ou importa sem produto quando não existe.',
     'product_match_by_name' => 'Corresponder por nome',
     'note_services_header' => 'Serviços WHMCS:',
+    'target_invoices' => 'Faturas',
+    'invoices_hint' => 'As faturas pagas, canceladas e reembolsadas são importadas como histórico, com suas linhas e pagamentos, sob seus números WHMCS. Nada é enviado, renovado ou cobrado, e a numeração da sua própria fatura não é alterada. As faturas em aberto ficam de fora: liquide-as em WHMCS ou levante-as aqui. Importe os clientes primeiro; uma fatura já importada é ignorada.',
 ];

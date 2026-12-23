@@ -12,7 +12,6 @@ return [
     'package_changed' => 'L\'invité #:vmid dispose maintenant des ressources de la nouvelle offre. Les changements de CPU et de mémoire sur un invité KVM en marche s\'appliquent après un redémarrage.',
     'reinstalled' => 'L\'invité #:vmid a été réinstallé et démarre.',
     'claimed' => 'L\'invité #:vmid est maintenant lié à ce service et marqué comme lui appartenant.',
-
     'power_done' => [
         'start' => 'Le serveur démarre.',
         'stop' => 'Le serveur a été coupé.',
@@ -22,7 +21,6 @@ return [
         'suspend' => 'Le serveur est en pause.',
         'resume' => 'Le serveur tourne de nouveau.',
     ],
-
     'error' => [
         'no_server' => 'Aucun serveur Proxmox n\'est configuré pour ce service.',
         'no_guest' => 'Ce service n\'a pas encore de serveur virtuel.',
@@ -65,8 +63,8 @@ return [
         'backup_running' => 'Une sauvegarde de ce serveur est déjà en cours.',
         'backup_missing' => 'Cette sauvegarde n\'appartient pas à ce serveur.',
         'backup_protected' => 'Cette sauvegarde est protégée et ne peut pas être supprimée ici.',
+        'pool_short' => 'Le pool IPv4 de :server ne dispose pas de :count adresse(s) supplémentaire(s) gratuite(s).',
     ],
-
     'check' => [
         'no_vendor' => 'Aucun extrait vendor cloud-init n\'est défini. Les images cloud Debian, Ubuntu et RHEL refusent les connexions SSH par mot de passe, les clients ne pourraient donc pas se connecter avec le mot de passe fourni par PNLCS. Créez l\'extrait avec les commandes ci-dessous et indiquez-le sur ce serveur.',
         'vendor_missing' => 'L\'extrait vendor :volume n\'existe pas sur le nœud :node. Créez-le avec les commandes ci-dessous.',
@@ -106,8 +104,8 @@ return [
         'no_backup_storage' => 'Aucun stockage de sauvegarde n\'est défini, les sauvegardes clients sont donc désactivées.',
         'images_rights' => 'Facultatif : la bibliothèque d\'images a besoin de :privs pour télécharger des images depuis l\'administration.',
         'images_ready' => 'La bibliothèque d\'images peut télécharger des images cloud et des modèles de conteneur.',
+        'vendor_rights' => 'L\'extrait de fournisseur :volume ne peut pas être transmis aux nouveaux invités : le jeton a besoin de Datastore.AllocateSpace sur :storage.',
     ],
-
     'commands' => [
         'snippet' => 'L\'extrait vendor : connexion SSH par mot de passe pour les clients et agent invité QEMU',
         'snippet_setting' => 'Puis indiquez :volume comme extrait vendor cloud-init de ce serveur',
@@ -119,7 +117,6 @@ return [
         'recipes' => 'Modèles à partir des images cloud officielles. Exécutez le bloc de chaque système que vous voulez vendre ; chaque modèle prend le prochain identifiant de VM libre.',
         'images' => 'Facultatif : laisser PNLCS télécharger des images cloud et des modèles de conteneur',
     ],
-
     'admin' => [
         'vm_where' => 'ID de VM / nœud',
         'vm_where_value' => '#:vmid sur :node (:type)',
@@ -169,8 +166,8 @@ return [
         'claim_title' => 'Lier un invité existant',
         'claim_placeholder' => 'Numéro de VM',
         'linked_to' => 'lié au service n° :service',
+        'extra_addresses' => 'Adresses supplémentaires',
     ],
-
     'product' => [
         'title' => 'Serveurs virtuels Proxmox VE',
         'subtitle' => 'ce que reçoit un client quand ce produit est mis en service',
@@ -266,14 +263,18 @@ return [
         'opt_taken' => 'Ce produit vend déjà :option (dans « :group »). Modifiez-la dans Options configurables.',
         'opt_group_name' => ':product - options du serveur',
         'opt_group_description' => 'Créé sur la page du produit : le client les choisit en commandant le serveur virtuel.',
-        'opt_cores_label' => ':n cœur|:n cœurs',
+        'opt_cores_label' => '{1} :n noyau|[2,*] :n cœurs',
         'opt_os_hint' => 'Les modèles cochés ci-dessus, celui du produit en premier. Donnez un prix à un système payant, par exemple sous licence.',
         'opt_os_none' => 'Cochez d\'abord les systèmes d\'exploitation ci-dessus.',
         'opt_save_first' => 'Enregistrez d\'abord le produit comme produit Proxmox.',
         'create_hint' => 'Enregistrez d\'abord le produit : les réglages du serveur virtuel (ressources, modèle, réseau, options de commande) s\'ouvrent sur la page suivante.',
         'images_link' => 'Installer des systèmes prêts à l\'emploi',
+        'extra_ipv4' => 'Adresses IPv4 supplémentaires',
+        'opt_extra_ipv4' => 'Adresses IPv4 supplémentaires',
+        'opt_extra_ipv4_label' => '{0} Aucune adresse supplémentaire|{1} :n adresse IPv4 supplémentaire|[2,*] :n adresses IPv4 supplémentaires',
+        'opt_extra_ipv4_hint' => 'Donné depuis le pool IPv4 du serveur, chacun sur sa propre carte réseau (net1, net2, ...), lorsque l\'adresse ci-dessus provient du pool. Au maximum :max par serveur. Les clients peuvent en ajouter davantage ultérieurement en tant que mise à niveau.',
+        'opt_extra_ipv4_needs_pool' => 'Des adresses IPv4 supplémentaires proviennent du pool IPv4 du serveur. Définissez d\'abord l\'adresse IPv4 sur « Une du pool IPv4 du serveur » ou proposez uniquement « Aucune adresse supplémentaire ».',
     ],
-
     'client' => [
         'title' => 'Serveur virtuel',
         'loading' => 'Vérification...',
@@ -373,7 +374,6 @@ return [
         'ssh_keys_hint' => 'Une clé par ligne, au format OpenSSH (le contenu de votre fichier .pub). Elles sont ajoutées au serveur pour vous connecter sans mot de passe.',
         'ssh_keys_invalid' => 'Cela ne ressemble pas à une clé publique SSH. Collez le contenu de votre fichier .pub, une clé par ligne (10 au maximum).',
     ],
-
     'reinstall_started' => 'Réinstallation de l\'invité #:vmid. Cela prend quelques minutes ; la page indique quand c\'est terminé.',
     'power_pending' => 'Proxmox est encore en train de l\'exécuter ; l\'état se met à jour quand c\'est terminé.',
     'snapshot_created' => 'Instantané :name pris.',
@@ -385,19 +385,16 @@ return [
     'backup_restored' => 'La sauvegarde a été restaurée.',
     'backup_restore_started' => 'Restauration de la sauvegarde. Cela prend quelques minutes ; la page indique quand c\'est terminé.',
     'backup_deleted' => 'Sauvegarde supprimée.',
-
     'job' => [
         'reinstall' => 'réinstallation',
         'restore' => 'restauration',
         'rollback' => 'retour à l\'instantané',
     ],
-
     'job_running' => [
         'reinstall' => 'Réinstallation du système d\'exploitation...',
         'restore' => 'Restauration de la sauvegarde...',
         'rollback' => 'Retour à l\'instantané...',
     ],
-
     'images' => [
         'button' => 'Images',
         'title' => 'Systèmes prêts à l\'emploi pour :name',
@@ -436,5 +433,42 @@ return [
         'step_creating' => 'Import du disque',
         'step_created' => 'Disque importé',
         'step_templating' => 'Création du modèle',
+    ],
+    'extra_ipv4_restart' => 'Ses adresses IPv4 supplémentaires prennent effet au prochain démarrage : redémarrez-le depuis le panel.',
+    'capacity' => [
+        'button' => 'Capacité',
+        'title' => 'Capacité de :name',
+        'intro' => 'Ce que possède chaque nœud et ce que les invités qui s\'y trouvent ont reçu : leurs cœurs, leur mémoire et leurs disques. Ce qu’un hôte utilise actuellement en dit peu sur ce qu’il peut encore prendre ; ce qui a été vendu l\'est. "PNLCS" compte les invités PNLCS configurés. Seuls les invités que le jeton API peut voir sont comptés.',
+        'line' => 'Le personnel est informé lorsqu\'un nœud dépasse :line% de sa mémoire ou de son disque (le paramètre d\'alerte de capacité du serveur).',
+        'line_off' => 'Les alertes de capacité sont désactivées pour ce serveur.',
+        'error' => 'Proxmox n\'a pas pu être lu : :error',
+        'none' => 'Aucun nœud à afficher.',
+        'offline' => 'hors ligne',
+        'guests' => ':running en cours d\'exécution, :stopped arrêté, :ours configuré par PNLCS',
+        'resource' => 'Ressource',
+        'total' => 'Total',
+        'given' => 'Offert aux invités',
+        'ours' => 'PNLCS',
+        'free' => 'Gauche',
+        'share' => 'Donné',
+        'now' => 'Maintenant',
+        'cpu' => 'CPU',
+        'memory' => 'Mémoire',
+        'disk' => 'Disque',
+        'threads' => ':n fils de discussion',
+        'load' => 'charge :n%',
+        'storage' => 'Stockage',
+        'services' => 'Services sur ce serveur dans PNLCS',
+        'ipv4_title' => 'piscine IPv4',
+        'ipv4_summary' => ':used en cours d\'utilisation, :free gratuit.',
+        'ipv4_none' => 'Aucune adresse du pool n’est utilisée.',
+        'ipv4_address' => 'Adresse',
+        'ipv4_kind' => 'Utiliser',
+        'ipv4_kind_main' => 'Adresse du serveur',
+        'ipv4_kind_extra' => 'Supplémentaire',
+        'ipv4_service' => 'Service',
+        'ipv4_client' => 'Client',
+        'alert' => 'Alerte capacité (%)',
+        'alert_hint' => 'Informez le personnel lorsque les invités ont reçu cette part de la mémoire ou du disque d\'un nœud. Vide = 80, 0 = jamais. Peut dépasser 100 lorsque vous vendez volontairement trop.',
     ],
 ];

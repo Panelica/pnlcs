@@ -34,7 +34,9 @@ return [
     'withdrawal.back' => 'Volver',
     'withdrawal.received' => 'Hemos recibido tu desistimiento del pedido :order el :date a las :time. Te hemos enviado una confirmación por correo.',
     'withdrawal.ticket_title' => 'Desistimiento del pedido :order',
-    'withdrawal.ticket_message' => "El cliente desistió en línea del pedido :order el :date a las :time (IP :ip).\nCerrar los servicios; quedan excluidos los dominios ya registrados o transferidos y los certificados ya emitidos.\nReembolso en 14 días desde el desistimiento, por el mismo medio de pago; retener en proporción la parte del servicio ya prestada.",
+    'withdrawal.ticket_message' => 'El cliente desistió en línea del pedido :order el :date a las :time (IP :ip).
+Cerrar los servicios; quedan excluidos los dominios ya registrados o transferidos y los certificados ya emitidos.
+Reembolso en 14 días desde el desistimiento, por el mismo medio de pago; retener en proporción la parte del servicio ya prestada.',
     'email_verify.mail_subject' => 'Confirme su dirección de correo electrónico - :company',
     'email_verify.mail_greeting' => 'Hola :name,',
     'email_verify.mail_intro' => 'Confirme que :email es su dirección para que podamos enviarle facturas y avisos de su cuenta.',
@@ -49,8 +51,7 @@ return [
     'email_verify.mail_code_hint' => 'Introdúzcalo en la página que se lo pidió. Es válido durante :minutes minutos.',
     'email_verify.mail_link_intro' => 'O confirme con el botón de abajo. Solo confirma la dirección; el inicio de sesión es el habitual.',
     'email_verify.mail_private' => 'No comparta este código ni este enlace con nadie. Nunca se los pediremos.',
-    'account' =>
-    [
+    'account' => [
         'email_change_needs_password' => 'Cambiar esta dirección requiere su contraseña de cuenta.',
         'billing_email_hint' => 'Dirección de correo electrónico opcional para facturas (por ejemplo, un departamento de contabilidad). Cuando está vacía, se utiliza la dirección de registro.',
         'current_password' => 'Contraseña actual',
@@ -71,16 +72,14 @@ return [
         'update_profile' => 'Actualizar perfil',
     ],
     'account_details' => 'Detalles de la cuenta',
-    'actions' =>
-    [
+    'actions' => [
         'back' => 'Atrás',
         'warning' => 'Advertencia',
     ],
     'actions.back' => 'Atrás',
     'actions.warning' => 'Advertencia',
     'add_funds' => 'Añadir fondos',
-    'affiliates' =>
-    [
+    'affiliates' => [
         'code_label' => 'Código personal',
         'code_placeholder' => 'p. ej., ayse',
         'code_hint' => 'Comparta un enlace con una palabra propia: ?ref=ayse. Use entre 3 y 32 letras minúsculas, números y guiones; no solo números. Su enlace anterior seguirá funcionando.',
@@ -118,8 +117,7 @@ return [
         'total_referrals_stat' => 'Total de referidos',
         'your_link' => 'Su enlace de referido',
     ],
-    'announcements' =>
-    [
+    'announcements' => [
         'all_categories' => 'Todos',
         'rss_feed' => 'Fuente RSS',
         'no_announcements' => 'Sin anuncios.',
@@ -132,8 +130,7 @@ return [
     'announcements.page_title' => 'Anuncios',
     'announcements.published_at' => 'Publicado',
     'announcements.title' => 'Anuncios',
-    'auth' =>
-    [
+    'auth' => [
         '2fa_heading' => 'Autenticación de dos factores',
         '2fa_subtitle' => 'Introduzca el código de 6 dígitos de su aplicación de autenticador',
         '2fa_title' => 'Autenticación de dos factores',
@@ -181,8 +178,7 @@ return [
     'auth.scan_qr_code' => 'Escanee el código QR a continuación con su aplicación de autenticador.',
     'auth.setup' => 'Configuración',
     'auth.terms_of_service' => 'Términos de servicio',
-    'cancel' =>
-    [
+    'cancel' => [
         'confirm_text' => '¿Seguro que quiere cancelar este servicio?',
         'end_of_billing' => 'Fin del período de facturación',
         'immediate' => 'Inmediatamente',
@@ -191,8 +187,7 @@ return [
         'title' => 'Solicitud de cancelación',
         'type' => 'Tipo de cancelación',
     ],
-    'cart' =>
-    [
+    'cart' => [
         'order_questions' => 'Sobre su orden',
         'free_domain_note' => 'Primer año libre para :tlds.',
         'free_domain_cycles' => 'Con :cycles facturación.',
@@ -269,6 +264,7 @@ return [
         'transfer_existing' => 'Transferencia existente',
         'use_own_domain' => 'Uso de dominio propio',
         'view_cart' => 'Ver carrito',
+        'setup_fee' => 'Tarifa de instalación (única)',
     ],
     'cart.add_to_cart' => 'Añadir al carrito',
     'cart.additional_notes' => 'Notas adicionales',
@@ -296,8 +292,7 @@ return [
     'cart.transfer_existing' => 'Transferir un dominio existente',
     'cart.use_own_domain' => 'Usar mi propio dominio',
     'change_password' => 'Cambiar contraseña',
-    'checkout' =>
-    [
+    'checkout' => [
         'agree_tos' => 'Estoy de acuerdo con los Términos de Servicio',
         'contact_details' => 'Datos de contacto',
         'payment_method' => 'Método de pago',
@@ -306,6 +301,7 @@ return [
         'secure_checkout' => 'Pago seguro',
         'subtitle' => 'Revisa tu pedido y elige un método de pago.',
         'title' => 'Finalizar compra',
+        'payment_fee' => 'Tarifa de pago :fee, total :total',
     ],
     'checkout.contact_details' => 'Datos de contacto',
     'checkout.payment_method' => 'Método de pago',
@@ -315,8 +311,7 @@ return [
     'checkout.subtitle' => 'Revise su pedido y complete la compra.',
     'checkout.title' => 'Finalizar compra',
     'configure_ssl_certificate' => 'Configurar el certificado SSL',
-    'contact' =>
-    [
+    'contact' => [
         'browse_articles' => 'Buscar artículos',
         'department' => 'Departamento',
         'heading' => 'Contáctenos',
@@ -334,6 +329,7 @@ return [
         'ticket_benefit' => 'Para cuestiones relacionadas con la cuenta o técnicas, abrir un ticket de soporte le permite seguir su solicitud y obtener ayuda más rápida.',
         'title' => 'Contáctenos',
         'your_name' => 'Su nombre',
+        'website_url' => 'Sitio web (deje esto vacío)',
     ],
     'contact.department' => 'Departamento',
     'contact.select_department' => 'Seleccionar departamento',
@@ -354,8 +350,7 @@ return [
     'contacts.permissions' => 'Permisos',
     'contacts.save_contact' => 'Guardar contacto',
     'contacts.title' => 'Contactos',
-    'dashboard' =>
-    [
+    'dashboard' => [
         'account_credit' => 'Crédito contable',
         'active_domains' => 'Dominios activos',
         'active_services' => 'Servicios activos',
@@ -413,8 +408,7 @@ return [
     'dashboard.unpaid_invoices' => 'Facturas impagas',
     'dashboard.view_all' => 'Ver todos',
     'dashboard.welcome_back' => '¡Bienvenido de nuevo, :name!',
-    'domain_pricing' =>
-    [
+    'domain_pricing' => [
         'all' => 'Todos',
         'generic' => 'Genérico',
         'local_tlds' => 'Extensiones locales',
@@ -432,8 +426,7 @@ return [
         'subtitle' => 'Consulte nuestras extensiones de dominio y encuentre el mejor precio.',
         'transparent' => 'Precio transparente para todas las extensiones populares',
     ],
-    'domain_search' =>
-    [
+    'domain_search' => [
         'already_registered' => 'Ya registrados',
         'available' => '¡Disponible!',
         'available_short' => 'Disponible',
@@ -491,8 +484,7 @@ return [
     'domain_search.transfer' => 'Transferencia',
     'domain_search.unconfirmed' => 'sin confirmar',
     'domain_search.view_full_list' => 'Ver precio completo',
-    'domains' =>
-    [
+    'domains' => [
         'renew_now' => 'Renovar ahora',
         'restore_now' => 'Restauración',
         'restore_notice' => 'Este dominio ha expirado y está en el período de redención del registro. Todavía se puede restaurar para :amount (la renovación de un año y la tasa de restauración).',
@@ -593,8 +585,7 @@ return [
     'domains.transfer_subtitle' => 'Introduzca el dominio y el código EPP/Auth de su registrador actual para iniciar la transferencia.',
     'domains.epp_code_transfer_hint' => 'Usted obtiene el código EPP/Auth de su registrador actual. Es necesario aprobar la transferencia.',
     'domains.submit_transfer' => 'Añadir transferencia al carrito',
-    'downloads' =>
-    [
+    'downloads' => [
         'action' => 'Medida',
         'download_count' => 'Descargas',
         'file_name' => 'Nombre del archivo',
@@ -606,8 +597,7 @@ return [
         'title' => 'Descargas',
     ],
     'edit_profile' => 'Editar perfil',
-    'footer' =>
-    [
+    'footer' => [
         'all_rights_reserved' => 'Todos los derechos reservados.',
     ],
     'footer.all_rights_reserved' => 'Todos los derechos reservados.',
@@ -617,8 +607,7 @@ return [
     'consent.more' => 'Detalles',
     'consent.label' => 'Preferencias de cookies',
     'footer.brand' => 'PNLCS',
-    'form' =>
-    [
+    'form' => [
         'client_type' => 'Tipo de cliente',
         'client_type_individual' => 'Particular',
         'client_type_company' => 'Empresa',
@@ -631,8 +620,7 @@ return [
         'phone' => 'Teléfono',
     ],
     'form.optional' => 'opcional',
-    'funds' =>
-    [
+    'funds' => [
         'you_will_receive' => 'Crédito que recibirá',
         'bulletin' => 'boletín',
         'rate_notice' => 'La tarifa aplicada es la tarifa oficial de venta en el momento en que se recibe su pago, y se muestra en su factura.',
@@ -662,13 +650,11 @@ return [
     'funds.select_payment_method' => 'Seleccionar método de pago',
     'funds.subtitle' => 'Agregue crédito a su cuenta para futuras compras.',
     'funds.title' => 'Añadir fondos',
-    'impersonation' =>
-    [
+    'impersonation' => [
         'return_to_admin' => 'Volver a Admin',
         'viewing_as' => 'Está viendo como',
     ],
-    'emails' =>
-    [
+    'emails' => [
         'back_to_emails' => 'Volver a la historia del email',
         'none' => 'Todavía no se han enviado correos electrónicos a su cuenta.',
         'sent_to' => 'Enviado',
@@ -676,8 +662,7 @@ return [
         'subtitle' => 'Copias de cada email que le hemos enviado',
         'title' => 'Historia del correo electrónico',
     ],
-    'invoices' =>
-    [
+    'invoices' => [
         'mass_pay' => 'Pagar juntos',
         'mass_pay_select' => 'Seleccione',
         'mass_pay_hint' => 'Ataque las facturas a pagar; un pago cubre todos ellos.',
@@ -749,6 +734,11 @@ return [
         'charge_failed_title' => 'No podemos tomar el pago de su tarjeta',
         'charge_failed_text' => 'Su tarjeta guardada no fue aceptada. Puede pagar esta factura a continuación o guardar una tarjeta diferente.',
         'charge_retry_text' => 'Su tarjeta guardada no fue aceptada. Lo intentaremos de nuevo el :date. También puede pagar esta factura a continuación.',
+        'payment_fee_line' => 'Tarifa de pago: :gateway',
+        'payment_fee_quote' => 'Tarifa de pago :fee, total :total.',
+        'pay_with_method' => 'Paga con :method',
+        'renewal_note' => 'Factura de renovación generada automáticamente.',
+        'proforma_reference' => 'Para formulario nº: :number',
     ],
     'invoices.back_to_invoices' => 'Volver a facturas',
     'invoices.download_pdf' => 'Descargar PDF',
@@ -779,8 +769,7 @@ return [
     'invoices.title' => 'Mis facturas',
     'invoices.total_due' => 'Total',
     'invoices.unknown_error' => 'Error desconocido',
-    'kb' =>
-    [
+    'kb' => [
         'all_articles' => 'Todos los artículos',
         'articles' => 'Artículos',
         'back_to_kb' => 'Volver a la base de conocimientos',
@@ -815,8 +804,7 @@ return [
     'my_domains' => 'Mis Dominios',
     'my_invoices' => 'Mis facturas',
     'my_services' => 'Mis servicios',
-    'nav' =>
-    [
+    'nav' => [
         'account_users' => 'Usuarios',
         'my_certificates' => 'Mis certificados',
         'product_groups' => 'Grupos de productos',
@@ -876,8 +864,7 @@ return [
     'open_support_ticket' => 'Abrir un ticket de soporte',
     'open_ticket' => 'Abrir un ticket',
     'order_a_new_product' => 'Ordene un nuevo producto',
-    'password' =>
-    [
+    'password' => [
         'confirm_new' => 'Confirme nueva contraseña',
         'enter_new' => 'Introduzca una nueva contraseña',
         'fair' => 'Aceptable',
@@ -905,8 +892,7 @@ return [
     'profile.personal_info' => 'Información personal',
     'profile.custom_fields' => 'Campos aduaneros',
     'register' => 'Registro',
-    'security' =>
-    [
+    'security' => [
         'via_google' => 'vía Google',
         'login_history' => 'Historia de la firma',
         'login_when' => 'Cuando',
@@ -938,8 +924,7 @@ return [
         'your_password' => 'Su contraseña',
     ],
     'security.action' => 'Medida',
-    'services' =>
-    [
+    'services' => [
         'pay_method' => 'Pagado con',
         'pay_method_default' => 'Tarjeta predeterminada',
         'pay_method_save' => 'Guardar',
@@ -1003,6 +988,9 @@ return [
         'login_to_panel' => 'Iniciar sesión en el panel de control',
         'upgrade_downgrade_title' => 'Upgrade / Servicio de Downgrade',
         'username' => 'Nombre de usuario',
+        'total_with_addons' => 'Total con complementos',
+        'suspended_because' => 'Este servicio está suspendido: :reason',
+        'suspended_ask_support' => 'Este servicio está suspendido. Comuníquese con el soporte para averiguar por qué.',
     ],
     'domains.lock_unavailable' => 'El registrador de este dominio no admite bloqueo desde aquí. Por favor contacte con soporte.',
     'status.unknown' => 'Desconocida',
@@ -1064,8 +1052,7 @@ return [
     'services.plan_options_hint' => 'Elige las opciones que quieres conservar en este plan. Las que tienes ahora ya están seleccionadas, a los precios de este plan.',
     'services.upgrade_downgrade_title' => 'Actualización / Downgrade',
     'services.username' => 'Nombre de usuario',
-    'ssl' =>
-    [
+    'ssl' => [
         'select_approver_email' => 'Elija una dirección',
         'action_required' => 'Acción requerida',
         'actions' => 'Acciones',
@@ -1139,8 +1126,7 @@ return [
     'ssl.san_domains' => 'Dominios SAN',
     'ssl.show_title' => 'Certificado SSL - :domain',
     'ssl.validation_method' => 'Método de validación',
-    'network_status' =>
-    [
+    'network_status' => [
         'active_issues' => 'Cuestiones activas',
         'affecting' => 'Afecta a',
         'all_operational' => 'Todos los sistemas operativos',
@@ -1163,13 +1149,11 @@ return [
         'type_network' => 'Red',
         'type_server' => 'Servidor',
     ],
-    'maintenance' =>
-    [
+    'maintenance' => [
         'title' => 'Volvemos pronto.',
         'body' => 'El portal del cliente no está disponible temporalmente mientras realizamos el mantenimiento programado. Por favor intente de nuevo en un poco de tiempo — los servicios existentes no son afectados.',
     ],
-    'payment_methods' =>
-    [
+    'payment_methods' => [
         'account_label' => 'Nombre de cuenta / nombre bancario',
         'account_placeholder' => 'por ejemplo John Doe — Banco de Ejemplo',
         'add_bank_account' => 'Agregar una cuenta bancaria',
@@ -1213,9 +1197,9 @@ return [
         'card_not_stored' => 'Su tarjeta no se pudo guardar y no se ha cobrado nada. Inténtelo de nuevo o use una tarjeta diferente.',
         'card_unavailable' => 'Las tarjetas no se pueden guardar en este momento. Por favor, intente de nuevo más tarde.',
         'needs_replacing' => 'Necesidades de sustitución',
+        'type_cc' => 'Tarjeta',
     ],
-    'quotes' =>
-    [
+    'quotes' => [
         'accept_button' => 'Aceptar presupuestos &quot; Generar facturación &quot;',
         'accepted_redirect' => 'Cotización aceptada: su factura está lista a continuación.',
         'back_to_quotes' => 'Volver a las cotizaciones',
@@ -1239,8 +1223,7 @@ return [
         'valid_until' => 'Válido hasta',
         'your_decision' => 'Su decisión',
     ],
-    'status' =>
-    [
+    'status' => [
         'disabled' => 'Discapacitados',
         'enabled' => 'Enabled',
         'locked' => 'Cerrado',
@@ -1276,8 +1259,7 @@ return [
     'status.suspended' => 'Suspendido',
     'status.terminated' => 'Terminada',
     'status.unpaid' => 'No pagados',
-    'store' =>
-    [
+    'store' => [
         'add_to_cart' => 'Añadir al carrito',
         'billing_cycle' => 'Ciclo de facturación',
         'choose_product' => 'Elija un producto',
@@ -1295,8 +1277,7 @@ return [
         'use_existing' => 'Utilice un dominio existente',
     ],
     'support_tickets' => 'Tickets de soporte',
-    'tickets' =>
-    [
+    'tickets' => [
         'feedback_title' => '¿Cómo lo hicimos?',
         'feedback_question' => '¿Cómo valorarías la ayuda que recibiste en este ticket?',
         'feedback_score_1' => 'Muy mala',
@@ -1352,6 +1333,8 @@ return [
         'title' => 'Mis tickets',
         'your_message' => 'Mensaje',
         'your_reply' => 'Su respuesta',
+        'order_newest_first' => 'Mostrar lo más nuevo primero',
+        'order_oldest_first' => 'Mostrar el más antiguo primero',
     ],
     'tickets.attachment' => 'Archivo adjunto',
     'tickets.back_to_tickets' => 'Volver a los tickets',
@@ -1489,8 +1472,7 @@ El enlace es válido durante :days días. Si no esperaba esta invitación, puede
     'confirm.mail_intro' => 'Utilice este código para confirmar la acción que comenzó en su cuenta:',
     'confirm.mail_expiry' => 'El código es válido para :minutes minutos.',
     'confirm.mail_not_you' => 'Si usted no lo pidió, alguien puede ser firmado en su cuenta: cambiar su contraseña.',
-    'domain_move' =>
-    [
+    'domain_move' => [
         'title' => 'Dar a otra cuenta',
         'hint' => 'Mueva el dominio a otra cuenta de cliente nuestra, por ejemplo cuando vende un sitio. Deben aceptar; nada cambia en el registro.',
         'email' => 'Dirección de correo electrónico de su cuenta',
@@ -1986,4 +1968,32 @@ El enlace es válido durante :days días. Si no esperaba esta invitación, puede
     'marketing.mail_greeting' => 'Hola :name,',
     'services.setup_delayed' => 'Todavía no hemos podido terminar de configurar este servicio. Nuestro equipo ya lo sabe y lo completará en breve; no es necesario volver a pedirlo.',
     'cart.domain_already_hosted' => ':domain ya está configurado en nuestros servidores, así que no se puede volver a pedir. Si es suyo, póngase en contacto con nosotros.',
+    'cart.amount_to_pay' => 'cantidad a pagar',
+    'checkout.account_balance' => 'Saldo de cuenta',
+    'checkout.amount_to_pay' => 'cantidad a pagar',
+    'checkout.insufficient_balance' => 'El saldo de su cuenta no cubre este pedido; elija un método de pago.',
+    'checkout.paid_from_balance' => 'Este pedido se paga con cargo al saldo de su cuenta: no hay nada que pagar.',
+    'invoices.proforma_prefix' => 'Formulario #:id',
+    'invoices.domain_years' => '1 año|:count años',
+    'invoices.domain_renewal_line' => 'Renovación de dominio: :domain',
+    'invoices.domain_registration_line' => 'Registro de dominio: :domain',
+    'invoices.domain_transfer_line' => 'Transferencia de dominio: :domain',
+    'services.suspended_for_action' => 'Este servicio está suspendido, por lo que no se puede cambiar hasta que vuelva a estar activo.',
+    'services.addon_service_not_active' => 'Los complementos solo se pueden agregar a servicios activos.',
+    'services.addon_service_period_unpaid' => 'Este servicio no tiene un período futuro de pago; el complemento se puede solicitar después de la renovación.',
+    'services.addon_first_period' => 'primer período: :days de :cycle_days días',
+    'services.addon_first_payment' => 'primer pago :first (:days de :cycle_days días), luego :full/:cycle',
+    'tickets.message_edited' => 'Editado',
+    'tickets.message_removed' => 'Este mensaje fue eliminado.',
+    'phone_verify.whatsapp_text' => 'Mi código de verificación :company: :code',
+    'phone_verify.whatsapp_intro' => 'O verifícalo en WhatsApp: nos envías un código, no te enviamos nada.',
+    'phone_verify.whatsapp_btn' => 'Verificar con WhatsApp',
+    'phone_verify.whatsapp_pending_hint' => 'Envíe el mensaje preparado a :number desde la cuenta WhatsApp en :phone. No cambie el código.',
+    'phone_verify.whatsapp_open_btn' => 'Abrir WhatsApp',
+    'phone_verify.whatsapp_code_label' => 'Tu código:',
+    'phone_verify.whatsapp_waiting' => 'Esta página se actualiza sola cuando llega el mensaje. El código es válido por 15 minutos.',
+    'phone_verify.whatsapp_mismatch' => 'El mensaje vino de un número diferente. Envíalo desde :phone o corrige primero el número en tu perfil.',
+    'hosting.dashboard.emails' => 'Cuentas de correo electrónico',
+    'hosting.dashboard.ftp' => 'FTP Cuentas',
+    'hosting.dashboard.databases' => 'Bases de datos',
 ];
