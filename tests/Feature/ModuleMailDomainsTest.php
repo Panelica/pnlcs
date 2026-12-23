@@ -109,3 +109,34 @@ test('the module explains why no domain can carry mail', function () {
         ->assertSee('Mail needs a domain of your own.')
         ->assertDontSee(__('client.hosting.email.no_domains'));
 });
+
+test('a module with neither method keeps the account domains and the standard wording', function () {
+    [$user, $service] = mailDomainsService();
+    $offer = fn (array $domains) => resolveModuleAs(new class($domains) extends PanelicaModule
+    {
+        public function __construct(private array $domains) {}
+
+        public function hostingFeatures($service): array
+        {
+            return ['emails'];
+        }
+
+        public function listEmails($service): array
+        {
+            return [];
+        }
+
+        public function accountDomains($service): array
+        {
+            return $this->domains;
+        }
+    });
+
+    $offer(['d1' => 'shop.example.com', 'd2' => 'shop.panel.example.net']);
+    $this->actingAs($user)->get(route('client.services.emails', $service))
+        ->assertOk()->assertSee('value="d1"', false)->assertSee('value="d2"', false);
+
+    $offer([]);
+    $this->actingAs($user)->get(route('client.services.emails', $service))
+        ->assertOk()->assertSee(__('client.hosting.email.no_domains'));
+});
