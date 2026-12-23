@@ -10,10 +10,22 @@ use Throwable;
 
 class AdminMenuRegistry
 {
+    /** A Font Awesome icon name, the only form an entry's `icon` may take. */
+    private const ICON = '/^fa-[a-z0-9]+(-[a-z0-9]+)*$/';
+
+    private const DEFAULT_ICON = 'fa-puzzle-piece';
+
+    /** Badge colours the sidebar stylesheet has besides its default. */
+    private const BADGE_STYLES = ['warning', 'info'];
+
     public function __construct(private AddonManager $addons) {}
 
     /**
-     * @return array<string, array<int, array{label: string, url: string, children: array<int, array{label: string, url: string}>}>>
+     * Entries by menu location. An entry that asked for a sidebar section also
+     * carries `sidebar` and `icon`; a child with a count carries `badge` and,
+     * when it named one, `badge_style`.
+     *
+     * @return array<string, array<int, array{label: string, url: string, children: array<int, array{label: string, url: string, badge?: int, badge_style?: string}>, sidebar?: true, icon?: string}>>
      */
     public function all(): array
     {
@@ -82,7 +94,7 @@ class AdminMenuRegistry
     }
 
     /**
-     * @return array{location: string, label: string, url: string, children: array<int, array{label: string, url: string}>, order: int}|null
+     * @return array{location: string, label: string, url: string, children: array<int, array{label: string, url: string, badge?: int, badge_style?: string}>, order: int, sidebar?: true, icon?: string}|null
      */
     private function item(mixed $entry, string $addon): ?array
     {
@@ -122,7 +134,7 @@ class AdminMenuRegistry
 
             $childUrl = $this->url($child, $addon);
             if ($childUrl !== null) {
-                $children[] = ['label' => $childLabel, 'url' => $childUrl];
+                $children[] = ['label' => $childLabel, 'url' => $childUrl] + $this->badge($child);
             }
         }
 
@@ -132,7 +144,53 @@ class AdminMenuRegistry
             'url' => $url,
             'children' => $children,
             'order' => (int) ($entry['order'] ?? 100),
+        ] + $this->sidebar($entry);
+    }
+
+    /**
+     * The keys of an entry that asked for a sidebar section on its own pages,
+     * and nothing for one that did not: an entry without the request keeps the
+     * shape it always had.
+     *
+     * @param  array<string, mixed>  $entry
+     * @return array{sidebar?: true, icon?: string}
+     */
+    private function sidebar(array $entry): array
+    {
+        if (($entry['sidebar'] ?? false) !== true) {
+            return [];
+        }
+
+        $icon = $entry['icon'] ?? null;
+
+        return [
+            'sidebar' => true,
+            'icon' => is_string($icon) && preg_match(self::ICON, $icon) === 1 ? $icon : self::DEFAULT_ICON,
         ];
+    }
+
+    /**
+     * The count shown beside a child link. Only a whole number above zero is a
+     * count; anything else leaves the link plain.
+     *
+     * @param  array<string, mixed>  $child
+     * @return array{badge?: int, badge_style?: string}
+     */
+    private function badge(array $child): array
+    {
+        $count = $child['badge'] ?? null;
+        if (! is_int($count) && ! (is_string($count) && ctype_digit($count))) {
+            return [];
+        }
+
+        if ((int) $count < 1) {
+            return [];
+        }
+
+        $style = $child['badge_style'] ?? null;
+
+        return ['badge' => (int) $count]
+            + (in_array($style, self::BADGE_STYLES, true) ? ['badge_style' => $style] : []);
     }
 
     private function can(?string $permission): bool
