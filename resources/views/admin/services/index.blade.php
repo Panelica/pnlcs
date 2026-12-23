@@ -12,13 +12,11 @@
 </div>
 
 @php
-    $adminTabs = ['' => __('common.form.all')] + collect(['active', 'suspended', 'terminated', 'pending', 'cancelled'])->mapWithKeys(fn ($v) => [$v => status_label($v)])->all();
-    $adminQuery = ['q' => request('q')];
+    $serviceTabs = ['' => __('common.form.all')] + collect(['active', 'suspended', 'terminated', 'pending', 'cancelled'])->mapWithKeys(fn ($v) => [$v => status_label($v)])->all();
 @endphp
 
 <!-- Status Filter Tabs -->
-<x-status-tabs :items="$adminTabs" :active="request('status', '')" :route="'admin.services.index'" :query="$adminQuery">
-</x-status-tabs>
+<x-status-tabs route="admin.services.index" :items="$serviceTabs" :active="request('status')" :query="request()->only('q')" />
 
 <!-- Table -->
 <div class="card">

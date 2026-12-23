@@ -40,8 +40,7 @@
         ? [\App\Http\Controllers\Admin\InvoiceController::CHARGE_REVIEW_FILTER => __('admin.invoices.filter_charge_review')]
         : []);
 @endphp
-<x-status-tabs :items="$invoiceTabs" :active="request('status', 'unpaid')" :route="'admin.invoices.index'" :query="[]">
-</x-status-tabs>
+<x-status-tabs route="admin.invoices.index" :items="$invoiceTabs" :active="request('status', 'unpaid')" />
 
 <!-- Table -->
 <form id="bulk-form" method="POST" action="{{ route("admin.bulk.invoice-action") }}">

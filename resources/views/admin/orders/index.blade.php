@@ -10,13 +10,11 @@
 </div>
 
 @php
-    $adminTabs = ['' => __('common.form.all')] + collect(['pending', 'active', 'fraud', 'cancelled'])->mapWithKeys(fn ($v) => [$v => status_label($v)])->all();
-    $adminQuery = [];
+    $orderTabs = ['' => __('common.form.all')] + collect(['pending', 'active', 'fraud', 'cancelled'])->mapWithKeys(fn ($v) => [$v => status_label($v)])->all();
 @endphp
 
 <!-- Status Filter Tabs -->
-<x-status-tabs :items="$adminTabs" :active="request('status', '')" :route="'admin.orders.index'" :query="$adminQuery">
-</x-status-tabs>
+<x-status-tabs route="admin.orders.index" :items="$orderTabs" :active="request('status')" />
 
 <!-- Table -->
 <form id="order-bulk-form" method="POST" action="{{ route('admin.orders.bulk') }}">

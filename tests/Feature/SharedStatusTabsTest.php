@@ -8,63 +8,76 @@ use App\Models\Domain;
  * Six admin lists filter by status. The ticket, service, order and invoice
  * lists each carried a copy of the same underline tabs, and the client and
  * domain lists answered with a status dropdown instead. All six now render
- * the x-status-tabs component, which is what the data-status-tabs marker
- * below asserts; the client and domain lists keep their own forms for the
- * rest of their filters.
+ * the x-status-tabs component; the client and domain lists keep their own
+ * forms for the rest of their filters.
  */
 
-test('every admin list renders the shared status tabs', function () {
-    $admin = Admin::factory()->create();
+/** The tabs of a list as label => [link, active]. */
+function statusTabs(string $url): array
+{
+    $html = test()->actingAs(Admin::factory()->create(), 'admin')->get($url)->assertOk()->getContent();
+    preg_match('~<div data-status-tabs[^>]*>(.*?)</div>~s', $html, $box);
+    preg_match_all('~<a href="([^"]*)"\s+style="([^"]*)">\s*([^<]*?)\s*</a>~s', $box[1] ?? '', $tabs, PREG_SET_ORDER);
 
-    foreach ([
-        'admin.tickets.index' => __('common.form.all'),
-        'admin.services.index' => __('common.form.all'),
-        'admin.orders.index' => __('common.form.all'),
-        'admin.invoices.index' => __('admin.invoices.filter_unpaid'),
-        'admin.clients.index' => __('common.misc.all_statuses'),
-        'admin.domains.index' => __('common.misc.all_statuses'),
-    ] as $route => $expectedTab) {
-        $html = $this->actingAs($admin, 'admin')->get(route($route))->assertOk()->getContent();
+    return collect($tabs)->mapWithKeys(fn ($tab) => [
+        html_entity_decode($tab[3]) => [html_entity_decode($tab[1]), str_contains($tab[2], '3px solid #1a4d80')],
+    ])->all();
+}
 
-        expect($html)->toContain('data-status-tabs')
-            ->and($html)->toContain($expectedTab);
+test('every list links its statuses and opens where it always has', function (string $list, array $statuses, string $all, string $open) {
+    $labels = [
+        'invoices' => fn ($s) => __('admin.invoices.filter_'.$s),
+        'clients' => fn ($s) => __('admin.clients.'.$s),
+    ];
+    $expected = [$all => [route("admin.$list.index", $list === 'invoices' ? ['status' => 'all'] : []), $open === '']];
+    foreach ($statuses as $status) {
+        $expected[($labels[$list] ?? 'status_label')($status)] = [route("admin.$list.index", ['status' => $status]), $open === $status];
+    }
+
+    expect(statusTabs(route("admin.$list.index")))->toBe($expected);
+})->with([
+    ['tickets', ['open', 'answered', 'customer-reply', 'closed', 'on hold'], 'All', ''],
+    ['services', ['active', 'suspended', 'terminated', 'pending', 'cancelled'], 'All', ''],
+    ['orders', ['pending', 'active', 'fraud', 'cancelled'], 'All', ''],
+    ['invoices', ['unpaid', 'payment_pending', 'paid', 'overdue', 'cancelled', 'draft'], 'All', 'unpaid'],
+    ['clients', ['active', 'inactive', 'closed'], 'All Statuses', ''],
+    ['domains', ['active', 'pending', 'grace', 'redemption', 'expired', 'cancelled', 'transferred_away'], 'All Statuses', ''],
+]);
+
+test('a tab keeps the other filters of the list, and the form keeps the status', function () {
+    Domain::factory()->create(['registrar' => 'manual']);
+
+    $tabs = statusTabs(route('admin.domains.index', ['status' => 'grace', 'search' => 'example', 'registrar' => 'manual']));
+    expect($tabs[status_label('expired')][0])->toBe(route('admin.domains.index', ['status' => 'expired', 'search' => 'example', 'registrar' => 'manual']))
+        ->and($tabs['All Statuses'][0])->toBe(route('admin.domains.index', ['search' => 'example', 'registrar' => 'manual']))
+        ->and($tabs[status_label('grace')][1])->toBeTrue();
+
+    $tabs = statusTabs(route('admin.clients.index', ['search' => 'x', 'group_id' => 7]));
+    expect($tabs[__('admin.clients.closed')][0])->toBe(route('admin.clients.index', ['status' => 'closed', 'search' => 'x', 'group_id' => 7]));
+
+    foreach (['clients', 'domains'] as $list) {
+        $this->get(route("admin.$list.index", ['status' => 'active']))
+            ->assertSee('<input type="hidden" name="status" value="active">', false)
+            ->assertDontSee('<select name="status"', false);
     }
 });
 
-test('the tickets tabs carry the guests-only pill and no stray markup', function () {
-    $admin = Admin::factory()->create();
-
-    $html = $this->actingAs($admin, 'admin')->get(route('admin.tickets.index'))->assertOk()->getContent();
-
-    expect($html)->toContain(__('admin.tickets.only_guests'))
-        ->and($html)->not->toContain('{<a')
-        ->and($html)->not->toContain('</div>}');
+test('the tickets tabs carry the two pills', function () {
+    $this->actingAs(Admin::factory()->create(), 'admin')->get(route('admin.tickets.index', ['status' => 'open']))
+        ->assertSeeInOrder(['data-status-tabs', __('admin.tickets.only_mine'), __('admin.tickets.only_guests')], false)
+        ->assertSee(route('admin.tickets.index', ['status' => 'open', 'guests' => 1]));
 });
 
-test('the domains list keeps its registrar filter beside the tabs', function () {
-    $admin = Admin::factory()->create();
-    // Manual is the one registrar module on by default, so the select renders.
-    Domain::factory()->create(['registrar' => 'manual']);
+test('a status that is not a word leaves the page standing', function (string $list) {
+    expect(collect(statusTabs(route("admin.$list.index").'?status[]=x'))->pluck(1)->contains(true))->toBeFalse();
+})->with(['tickets', 'orders', 'clients', 'domains']);
 
-    $html = $this->actingAs($admin, 'admin')->get(route('admin.domains.index'))->assertOk()->getContent();
-
-    expect($html)->toContain('data-status-tabs')
-        ->and($html)->toContain('name="registrar"');
-});
-
-test('the clients list filters by tabs like the others, not a dropdown', function () {
+test('a tab filters its list', function () {
     $admin = Admin::factory()->create();
     Client::factory()->create(['status' => 'active', 'first_name' => 'Zorana', 'last_name' => 'Qvistgaard', 'company_name' => null]);
     Client::factory()->create(['status' => 'closed', 'first_name' => 'Yevhenia', 'last_name' => 'Xolani', 'company_name' => null]);
 
-    $html = $this->actingAs($admin, 'admin')->get(route('admin.clients.index'))->assertOk()->getContent();
-
-    // The tabs exist and link the statuses; the old dropdown control is gone.
-    expect($html)->toContain(__('admin.clients.active'))
-        ->and($html)->toContain(__('admin.clients.closed'))
-        ->and($html)->not->toContain('<select name="status"')
-        // Filtering still works through the query parameter.
-        ->and($this->actingAs($admin, 'admin')->get(route('admin.clients.index', ['status' => 'closed']))->assertOk()->getContent())
-        ->toContain('Xolani')
-        ->not->toContain('Qvistgaard');
+    $this->actingAs($admin, 'admin')->get(route('admin.clients.index', ['status' => 'closed']))->assertOk()
+        ->assertSee('Xolani')->assertDontSee('Qvistgaard');
+    $this->get(route('admin.clients.index'))->assertSee('Xolani')->assertSee('Qvistgaard');
 });

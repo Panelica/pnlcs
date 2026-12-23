@@ -21,18 +21,16 @@
         'inactive' => __('admin.clients.inactive'),
         'closed' => __('admin.clients.closed'),
     ];
-    $clientQuery = array_filter(['search' => request('search'), 'group_id' => request('group_id')]);
 @endphp
 
 <!-- Status Filter Tabs -->
-<x-status-tabs :items="$clientTabs" :active="request('status', '')" :route="'admin.clients.index'" :query="$clientQuery">
-</x-status-tabs>
+<x-status-tabs route="admin.clients.index" :items="$clientTabs" :active="request('status')" :query="request()->only('search', 'group_id')" />
 
 <!-- Filter Bar -->
 <div class="card" style="margin-bottom:16px;">
     <div class="card-body" style="padding:12px 16px;">
         <form method="GET" style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;">
-            @if(request('status'))<input type="hidden" name="status" value="{{ request('status') }}">@endif
+            @if(is_string(request('status')))<input type="hidden" name="status" value="{{ request('status') }}">@endif
             <div class="form-group" style="margin:0;flex:1;min-width:200px;">
                 <label class="form-label">{{ __('common.actions.search') }}</label>
                 <input type="text" name="search" value="{{ request("search") }}"

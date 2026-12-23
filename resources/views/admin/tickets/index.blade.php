@@ -17,12 +17,11 @@
 </div>
 
 @php
-    $adminTabs = ['' => __('common.form.all')] + collect(['open', 'answered', 'customer-reply', 'closed', 'on hold'])->mapWithKeys(fn ($v) => [$v => status_label($v)])->all();
-    $adminQuery = [];
+    $ticketTabs = ['' => __('common.form.all')] + collect(['open', 'answered', 'customer-reply', 'closed', 'on hold'])->mapWithKeys(fn ($v) => [$v => status_label($v)])->all();
 @endphp
 
 <!-- Status Filter Tabs -->
-<x-status-tabs :items="$adminTabs" :active="request('status', '')" :route="'admin.tickets.index'" :query="$adminQuery">
+<x-status-tabs route="admin.tickets.index" :items="$ticketTabs" :active="request('status')">
     <a href="{{ request()->boolean('mine') ? route('admin.tickets.index', request()->except('mine', 'page')) : route('admin.tickets.index', array_merge(request()->except('page'), ['mine' => 1])) }}"
        style="margin-left:auto;align-self:center;font-size:12px;text-decoration:none;padding:4px 10px;border-radius:12px;border:1px solid {{ request()->boolean('mine') ? '#1a4d80' : '#ddd' }};color:{{ request()->boolean('mine') ? '#1a4d80' : '#666' }};">
         <i class="fas fa-user-check"></i> {{ __('admin.tickets.only_mine') }}

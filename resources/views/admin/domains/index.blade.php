@@ -14,19 +14,17 @@
 </div>
 
 @php
-    $domainTabs = ['' => __('common.misc.all_statuses')] + collect($statuses ?? [])->mapWithKeys(fn ($s) => [$s => ucwords(str_replace('_', ' ', $s))])->all();
-    $domainQuery = array_filter(['search' => request('search'), 'registrar' => request('registrar'), 'sort' => request('sort')]);
+    $domainTabs = ['' => __('common.misc.all_statuses')] + collect($statuses)->mapWithKeys(fn ($s) => [$s => status_label($s)])->all();
 @endphp
 
 <!-- Status Filter Tabs -->
-<x-status-tabs :items="$domainTabs" :active="request('status', '')" :route="'admin.domains.index'" :query="$domainQuery">
-</x-status-tabs>
+<x-status-tabs route="admin.domains.index" :items="$domainTabs" :active="request('status')" :query="request()->only('search', 'registrar')" />
 
 <!-- Filter Bar -->
 <div class="card" style="margin-bottom:16px;">
     <div class="card-body" style="padding:12px 16px;">
         <form method="GET" action="{{ route("admin.domains.index") }}" style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;">
-            @if(request('status'))<input type="hidden" name="status" value="{{ request('status') }}">@endif
+            @if(is_string(request('status')))<input type="hidden" name="status" value="{{ request('status') }}">@endif
             <div class="form-group" style="margin:0;flex:1;min-width:180px;">
                 <label class="form-label">{{ __('common.actions.search') }}</label>
                 <input type="text" name="search" value="{{ request("search") }}"
