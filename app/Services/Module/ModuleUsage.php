@@ -280,7 +280,11 @@ final class ModuleUsage
 
     private function label(string $label): string
     {
-        return Lang::has($label) ? (string) __($label) : $label;
+        // Only a translation that is text: on a case-insensitive filesystem
+        // (macOS) a word like "Messages" also finds the lang file messages.php.
+        $translated = Lang::has($label) ? __($label) : $label;
+
+        return is_string($translated) ? $translated : $label;
     }
 
     private function toMegabytes(int $bytes, bool $used): int
