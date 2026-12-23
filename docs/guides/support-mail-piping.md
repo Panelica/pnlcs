@@ -81,9 +81,12 @@ for unknown senders when you allow them. These tickets have no client account
 behind them, so they are also where spam collects.
 
 - **Support → Tickets → Only tickets without an account** lists just those.
+- **Assigned to me**, beside it, lists the tickets assigned to you.
 - Tick tickets in the list (or the box in the header for the whole page) and
   press **Delete selected**. A single ticket has a **Delete** button on its
   page.
+- **Close selected** closes the ticked tickets instead. The customers are not
+  emailed, as when a single ticket is closed.
 - Deleting removes the ticket with its replies, notes and attachments. It
   cannot be undone, and it needs the **manage tickets** permission.
 

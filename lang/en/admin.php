@@ -4132,7 +4132,7 @@ return [
     'tickets.delete' => 'Delete',
     'tickets.delete_confirm' => 'Delete this ticket with its replies, notes and attachments? This cannot be undone.',
     'tickets.deleted' => 'Ticket #:tid deleted.',
-    'tickets.bulk_close' => 'Close selected',
+    'tickets.bulk_close' => 'Close selected (no email)',
     'tickets.bulk_close_confirm' => 'Close :count tickets? No email is sent to the customers.',
     'tickets.bulk_closed' => ':count tickets closed.',
     'tickets.bulk_delete' => 'Delete selected',

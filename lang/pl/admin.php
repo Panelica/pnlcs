@@ -4130,7 +4130,7 @@ return [
     'tickets.delete' => 'Usuń',
     'tickets.delete_confirm' => 'Usunąć to zgłoszenie wraz z odpowiedziami, notatkami i załącznikami? Tej operacji nie można cofnąć.',
     'tickets.deleted' => 'Zgłoszenie #:tid zostało usunięte.',
-    'tickets.bulk_close' => 'Zamknij zaznaczone',
+    'tickets.bulk_close' => 'Zamknij zaznaczone (bez e-maila)',
     'tickets.bulk_close_confirm' => 'Zamknąć :count zgłoszeń? Klienci nie otrzymają e-maila.',
     'tickets.bulk_closed' => 'Zamknięto zgłoszenia: :count.',
     'tickets.bulk_delete' => 'Usuń zaznaczone',

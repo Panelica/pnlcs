@@ -6,6 +6,7 @@ use App\Models\Client;
 use App\Models\Ticket;
 use App\Models\TicketDepartment;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Mail;
 
 /*
  * Clearing a queue after an incident means closing many tickets. The list
@@ -73,4 +74,24 @@ test('an empty selection is rejected', function () {
     $this->actingAs($admin, 'admin')
         ->post(route('admin.tickets.bulk-close'), ['ticket_ids' => []])
         ->assertSessionHasErrors('ticket_ids');
+});
+
+test('nobody is mailed, and the button says so', function () {
+    Mail::fake();
+    $admin = Admin::factory()->create();
+    $ticket = bulkCloseTicket();
+
+    $this->actingAs($admin, 'admin')
+        ->get(route('admin.tickets.index'))
+        ->assertOk()
+        ->assertSee(__('admin.tickets.bulk_close'))
+        ->assertSee('no email');
+
+    // No Event::fake() here: whatever listens to TicketClosed runs.
+    $this->actingAs($admin, 'admin')
+        ->post(route('admin.tickets.bulk-close'), ['ticket_ids' => [$ticket->id]])
+        ->assertSessionHas('success');
+
+    expect($ticket->fresh()->status)->toBe('Closed');
+    Mail::assertNothingOutgoing();
 });

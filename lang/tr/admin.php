@@ -4130,7 +4130,7 @@ return [
     'tickets.delete' => 'Sil',
     'tickets.delete_confirm' => 'Bu destek talebi yanıtları, notları ve ekleriyle birlikte silinsin mi? Bu işlem geri alınamaz.',
     'tickets.deleted' => '#:tid numaralı destek talebi silindi.',
-    'tickets.bulk_close' => 'Seçilenleri kapat',
+    'tickets.bulk_close' => 'Seçilenleri kapat (e-posta gönderilmez)',
     'tickets.bulk_close_confirm' => ':count destek talebi kapatılsın mı? Müşterilere e-posta gönderilmez.',
     'tickets.bulk_closed' => ':count destek talebi kapatıldı.',
     'tickets.bulk_delete' => 'Seçilenleri sil',

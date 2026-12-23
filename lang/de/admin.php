@@ -4126,7 +4126,7 @@ return [
     'tickets.delete' => 'Löschen',
     'tickets.delete_confirm' => 'Dieses Ticket mit Antworten, Notizen und Anhängen löschen? Das kann nicht rückgängig gemacht werden.',
     'tickets.deleted' => 'Ticket #:tid gelöscht.',
-    'tickets.bulk_close' => 'Auswahl schließen',
+    'tickets.bulk_close' => 'Auswahl schließen (ohne E-Mail)',
     'tickets.bulk_close_confirm' => ':count Tickets schließen? Es wird keine E-Mail an die Kunden gesendet.',
     'tickets.bulk_closed' => ':count Tickets geschlossen.',
     'tickets.bulk_delete' => 'Auswahl löschen',
