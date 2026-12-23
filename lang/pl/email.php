@@ -336,6 +336,8 @@ return [
         'ticket_id' => 'Identyfikator zgłoszenia',
         'view_conversation' => 'Zaloguj się do swojego konta, aby zobaczyć całą rozmowę i odpowiedzieć.',
         'reply_above' => 'Prosimy pisać odpowiedź powyżej tej linii.',
+        'customer_replied' => 'Klient odpowiedział na to zgłoszenie.',
+        'file_too_large' => 'Do tej odpowiedzi dołączono plik zbyt duży na wiadomość e-mail. Można go pobrać ze zgłoszenia.',
     ],
     'ksef_issued' => [
         'subject' => 'e-Faktura (KSeF) - #:number',

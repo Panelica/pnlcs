@@ -191,8 +191,8 @@ class SendNotificationListener
                 if ($adminEmail) {
                     Mail::to($adminEmail)->queue(new TicketOpenedMail($event->ticket, true));
                 }
-                foreach ($this->departmentStaffEmails($event->ticket, $adminEmail) as $staffEmail) {
-                    Mail::to($staffEmail)->queue(new TicketOpenedMail($event->ticket, true));
+                foreach ($this->departmentStaffEmails($event->ticket, $adminEmail, fn (Admin $admin) => $admin->ticket_notifications) as $staffEmail) {
+                    Mail::to($staffEmail)->queue(new TicketOpenedMail($event->ticket, true, toStaff: true));
                 }
             }
         } catch (\Throwable $e) {
@@ -210,16 +210,18 @@ class SendNotificationListener
     }
 
     /**
-     * The staff who asked to hear about tickets in this ticket's department.
+     * The staff who asked to hear about this in the ticket's department.
      *
      * Set on the staff form: the departments a member of staff handles, and
-     * whether tickets there are emailed to them. Nobody is in a department
-     * until somebody is put there, so the company address alone is told until
-     * then, as before. That address is not mailed twice.
+     * whether new tickets and client replies there are emailed to them, each
+     * with its own switch. Nobody is in a department until somebody is put
+     * there, so the company address alone is told until then, as before. That
+     * address is not mailed twice.
      *
+     * @param  callable(Admin): bool  $asked
      * @return list<string>
      */
-    private function departmentStaffEmails(Ticket $ticket, ?string $alreadyTold): array
+    private function departmentStaffEmails(Ticket $ticket, ?string $alreadyTold, callable $asked): array
     {
         if (! $ticket->department_id) {
             return [];
@@ -229,9 +231,9 @@ class SendNotificationListener
         $emails = [];
 
         $staff = Admin::where('is_disabled', false)
-            ->where('ticket_notifications', true)
             ->whereNotNull('email')
-            ->get();
+            ->get()
+            ->filter($asked);
 
         foreach ($staff as $admin) {
             $address = strtolower(trim($admin->email));
@@ -259,12 +261,10 @@ class SendNotificationListener
                 if ($adminEmail) {
                     Mail::to($adminEmail)->queue(new TicketReplyMail($event->ticket, $event->replyMessage, false));
                 }
-                // The same staff who hear about new tickets in this department
-                // hear about the customer's replies to them, using the same
-                // ticket_notifications opt-in and the same deduplication
-                // against the address that was just told.
-                foreach ($this->departmentStaffEmails($event->ticket, $adminEmail) as $staffEmail) {
-                    Mail::to($staffEmail)->queue(new TicketReplyMail($event->ticket, $event->replyMessage, false));
+                // An opt-in of its own, off by default: replies are many more
+                // mails than new tickets, and nobody asked for them yet.
+                foreach ($this->departmentStaffEmails($event->ticket, $adminEmail, fn (Admin $admin) => $admin->preferences['ticket_reply_notifications'] ?? false) as $staffEmail) {
+                    Mail::to($staffEmail)->queue(new TicketReplyMail($event->ticket, $event->replyMessage, toStaff: true));
                 }
             }
         } catch (\Throwable $e) {

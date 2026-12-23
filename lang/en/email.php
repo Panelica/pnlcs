@@ -336,6 +336,8 @@ return [
         'ticket_id' => 'Ticket ID',
         'view_conversation' => 'Log in to your account to view the full conversation and respond.',
         'reply_above' => 'Please write your reply above this line.',
+        'customer_replied' => 'The customer has replied to this ticket.',
+        'file_too_large' => 'This reply comes with a file that is too large for an email. You can download it from the ticket.',
     ],
     'ksef_issued' => [
         'subject' => 'e-Invoice (KSeF) - #:number',

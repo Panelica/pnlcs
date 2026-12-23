@@ -335,6 +335,8 @@ return [
         'ticket_id' => 'Ticket-ID',
         'view_conversation' => 'Melden Sie sich in Ihrem Kundenkonto an, um die gesamte Unterhaltung einzusehen und zu antworten.',
         'reply_above' => 'Bitte schreiben Sie Ihre Antwort oberhalb dieser Zeile.',
+        'customer_replied' => 'Der Kunde hat auf dieses Ticket geantwortet.',
+        'file_too_large' => 'Zu dieser Antwort gehört eine Datei, die für eine E-Mail zu groß ist. Sie können sie im Ticket herunterladen.',
     ],
     'ksef_issued' => [
         'subject' => 'E-Rechnung (KSeF) – Nr. :number',

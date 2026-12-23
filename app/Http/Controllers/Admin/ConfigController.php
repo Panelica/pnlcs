@@ -115,7 +115,7 @@ class ConfigController extends Controller
     }
 
     /**
-     * Who is told about a ticket and its replies, from the staff form.
+     * Who is told about new tickets and client replies, from the staff form.
      *
      * Admin has carried support_departments and ticket_notifications since
      * the first release, and nothing set or read them: the new-ticket alert
@@ -123,7 +123,7 @@ class ConfigController extends Controller
      * notification_settings with both fields, so a request that does not
      * carry them (an older form, a script) leaves them as they are.
      */
-    private function ticketAlertSettings(Request $request): array
+    private function ticketAlertSettings(Request $request, ?Admin $admin = null): array
     {
         if (! $request->has('notification_settings')) {
             return [];
@@ -137,6 +137,10 @@ class ConfigController extends Controller
         return [
             'support_departments' => array_values(array_unique(array_map('intval', (array) $request->input('support_departments', [])))),
             'ticket_notifications' => $request->boolean('ticket_notifications'),
+            // The other preferences are the member of staff's own (My Account).
+            'preferences' => array_merge((array) $admin?->preferences, [
+                'ticket_reply_notifications' => $request->boolean('ticket_reply_notifications'),
+            ]),
         ];
     }
 
@@ -216,7 +220,7 @@ class ConfigController extends Controller
         } else {
             unset($v['password']);
         }
-        $admin->update($v + $this->ticketAlertSettings($request));
+        $admin->update($v + $this->ticketAlertSettings($request, $admin));
 
         if ($passwordChanged) {
             AdminActivity::record($admin, AdminActivity::PASSWORD_CHANGED, [

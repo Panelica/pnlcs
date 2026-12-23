@@ -14,8 +14,8 @@ class TicketReplied
         public Ticket $ticket,
         public string $replyMessage,
         public bool $isStaffReply = false,
-        // The reply this event is about, when the caller has one to name.
-        // The mail uses it to attach that reply's own files and nobody else's.
+        // The reply this event is about, when it may carry files of the
+        // staff's: the mail attaches that reply's own and nobody else's.
         public ?int $replyId = null,
     ) {}
 }

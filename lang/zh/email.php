@@ -335,6 +335,8 @@ return [
         'ticket_id' => '工单编号',
         'view_conversation' => '请登录客户中心查看完整对话并回复。',
         'reply_above' => '请在此行上方填写您的回复。',
+        'customer_replied' => '客户已回复此工单。',
+        'file_too_large' => '此回复附带的文件过大，无法通过邮件发送。您可以从工单中下载。',
     ],
     'ksef_issued' => [
         'subject' => '电子发票 (KSeF) - #:number',

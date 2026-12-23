@@ -171,7 +171,7 @@ class TicketController extends Controller
             'attachment' => $this->storeAttachment($request, $ticket),
         ]);
         $ticket->recordReply('Answered');
-        event(new TicketReplied($ticket->fresh(), $validated['message'], true, $reply->id));
+        event(new TicketReplied($ticket, $validated['message'], true, $reply->id));
 
         return back()->with('success', __('admin.messages.reply_added'));
     }

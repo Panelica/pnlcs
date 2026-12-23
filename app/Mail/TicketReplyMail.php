@@ -19,11 +19,16 @@ class TicketReplyMail extends Mailable implements ShouldQueue
     use Queueable, SerializesModels;
     use LocalizesToRecipient;
 
+    /** The setting: the most, in megabytes, a staff reply's files may weigh to be sent along. 0 sends none. */
+    public const ATTACHMENT_LIMIT = 'TicketReplyAttachmentMaxMb';
+
     public function __construct(
         public Ticket $ticket,
         public string $replyMessage,
         public bool $isStaffReply = false,
-        public ?int $replyId = null
+        public ?int $replyId = null,
+        // A member of staff's own copy: see ApplyEmailTemplate.
+        public bool $toStaff = false
     ) {
         $this->localizeTo($this->ticket);
     }
@@ -52,35 +57,61 @@ class TicketReplyMail extends Mailable implements ShouldQueue
                 'isStaffReply' => $this->isStaffReply,
                 // The customer can answer this mail when the department reads its mailbox.
                 'replyAbove' => $this->isStaffReply && (bool) $this->ticket->department?->import_active,
+                'fileTooLarge' => ! $this->filesFit(),
                 'companyName' => company_name(),
             ],
         );
     }
 
     /**
-     * Files the staff member attached to this reply ride the email, so a
-     * customer who reads by mail receives them without logging in. Inbound
-     * attachments (on the customer's own messages) are not sent back: the
-     * customer already has them.
-     *
-     * The reply is named by id rather than taken as "the latest staff reply":
-     * this mail is queued, and by the time it is built a second reply may
-     * exist, whose files would otherwise ride the first one's email.
+     * The files the member of staff added to this reply, so that a customer
+     * who reads by mail need not log in for them. Off until the operator sets
+     * a size (ATTACHMENT_LIMIT). The customer's own files are not sent back.
      *
      * @return list<Attachment>
      */
     public function attachments(): array
     {
-        if (! $this->isStaffReply || $this->replyId === null) {
+        return $this->filesFit()
+            ? array_map(fn (string $path) => Attachment::fromStorageDisk('local', $path), $this->staffFiles())
+            : [];
+    }
+
+    /** Whether the files stay within the size the operator set, all of them together. */
+    private function filesFit(): bool
+    {
+        $files = $this->staffFiles();
+
+        return $files === []
+            || array_sum(array_map(fn (string $path) => Storage::disk('local')->size($path), $files)) <= self::attachmentLimit() * 1024 * 1024;
+    }
+
+    /**
+     * The files of the reply this mail is about; none while sending them is
+     * switched off. The reply is named by id, not taken as "the latest staff
+     * reply": the mail is queued, and by the time it is built there may be a
+     * newer one. A file that is gone is left out rather than failing the mail.
+     *
+     * @return list<string>
+     */
+    private function staffFiles(): array
+    {
+        // A mail queued before this property existed has none: "??" also
+        // covers a typed property that was never set.
+        $replyId = $this->replyId ?? null;
+
+        if (! $this->isStaffReply || $replyId === null || self::attachmentLimit() === 0) {
             return [];
         }
 
-        $reply = $this->ticket->replies()->find($this->replyId);
+        return array_values(array_filter(
+            $this->ticket->replies()->find($replyId)?->attachmentPaths() ?? [],
+            fn (string $path) => Storage::disk('local')->exists($path),
+        ));
+    }
 
-        return collect($reply?->attachmentPaths() ?? [])
-            ->filter(fn (string $path) => Storage::disk('local')->exists($path))
-            ->map(fn (string $path) => Attachment::fromStorageDisk('local', $path))
-            ->values()
-            ->all();
+    private static function attachmentLimit(): int
+    {
+        return max(0, (int) Setting::get(self::ATTACHMENT_LIMIT, 0));
     }
 }

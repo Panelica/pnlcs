@@ -148,8 +148,8 @@ return [
     'admins.select_role' => 'Seleziona ruolo',
     'admins.support_departments' => 'Reparti di assistenza',
     'admins.no_departments' => 'Nessun reparto di assistenza finora.',
-    'admins.ticket_notifications' => 'Invia via email i ticket di questi reparti',
-    'admins.ticket_notifications_help' => 'Quando un cliente apre un ticket, o risponde a uno, in uno dei reparti spuntati sopra. L\'email aziendale viene avvisata come prima.',
+    'admins.ticket_notifications' => 'Invia via email i nuovi ticket di questi reparti',
+    'admins.ticket_notifications_help' => 'Quando un cliente apre un ticket in uno dei reparti spuntati sopra. L\'email aziendale viene avvisata di ogni nuovo ticket come prima.',
     'admins.title' => 'Gestione staff',
     'admins.username_email' => 'Nome utente / Email',
     'affiliates' => [
