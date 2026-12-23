@@ -23,13 +23,6 @@
 
             <form method="POST" action="{{ route("client.contact.submit") }}">
                 @csrf
-                {{-- The honeypot ContactController checks: a browser never
-                     fills it, a form-filling bot does. Off the tab order and
-                     hidden from screen readers so nobody human meets it. --}}
-                <div style="position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden;" aria-hidden="true">
-                    <label for="website_url">{{ __('client.contact.website_url') }}</label>
-                    <input type="text" id="website_url" name="website_url" value="" tabindex="-1" autocomplete="off">
-                </div>
                 <div class="form-grid-2">
                     <div class="form-group">
                         <label class="form-label" for="name">{{ __('client.contact.your_name') }} <span class="req">*</span></label>
@@ -57,6 +50,7 @@
                     <label class="form-label" for="message">{{ __('common.form.message') }}<span class="req">*</span></label>
                     <textarea id="message" name="message" rows="7" required maxlength="5000" class="form-control" placeholder="{{ __('client.contact.how_can_we_help') }}">{{ old("message") }}</textarea>
                 </div>
+                @include('client.partials.form-spam-guard')
                 @include('client.partials.recaptcha', ['form' => 'contact'])
                 <button type="submit" class="btn btn-primary">{{ __('client.contact.send_message_btn') }}</button>
             </form>

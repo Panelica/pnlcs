@@ -133,6 +133,8 @@ class SettingController extends Controller
         // Record storefront domain searches (admin.domains.searches); on by default.
         'DomainSearchLog', 'DomainRenewalReminders',
         'RecaptchaEnabled', 'RecaptchaTicketsEnabled', 'RecaptchaSignupEnabled', 'RecaptchaLoginEnabled', 'RecaptchaPasswordEnabled', 'RecaptchaSiteKey', 'RecaptchaSecretKey',
+        // The contact form's minimum fill time (App\Services\FormSpamGuard); 0 is off.
+        'FormGuardMinSeconds',
         'EmailVerificationRequired',
         // Refuse sign-ups and the forms that mail somebody from Tor exits, and
         // score an order placed from one (App\Services\TorExitList).
@@ -190,6 +192,7 @@ class SettingController extends Controller
             'MailType' => 'sometimes|nullable|in:php_mail,smtp',
             'SMTPPort' => 'sometimes|nullable|integer|between:1,65535',
             'SMTPSecurity' => 'sometimes|nullable|in:tls,ssl,none',
+            'FormGuardMinSeconds' => 'sometimes|nullable|integer|between:0,'.\App\Services\FormSpamGuard::MAX_MIN_SECONDS,
             'InvoiceDueDays' => 'sometimes|nullable|integer|min:0',
             'PaymentReminderFirstDays' => 'sometimes|nullable|integer|in:7,3,1,0',
             'DomainRenewalReminders' => 'sometimes|nullable|in:0,1',
