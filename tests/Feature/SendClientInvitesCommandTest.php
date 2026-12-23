@@ -5,6 +5,7 @@ use App\Mail\AccountInvitationMail;
 use App\Models\Admin;
 use App\Models\Client;
 use App\Models\EmailTemplate;
+use App\Models\Language;
 use App\Models\Setting;
 use App\Models\User;
 use App\Models\UserInvite;
@@ -92,6 +93,8 @@ test('--client limits the run, and an unknown staff member stops it', function (
 });
 
 test('the invitation is in the customer\'s language', function () {
+    // Switched on: an email takes the language the site shows the customer.
+    Language::updateOrCreate(['code' => 'it'], ['name' => 'it', 'native_name' => 'it', 'is_active' => true]);
     $client = Client::factory()->create(['language' => 'it']);
 
     $html = (new AccountInvitationMail($client, 'https://panel.example/invite/abc'))->render();

@@ -8,6 +8,7 @@ use App\Models\AdminRole;
 use App\Models\Client;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
+use App\Models\Language;
 use App\Models\Product;
 use App\Models\ProductGroup;
 use App\Models\Service;
@@ -211,6 +212,8 @@ test('a notice from an earlier suspension does not count, and no address means n
 
 test('the notice gives the date in the customer\'s language', function () {
     $service = daysService(daysProduct(['name' => 'Backup 100']), 50);
+    // Switched on: an email takes the language the site shows the customer.
+    Language::updateOrCreate(['code' => 'it'], ['name' => 'it', 'native_name' => 'it', 'is_active' => true]);
     $service->client->update(['language' => 'it']);
     $mail = new ServiceTerminationNoticeMail($service->fresh(), now()->addDays(7));
 

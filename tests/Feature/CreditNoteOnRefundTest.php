@@ -6,6 +6,7 @@ use App\Models\AdminRole;
 use App\Models\Client;
 use App\Models\EmailTemplate;
 use App\Models\Invoice;
+use App\Models\Language;
 use App\Models\Setting;
 use App\Services\EmailTemplateService;
 use App\Services\InvoiceService;
@@ -108,6 +109,8 @@ test('no credit note for a proforma that never became a VAT invoice, nor for a c
 
 test('the customer is emailed the credit note as a PDF, in their language', function () {
     Mail::fake();
+    // Switched on: an email takes the language the site shows the customer.
+    Language::updateOrCreate(['code' => 'de'], ['name' => 'de', 'native_name' => 'de', 'is_active' => true]);
     $invoice = cnPaidInvoice();
     $invoice->client->update(['country' => 'DE', 'language' => 'de']);
 

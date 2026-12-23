@@ -17,6 +17,7 @@ use App\Mail\TicketReplyMail;
 use App\Models\Client;
 use App\Models\Domain;
 use App\Models\Invoice;
+use App\Models\Language;
 use App\Models\Order;
 use App\Models\Service;
 use App\Models\Ticket;
@@ -44,6 +45,8 @@ function invoiceMailCases(Invoice $invoice): array
 }
 
 test('invoice emails carry the subject in the customer\'s language', function (string $locale) {
+    // Switched on: an email takes the language the site shows the customer.
+    Language::updateOrCreate(['code' => $locale], ['name' => $locale, 'native_name' => $locale, 'is_active' => true]);
     $client = Client::factory()->create(['language' => $locale]);
     $invoice = Invoice::factory()->create([
         'client_id' => $client->id,
@@ -59,6 +62,8 @@ test('invoice emails carry the subject in the customer\'s language', function (s
 })->with(['pl', 'en', 'de']);
 
 test('service, domain, order and ticket emails carry the subject in the customer\'s language', function (string $locale) {
+    // Switched on: an email takes the language the site shows the customer.
+    Language::updateOrCreate(['code' => $locale], ['name' => $locale, 'native_name' => $locale, 'is_active' => true]);
     $client = Client::factory()->create(['language' => $locale]);
 
     $service = Service::factory()->create(['client_id' => $client->id, 'domain' => 'example.com']);
