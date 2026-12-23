@@ -1088,6 +1088,16 @@
 
     window.addEventListener('hashchange', openFromHash);
     openFromHash();
+
+    // The browser checks the fields of every tab, but it can point only at one
+    // that is on screen: a refused field on another tab stopped the save
+    // without a word. Open the tab of the first one; the browser does the rest.
+    document.addEventListener('invalid', function (e) {
+        var card = e.target.closest('.card[data-tab]');
+        if (card && e.target === e.target.form.querySelector('input:invalid, select:invalid, textarea:invalid')) {
+            activate(card.getAttribute('data-tab'));
+        }
+    }, true);
 })();
 
 document.getElementById('invoice-number-format').addEventListener('input', renderInvoicePreview);
