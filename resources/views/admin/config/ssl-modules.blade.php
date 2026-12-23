@@ -8,8 +8,17 @@
     <a href="{{ route('admin.config.servers') }}" class="btn btn-default btn-sm">{{ __('common.actions.back') }}</a>
 </div>
 
+{{-- The SSL modules in use first, the rest below. --}}
+@php
+    $sections = array_filter([
+        __('common.status.active') => collect($modules)->filter(fn ($module, $name) => $active[$name] ?? false),
+        __('common.status.inactive') => collect($modules)->reject(fn ($module, $name) => $active[$name] ?? false),
+    ], fn ($section) => $section->isNotEmpty());
+@endphp
+@foreach($sections as $heading => $section)
+<h2 class="modules-section" style="font-size:15px;font-weight:600;margin:{{ $loop->first ? '0' : '24px' }} 0 10px;">{{ $heading }} <span style="color:var(--pn-muted);font-weight:400;">({{ $section->count() }})</span></h2>
 <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:15px;align-items:start;">
-@foreach($modules as $name => $module)
+@foreach($section as $name => $module)
 <details class="card gw-card" style="overflow:hidden;">
     <summary style="cursor:pointer;display:flex;align-items:center;gap:10px;padding:12px 16px;list-style:none;">
         <span class="gw-chevron" style="display:inline-block;transition:transform .2s;color:#999;">&#9656;</span>
@@ -78,6 +87,7 @@
 </details>
 @endforeach
 </div>
+@endforeach
 
 <style>
     .gw-card summary::-webkit-details-marker { display: none; }

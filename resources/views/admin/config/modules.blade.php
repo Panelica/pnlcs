@@ -19,8 +19,17 @@
     <p style="color:var(--pn-muted);margin:0;">{{ __('admin.modules.none') }}</p>
 </div></div>
 @else
+{{-- The modules in use first, the rest below. --}}
+@php
+    $sections = array_filter([
+        __('common.status.active') => $rows->filter(fn ($row) => $row->active),
+        __('common.status.inactive') => $rows->reject(fn ($row) => $row->active),
+    ], fn ($section) => $section->isNotEmpty());
+@endphp
+@foreach($sections as $heading => $section)
+<h2 class="modules-section" style="font-size:15px;font-weight:600;margin:{{ $loop->first ? '0' : '24px' }} 0 10px;">{{ $heading }} <span style="color:var(--pn-muted);font-weight:400;">({{ $section->count() }})</span></h2>
 <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:15px;align-items:start;">
-    @foreach($rows as $row)
+    @foreach($section as $row)
     <details class="card gw-card" style="overflow:hidden;" data-module="server/{{ $row->key }}">
         <summary style="cursor:pointer;display:flex;align-items:center;gap:10px;padding:12px 16px;list-style:none;">
             <span class="gw-chevron" style="display:inline-block;transition:transform .2s;color:#999;">&#9656;</span>
@@ -52,6 +61,7 @@
     </details>
     @endforeach
 </div>
+@endforeach
 @endif
 
 <style>
