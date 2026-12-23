@@ -16,7 +16,11 @@ A **product** is an entry on your price list. It defines:
   term's lives in `product_terms`. Either way the shop offers it, dates the
   service by its length and renews it for the same length. The Panelica
   Licences page sells all twelve terms Central sells this way.
-- Optional **configurable options**, **add-ons**, welcome email, and stock limits
+- Optional **configurable options**, **add-ons**, welcome email, and stock limits.
+  With **Priced by its configurable options** ticked beside the prices, the
+  product may cost 0 by itself and the options make the price: an order with no
+  paid option is refused, the store shows "from" the cheapest order, and staff
+  or the API give a price of their own when they place one
 
 A product is a *template*. Nothing is billed or provisioned until a customer
 actually orders it.

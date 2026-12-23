@@ -58,10 +58,19 @@ class BillingCycleChange
                 continue;
             }
             $price = $product->priceFor($stored);
-            if ($price === null || $price <= 0) {
+            if ($price === null || ($price <= 0 && ! $product->pricedByOptions())) {
                 continue;
             }
-            $out[$stored] = round($price + $this->optionsTotal($service, $stored), 2);
+            // Priced by its options: one not sold on this cycle would count as
+            // nothing, and it is the price.
+            if ($product->pricedByOptions() && ! $this->optionsSoldOn($service, $stored)) {
+                continue;
+            }
+            $total = round($price + $this->optionsTotal($service, $stored), 2);
+            if ($total <= 0) {
+                continue;
+            }
+            $out[$stored] = $total;
         }
 
         return $out;
@@ -113,6 +122,14 @@ class BillingCycleChange
     public static function langKey(string $cycle): string
     {
         return self::key($cycle) === 'semiannually' ? 'semi_annually' : self::key($cycle);
+    }
+
+    /** Whether every option the service has is sold on a cycle. */
+    private function optionsSoldOn(Service $service, string $cycle): bool
+    {
+        $subs = ConfigOptionSub::whereIn('id', ServiceConfigOption::where('service_id', $service->id)->whereNotNull('option_id')->pluck('option_id'))->get();
+
+        return $subs->every(fn (ConfigOptionSub $sub) => $sub->offeredOn($cycle));
     }
 
     private function optionsTotal(Service $service, string $cycle): float

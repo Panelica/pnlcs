@@ -2192,6 +2192,8 @@ return [
     'products.create_product' => 'Створити продукт',
     'products.delete_product' => 'Видалити продукт',
     'products.disable_cycle_hint' => 'Установіть -1, щоб вимкнути цей період оплати',
+    'products.priced_by_options' => 'Ціна складається з налаштовуваних опцій',
+    'products.priced_by_options_hint' => 'Сам продукт може коштувати 0: клієнт платить за вибрані опції, а замовлення без платної опції відхиляється. Магазин показує ціну найдешевшого замовлення.',
     'products.edit_product' => 'Редагувати продукт',
     'products.featured' => 'Рекомендований',
     'products.group_name' => 'Назва групи',

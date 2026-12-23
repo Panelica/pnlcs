@@ -136,7 +136,7 @@ class ServerAccountSync
             $product = $this->productFor($account['package'] ?? $account['plan'], $products);
             $cycles = $this->cyclesFor($product);
             $cycle = $listed['billing_cycle'] ?? (in_array('annually', $cycles, true) ? 'annually' : $cycles[0]);
-            $price = $product?->priceFor($cycle);
+            $price = $product?->priceWithoutOptions($cycle);
 
             return $account + [
                 'service' => $service,

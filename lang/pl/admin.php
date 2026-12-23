@@ -2510,6 +2510,8 @@ return [
     'products.create_product' => 'Utwórz produkt',
     'products.delete_product' => 'Usuń produkt',
     'products.disable_cycle_hint' => 'Ustaw -1, aby wyłączyć cykl rozliczeniowy',
+    'products.priced_by_options' => 'Cena wynika z opcji konfigurowalnych',
+    'products.priced_by_options_hint' => 'Sam produkt może kosztować 0: klient płaci za wybrane opcje, a zamówienie bez płatnej opcji jest odrzucane. Sklep pokazuje cenę najtańszego zamówienia.',
     'products.edit_product' => 'Edytuj produkt',
     'products.featured' => 'Wyróżniony',
     'products.group_name' => 'Nazwa grupy',

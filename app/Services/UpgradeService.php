@@ -321,8 +321,10 @@ class UpgradeService
 
         $calc = $this->calculateProration($service, $newProduct, $selection);
 
-        if (! ($calc['available'] ?? false)) {
-            return $refuse(__('messages.error.upgrade_not_available_for_cycle'));
+        if (! $calc['available']) {
+            return $refuse(($calc['choose_an_option'] ?? false)
+                ? __('client.cart.choose_an_option')
+                : __('messages.error.upgrade_not_available_for_cycle'));
         }
 
         $service->loadMissing('product', 'client');
@@ -385,7 +387,7 @@ class UpgradeService
 
     /**
      * @param  array<int, mixed>|null  $selection  the options on the new product; null for those carried over
-     * @return array{available: bool, new_recurring?: float, current_recurring?: float,
+     * @return array{available: bool, choose_an_option?: bool, new_recurring?: float, current_recurring?: float,
      *               remaining_days?: int, cycle_days?: int, prorated_diff?: float}
      */
     public function calculateProration(Service $service, Product $newProduct, ?array $selection = null): array
@@ -403,6 +405,13 @@ class UpgradeService
         $newRecurring = round($basePrice + self::payloadTotal($selection !== null
             ? $this->selectionPayload($service, $newProduct, $selection)
             : $this->carriedPayload($service, $newProduct)), 2);
+
+        // Priced by its options, and none that costs anything is chosen: a
+        // change of package would make the service free.
+        if ($newRecurring <= 0 && $newProduct->pricedByOptions()) {
+            return ['available' => false, 'choose_an_option' => true];
+        }
+
         $currentRecurring = (float) $service->amount;
         $cycleDays = BillingCycleHelper::cycleDays($cycle);
 
@@ -540,7 +549,14 @@ class UpgradeService
                 Log::warning('UpgradeService::apply — changePackage did not succeed', ['upgrade' => $upgrade->id, 'result' => $result]);
             }
 
-            $service->update(['product_id' => $newProduct->id, 'amount' => round($newRecurring + self::payloadTotal($payload), 2)]);
+            $amount = round($newRecurring + self::payloadTotal($payload), 2);
+            // The options that made the price were withdrawn before the
+            // payment: what the service paid until now, not nothing.
+            if ($amount <= 0 && $newProduct->pricedByOptions()) {
+                $amount = (float) $service->amount;
+            }
+
+            $service->update(['product_id' => $newProduct->id, 'amount' => $amount]);
             $upgrade->update(['status' => 'completed']);
             DB::commit();
         } catch (\Throwable $e) {

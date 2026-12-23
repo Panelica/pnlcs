@@ -478,7 +478,8 @@ class InvoiceController extends Controller
         // Cheapest sold cycle stands in for the product's money value, so the
         // builder can pre-fill the amount when a product is picked.
         $products = Product::active()->with('pricing')->get()->map(function (Product $p) {
-            $cycles = $p->pricedCycles();
+            // Nothing to pre-fill where the price is the options chosen.
+            $cycles = array_filter($p->pricedCycles(), fn (float $price) => $price > 0 || ! $p->pricedByOptions());
 
             return [
                 'name' => $p->name,
