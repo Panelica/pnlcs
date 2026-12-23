@@ -10,6 +10,7 @@ use App\Models\ProductAddon;
 use App\Models\ProductGroup;
 use App\Models\Service;
 use App\Models\ServiceAddon;
+use App\Services\AddonService;
 use App\Services\InvoiceGenerationService;
 use App\Services\InvoiceService;
 use Database\Factories\ApiCredentialFactory;
@@ -253,7 +254,7 @@ it('takes the choice from the admin cancel form', function () {
     expect(runGeneratorFor($service->client_id))->toHaveCount(1);
 });
 
-it('leaves the renewal billable when the box is not ticked', function () {
+it('leaves the renewal billable when it is cancelled with the ordinary button', function () {
     $service = renewalDueIn();
     runGeneratorFor($service->client_id);
     $invoice = Invoice::where('client_id', $service->client_id)->firstOrFail();
@@ -342,4 +343,89 @@ it('leaves the renewal billable when the API does not ask to hold it', function 
     ])->assertOk();
 
     expect($invoice->fresh()->rebill_renewals)->toBeTrue();
+});
+
+// --------------------------------------------------------------------------
+// What the invoice page offers and says
+// --------------------------------------------------------------------------
+
+it('offers the choice on a renewal invoice only', function () {
+    $this->actingAs(Admin::factory()->create(), 'admin');
+    $service = renewalDueIn();
+    $addon = addonOn($service);
+    $addon->update(['status' => 'pending']);
+    $renewal = runGeneratorFor($service->client_id)->first();
+
+    // One-off work, the first invoice of an order, an addon bought just now.
+    $others = collect([
+        ['type' => 'Item', 'rel_id' => 0],
+        ['type' => 'Hosting', 'rel_id' => $service->id],
+        ['type' => 'Addon', 'rel_id' => $addon->id, 'due_date' => $addon->next_due_date->toDateString()],
+    ])->map(fn (array $line) => app(InvoiceService::class)->createInvoice($service->client, [
+        $line + ['description' => 'Line', 'amount' => 10, 'taxed' => false],
+    ]));
+
+    $this->get(route('admin.invoices.show', $renewal))->assertOk()
+        ->assertSee('name="stop_rebill"', false)->assertSee(__('admin.invoices.cancel_no_rebill'));
+
+    foreach ($others as $invoice) {
+        $this->get(route('admin.invoices.show', $invoice))->assertOk()->assertDontSee('name="stop_rebill"', false);
+
+        // Asked for all the same, by a bulk action over a mixed selection.
+        $this->post(route('admin.invoices.cancel', $invoice), ['stop_rebill' => '1'])
+            ->assertSessionHas('success', __('admin.messages.invoice_cancelled', ['num' => $invoice->invoice_num]));
+        expect($invoice->fresh()->status)->toBe('cancelled')
+            ->and($invoice->fresh()->rebill_renewals)->toBeTrue();
+    }
+});
+
+it('bills an addon at its first renewal when only its purchase was cancelled', function () {
+    $service = renewalDueIn();
+    $service->update(['auto_renew' => true, 'next_due_date' => now()->addYear()->toDateString()]);
+    $addon = addonOn($service);
+    $addon->update(['status' => 'pending']);
+    $purchase = app(InvoiceService::class)->createInvoice($service->client, [
+        app(AddonService::class)->lineItem($addon->fresh(), 2.0, firstPeriod: true),
+    ]);
+    app(InvoiceService::class)->cancelInvoice($purchase, stopRebill: true);
+
+    // Staff switch it on without the payment.
+    $addon->update(['status' => 'active']);
+
+    expect(runGeneratorFor($service->client_id))->toHaveCount(2);
+});
+
+it('says on the cancelled invoice that its renewals are held back', function () {
+    $this->actingAs(Admin::factory()->create(), 'admin');
+    $service = renewalDueIn();
+    $invoice = runGeneratorFor($service->client_id)->first();
+
+    $this->post(route('admin.invoices.cancel', $invoice), [])
+        ->assertSessionHas('success', __('admin.messages.invoice_cancelled', ['num' => $invoice->invoice_num]));
+    $this->get(route('admin.invoices.show', $invoice))->assertOk()->assertDontSee(__('admin.invoices.renewals_held_back'));
+
+    $again = runGeneratorFor($service->client_id)->last();
+    $this->post(route('admin.invoices.cancel', $again), ['stop_rebill' => '1'])
+        ->assertSessionHas('success', __('admin.messages.invoice_cancelled_no_rebill', ['num' => $again->invoice_num]));
+    $this->get(route('admin.invoices.show', $again))->assertOk()->assertSee(__('admin.invoices.renewals_held_back'));
+});
+
+it('can still be billed by staff and renewed by the customer', function () {
+    $service = renewalDueIn();
+    runGeneratorFor($service->client_id);
+    cancelLatest($service->client_id, stopRebill: true);
+
+    $byHand = app(InvoiceGenerationService::class)->generateForSelected($service->client, [$service->fresh()], [], []);
+    expect($byHand->items->first()->type)->toBe('Hosting');
+
+    // That one cancelled the ordinary way does not lift the hold of the first.
+    app(InvoiceService::class)->cancelInvoice($byHand);
+    expect(runGeneratorFor($service->client_id))->toHaveCount(2);
+
+    // Paid, it renews the service, and the next period is billed again.
+    $renewed = app(InvoiceGenerationService::class)->generateForService($service->fresh());
+    app(InvoiceService::class)->markPaid($renewed, 'TXN-1', 'manual');
+    expect($service->fresh()->next_due_date->toDateString())->toBe(now()->addDays(3)->addMonthNoOverflow()->toDateString());
+    $this->travel(1)->month();
+    expect(runGeneratorFor($service->client_id))->toHaveCount(4);
 });

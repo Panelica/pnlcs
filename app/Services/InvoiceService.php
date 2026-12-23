@@ -929,7 +929,9 @@ class InvoiceService
      * the generator treats the cancelled invoice as settled and raises the
      * renewal again, which is what staff voiding a wrong invoice are relying
      * on. True says the customer should never have been sent it - the renewal
-     * is held back for the period this invoice covered, and no further.
+     * is held back for the period this invoice covered, and no further. On an
+     * invoice without a renewal there is nothing to hold back, and nothing is
+     * recorded.
      */
     public function cancelInvoice(Invoice $invoice, bool $stopRebill = false): Invoice
     {
@@ -946,7 +948,7 @@ class InvoiceService
         // dropping that on the floor told them it had been recorded when it had
         // not. Record it, hand nothing back, and raise no second event.
         if ($status === InvoiceStatus::Cancelled->value) {
-            if ($stopRebill && $invoice->rebill_renewals) {
+            if ($stopRebill && $invoice->rebill_renewals !== false && $invoice->billsRenewals()) {
                 $invoice->rebill_renewals = false;
                 $invoice->save();
             }
@@ -968,7 +970,7 @@ class InvoiceService
         // Set rather than mass-assigned: rebill_renewals is deliberately absent
         // from the model's $fillable, because it means nothing except on a
         // cancelled invoice. This method is the only thing that writes it.
-        $invoice->rebill_renewals = ! $stopRebill;
+        $invoice->rebill_renewals = ! ($stopRebill && $invoice->billsRenewals());
         $invoice->status = InvoiceStatus::Cancelled->value;
         $invoice->save();
         // Admin, bulk action and API all cancel through here.

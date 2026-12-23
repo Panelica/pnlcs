@@ -98,24 +98,20 @@ amount or a percentage.
 Services and domains can **auto-renew**: PNLCS creates the renewal invoice and,
 where a stored payment method exists, attempts payment automatically.
 
-**Cancelling a renewal invoice asks what you meant.** By default the nightly
-run raises the renewal again — that is what you want when you void an invoice
-that was wrong and expect a corrected one. Cancel it with **Do not raise these
-renewals again** (on the invoice, as the *Cancel, Do Not Raise Again* bulk
-action, or over the API by sending `stop_rebill` with `status=cancelled` to
-`updateinvoice`) and it stays voided instead.
+**Cancelling a renewal invoice** does not stop the renewal: the next nightly run
+raises it again. That is what you want when the invoice was wrong and you expect
+a corrected one. When it should not come back, choose **Cancel, Do Not Raise
+Again** instead, on the invoice or as a bulk action. Over the API, send
+`stop_rebill` with `status=cancelled` to `updateinvoice`.
 
-That choice holds back **only the period the cancelled invoice covered**. The
-service, addon or domain keeps its due date, so once that date moves on to the
-next period — the customer pays a renewal, staff renew it early, or staff set
-the due date themselves — the next invoice is raised as usual. It is not an
-end to billing: a service that is still active is still billed for the periods
-that follow. To stop billing a service altogether, switch its auto-renew off
-or cancel the service.
+The service, addon or domain then keeps its due date, and **nothing is invoiced
+for it while that date stands**. The cancelled invoice says so. Once the date
+moves on, because a renewal is paid or staff change it, the next invoice is
+raised as usual. To bill the item without waiting for that, create an invoice
+for the client and choose it there; the client can also use **Renew now**.
 
-Note that an unpaid invoice does not move the due date on its own. A service
-whose renewal you voided this way sits at the same due date until something
-moves it, and for as long as it does the renewal stays held back.
+To stop billing a service for good, switch its auto-renew off or cancel the
+service.
 
 ## Refunds
 

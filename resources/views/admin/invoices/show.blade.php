@@ -28,19 +28,15 @@
         @if(!in_array($st, ['paid', 'cancelled', 'refunded', 'draft']))
         <form method="POST" action="{{ route('admin.invoices.cancel', $invoice) }}" style="display:inline;" onsubmit="return pnConfirm(event, @js(__('admin.invoices.confirm_cancel')))">
             @csrf
-            {{-- Offered only where there is a renewal to hold back. On an
-                 invoice of one-off charges the choice would mean nothing. --}}
-            @if($invoice->items->whereIn('type', ['Hosting', 'Addon', 'Domain'])->isNotEmpty())
-            <label style="display:block; margin-bottom:.25rem;">
-                <input type="checkbox" name="stop_rebill" value="1">
-                {{ __('admin.invoices.stop_rebill') }}
-            </label>
-            {{-- Said in full rather than hidden in a tooltip: that only this
-                 period is held back is the part staff need to read. --}}
-            <small style="display:block; margin-bottom:.5rem; color:#777;">{{ __('admin.invoices.stop_rebill_help') }}</small>
-            @endif
             <button type="submit" class="btn btn-danger btn-sm">{{ __('common.actions.cancel') }}</button>
         </form>
+        @if($invoice->billsRenewals())
+        <form method="POST" action="{{ route('admin.invoices.cancel', $invoice) }}" style="display:inline;" onsubmit="return pnConfirm(event, @js(__('admin.invoices.confirm_cancel_no_rebill')))">
+            @csrf
+            <input type="hidden" name="stop_rebill" value="1">
+            <button type="submit" class="btn btn-danger btn-sm">{{ __('admin.invoices.cancel_no_rebill') }}</button>
+        </form>
+        @endif
         @endif
         @if($invoice->isProforma())
         @php
@@ -81,6 +77,11 @@
         <a href="{{ route('admin.invoices.index') }}" class="btn btn-default btn-sm">&larr; {{ __('admin.invoices.back') }}</a>
     </div>
 </div>
+
+{{-- Otherwise nothing says why the service on it is not invoiced. --}}
+@if($st === 'cancelled' && $invoice->rebill_renewals === false)
+<div class="alert alert-warning" style="margin-bottom:15px;">{{ __('admin.invoices.renewals_held_back') }}</div>
+@endif
 
 {{-- A charge was sent for this invoice and its outcome was never established.
      This is the whole of what the operator has to act on: what was asked for,
