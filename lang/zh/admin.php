@@ -3121,6 +3121,9 @@ return [
     'services.status_hint_cancelled' => '服务已取消',
     'services.delete_hint' => '将服务与客户解除关联并永久删除',
     'settings' => [
+        'ticket_reply_order' => '工单回复',
+        'ticket_reply_order_oldest' => '最早优先',
+        'ticket_reply_order_newest' => '最新优先',
         'appearance' => '外观',
         'appearance_settings' => '外观设置',
         'change_password' => '更改密码',

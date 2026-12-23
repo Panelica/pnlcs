@@ -3121,6 +3121,9 @@ return [
     'services.status_hint_cancelled' => 'Service is cancelled',
     'services.delete_hint' => 'Detach the service from the client and delete it permanently',
     'settings' => [
+        'ticket_reply_order' => 'Ticket replies',
+        'ticket_reply_order_oldest' => 'Oldest first',
+        'ticket_reply_order_newest' => 'Newest first',
         'appearance' => 'Appearance',
         'appearance_settings' => 'Appearance Settings',
         'change_password' => 'Change password',

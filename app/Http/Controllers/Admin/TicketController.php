@@ -134,8 +134,11 @@ class TicketController extends Controller
         $ticket->load('department', 'client', 'replies.revisions', 'revisions', 'notes', 'feedback');
 
         // ?order=newest: the thread reads bottom-up in long tickets - read the
-        // fresh end without scrolling there. Display-only; the stored order is untouched.
-        if ($request->query('order') === 'newest') {
+        // fresh end without scrolling there. The staff member's saved preference
+        // (My Account) is the default; the URL param always wins, so the header
+        // toggle keeps working per click. Display-only; stored order untouched.
+        $order = $request->query('order') ?? auth('admin')->user()?->preferences['ticket_reply_order'] ?? 'oldest';
+        if ($order === 'newest') {
             $ticket->setRelation('replies', $ticket->replies->sortByDesc('id')->values());
         }
 

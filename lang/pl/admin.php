@@ -3121,6 +3121,9 @@ return [
     'services.status_hint_cancelled' => 'Usługa anulowana',
     'services.delete_hint' => 'Odpięcie usługi od klienta i trwałe usunięcie',
     'settings' => [
+        'ticket_reply_order' => 'Odpowiedzi w zgłoszeniach',
+        'ticket_reply_order_oldest' => 'Najstarsze pierwsze',
+        'ticket_reply_order_newest' => 'Najnowsze pierwsze',
         'appearance' => 'Wygląd',
         'appearance_settings' => 'Ustawienia wyglądu',
         'change_password' => 'Zmień hasło',

@@ -3121,6 +3121,9 @@ return [
     'services.status_hint_cancelled' => 'Der Dienst wurde abgebrochen',
     'services.delete_hint' => 'Trennen Sie den Dienst vom Client und löschen Sie ihn dauerhaft',
     'settings' => [
+        'ticket_reply_order' => 'Ticket-Antworten',
+        'ticket_reply_order_oldest' => 'Älteste zuerst',
+        'ticket_reply_order_newest' => 'Neueste zuerst',
         'appearance' => 'Aussehen',
         'appearance_settings' => 'Darstellungseinstellungen',
         'change_password' => 'Passwort ändern',

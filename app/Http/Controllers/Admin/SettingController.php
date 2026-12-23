@@ -495,6 +495,7 @@ class SettingController extends Controller
             "email"        => "required|email|unique:admins,email," . $admin->id,
             "signature"    => "nullable|string|max:1000",
             'language' => 'required|string|exists:languages,code',
+            'ticket_reply_order' => 'nullable|in:oldest,newest',
             "new_password" => "nullable|min:8|confirmed",
         ]);
 
@@ -508,6 +509,12 @@ class SettingController extends Controller
         if ($passwordChanged) {
             $data["password"] = bcrypt($request->new_password);
         }
+
+        // Interface preferences ride along, merged so future keys on the same
+        // form do not erase each other.
+        $data['preferences'] = array_merge((array) ($admin->preferences ?? []), [
+            'ticket_reply_order' => $request->input('ticket_reply_order') === 'newest' ? 'newest' : 'oldest',
+        ]);
 
         $admin->update($data);
 
