@@ -1,14 +1,12 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace("_", "-", app()->getLocale()) }}" dir="{{ $textDirection ?? 'ltr' }}" data-app="admin" data-theme="{{ request()->cookie('pnlcs_admin_theme') === 'dark' ? 'dark' : 'light' }}">
+<html lang="{{ str_replace("_", "-", app()->getLocale()) }}" dir="{{ $textDirection ?? 'ltr' }}" data-app="admin"@if(\App\Support\AdminTheme::isDark()) data-theme="dark"@endif>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield("title", "Admin") - {{ company_name() }}</title>
-    {{-- Apply the theme before the stylesheet paints: cookie wins, else the
-        system preference. SSR above already covers the cookie for no-JS. --}}
-    <script>(function(){try{var m=document.cookie.match(/(?:^|;\s*)pnlcs_admin_theme=(dark|light)\b/);document.documentElement.setAttribute('data-theme',m?m[1]:((window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light'));}catch(e){}})();</script>
-    @vite(["resources/css/app.css", "resources/css/admin-dark.css"])
+    @vite(["resources/css/app.css"])
+    @include('admin.partials.dark-sheet')
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous">
     @if(!empty($customFavicon))
     <link rel="icon" href="{{ $customFavicon }}" type="image/png">
@@ -228,13 +226,6 @@
             </li>
             @endif
 
-            {{-- Dark mode toggle (cookie: pnlcs_admin_theme) --}}
-            <li style="float:left; width:auto;">
-                <a href="#" onclick="event.preventDefault(); toggleAdminDarkMode();" title="{{ __('admin.appearance.dark_mode') }}" aria-label="{{ __('admin.appearance.dark_mode') }}" style="cursor:pointer;">
-                    <i class="fas fa-moon" id="adminDarkIconMoon"></i><i class="fas fa-sun" id="adminDarkIconSun" style="display:none;"></i>
-                </a>
-            </li>
-
             {{-- Setup / Config --}}
             <li class="has-dropdown" style="float:left; width:auto; position:relative;">
                 <a href="#" onclick="event.preventDefault();"><i class="fas fa-cogs"></i> {{ __('admin.nav.setup') }}</a>
@@ -297,6 +288,9 @@
                 <ul class="dropdown-menu" style="right:0; left:auto;">
                     <li><a href="{{ route('admin.my-account') }}">{{ __('admin.nav.my_account') }}</a></li>
                     <li><a href="/" target="_blank">{{ __('admin.nav.client_area') }}</a></li>
+                    @if($darkSheet = \App\Support\AdminTheme::darkSheet())
+                    <li><a href="#" id="admin-dark-switch" role="switch" aria-checked="{{ \App\Support\AdminTheme::isDark() ? 'true' : 'false' }}" data-sheet="{{ $darkSheet }}" onclick="event.preventDefault(); toggleAdminDark(this);">{{ __('admin.appearance.dark_mode') }}</a></li>
+                    @endif
                     <li class="divider"></li>
                     <li>
                         <a href="#" onclick="event.preventDefault(); document.getElementById('logout-form').submit();">{{ __('common.actions.logout') }}</a>
@@ -655,21 +649,18 @@ function toggleSidebar() {
     sidebar.classList.toggle("collapsed");
     localStorage.setItem("pnlcs_sidebar_collapsed", sidebar.classList.contains("collapsed") ? "1" : "0");
 }
-function toggleAdminDarkMode() {
-    var d = document.documentElement.getAttribute("data-theme") === "dark";
-    var n = d ? "light" : "dark";
-    document.documentElement.setAttribute("data-theme", n);
-    document.cookie = "pnlcs_admin_theme=" + n + ";path=/;max-age=31536000;SameSite=Lax";
-    setAdminDarkIcons(n === "dark");
+// The page switches where it stands: a half-written reply must survive it.
+function toggleAdminDark(link) {
+    var root = document.documentElement, dark = root.getAttribute("data-theme") !== "dark";
+    if (dark && !document.getElementById("admin-dark-sheet")) {
+        var sheet = document.createElement("link");
+        sheet.id = "admin-dark-sheet"; sheet.rel = "stylesheet"; sheet.media = "screen"; sheet.href = link.dataset.sheet;
+        document.head.appendChild(sheet);
+    }
+    dark ? root.setAttribute("data-theme", "dark") : root.removeAttribute("data-theme");
+    link.setAttribute("aria-checked", dark ? "true" : "false");
+    document.cookie = "{{ \App\Support\AdminTheme::COOKIE }}=" + (dark ? "dark" : "light") + ";path=/;max-age=31536000;SameSite=Lax";
 }
-function setAdminDarkIcons(dark) {
-    var moon = document.getElementById("adminDarkIconMoon"), sun = document.getElementById("adminDarkIconSun");
-    if (moon) moon.style.display = dark ? "none" : "";
-    if (sun) sun.style.display = dark ? "" : "none";
-}
-// Sync the toggle icons with the theme actually applied (cookie or system
-// preference — the head script may have chosen dark without a cookie).
-setAdminDarkIcons(document.documentElement.getAttribute("data-theme") === "dark");
 </script>
 @stack('scripts')
 {!! hook_output('AdminAreaFooterOutput', ['admin' => auth('admin')->user()]) !!}

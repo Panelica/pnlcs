@@ -134,7 +134,7 @@
                         @if(!empty($themeInfo->colors))
                         <div style="display:flex; gap:4px; margin-bottom:14px;">
                             @foreach(array_slice($themeInfo->colors, 0, 6) as $colorKey => $colorVal)
-                            <div title="{{ $colorKey }}: {{ $colorVal }}" style="width:24px; height:24px; border-radius:6px; background:{{ $colorVal }}; border:1px solid rgba(0,0,0,0.1);"></div>
+                            <div class="pn-true-color" title="{{ $colorKey }}: {{ $colorVal }}" style="width:24px; height:24px; border-radius:6px; background:{{ $colorVal }}; border:1px solid rgba(0,0,0,0.1);"></div>
                             @endforeach
                         </div>
                         @endif
@@ -211,7 +211,7 @@
                     <p style="font-size:12px; color:#777; margin-bottom:14px;">{{ $preset['description'] }}</p>
                     <div style="display:flex; gap:4px; margin-bottom:16px; flex-wrap:wrap;">
                         @foreach(['primary','accent','nav_bg','sidebar_bg','welcome_accent','table_header_bg'] as $swatch)
-                        <div title="{{ $swatch }}: {{ $preset['colors'][$swatch] }}" style="width:28px; height:28px; border-radius:6px; background:{{ $preset['colors'][$swatch] }}; border:1px solid rgba(0,0,0,0.1);"></div>
+                        <div class="pn-true-color" title="{{ $swatch }}: {{ $preset['colors'][$swatch] }}" style="width:28px; height:28px; border-radius:6px; background:{{ $preset['colors'][$swatch] }}; border:1px solid rgba(0,0,0,0.1);"></div>
                         @endforeach
                     </div>
                     @if($activePreset !== $key)
@@ -281,7 +281,7 @@
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
                 <div>
                     <p style="font-size:11px; font-weight:700; color:#999; text-transform:uppercase; margin-bottom:8px;">{{ __('admin.appearance.nav_sidebar_preview') }}</p>
-                    <div style="border-radius:6px; overflow:hidden; border:1px solid #ddd;">
+                    <div class="pn-true-color" style="border-radius:6px; overflow:hidden; border:1px solid #ddd;">
                         <div id="prev-nav" style="background:{{ $activeColors['nav_bg'] }}; padding:10px 16px; color:#fff; font-weight:700; font-size:13px;">
                             PNLCS <span style="font-weight:400; opacity:0.7; margin-left:12px;">{{ __('admin.appearance.preview_dashboard') }}</span>
                         </div>
@@ -299,7 +299,7 @@
                 </div>
                 <div>
                     <p style="font-size:11px; font-weight:700; color:#999; text-transform:uppercase; margin-bottom:8px;">{{ __('admin.appearance.welcome_hero_preview') }}</p>
-                    <div style="border-radius:6px; overflow:hidden; border:1px solid #ddd;">
+                    <div class="pn-true-color" style="border-radius:6px; overflow:hidden; border:1px solid #ddd;">
                         <div id="prev-hero" style="background:linear-gradient(135deg, {{ $activeColors['hero_bg_start'] }}, {{ $activeColors['hero_bg_mid'] }}, {{ $activeColors['hero_bg_end'] }}); padding:28px; text-align:center;">
                             <div style="color:#fff; font-size:18px; font-weight:800; margin-bottom:8px;">{{ __("admin.appearance.preview_your_website") }}</div>
                             <div id="prev-cta" style="display:inline-block; padding:6px 18px; background:{{ $activeColors['welcome_accent'] }}; color:#fff; border-radius:6px; font-size:11px; font-weight:700;">{{ __('admin.appearance.preview_cta') }}</div>

@@ -12,6 +12,12 @@ any time.
 
 Each theme supports a **dark mode** toggle.
 
+The admin area has a dark theme of its own, separate from the shop's: each staff
+member turns it on under their name in the top bar (**Dark Mode**). It is off
+until then, whatever the computer prefers, and is remembered per browser. After
+an update installed with `git pull`, the entry appears once the assets are
+rebuilt.
+
 ## Logo, favicon and colors
 
 - Upload your **logo** and **favicon**

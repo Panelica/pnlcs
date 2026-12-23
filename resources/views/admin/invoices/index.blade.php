@@ -97,7 +97,7 @@
                         ? __('common.status.' . $statusKey)
                         : status_label($invoice->status ?? ""));
                 $badgeStyle = $statusKey === "overdue"
-                    ? "background:#fff3cd !important;color:#856404 !important;"
+                    ? "background:var(--dk-amber-bg, #fff3cd) !important;color:var(--dk-amber, #856404) !important;"
                     : "";
                 @endphp
                 <tr>

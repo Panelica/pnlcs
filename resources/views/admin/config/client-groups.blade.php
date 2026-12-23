@@ -19,7 +19,7 @@
         @foreach($groups as $group)
         <tr>
             <td style="font-weight:600;">{{ $group->name }}</td>
-            <td><span style="display:inline-block;width:20px;height:20px;border-radius:3px;background:{{ $group->color ?? "#ccc" }};"></span></td>
+            <td><span class="pn-true-color" style="display:inline-block;width:20px;height:20px;border-radius:3px;background:{{ $group->color ?? "#ccc" }};"></span></td>
             <td>{{ $group->clients_count ?? 0 }}</td>
             <td>{{ $group->discount_percent ?? 0 }}%</td>
             <td style="text-align:right;">
