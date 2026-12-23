@@ -252,3 +252,106 @@ it('offers the sync page on servers whose accounts it can list', function () {
         ->assertSee(route('admin.config.servers.sync', $plesk))
         ->assertDontSee(route('admin.config.servers.sync', $proxmox));
 });
+
+// ---------------------------------------------------------------------------
+// Linking an account to a service that already exists, instead of importing it
+// ---------------------------------------------------------------------------
+
+/** A service billed here already, for an account the server has always hosted. */
+function syncExistingService(Product $product, array $attributes = []): Service
+{
+    return Service::factory()->create([
+        'client_id' => Client::factory()->create()->id,
+        'product_id' => $product->id,
+        'server_id' => null,
+        'domain' => null,
+        'status' => 'active',
+        'amount' => 45,
+        ...$attributes,
+    ]);
+}
+
+it('offers the services an account could be linked to, and no others', function () {
+    fakeSyncPlesk([11 => ['name' => 'rossi.it', 'owner' => 5]]);
+    $server = syncServer();
+    $product = syncProduct('Hosting Pro');
+    $free = syncExistingService($product);
+    $elsewhere = syncExistingService($product, ['server_id' => Server::factory()->create()->id]);
+    $closed = syncExistingService($product, ['status' => 'terminated']);
+    $otherModule = syncExistingService(Product::factory()->create(['group_id' => ProductGroup::factory()->create()->id, 'server_type' => 'proxmox']));
+
+    $offered = $this->actingAs(syncAdmin(), 'admin')
+        ->get(route('admin.config.servers.sync', $server))
+        ->assertOk()
+        ->viewData('linkableServices')->pluck('id')->all();
+
+    expect($offered)->toContain($free->id)
+        ->not->toContain($elsewhere->id, $closed->id, $otherModule->id);
+});
+
+it('links a picked row to its service without asking for billing it already has', function () {
+    fakeSyncPlesk([11 => ['name' => 'rossi.it', 'owner' => 5]]);
+    $server = syncServer();
+    $service = syncExistingService(syncProduct('Hosting Pro'));
+
+    // What the page posts for a ticked row: every field in it, the billing
+    // ones left as they were.
+    $this->actingAs(syncAdmin(), 'admin')
+        ->post(route('admin.config.servers.sync.import', $server), [
+            'rows' => [11 => ['client_id' => '', 'product_id' => '', 'billing_cycle' => 'annually', 'amount' => '', 'next_due_date' => '']],
+            'link' => [11 => ['service_id' => $service->id]],
+        ])->assertRedirect()->assertSessionHasNoErrors()->assertSessionHas('success');
+
+    // No second service: the account is the existing one's now.
+    expect(Service::where('server_id', $server->id)->pluck('id')->all())->toBe([$service->id])
+        ->and($service->fresh())
+        ->domain->toBe('rossi.it')
+        ->server_id->toBe($server->id)
+        ->and((float) $service->fresh()->amount)->toBe(45.0)
+        ->and($service->fresh()->module_data)->toMatchArray(['plesk_domain_id' => '11']);
+});
+
+it('imports one row and links another in the same submission', function () {
+    fakeSyncPlesk([
+        11 => ['name' => 'rossi.it', 'owner' => 5],
+        12 => ['name' => 'bianchi.com', 'owner' => 6],
+    ]);
+    $server = syncServer();
+    $product = syncProduct('Hosting Pro');
+    $service = syncExistingService($product);
+    $client = Client::factory()->create();
+
+    // Row 11 is left on "create": its link field posts empty.
+    $this->actingAs(syncAdmin(), 'admin')
+        ->post(route('admin.config.servers.sync.import', $server), [
+            'rows' => [
+                11 => ['client_id' => $client->id, 'product_id' => $product->id, 'billing_cycle' => 'Annually', 'amount' => '60', 'next_due_date' => ''],
+                12 => ['client_id' => $client->id, 'product_id' => $product->id, 'billing_cycle' => 'Annually', 'amount' => '70', 'next_due_date' => ''],
+            ],
+            'link' => [11 => ['service_id' => ''], 12 => ['service_id' => $service->id]],
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+    $onServer = Service::where('server_id', $server->id)->get()->keyBy('domain');
+
+    expect($onServer)->toHaveCount(2)
+        ->and($onServer['rossi.it']->id)->not->toBe($service->id)
+        ->and($onServer['bianchi.com']->id)->toBe($service->id)
+        // Linked, not re-billed: the row's 70 was never the service's price.
+        ->and((float) $onServer['bianchi.com']->amount)->toBe(45.0);
+});
+
+it('refuses to link a service the page did not offer', function (Closure $make) {
+    fakeSyncPlesk([11 => ['name' => 'rossi.it', 'owner' => 5]]);
+    $server = syncServer();
+    $service = $make(syncProduct('Hosting Pro'));
+
+    $this->actingAs(syncAdmin(), 'admin')
+        ->post(route('admin.config.servers.sync.import', $server), ['link' => [11 => ['service_id' => $service->id]]])
+        ->assertSessionHasErrors('link.11.service_id');
+
+    expect($service->fresh()->module_data)->toBeEmpty();
+})->with([
+    'another module\'s product' => [fn () => syncExistingService(Product::factory()->create(['group_id' => ProductGroup::factory()->create()->id, 'server_type' => 'proxmox']))],
+    'assigned to another server' => [fn (Product $product) => syncExistingService($product, ['server_id' => Server::factory()->create()->id])],
+    'terminated' => [fn (Product $product) => syncExistingService($product, ['status' => 'terminated'])],
+]);

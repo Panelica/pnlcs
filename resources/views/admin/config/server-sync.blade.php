@@ -69,6 +69,13 @@
             <option value="{{ $clientId }}">{{ $label }}</option>
         @endforeach
     </datalist>
+    @if ($linkableServices->isNotEmpty())
+    <datalist id="ssy-services">
+        @foreach ($linkableServices as $linkable)
+            <option value="{{ $linkable->id }}">{{ $linkable->domain ?: '—' }} · {{ $clientLabels[$linkable->client_id] ?? '' }}</option>
+        @endforeach
+    </datalist>
+    @endif
 
     <div class="card">
     <table class="data-table ssy-table">
@@ -113,6 +120,10 @@
                     <td>
                         <input type="text" name="{{ $key }}[client_id]" list="ssy-clients" value="{{ $row['client_id'] }}" class="form-control" style="width:90px;" data-ssy-client disabled>
                         <div class="ssy-sub" data-ssy-client-name>{{ $row['client_id'] ? ($clientLabels[$row['client_id']] ?? '') : '' }}</div>
+                        @if ($linkableServices->isNotEmpty())
+                        <input type="text" name="link[{{ $row['id'] }}][service_id]" list="ssy-services" class="form-control" style="width:150px;margin-top:4px;" placeholder="{{ __('admin.server_sync.link_placeholder') }}" title="{{ __('admin.server_sync.link_help') }}" data-ssy-service disabled>
+                        <div class="ssy-sub" data-ssy-service-name></div>
+                        @endif
                     </td>
                     <td>
                         <select name="{{ $key }}[product_id]" class="form-control" data-ssy-product disabled>
@@ -161,6 +172,7 @@
     const all = document.getElementById('ssy-all');
     const submit = document.getElementById('ssy-submit');
     const labels = new Map([...document.querySelectorAll('#ssy-clients option')].map((o) => [o.value, o.textContent]));
+    const serviceLabels = new Map([...document.querySelectorAll('#ssy-services option')].map((o) => [o.value, o.textContent]));
     const maxRows = 100;
     const productCycles = @js($productCycles);
 
@@ -197,6 +209,10 @@
         const client = row.querySelector('[data-ssy-client]');
         client?.addEventListener('input', () => {
             row.querySelector('[data-ssy-client-name]').textContent = labels.get(client.value.trim()) || '';
+        });
+        const service = row.querySelector('[data-ssy-service]');
+        service?.addEventListener('input', () => {
+            row.querySelector('[data-ssy-service-name]').textContent = serviceLabels.get(service.value.trim()) || '';
         });
     });
 
