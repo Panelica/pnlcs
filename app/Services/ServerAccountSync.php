@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\ServiceStatus;
 use App\Models\ActivityLog;
 use App\Models\Client;
 use App\Models\Domain;
@@ -10,7 +11,6 @@ use App\Models\Server;
 use App\Models\Service;
 use App\Services\Module\ModuleRegistry;
 use Carbon\Carbon;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Modules\Servers\Proxmox\ProxmoxModule;
@@ -25,6 +25,7 @@ use Throwable;
  * a guess at the client (by domain, then by the owner's email), the product
  * (the one sold with the account's plan) and the renewal (a price list row the
  * operator uploaded, else the product's price and the creation anniversary).
+ * An account PNLCS already bills can be linked to that service instead.
  * Importing writes the billing service and links it to the account the same
  * way a single "link existing account" does: nothing changes on the server.
  */
@@ -106,60 +107,79 @@ class ServerAccountSync
     }
 
     /**
-     * The services an account on this server may be linked to: sold by a
-     * product this server's module provisions, still open, and not already
-     * assigned to a different server (linkExisting() refuses those).
+     * The services each account may be linked to instead of being imported as a
+     * new one, keyed by account id: the service with the account's domain, else
+     * those of the client with its email that are no other account's by domain.
+     * Nothing else is offered or accepted. A wrong link bills one customer for
+     * another's account, and terminating the service deletes that account.
      *
-     * @return Builder<Service>
+     * They are active or suspended (a pending order gets its account from
+     * provisioning), on this server or on none, of a product the server's module
+     * provisions, a retired one included, and not linked to an account yet.
+     *
+     * @param  array<array-key, array{id: string, domain: string, email: string, kind?: string}>  $accounts
+     * @return array<array-key, Collection<int, Service>>
      */
-    public function linkableServices(Server $server): Builder
+    public function linkable(Server $server, object $module, array $accounts): array
     {
-        return Service::query()
-            ->whereIn('product_id', $this->products($server)->pluck('id'))
-            ->whereNotIn('status', self::CLOSED_STATUSES)
-            ->where(fn ($query) => $query->whereNull('server_id')->orWhere('server_id', $server->id));
+        $domainOf = fn (array $account): string => ($account['kind'] ?? null) === 'reseller' ? '' : strtolower($account['domain']);
+        $domains = array_values(array_unique(array_filter(array_map($domainOf, $accounts))));
+        $emails = array_values(array_unique(array_filter(array_map(fn ($a) => strtolower($a['email']), $accounts))));
+
+        $services = Service::with('client')
+            ->whereIn('status', [ServiceStatus::Active->value, ServiceStatus::Suspended->value])
+            ->where(fn ($query) => $query->whereNull('server_id')->orWhere('server_id', $server->id))
+            ->whereHas('product', fn ($query) => $query->whereRaw('LOWER(server_type) = ?', [strtolower((string) $server->type)]))
+            ->where(fn ($query) => $query
+                ->whereIn(DB::raw('LOWER(domain)'), $domains)
+                ->orWhereHas('client', fn ($query) => $query
+                    ->whereIn(DB::raw('LOWER(email)'), $emails)->orWhereIn(DB::raw('LOWER(billing_email)'), $emails)))
+            ->orderBy('domain')->orderBy('id')
+            ->get()->toBase()
+            ->filter(fn (Service $service) => $this->accountOf($module, $service) === '');
+
+        [$sameDomain, $others] = $services->partition(fn (Service $service) => in_array(strtolower((string) $service->domain), $domains, true));
+        $byDomain = $sameDomain->groupBy(fn (Service $service) => strtolower((string) $service->domain));
+        // Without the filter an account with no email would match every client with no billing email.
+        $byEmail = $others->groupBy(fn (Service $service) => array_filter(array_unique([
+            strtolower((string) $service->client?->email), strtolower((string) $service->client?->billing_email),
+        ])));
+
+        $offers = [];
+        foreach ($accounts as $account) {
+            $offers[$account['id']] = $byDomain->get($domainOf($account)) ?? $byEmail->get(strtolower($account['email'])) ?? collect();
+        }
+
+        return $offers;
     }
 
     /**
      * Link an account that already exists on the server to a service that
-     * already exists in the panel - the panel was adopted after the billing
-     * records, and creating a duplicate service would be wrong.
+     * already exists here, where importing would bill it twice. The service
+     * keeps its client, price and dates; only linkable() ones are accepted.
      *
      * @param  array<string, mixed>  $account
      * @return array{success: bool, message: string, service: ?Service}
      */
     public function linkExisting(Server $server, object $module, array $account, Service $service, string $by): array
     {
-        $linked = $this->linkedServices($server, $module);
-
-        if ($linked->has($account['id'])) {
+        if ($this->linkedServices($server, $module)->has($account['id'])) {
             return ['success' => false, 'message' => __('admin.server_sync.already_linked', ['account' => $account['domain']]), 'service' => null];
         }
-        if ($linked->contains(fn ($s) => $s->id === $service->id)) {
-            return ['success' => false, 'message' => __('admin.server_sync.service_already_linked', ['id' => $service->id]), 'service' => null];
-        }
-
-        // The account lives on this server, so the service has to point here.
-        // One already pinned elsewhere is a contradiction only the operator can
-        // resolve - adopting it would act against the wrong machine.
-        if ($service->server_id !== null && (int) $service->server_id !== (int) $server->id) {
-            return ['success' => false, 'message' => __('admin.server_sync.service_other_server', ['id' => $service->id, 'server' => $service->server_id]), 'service' => null];
+        if (! $this->linkable($server, $module, [$account])[$account['id']]->contains('id', $service->id)) {
+            return ['success' => false, 'message' => __('admin.server_sync.link_refused', ['id' => $service->id, 'account' => $account['domain']]), 'service' => null];
         }
 
         try {
             return DB::transaction(function () use ($server, $module, $account, $service, $by): array {
-                // The service's own records win: only what is still empty is
-                // filled from the account, so linking does not rewrite billing.
-                if (! $service->domain && ($account['domain'] ?? '') !== '' && ($account['kind'] ?? null) !== 'reseller') {
-                    $service->forceFill(['domain' => $account['domain']])->save();
+                // Without its server the module would later pick one by group
+                // and save that guess, which can be another machine.
+                $service->server_id = $server->id;
+                // Panelica lists its accounts by user name, which is no domain.
+                if (! $service->domain && str_contains($account['domain'], '.') && ($account['kind'] ?? null) !== 'reseller') {
+                    $service->domain = $account['domain'];
                 }
-
-                // Without this the service keeps a null server_id, and
-                // AbstractServerModule::getServer() later picks a server by
-                // group and persists that guess - which can be the wrong one.
-                if ($service->server_id === null) {
-                    $service->forceFill(['server_id' => $server->id])->save();
-                }
+                $service->save();
 
                 $this->claimAccount($module, $service, $account);
 
@@ -375,17 +395,21 @@ class ServerAccountSync
      */
     private function linkedServices(Server $server, object $module): Collection
     {
-        $accountOf = is_callable([$module, 'linkedPanelAccount'])
-            ? fn (Service $service) => (string) $module->linkedPanelAccount($service)
-            : fn (Service $service) => (string) (($service->module_data ?? [])['panelica_user_id'] ?? '');
-
         return Service::with('client')
             ->where('server_id', $server->id)
             ->whereNotIn('status', self::CLOSED_STATUSES)
             ->get()
             ->toBase()
-            ->keyBy($accountOf)
+            ->keyBy(fn (Service $service) => $this->accountOf($module, $service))
             ->filter(fn (Service $service, int|string $account) => $account !== '');
+    }
+
+    /** The id of the account a service is linked to, '' for none. */
+    private function accountOf(object $module, Service $service): string
+    {
+        return (string) (is_callable([$module, 'linkedPanelAccount'])
+            ? $module->linkedPanelAccount($service)
+            : (($service->module_data ?? [])['panelica_user_id'] ?? ''));
     }
 
     /**

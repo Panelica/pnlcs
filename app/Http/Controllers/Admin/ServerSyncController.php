@@ -40,18 +40,10 @@ class ServerSyncController extends Controller
 
         $products = $this->sync->products($server);
 
-        // What an account can be linked to instead of creating a duplicate:
-        // the linkable services no account on this server is linked to yet.
-        $taken = collect($rows)->pluck('service')->filter()->pluck('id')->all();
-        $linkableServices = $this->sync->linkableServices($server)
-            ->whereNotIn('id', $taken)
-            ->orderBy('domain')
-            ->get(['id', 'domain', 'client_id']);
-
         return view('admin.config.server-sync', [
-            'linkableServices' => $linkableServices,
             'server' => $server,
             'rows' => $rows,
+            'linkable' => $this->sync->linkable($server, $module, $rows),
             'error' => $error,
             'products' => $products,
             'clients' => Client::forAdminSelect()->get(['id', 'first_name', 'last_name', 'company_name', 'email']),
@@ -93,12 +85,8 @@ class ServerSyncController extends Controller
 
         $productIds = $this->sync->products($server)->pluck('id')->all();
 
-        // Checking a row enables every input in it, so each row posts both its
-        // billing fields and a link field. A row is one or the other: an empty
-        // link field means "create a new service" and is dropped, and a row
-        // that names a service to link drops its billing fields, which belong
-        // to the service that already exists and would otherwise have to be
-        // filled in only to be ignored.
+        // A row that names a service is linked to it and brings no billing of
+        // its own; any other row creates a service.
         $link = collect((array) $request->input('link'))
             ->filter(fn ($pick) => is_array($pick) && filled($pick['service_id'] ?? null));
         $request->merge([
@@ -107,18 +95,14 @@ class ServerSyncController extends Controller
         ]);
 
         $validated = $request->validate([
-            // Either mode: rows create a new service per account, link claims
-            // an existing service for the account instead.
-            'rows' => ['required_without:link', 'array', 'max:100'],
+            'rows' => [Rule::requiredIf($link->isEmpty()), 'array', 'max:100'],
             'rows.*.client_id' => ['required', 'integer', Rule::exists('clients', 'id')],
             'rows.*.product_id' => ['required', 'integer', Rule::in($productIds)],
             'rows.*.billing_cycle' => ['required', 'string', BillingCycleHelper::rule()],
             'rows.*.amount' => ['required', 'numeric', 'min:0'],
             'rows.*.next_due_date' => ['nullable', 'date'],
             'link' => ['nullable', 'array', 'max:100'],
-            // Only what the page offered: a service of another module's product,
-            // or one assigned to another server, is not this account's.
-            'link.*.service_id' => ['required', 'integer', Rule::in($this->sync->linkableServices($server)->pluck('id')->all())],
+            'link.*.service_id' => ['required', 'integer', Rule::exists('services', 'id')],
         ], [], ['rows' => __('admin.server_sync.selection'), 'link' => __('admin.server_sync.selection')]);
 
         // The accounts are read again, so only what is on the server now is imported.

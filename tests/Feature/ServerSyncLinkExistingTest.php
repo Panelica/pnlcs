@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Client;
 use App\Models\Product;
 use App\Models\Server;
 use App\Models\Service;
@@ -10,7 +11,8 @@ use App\Services\ServerAccountSync;
  * for accounts the server has always hosted. The sync page's only mode was
  * create-a-new-service, which would duplicate them. An unlinked account can
  * now be linked to an existing service: the service keeps its billing and
- * gains the account; a second service on the same account is refused.
+ * gains the account; a second service on the same account is refused, and so
+ * is a service that has neither the account's domain nor its email.
  */
 
 function linkSyncModule(): object
@@ -23,7 +25,7 @@ function linkSyncModule(): object
                 'id' => 'acct-1',
                 'domain' => 'existing.example',
                 'username' => 'existing',
-                'email' => '',
+                'email' => 'owner@existing.example',
                 'status' => 'active',
             ]];
         }
@@ -32,9 +34,10 @@ function linkSyncModule(): object
 
 function linkSyncServer(): array
 {
-    $product = Product::factory()->create(['type' => 'custom']);
     $server = Server::factory()->create();
+    $product = Product::factory()->create(['type' => 'custom', 'server_type' => $server->type]);
     $service = Service::factory()->create([
+        'client_id' => Client::factory()->create(['email' => 'owner@existing.example'])->id,
         'product_id' => $product->id,
         'server_id' => $server->id,
         'domain' => null,
@@ -67,7 +70,8 @@ test('module state the service already carries survives the link', function () {
     $sync = app(ServerAccountSync::class);
 
     expect($sync->linkExisting($server, $module, $sync->accounts($server, $module)[0], $service, 'Tester')['success'])->toBeTrue()
-        ->and($service->fresh()->module_data)->toBe([
+        // Equal, not identical: the database orders the keys itself.
+        ->and($service->fresh()->module_data)->toEqual([
             'panelica_app_template' => 'wordpress',
             'panelica_user_id' => 'acct-1',
         ]);
@@ -79,6 +83,7 @@ test('a second service on the same account is refused', function () {
     $sync = app(ServerAccountSync::class);
     $account = $sync->accounts($server, $module)[0];
     $other = Service::factory()->create([
+        'client_id' => $service->client_id,
         'product_id' => $service->product_id,
         'server_id' => $server->id,
         'status' => 'active',
@@ -97,8 +102,8 @@ test('a service already linked to another account is refused', function () {
         public function listAccounts(object $server): array
         {
             return [
-                ['id' => 'a1', 'domain' => 'one.example', 'username' => 'one', 'email' => '', 'status' => 'active'],
-                ['id' => 'a2', 'domain' => 'two.example', 'username' => 'two', 'email' => '', 'status' => 'active'],
+                ['id' => 'a1', 'domain' => 'one.example', 'username' => 'one', 'email' => 'owner@existing.example', 'status' => 'active'],
+                ['id' => 'a2', 'domain' => 'two.example', 'username' => 'two', 'email' => 'owner@existing.example', 'status' => 'active'],
             ];
         }
     };
@@ -131,4 +136,24 @@ test('a service assigned to another server is refused, not moved', function () {
     expect($sync->linkExisting($server, $module, $sync->accounts($server, $module)[0], $service, 'Tester')['success'])->toBeFalse()
         ->and($service->fresh()->server_id)->toBe($elsewhere->id)
         ->and($service->fresh()->module_data)->toBeEmpty();
+});
+
+test('a user name is not written as the domain of the service', function () {
+    // The Panelica module lists its accounts by user name and email.
+    [$server, $service] = linkSyncServer();
+    $service->forceFill(['username' => null])->save();
+    $module = new class
+    {
+        public function listAccounts(object $server): array
+        {
+            return [['id' => 'u-7', 'username' => 'rossi', 'email' => 'Owner@Existing.example', 'status' => 'ACTIVE', 'kind' => 'account']];
+        }
+    };
+    $sync = app(ServerAccountSync::class);
+
+    expect($sync->linkExisting($server, $module, $sync->accounts($server, $module)[0], $service, 'Tester')['success'])->toBeTrue()
+        ->and($service->fresh())
+        ->domain->toBeNull()
+        ->username->toBe('rossi')
+        ->module_data->toBe(['panelica_user_id' => 'u-7']);
 });

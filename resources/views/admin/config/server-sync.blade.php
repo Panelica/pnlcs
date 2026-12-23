@@ -15,6 +15,7 @@
     .ssy-sub{color:#6b7280;font-size:11.5px}
     .ssy-hint{font-size:11px;color:#047857}
     .ssy-table tr[hidden]{display:none}
+    .ssy-table tr.ssy-linking td:nth-child(n+5) > :not([data-ssy-service]){visibility:hidden}
     .ssy-upload{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12.5px}
 </style>
 
@@ -26,6 +27,7 @@
 
 @php
     $linkedCount = collect($rows)->filter(fn ($row) => $row['service'] !== null)->count();
+    $offersLink = collect($rows)->contains(fn ($row) => $row['service'] === null && $linkable[$row['id']]->isNotEmpty());
     $clientLabels = $clients->mapWithKeys(fn ($client) => [$client->id => $client->select_label]);
 @endphp
 
@@ -69,13 +71,6 @@
             <option value="{{ $clientId }}">{{ $label }}</option>
         @endforeach
     </datalist>
-    @if ($linkableServices->isNotEmpty())
-    <datalist id="ssy-services">
-        @foreach ($linkableServices as $linkable)
-            <option value="{{ $linkable->id }}">{{ $linkable->domain ?: '—' }} · {{ $clientLabels[$linkable->client_id] ?? '' }}</option>
-        @endforeach
-    </datalist>
-    @endif
 
     <div class="card">
     <table class="data-table ssy-table">
@@ -118,12 +113,16 @@
                     </td>
                 @else
                     <td>
+                        @if ($linkable[$row['id']]->isNotEmpty())
+                            <select name="link[{{ $row['id'] }}][service_id]" class="form-control" style="width:200px;margin-bottom:4px;" title="{{ __('admin.server_sync.link_help') }}" data-ssy-service disabled>
+                                <option value="">{{ __('admin.server_sync.link_new') }}</option>
+                                @foreach ($linkable[$row['id']] as $own)
+                                    <option value="{{ $own->id }}">#{{ $own->id }} · {{ $own->domain ?: '-' }} · {{ $own->client?->select_label }}</option>
+                                @endforeach
+                            </select>
+                        @endif
                         <input type="text" name="{{ $key }}[client_id]" list="ssy-clients" value="{{ $row['client_id'] }}" class="form-control" style="width:90px;" data-ssy-client disabled>
                         <div class="ssy-sub" data-ssy-client-name>{{ $row['client_id'] ? ($clientLabels[$row['client_id']] ?? '') : '' }}</div>
-                        @if ($linkableServices->isNotEmpty())
-                        <input type="text" name="link[{{ $row['id'] }}][service_id]" list="ssy-services" class="form-control" style="width:150px;margin-top:4px;" placeholder="{{ __('admin.server_sync.link_placeholder') }}" title="{{ __('admin.server_sync.link_help') }}" data-ssy-service disabled>
-                        <div class="ssy-sub" data-ssy-service-name></div>
-                        @endif
                     </td>
                     <td>
                         <select name="{{ $key }}[product_id]" class="form-control" data-ssy-product disabled>
@@ -157,7 +156,7 @@
     @if ($canImport)
         <div style="margin-top:12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
             <button type="submit" class="btn btn-primary" id="ssy-submit" disabled>{{ __('admin.server_sync.import') }}</button>
-            <span class="ssy-sub">{{ __('admin.server_sync.import_help') }}</span>
+            <span class="ssy-sub">{{ __('admin.server_sync.import_help') }}@if ($offersLink) {{ __('admin.server_sync.link_help') }}@endif</span>
         </div>
     @else
         <p class="ssy-sub" style="margin-top:12px;">{{ __('admin.server_sync.no_permission') }}</p>
@@ -172,7 +171,6 @@
     const all = document.getElementById('ssy-all');
     const submit = document.getElementById('ssy-submit');
     const labels = new Map([...document.querySelectorAll('#ssy-clients option')].map((o) => [o.value, o.textContent]));
-    const serviceLabels = new Map([...document.querySelectorAll('#ssy-services option')].map((o) => [o.value, o.textContent]));
     const maxRows = 100;
     const productCycles = @js($productCycles);
 
@@ -193,10 +191,16 @@
 
     rows.forEach((row) => {
         const pick = row.querySelector('[data-ssy-pick]');
-        pick?.addEventListener('change', () => {
-            row.querySelectorAll('input:not([data-ssy-pick]), select').forEach((field) => { field.disabled = !pick.checked; });
-            refresh();
-        });
+        const service = row.querySelector('[data-ssy-service]');
+        // An existing service keeps its billing: linked to one, the row sends none.
+        const enable = () => {
+            row.querySelectorAll('input:not([data-ssy-pick]), select').forEach((field) => {
+                field.disabled = !pick.checked || (field !== service && !!service?.value);
+            });
+            row.classList.toggle('ssy-linking', !!service?.value);
+        };
+        pick?.addEventListener('change', () => { enable(); refresh(); });
+        service?.addEventListener('change', enable);
         // The cycle list follows the product: what it sells, keeping the cycle already chosen when it still sells it.
         const product = row.querySelector('[data-ssy-product]');
         const cycle = row.querySelector('[data-ssy-cycle]');
@@ -209,10 +213,6 @@
         const client = row.querySelector('[data-ssy-client]');
         client?.addEventListener('input', () => {
             row.querySelector('[data-ssy-client-name]').textContent = labels.get(client.value.trim()) || '';
-        });
-        const service = row.querySelector('[data-ssy-service]');
-        service?.addEventListener('input', () => {
-            row.querySelector('[data-ssy-service-name]').textContent = serviceLabels.get(service.value.trim()) || '';
         });
     });
 

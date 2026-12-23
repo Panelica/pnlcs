@@ -18,6 +18,14 @@ Linking only records the subscription and its owner in PNLCS. **Nothing on Plesk
 2. Check the client (by id: the field suggests names as you type), product, cycle, amount and next due date.
 3. Click **Import selected**. Each subscription becomes a service of that client, linked as above. **Nothing on Plesk changes.**
 
+### Linking to a service you already bill
+
+A site PNLCS already bills must not be imported a second time. Its row offers the service: choose it in the client column instead of **Create a new service**, and **Import selected** links the subscription to it. The service keeps its client, price and dates; an empty domain is filled in.
+
+Only the subscription's own services are offered: the one with the same domain or, if there is none, those of the client with the owner's email. They must be active or suspended, of a Plesk product, not on another server and not linked yet. If a service is missing from the list, correct its domain or the client's email first.
+
+### What a row starts from
+
 Each row opens with a guess you can change:
 
 | Field | Taken from |
