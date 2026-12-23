@@ -2,8 +2,10 @@
 
 use App\Listeners\SetTicketMailMessageId;
 use App\Mail\InvoicePaidMail;
+use App\Mail\TicketOpenedMail;
 use App\Mail\TicketReplyMail;
 use App\Models\Client;
+use App\Models\EmailTemplate;
 use App\Models\Ticket;
 use App\Models\TicketDepartment;
 use App\Services\TicketMailImportService;
@@ -17,153 +19,150 @@ use Symfony\Component\Mime\Email;
 /*
  * Mail clients that drop or rewrite the subject broke threading: the
  * "[Ticket #…]" token was the only matcher, so the answer opened a new
- * ticket. Ticket mail now carries a Message-ID naming the ticket number
- * (<ticket-551234-r2@host>, plus a tag of the recipient on each copy), and the importer falls back to the
- * ticket id inside In-Reply-To/References when the subject has none. The same
- * sender rules as the subject match apply, so a wrong sender still gets a new
- * ticket instead of a merged thread.
+ * ticket. Ticket mail now carries a Message-ID that names the ticket, and the
+ * importer falls back to it (In-Reply-To, References) when the subject has no
+ * number. The same sender rules as for the subject apply.
  */
 
-function threadDept(): TicketDepartment
+function threadTicket(array $attributes = []): Ticket
 {
-    return TicketDepartment::factory()->create([
+    $client = Client::factory()->create(['email' => 'owner@example.test']);
+    $department = TicketDepartment::factory()->create([
         'email' => 'support@pnlcs-test.com',
         'import_active' => true,
         'import_allow_unknown' => true,
     ]);
-}
 
-function threadTicket(): Ticket
-{
-    $client = Client::factory()->create(['email' => 'owner@example.test']);
-
-    return Ticket::factory()->create([
+    return Ticket::factory()->create(array_merge([
         'client_id' => $client->id,
-        'department_id' => threadDept()->id,
+        'department_id' => $department->id,
         'tid' => '551234',
         'email' => $client->email,
-        'status' => 'Open',
-    ]);
+        'status' => 'Answered',
+    ], $attributes));
 }
 
-function threadRaw(array $headers): string
+/** Import a mail with these headers, from the ticket's owner unless said otherwise. */
+function importThreadMail(Ticket $ticket, array $headers, string $from = 'Owner <owner@example.test>'): string
 {
-    $base = "From: Owner <owner@example.test>\r\nTo: support@pnlcs-test.com\r\n";
+    $raw = implode("\r\n", array_merge(['From: '.$from, 'To: support@pnlcs-test.com'], $headers))."\r\n\r\nAny news?\r\n";
 
-    return $base.implode('', array_map(fn ($h) => $h."\r\n", $headers))."\r\nAny news?\r\n";
+    return app(TicketMailImportService::class)->importRawMessage($ticket->department, $raw);
 }
 
-test('the message id helper round-trips a ticket id', function () {
-    $ticket = threadTicket();
-    $host = parse_url(config('app.url'), PHP_URL_HOST) ?: 'localhost';
-    $id = TicketMailReferences::messageIdFor($ticket, 2);
+/** The Message-ID, brackets included, each of these mails is really sent with. */
+function sentMessageIds(callable $send): array
+{
+    // Not Mail::fake(): the fake replaces the mailer, so the MessageSending
+    // listeners never run. Read from the sent message: an id the framework
+    // makes is not on the original one.
+    $ids = new ArrayObject;
+    Event::listen(MessageSent::class, fn ($event) => $ids->append('<'.$event->sent->getMessageId().'>'));
+    $send();
 
-    expect($id)->toBe('<ticket-551234-r2@'.$host.'>')
-        // Deterministic: the same mail always gets the same id.
-        ->and(TicketMailReferences::messageIdFor($ticket, 2))->toBe($id)
-        ->and(TicketMailReferences::ticketIdFrom(null, 'other@mail.test '.$id.' <x@y>'))->toBe('551234')
-        // Six digits as a whole number, like the subject match.
-        ->and(TicketMailReferences::ticketIdFrom('<ticket-5512349-r1@host>'))->toBeNull()
-        ->and(TicketMailReferences::ticketIdFrom(null, null))->toBeNull();
+    return $ids->getArrayCopy();
+}
+
+test('a reply whose subject lost the number threads by the mail it answers', function () {
+    $ticket = threadTicket();
+    [$id] = sentMessageIds(fn () => Mail::to('owner@example.test')->sendNow(new TicketReplyMail($ticket, 'Looking into it.', true)));
+
+    expect(importThreadMail($ticket, ['Subject: Website is slow', 'In-Reply-To: '.$id]))->toBe('replied')
+        // A long id is folded onto a line of its own.
+        ->and(importThreadMail($ticket, ['Subject: Website is slow', "In-Reply-To:\r\n ".$id]))->toBe('replied')
+        ->and(importThreadMail($ticket, ['Subject: ', "References: <old@elsewhere.test>\r\n ".$id."\r\n <later@elsewhere.test>"]))->toBe('replied')
+        ->and($ticket->replies()->count())->toBe(3)
+        ->and(Ticket::count())->toBe(1);
 });
 
-test('each copy of one mail gets an id of its own', function () {
+test('the number in the subject still decides', function () {
     $ticket = threadTicket();
-    $first = TicketMailReferences::messageIdFor($ticket, 1, 'owner@example.test');
-    $second = TicketMailReferences::messageIdFor($ticket, 1, 'staff@example.test');
+    $other = threadTicket(['tid' => '662345', 'client_id' => $ticket->client_id]);
+    $id = '<'.TicketMailReferences::messageIdFor($other, '@pnlcs-test.com').'>';
 
-    expect($first)->not->toBe($second)
-        // Case and padding of the address do not change the tag.
-        ->and(TicketMailReferences::messageIdFor($ticket, 1, ' Owner@Example.test '))->toBe($first)
-        ->and(TicketMailReferences::ticketIdFrom($first))->toBe('551234');
+    expect(importThreadMail($ticket, ['Subject: Re: [Ticket #551234] Website is slow', 'In-Reply-To: '.$id]))->toBe('replied')
+        ->and($ticket->replies()->count())->toBe(1)
+        ->and($other->replies()->count())->toBe(0);
 });
 
-test('only an id minted here for this host counts as our own', function () {
+test('somebody else quoting the id does not get into the thread', function () {
     $ticket = threadTicket();
-    $host = parse_url(config('app.url'), PHP_URL_HOST) ?: 'localhost';
+    $id = '<'.TicketMailReferences::messageIdFor($ticket, '@pnlcs-test.com').'>';
 
-    expect(TicketMailReferences::isOwnMessageId(TicketMailReferences::messageIdFor($ticket, 0)))->toBeTrue()
-        ->and(TicketMailReferences::isOwnMessageId(TicketMailReferences::messageIdFor($ticket, 3, 'owner@example.test')))->toBeTrue()
-        ->and(TicketMailReferences::isOwnMessageId('ticket-551234-r0@elsewhere.test'))->toBeFalse()
-        ->and(TicketMailReferences::isOwnMessageId('CAE1234@mail.'.$host))->toBeFalse()
-        ->and(TicketMailReferences::isOwnMessageId(null))->toBeFalse()
-        ->and(TicketMailReferences::isOwnMessageId(''))->toBeFalse();
-});
-
-test('a reply whose subject lost the token still threads via In-Reply-To', function () {
-    $ticket = threadTicket();
-
-    $result = app(TicketMailImportService::class)->importRawMessage(
-        $ticket->department,
-        threadRaw([
-            'Subject: Re: Website is slow',
-            'In-Reply-To: '.TicketMailReferences::messageIdFor($ticket, 0),
-        ])
-    );
-
-    expect($result)->toBe('replied')
-        ->and($ticket->replies()->count())->toBe(1);
-});
-
-test('a References header works too', function () {
-    $ticket = threadTicket();
-
-    $result = app(TicketMailImportService::class)->importRawMessage(
-        $ticket->department,
-        threadRaw([
-            'Subject: (no subject)',
-            'References: <old@elsewhere> '.TicketMailReferences::messageIdFor($ticket, 0),
-        ])
-    );
-
-    expect($result)->toBe('replied');
-});
-
-test('a foreign sender does not get merged into the thread', function () {
-    $ticket = threadTicket();
-    $raw = "From: Stranger <stranger@example.test>\r\nTo: support@pnlcs-test.com\r\n"
-        .'Subject: Re: Website is slow'."\r\n"
-        .'In-Reply-To: '.TicketMailReferences::messageIdFor($ticket, 0)."\r\n"
-        ."\r\nLet me in.\r\n";
-
-    $result = app(TicketMailImportService::class)->importRawMessage($ticket->department, $raw);
-
-    expect($result)->not->toBe('replied')
+    expect(importThreadMail($ticket, ['Subject: Website is slow', 'In-Reply-To: '.$id], 'Stranger <stranger@example.test>'))->toBe('created')
         ->and($ticket->replies()->count())->toBe(0);
 });
 
-test('a sent ticket reply carries a Message-ID the importer can read back', function () {
-    $ticket = threadTicket();
+test('a new subject on an old mail opens a new ticket once the old one is closed', function () {
+    $ticket = threadTicket(['status' => 'Closed']);
+    $id = '<'.TicketMailReferences::messageIdFor($ticket, '@pnlcs-test.com').'>';
 
-    // An object, not an array: a returned array is a copy and the listener
-    // would fill in something the test never sees.
-    $ids = new ArrayObject;
-    $marks = new ArrayObject;
-    Event::listen(MessageSent::class, function ($event) use ($ids, $marks) {
-        $ids->append($event->message->getHeaders()->get('Message-ID')?->getBodyAsString());
-        $marks->append($event->message->getHeaders()->get(TicketMailReferences::OWN_MAIL_HEADER)?->getBodyAsString());
-    });
-
-    // Not Mail::fake(): the fake replaces the mailer, so the MessageSending
-    // listener that writes the id never runs and the framework never builds
-    // the event data the listener reads. sendNow because the mailable queues.
-    Mail::to('owner@example.test')->sendNow(new TicketReplyMail($ticket, 'Looking into it.', true));
-
-    expect($ids->count())->toBe(1)
-        ->and(TicketMailReferences::ticketIdFrom($ids[0]))->toBe('551234')
-        ->and(TicketMailReferences::isOwnMessageId($ids[0]))->toBeTrue()
-        // The second signal that this mail is ours, for relays that rewrite
-        // the Message-ID.
-        ->and($marks[0])->toBe('1');
+    expect(importThreadMail($ticket, ['Subject: Something else', 'In-Reply-To: '.$id]))->toBe('created')
+        ->and($ticket->fresh()->status)->toBe('Closed')
+        ->and($ticket->replies()->count())->toBe(0);
 });
 
-test('non-ticket mail keeps its own Message-ID', function () {
-    $message = new Email;
+test('only an id made here counts', function () {
+    $ticket = threadTicket();
+    $id = TicketMailReferences::messageIdFor($ticket, '@pnlcs-test.com');
+
+    expect(TicketMailReferences::ticketIdFrom('<'.$id.'>', null))->toBe('551234')
+        // The number exchanged, the signature of another number, no signature.
+        ->and(TicketMailReferences::ticketIdFrom('<'.str_replace('551234', '662345', $id).'>', null))->toBeNull()
+        ->and(TicketMailReferences::ticketIdFrom('<ticket-551234.0123456789abcdef.0123456789abcdef@pnlcs-test.com>', null))->toBeNull()
+        ->and(TicketMailReferences::ticketIdFrom('<ticket-551234@pnlcs-test.com>', '<ticket-551234-r1@pnlcs-test.com>'))->toBeNull()
+        ->and(TicketMailReferences::ticketIdFrom(null, null))->toBeNull();
+
+    // Another installation has the same form and the same six digits, but not
+    // the same key.
+    config(['app.key' => 'base64:'.base64_encode(str_repeat('x', 32))]);
+    expect(TicketMailReferences::ticketIdFrom('<'.$id.'>', null))->toBeNull();
+});
+
+test('the last ticket of a thread is the one answered', function () {
+    $old = '<'.TicketMailReferences::messageIdFor(threadTicket(), '@pnlcs-test.com').'>';
+    $new = '<'.TicketMailReferences::messageIdFor(new Ticket(['tid' => '662345']), '@pnlcs-test.com').'>';
+
+    expect(TicketMailReferences::ticketIdFrom(null, $old.' '.$new))->toBe('662345')
+        ->and(TicketMailReferences::ticketIdFrom($old, $old.' '.$new))->toBe('551234');
+});
+
+test('every ticket mail gets an id of its own, on the domain it is sent from', function () {
+    $ticket = threadTicket();
+    config(['mail.from.address' => 'billing@shop.test']);
+    Mail::purge();
+
+    $ids = sentMessageIds(function () use ($ticket) {
+        Mail::to('owner@example.test')->sendNow(new TicketOpenedMail($ticket));
+        Mail::to('staff@example.test')->sendNow(new TicketOpenedMail($ticket, true));
+        EmailTemplate::updateOrCreate(['name' => 'Support Ticket Reply', 'language' => 'en'], [
+            'type' => 'support', 'subject' => '', 'message' => 'x', 'from_email' => 'desk@template.test', 'from_name' => 'Desk',
+        ]);
+        Mail::to('owner@example.test')->sendNow(new TicketReplyMail($ticket, 'Looking into it.', true));
+    });
+
+    expect($ids)->toHaveCount(3)->and(array_unique($ids))->toHaveCount(3)
+        ->and($ids[0])->toMatch('/^<ticket-551234\.[0-9a-f]{16}\.[0-9a-f]{16}@shop\.test>$/')
+        ->and($ids[1])->toEndWith('@shop.test>')
+        ->and($ids[2])->toMatch('/^<ticket-551234\..*@template\.test>$/');
+});
+
+test('a ticket number the importer could not read back leaves the id alone', function () {
+    $ticket = threadTicket(['tid' => 'OLD 77/12']);
+
+    [$id] = sentMessageIds(fn () => Mail::to('owner@example.test')->sendNow(new TicketReplyMail($ticket, 'Looking into it.', true)));
+
+    expect($id)->toMatch('/^<[0-9a-f]{32}@[^>]+>$/');
+});
+
+test('other mail and an id somebody has set stay as they are', function () {
+    $ticket = threadTicket();
+    $message = (new Email)->from('billing@shop.test');
+
+    (new SetTicketMailMessageId)->handle(new MessageSending($message, ['__laravel_mailable' => InvoicePaidMail::class, 'ticket' => $ticket]));
+    expect($message->getHeaders()->has('Message-ID'))->toBeFalse();
+
     $message->getHeaders()->addIdHeader('Message-ID', 'own@elsewhere');
-
-    (new SetTicketMailMessageId)->handle(new MessageSending($message, [
-        '__laravel_mailable' => InvoicePaidMail::class,
-    ]));
-
+    (new SetTicketMailMessageId)->handle(new MessageSending($message, ['__laravel_mailable' => TicketReplyMail::class, 'ticket' => $ticket]));
     expect($message->getHeaders()->get('Message-ID')->getBodyAsString())->toBe('<own@elsewhere>');
 });

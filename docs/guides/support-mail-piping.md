@@ -9,10 +9,15 @@ the right ticket.
 PNLCS checks a mailbox on a schedule (every 5 minutes). For each new message:
 
 - A reply whose subject contains `[Ticket #123456]` is added to that ticket.
+- A reply whose subject has lost that marker is added to the ticket whose email
+  it answers, while that ticket is open.
 - Anything else opens a **new ticket**.
 
 Outgoing ticket emails already carry the `[Ticket #TID]` marker, so customer
-replies thread correctly.
+replies thread correctly. The second rule reads the ticket number from the
+Message-ID of the answered email. A mail service that puts its own Message-ID on
+outgoing mail leaves only the subject to go by, so keep the marker when you
+change a ticket email template; saving a subject without it shows a warning.
 
 ## Set it up
 

@@ -19,8 +19,8 @@ use Illuminate\Support\Str;
 /**
  * Email → ticket pipeline (WHMCS mail import parity).
  *
- * Subject containing [Ticket #123456] appends a reply to that ticket, as does
- * an In-Reply-To/References header naming a Message-ID we wrote;
+ * Subject containing [Ticket #123456] appends a reply to that ticket, and so
+ * does an answer to one of our ticket mails while the ticket is open;
  * anything else opens a new ticket. Auto-replies and mail loops are
  * dropped, unknown senders are rejected unless the department allows them.
  */
@@ -127,16 +127,9 @@ class TicketMailImportService
         $subject = $mail['subject'] !== '' ? $mail['subject'] : '(no subject)';
         $body = $mail['body_text'] !== '' ? $mail['body_text'] : '(empty message)';
 
-        // Reply to an existing ticket? The subject token first, then the
-        // threading headers: a mail client that dropped "[Ticket #551234]"
-        // still names our own Message-ID in In-Reply-To/References.
-        $tid = self::tidInSubject($subject)
-            ?? TicketMailReferences::ticketIdFrom($mail['in_reply_to'] ?? null, $mail['references'] ?? null);
-
-        if ($tid !== null) {
-            $ticket = Ticket::where('tid', $tid)->first();
-
-            if ($ticket && $this->senderMayReply($ticket, $client, $mail['from_email'])) {
+        // Reply to an existing ticket?
+        if (($ticket = $this->ticketAnswered($subject, $mail)) !== null) {
+            if ($this->senderMayReply($ticket, $client, $mail['from_email'])) {
                 $attachment = $this->storeAttachments($ticket, $mail['attachments']);
 
                 // Only what the sender wrote: the mail program put the whole
@@ -164,7 +157,7 @@ class TicketMailImportService
 
                 return 'replied';
             }
-            // Unknown/foreign tid → fall through and treat as a new ticket request.
+            // Not the sender's ticket → fall through and treat as a new ticket request.
         }
 
         if (! $client && ! $department->import_allow_unknown) {
@@ -200,6 +193,26 @@ class TicketMailImportService
         $this->log($department, $mail, "ticket_created:{$ticket->tid}");
 
         return 'created';
+    }
+
+    /**
+     * The ticket this mail answers, or null for none.
+     *
+     * The subject decides. Where it carries no ticket number, the message the
+     * mail answers does, but only for a ticket that is still open: people also
+     * start a new request by answering an old mail and writing a new subject,
+     * and that must open a ticket of its own, as it always has.
+     */
+    private function ticketAnswered(string $subject, array $mail): ?Ticket
+    {
+        if (($tid = self::tidInSubject($subject)) !== null) {
+            return Ticket::where('tid', $tid)->first();
+        }
+
+        $tid = TicketMailReferences::ticketIdFrom($mail['in_reply_to'] ?? null, $mail['references'] ?? null);
+        $ticket = $tid !== null ? Ticket::where('tid', $tid)->first() : null;
+
+        return $ticket && strcasecmp((string) $ticket->status, 'Closed') !== 0 ? $ticket : null;
     }
 
     /**

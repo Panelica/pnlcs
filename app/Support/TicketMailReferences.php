@@ -5,68 +5,50 @@ namespace App\Support;
 use App\Models\Ticket;
 
 /**
- * Threads without the subject token. Every ticket email carries a
- * deterministic Message-ID built from the ticket number
- * (<ticket-551234-r2@host>), so a reply whose mail client dropped the
- * "[Ticket #551234]" subject can still be matched through its In-Reply-To or
- * References header - the number is read back out of the id we wrote.
+ * The ticket number carried in the Message-ID of a ticket mail.
+ *
+ * A mail client names the message it answers in In-Reply-To and References,
+ * so a reply whose subject has lost "[Ticket #551234]" can still be matched.
+ *
+ * The id is ticket-<number>.<random>.<signature>@<domain>. Random, because one
+ * event mails several people and two messages must never share an id: a
+ * mailbox may keep only one of them. Signed, because the sender writes the
+ * headers it comes back in: an id that only looks like ours (another PNLCS
+ * installation has the same form, and may well have the same six digits) does
+ * not count.
  */
 class TicketMailReferences
 {
-    /**
-     * The id the given ticket's email number $replySequence gets (0 = the
-     * opening mail). With a recipient the id ends in a short tag of that
-     * address (<ticket-551234-r2.1a2b3c4d@host>): the copies of one event are
-     * different messages and each needs an id of its own.
-     */
-    public static function messageIdFor(Ticket $ticket, int $replySequence, string $recipient = ''): string
+    /** A new id for one mail about the ticket. The domain comes with its "@". */
+    public static function messageIdFor(Ticket $ticket, string $domain): string
     {
-        $host = parse_url((string) config('app.url'), PHP_URL_HOST) ?: 'localhost';
-        $tag = $recipient !== '' ? '.'.substr(sha1(strtolower(trim($recipient))), 0, 8) : '';
+        $named = 'ticket-'.$ticket->tid.'.'.bin2hex(random_bytes(8));
 
-        return sprintf('<ticket-%s-r%d%s@%s>', (string) $ticket->tid, $replySequence, $tag, $host);
-    }
-
-    /** The header we stamp on outgoing ticket mail, as a second loop signal. */
-    public const OWN_MAIL_HEADER = 'X-PNLCS-Ticket-Mail';
-
-    /**
-     * Is this Message-ID one we generated? Our ticket mail arriving back in the
-     * support mailbox is our own notification looping (audit finding 3), and it
-     * carries a "[Ticket #NNNNNN]" subject that would otherwise append a reply
-     * to the very ticket that produced it.
-     *
-     * Deliberately matched on the id we minted, not on the sender's domain: the
-     * contact form legitimately sends from our own domain, and treating that as
-     * a loop would discard every form lead.
-     */
-    public static function isOwnMessageId(?string $messageId): bool
-    {
-        if ($messageId === null || trim($messageId) === '') {
-            return false;
-        }
-
-        $host = parse_url((string) config('app.url'), PHP_URL_HOST) ?: 'localhost';
-
-        return (bool) preg_match(
-            '/^ticket-(?<!\d)\d{6}(?!\d)-r\d+(?:\.[0-9a-f]{8})?@'.preg_quote($host, '/').'$/i',
-            trim($messageId, " \t<>")
-        );
+        return $named.'.'.self::sign($named).$domain;
     }
 
     /**
-     * The ticket id referenced by any of the given header values
-     * (In-Reply-To, References), or null when none references ticket mail.
-     * Six digits as a whole number, like the subject match.
+     * The ticket number of the message that was answered, or null when none of
+     * the ids is ours. In-Reply-To names that message; References lists the
+     * whole thread, oldest first, so it is read from the end.
      */
-    public static function ticketIdFrom(?string ...$headerValues): ?string
+    public static function ticketIdFrom(?string $inReplyTo, ?string $references): ?string
     {
-        foreach ($headerValues as $value) {
-            if ($value !== null && preg_match('/ticket-(?<!\d)(\d{6})(?!\d)-r\d+(?:\.[0-9a-f]{8})?@/', $value, $m)) {
-                return $m[1];
+        foreach ([$inReplyTo, $references] as $header) {
+            preg_match_all('/(ticket-(\d{6})\.[0-9a-f]{16})\.([0-9a-f]{16})@/', (string) $header, $ids, PREG_SET_ORDER);
+
+            foreach (array_reverse($ids) as [, $named, $tid, $signature]) {
+                if (hash_equals(self::sign($named), $signature)) {
+                    return $tid;
+                }
             }
         }
 
         return null;
+    }
+
+    private static function sign(string $named): string
+    {
+        return substr(hash_hmac('sha256', $named, (string) config('app.key')), 0, 16);
     }
 }

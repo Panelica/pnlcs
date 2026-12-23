@@ -43,8 +43,9 @@ class RawMessageParser
             'from_email'     => strtolower($fromEmail),
             'from_name'      => $fromName,
             'message_id'     => isset($headers['message-id']) ? trim($headers['message-id'], " \t<>") : null,
-            'in_reply_to'    => isset($headers['in-reply-to']) ? trim($headers['in-reply-to'], " \t<>") : null,
-            'references'     => isset($headers['references']) ? trim($headers['references'], " \t<>") : null,
+            // As sent: both can hold several ids, each in its own brackets.
+            'in_reply_to'    => $headers['in-reply-to'] ?? null,
+            'references'     => $headers['references'] ?? null,
             'auto_submitted' => $this->isAutoSubmitted($headers),
             'body_text'      => trim($bodyText),
             // The HTML part the text was read from, when the mail had no
