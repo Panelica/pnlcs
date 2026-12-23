@@ -26,15 +26,18 @@
                 @else
                 {{-- Still a text box, so an id or an email address typed from
                      memory works as it always did; the list beside it offers
-                     the clients by name for when neither is to hand.
+                     the clients by name for when neither is to hand. A role
+                     without list_clients gets the box alone.
                      $option, not $client: $client is the pre-selected customer
                      this page may be opened for. --}}
-                <input type="text" id="t-client" name="client" value="{{ old('client') }}" required class="form-control" list="t-clients" autocomplete="off">
+                <input type="text" id="t-client" name="client" value="{{ old('client') }}" required class="form-control"@if($clients->isNotEmpty()) list="t-clients" autocomplete="off"@endif>
+                @if($clients->isNotEmpty())
                 <datalist id="t-clients">
                     @foreach($clients as $option)
-                    <option value="{{ $option->id }}">{{ $option->display_name }} ({{ $option->email }})</option>
+                    <option value="{{ $option->id }}">{{ $option->select_label }}</option>
                     @endforeach
                 </datalist>
+                @endif
                 <p style="font-size:12px;color:#777;margin-top:4px;">{{ __('admin.tickets.open_client_hint') }}</p>
                 @endif
             </div>

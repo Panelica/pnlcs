@@ -26,7 +26,7 @@
 
 @php
     $linkedCount = collect($rows)->filter(fn ($row) => $row['service'] !== null)->count();
-    $clientLabels = $clients->mapWithKeys(fn ($client) => [$client->id => $client->display_name.($client->email ? ' · '.$client->email : '')]);
+    $clientLabels = $clients->mapWithKeys(fn ($client) => [$client->id => $client->select_label]);
 @endphp
 
 <div class="card" style="margin-bottom:14px;">

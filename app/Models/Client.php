@@ -357,9 +357,21 @@ class Client extends Model
     }
 
     /**
-     * The order admin form dropdowns want: active clients first, then
-     * company, last name, first name - the common case at the top, and a
-     * client findable without knowing which name field holds them.
+     * How the admin lists that pick a client name one: the company with its
+     * contact, or the person, and the address that tells two of a name apart.
+     */
+    public function getSelectLabelAttribute(): string
+    {
+        $name = $this->company_name ? $this->company_name.' — '.$this->full_name : $this->full_name;
+
+        return $this->email ? "{$name} ({$this->email})" : $name;
+    }
+
+    /**
+     * The order of those lists: active clients first, then by the label they
+     * print (select_label), so a name is where a reader looks for it. Sorting
+     * by the company column alone puts everybody without one in a block of
+     * their own.
      *
      * Inactive clients stay selectable on purpose: billing an account that
      * is closing is occasionally legitimate, and hiding them would change
@@ -372,9 +384,9 @@ class Client extends Model
     {
         return $query
             ->orderByRaw('case when status = ? then 0 else 1 end', [ClientStatus::Active->value])
-            ->orderBy('company_name')
-            ->orderBy('last_name')
-            ->orderBy('first_name');
+            ->orderByRaw("coalesce(nullif(company_name, ''), first_name)")
+            ->orderBy('first_name')
+            ->orderBy('last_name');
     }
 
     public function scopeSearch($query, string $term)

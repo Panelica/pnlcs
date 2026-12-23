@@ -30,7 +30,7 @@
                             <option value="">{{ __('admin.invoices.choose_client') }}</option>
                             @foreach($clients as $client)
                             <option value="{{ $client->id }}" data-rate="{{ $client->billing_tax_rate }}" data-label="{{ $client->billing_tax_label }}" data-rates="{{ $client->billing_tax_rates->toJson() }}" data-due-days="{{ $client->billing_due_days }}" data-due-eom="{{ $client->billing_due_eom ? 1 : 0 }}" {{ old('client_id', $selectedClient?->id) == $client->id ? 'selected' : '' }}>
-                                {{ $client->display_name }} ({{ $client->email }})
+                                {{ $client->select_label }}
                             </option>
                             @endforeach
                         </select>

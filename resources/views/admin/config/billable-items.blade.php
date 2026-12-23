@@ -54,7 +54,7 @@
                 <div class="form-group"><label class="form-label">{{ __('common.table.client') }}</label>
                     <select name="client_id" required class="form-control">
                         @foreach($clients ?? [] as $c)
-                        <option value="{{ $c->id }}" @selected(old('client_id') == $c->id)>{{ trim($c->first_name.' '.$c->last_name) }}{{ $c->company_name ? ' — '.$c->company_name : '' }}</option>
+                        <option value="{{ $c->id }}" @selected(old('client_id') == $c->id)>{{ $c->select_label }}</option>
                         @endforeach
                     </select>
                 </div>

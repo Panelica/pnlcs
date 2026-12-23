@@ -74,10 +74,13 @@ class TicketController extends Controller
 
         return view('admin.tickets.create', [
             'client' => $client,
-            // Suggestions for the client box, in the shared admin client
-            // order (active first, then by name), so staff can pick by name
-            // as well as type an id or an email address.
-            'clients' => Client::forAdminSelect()->get(['id', 'first_name', 'last_name', 'company_name', 'email']),
+            // Suggestions for the client box, in the order of the other admin
+            // client lists, so staff can pick by name as well as type an id or
+            // an email address. Only for a role that may see the client list:
+            // answering tickets does not include reading everybody's address.
+            'clients' => ! $client && auth('admin')->user()?->hasPermission('list_clients')
+                ? Client::forAdminSelect()->get(['id', 'first_name', 'last_name', 'company_name', 'email'])
+                : collect(),
             'departments' => TicketDepartment::orderBy('sort_order')->get(['id', 'name']),
             'services' => $client ? \App\Models\Service::where('client_id', $client->id)->with('product:id,name')->orderByDesc('id')->get(['id', 'product_id', 'domain', 'module_data']) : collect(),
         ]);
