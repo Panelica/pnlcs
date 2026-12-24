@@ -151,30 +151,14 @@ final class KsefSettings
         }
 
         // Backward compatibility: older installs stored one credential set
-        // under the legacy global keys. Keep using it until per-environment
-        // credentials are saved for the first time.
-        if (self::hasPerEnvironmentCredentials($stored)) {
-            return $credentials;
-        }
-
+        // under the legacy global keys. Fall back to it whenever the selected
+        // environment has no credentials of its own, even when another
+        // environment has already been given per-environment credentials.
         return [
             'private_key' => self::pick($stored, 'private_key', $defaults['private_key']),
             'private_key_passphrase' => self::pick($stored, 'private_key_passphrase', $defaults['private_key_passphrase']),
             'certificate' => self::pick($stored, 'certificate', $defaults['certificate']),
         ];
-    }
-
-    private static function hasPerEnvironmentCredentials(array $stored): bool
-    {
-        foreach (self::ENVIRONMENTS as $environment) {
-            foreach (self::credentialKeys($environment) as $key) {
-                if (self::pick($stored, $key, null) !== null) {
-                    return true;
-                }
-            }
-        }
-
-        return false;
     }
 
     private static function endpoint(string $environment): string

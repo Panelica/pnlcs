@@ -31,15 +31,18 @@ class KsefClient
     ) {}
 
     /**
-     * Run an HTTP request respecting KSeF's rate limit (16 requests/minute)
-     * and retrying rate-limit/transient responses with backoff.
+     * Run an HTTP request with retry/backoff. Only import reads are paced by
+     * the 5 second interval: authentication and sending make a short burst of
+     * requests and must finish well inside the queue worker's timeout.
      */
-    protected function send(callable $callback, bool $retry = true): Response
+    protected function send(callable $callback, bool $retry = true, bool $pace = false): Response
     {
         $attempts = $retry ? max(1, (int) config('ksef.http.retry_times', 4)) : 1;
 
         for ($attempt = 1; ; $attempt++) {
-            $this->throttle();
+            if ($pace) {
+                $this->throttle();
+            }
             $response = $callback();
             $this->lastRequestAt = microtime(true);
 
@@ -376,7 +379,7 @@ class KsefClient
                     'from' => $from,
                     'to' => $to,
                 ],
-            ]));
+            ]), true, true);
 
         $response->throw();
 
@@ -392,7 +395,7 @@ class KsefClient
             ->accept('application/xml')
             ->timeout((int) config('ksef.http.request_timeout', 60))
             ->connectTimeout((int) config('ksef.http.connect_timeout', 10))
-            ->get($endpoint.'/invoices/ksef/'.rawurlencode($ksefNumber)))
+            ->get($endpoint.'/invoices/ksef/'.rawurlencode($ksefNumber)), true, true)
             ->throw()
             ->body();
     }

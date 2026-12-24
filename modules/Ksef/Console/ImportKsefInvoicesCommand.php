@@ -20,10 +20,6 @@ class ImportKsefInvoicesCommand extends Command
             return self::SUCCESS;
         }
 
-        // The manual-import request flag is consumed by whichever import runs
-        // next (the every-minute scheduler event or the regular four-hour one).
-        Cache::forget(KsefImportLauncher::REQUEST_KEY);
-
         $rateLimitedUntil = (int) Cache::get('ksef-rate-limited-until', 0);
         if ($rateLimitedUntil > time()) {
             $this->warn('KSeF rate limit cooldown active.');
@@ -31,14 +27,16 @@ class ImportKsefInvoicesCommand extends Command
             return self::SUCCESS;
         }
 
-        Cache::forget('ksef-import-retry-at');
-
         if (Cache::has(KsefImportLauncher::RUNNING_KEY)) {
             $this->warn('KSeF import is already running.');
 
             return self::SUCCESS;
         }
 
+        // The manual-import request flag is consumed only once the import can
+        // actually start; a run already in progress must not swallow it.
+        Cache::forget(KsefImportLauncher::REQUEST_KEY);
+        Cache::forget('ksef-import-retry-at');
         Cache::put(KsefImportLauncher::RUNNING_KEY, now()->toIso8601String(), 7200);
 
         try {

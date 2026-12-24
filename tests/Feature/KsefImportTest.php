@@ -269,6 +269,41 @@ it('falls back to legacy credentials until per-environment credentials exist', f
     expect(KsefSettings::resolve()['private_key'])->toBe('prod-key');
 });
 
+it('keeps legacy credentials for the selected environment when another environment has its own', function () {
+    AddonSetting::where('addon', 'ksef')->delete();
+    AddonSetting::setSetting('ksef', 'nip', '6482409327');
+    AddonSetting::setSetting('ksef', 'environment', 'prod');
+    AddonSetting::setSetting('ksef', 'private_key', 'legacy-key');
+    AddonSetting::setSetting('ksef', 'certificate', 'legacy-cert');
+    AddonSetting::setSetting('ksef', 'demo_private_key', 'demo-key');
+    AddonSetting::setSetting('ksef', 'demo_certificate', 'demo-cert');
+
+    $prod = KsefSettings::resolve();
+    expect($prod['environment'])->toBe('prod')
+        ->and($prod['private_key'])->toBe('legacy-key')
+        ->and($prod['certificate'])->toBe('legacy-cert');
+
+    AddonSetting::setSetting('ksef', 'environment', 'demo');
+    $demo = KsefSettings::resolve();
+    expect($demo['environment'])->toBe('demo')
+        ->and($demo['private_key'])->toBe('demo-key')
+        ->and($demo['certificate'])->toBe('demo-cert');
+});
+
+it('keeps both KSeF migrations safe to run again', function () {
+    foreach ([
+        '2026_12_17_000001_add_environment_to_ksef_import_tables.php',
+        '2026_12_17_000002_add_last_activity_to_ksef_import_runs.php',
+    ] as $file) {
+        $migration = require database_path('migrations/'.$file);
+        $migration->up();
+    }
+
+    expect(\Illuminate\Support\Facades\Schema::hasColumn('ksef_imported_invoices', 'environment'))->toBeTrue()
+        ->and(\Illuminate\Support\Facades\Schema::hasColumn('ksef_import_runs', 'environment'))->toBeTrue()
+        ->and(\Illuminate\Support\Facades\Schema::hasColumn('ksef_import_runs', 'last_activity_at'))->toBeTrue();
+});
+
 it('requests subsequent KSeF metadata pages by page index, not item offset', function () {
     ksefImportConfigured();
 
