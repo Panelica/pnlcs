@@ -3283,6 +3283,8 @@ return [
     'settings.mailbox_usage_warning' => 'Kunden vor vollen Postfächern warnen ab',
     'settings.mailbox_usage_warning_off' => 'Aus',
     'settings.mailbox_usage_warning_hint' => 'Wenn ein Postfach diesen Anteil seiner Größenbegrenzung belegt, erhält der Kunde einmal eine E-Mail (Vorlage "Mailbox Usage Warning") mit der Liste der betroffenen Postfächer. Wird einmal täglich von den Servern gelesen, deren Modul Postfächer meldet; vor Postfächern ohne Begrenzung wird nie gewarnt.',
+    'settings.service_expiry_notice' => 'Kunden vor dem Ende eines Dienstes benachrichtigen, Tage vorher',
+    'settings.service_expiry_notice_hint' => 'Tage vor dem Ende eines Dienstes, der nicht verlängert wird, durch Kommas getrennt: "15, 7, 1" sendet drei E-Mails (Vorlage "Service Expiry Notice"). Für Dienste mit ausgeschalteter automatischer Verlängerung, mit einer Kündigung zum Ende des Abrechnungszeitraums oder mit einem vom Servermodul gemeldeten Enddatum. Leer: keine Benachrichtigung.',
     'settings.invoice_renewals_separately' => 'Jede Verlängerung separat abrechnen, damit ein Kunde einen Dienst verlängern und einen anderen auslaufen lassen kann',
     'settings.invoice_generate_as_draft' => 'Verlängerungsrechnungen als Entwürfe vorbereiten, vom Team ausgestellt',
     'settings.invoice_generate_as_draft_hint' => 'An: der Verlängerungslauf bereitet Entwürfe vor, ohne Nummer und nicht versendet. Unter Rechnungen → Entwürfe prüfen, falsche löschen (auch den Dienst korrigieren, sonst bereitet der nächste Lauf ihn wieder vor) und die übrigen ausstellen: erst dann werden sie nummeriert und versendet.',

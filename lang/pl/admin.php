@@ -3283,6 +3283,8 @@ return [
     'settings.mailbox_usage_warning' => 'Ostrzegaj klientów o pełnych skrzynkach pocztowych od',
     'settings.mailbox_usage_warning_off' => 'Wyłączone',
     'settings.mailbox_usage_warning_hint' => 'Gdy skrzynka pocztowa zajmuje tę część swojego limitu rozmiaru, klient otrzymuje jedną wiadomość (szablon "Mailbox Usage Warning") z listą tych skrzynek. Odczytywane raz dziennie z serwerów, których moduł zgłasza skrzynki pocztowe; skrzynki bez limitu nigdy nie powodują ostrzeżenia.',
+    'settings.service_expiry_notice' => 'Powiadom klientów o końcu usługi, na ile dni wcześniej',
+    'settings.service_expiry_notice_hint' => 'Liczba dni przed końcem usługi, która nie jest odnawiana, oddzielona przecinkami: "15, 7, 1" wysyła trzy wiadomości (szablon "Service Expiry Notice"). Dotyczy usług z wyłączonym automatycznym odnawianiem, z anulowaniem na koniec okresu rozliczeniowego lub z datą końca podaną przez moduł serwera. Puste: brak powiadomień.',
     'settings.invoice_renewals_separately' => 'Wystawiaj osobną fakturę za każde odnowienie, aby klient mógł odnowić jedną usługę, a inną pozostawić',
     'settings.invoice_generate_as_draft' => 'Przygotowuj faktury odnowień jako szkice, wystawiane przez obsługę',
     'settings.invoice_generate_as_draft_hint' => 'Włączone: przebieg odnowień przygotowuje szkice, bez numeru i niewysyłane. Sprawdź je w Faktury → Szkice, usuń błędne (popraw też usługę, inaczej następny przebieg przygotuje ją ponownie) i wystaw pozostałe: dopiero wtedy dostają numer i są wysyłane.',

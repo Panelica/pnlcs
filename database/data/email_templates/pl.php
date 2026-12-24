@@ -65,6 +65,10 @@ return [
         'subject' => 'Skrzynki pocztowe prawie pełne w {service_domain} - {CompanyName}',
         'message' => "Dzień dobry {client_name},\n\nte skrzynki pocztowe usługi {product_name} ({service_domain}) są bliskie limitu rozmiaru:\n\n{mailbox_list}\n\nPełna skrzynka nie przyjmuje nowych wiadomości, a nadawca otrzymuje komunikat o błędzie. Aby działały dalej, usuń lub zarchiwizuj stare wiadomości, zaczynając od tych z załącznikami, wysłanych i z kosza.\n\n{CompanyName}",
     ],
+    'Service Expiry Notice' => [
+        'subject' => 'Twoja usługa kończy się {service_end_date} - {product_name}',
+        'message' => "Dzień dobry {client_name},\n\nTwoja usługa {product_name} {service_domain} kończy się {service_end_date}, za {days_remaining} dni, i nie zostanie odnowiona.\n\n{expiry_reason}\n\n{CompanyName}",
+    ],
     'Cancellation Confirmation' => [
         'subject' => 'Potwierdzenie anulowania - {CompanyName}',
         'message' => "Szanowny {client_name},\n\nTwoje zgłoszenie anulowania usługi {product_name} zostało potwierdzone.\n\n{CompanyName}",

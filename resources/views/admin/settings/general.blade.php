@@ -156,6 +156,11 @@
                 </select>
                 <div style="font-size:12px;color:#777;margin-top:4px;">{{ __('admin.settings.mailbox_usage_warning_hint') }}</div>
             </div>
+            <div class="form-group" style="margin-top:15px;max-width:50%;">
+                <label class="form-label" for="service-expiry-notice">{{ __('admin.settings.service_expiry_notice') }}</label>
+                <input type="text" id="service-expiry-notice" name="ServiceExpiryNoticeDays" class="form-control" maxlength="60" placeholder="15, 7, 1" value="{{ $settings['ServiceExpiryNoticeDays'] ?? '' }}">
+                <div style="font-size:12px;color:#777;margin-top:4px;">{{ __('admin.settings.service_expiry_notice_hint') }}</div>
+            </div>
         </div>
     </div>
 

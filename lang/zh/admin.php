@@ -3283,6 +3283,8 @@ return [
     'settings.mailbox_usage_warning' => '邮箱用量达到此比例时提醒客户',
     'settings.mailbox_usage_warning_off' => '关闭',
     'settings.mailbox_usage_warning_hint' => '当邮箱用量达到其容量上限的这一比例时，向客户发送一次邮件（模板 "Mailbox Usage Warning"），列出相关邮箱。每天从模块可报告邮箱的服务器读取一次；没有上限的邮箱不会触发提醒。',
+    'settings.service_expiry_notice' => '服务到期前提前通知客户（天数）',
+    'settings.service_expiry_notice_hint' => '不续订的服务到期前的天数，用逗号分隔："15, 7, 1" 会发送三封邮件（模板 "Service Expiry Notice"）。适用于已关闭自动续订、已申请在账单周期结束时取消，或服务器模块报告了到期日期的服务。留空：不通知。',
     'settings.invoice_renewals_separately' => '每项续费单独开具账单，客户可以续费一项服务而让另一项到期',
     'settings.invoice_generate_as_draft' => '将续费发票准备为草稿，由员工开具',
     'settings.invoice_generate_as_draft_hint' => '开启：续费任务生成草稿，无编号、不发送邮件。在 发票 → 草稿 中检查，删除错误的（同时修正服务，否则下次任务会再次生成），开具其余的：开具时才编号并发送邮件。',

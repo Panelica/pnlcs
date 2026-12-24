@@ -3209,6 +3209,8 @@ return [
     'settings.mailbox_usage_warning' => 'Dolan posta kutuları için müşteriyi şu oranda uyar',
     'settings.mailbox_usage_warning_off' => 'Kapalı',
     'settings.mailbox_usage_warning_hint' => 'Bir posta kutusu boyut sınırının bu oranına ulaştığında müşteriye, ilgili posta kutularının listesiyle bir kez e-posta gönderilir ("Mailbox Usage Warning" şablonu). Modülü posta kutularını bildiren sunuculardan günde bir kez okunur; sınırı olmayan posta kutuları için uyarı gönderilmez.',
+    'settings.service_expiry_notice' => 'Hizmet sona ermeden önce müşteriyi bilgilendir, kaç gün önce',
+    'settings.service_expiry_notice_hint' => 'Yenilenmeyen bir hizmetin bitişinden kaç gün önce, virgülle ayrılmış olarak: "15, 7, 1" üç e-posta gönderir (metni e-posta şablonlarından düzenlenir). Otomatik yenilemesi kapalı, fatura dönemi sonunda iptali istenmiş veya sunucu modülünün bitiş tarihi bildirdiği hizmetler için. Boş: bildirim yok.',
     'settings.invoice_renewals_separately' => 'Her yenilemeyi ayrı faturala; müşteri bir hizmeti yenileyip diğerini bırakabilsin',
     'settings.invoice_generate_as_draft' => 'Yenileme faturalarını taslak olarak hazırla, personel düzenlesin',
     'settings.invoice_generate_as_draft_hint' => 'Açık: yenileme çalıştırması numarasız ve gönderilmeyen taslaklar hazırlar. Faturalar → Taslaklar altında kontrol edin, hatalıları silin (hizmeti de düzeltin, yoksa sonraki çalıştırma yeniden hazırlar) ve diğerlerini düzenleyin: numara ve e-posta ancak o zaman gelir.',

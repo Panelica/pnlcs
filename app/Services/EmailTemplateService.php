@@ -42,6 +42,7 @@ class EmailTemplateService
         'DomainMoveOfferedMail' => 'Domain Move Offered',
         'InvoiceCreatedMail' => 'Invoice Created',
         'MailboxUsageWarningMail' => 'Mailbox Usage Warning',
+        'ServiceExpiryNoticeMail' => 'Service Expiry Notice',
         'InvoiceOverdueMail' => 'Invoice Overdue',
         'InvoicePaidMail' => 'Invoice Payment Confirmation',
         'OrderConfirmationMail' => 'Order Confirmation',
@@ -274,6 +275,10 @@ class EmailTemplateService
             'terminationDate' => 'termination_date',
             // The mailbox usage warning: one line per mailbox that is nearly full.
             'mailboxList' => 'mailbox_list',
+            // The expiry notice: the day a service ends without renewing, and
+            // why it ends with what to do to keep it.
+            'serviceEndDate' => 'service_end_date',
+            'expiryReason' => 'expiry_reason',
             // The address change warning is about two addresses and carries
             // nothing else; the counts below are what their subjects are made
             // of - "expiring in 14 days" reads as "expiring in {} days"

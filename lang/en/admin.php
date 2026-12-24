@@ -3283,6 +3283,8 @@ return [
     'settings.mailbox_usage_warning' => 'Warn customers about full mailboxes at',
     'settings.mailbox_usage_warning_off' => 'Off',
     'settings.mailbox_usage_warning_hint' => 'When a mailbox holds this share of its size limit, the customer is emailed once (template "Mailbox Usage Warning") with the list of mailboxes concerned. Read once a day from the servers whose module reports mailboxes; mailboxes without a limit are never warned about.',
+    'settings.service_expiry_notice' => 'Tell customers a service is ending, days before',
+    'settings.service_expiry_notice_hint' => 'Days before the end of a service that is not renewed, separated by commas: "15, 7, 1" sends three emails (template "Service Expiry Notice"). For services with automatic renewal switched off, with a cancellation at the end of the billing period, or with an end date reported by their server module. Empty: no notice.',
     'settings.invoice_renewals_separately' => 'Invoice each renewal separately, so a customer can renew one service and let another lapse',
     'settings.invoice_generate_as_draft' => 'Prepare renewal invoices as drafts, issued by staff',
     'settings.invoice_generate_as_draft_hint' => 'On: the renewal run prepares drafts, with no number and not mailed. Check them under Invoices → Drafts, delete the wrong ones (fix the service too, or the next run prepares it again) and issue the rest: they are numbered and mailed then.',

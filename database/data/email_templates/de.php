@@ -73,6 +73,10 @@ return [
         'subject' => 'Postfächer fast voll bei {service_domain} - {CompanyName}',
         'message' => "Guten Tag {client_name},\n\ndiese Postfächer Ihres Dienstes {product_name} ({service_domain}) haben ihre Größenbegrenzung fast erreicht:\n\n{mailbox_list}\n\nEin volles Postfach nimmt keine neuen Nachrichten an, und wer dorthin schreibt, erhält eine Fehlermeldung. Damit sie weiter funktionieren, löschen oder archivieren Sie alte Nachrichten, zuerst die mit Anhängen, die gesendeten Nachrichten und den Papierkorb.\n\n{CompanyName}",
     ],
+    'Service Expiry Notice' => [
+        'subject' => 'Ihr Dienst endet am {service_end_date} - {product_name}',
+        'message' => "Guten Tag {client_name},\n\nIhr Dienst {product_name} {service_domain} endet am {service_end_date}, in {days_remaining} Tag(en), und wird nicht verlängert.\n\n{expiry_reason}\n\n{CompanyName}",
+    ],
     'Cancellation Confirmation' => [
         'subject' => 'Kündigung bestätigt – {CompanyName}',
         'message' => "Guten Tag {client_name},\n\nIhre Kündigungsanfrage für {product_name} wurde bestätigt.\n\nMit freundlichen Grüßen\nIhr {CompanyName}-Team",

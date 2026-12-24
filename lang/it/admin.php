@@ -2893,6 +2893,8 @@ return [
     'settings.mailbox_usage_warning' => 'Avvisa i clienti delle caselle quasi piene al',
     'settings.mailbox_usage_warning_off' => 'Spento',
     'settings.mailbox_usage_warning_hint' => 'Quando una casella occupa questa quota del suo limite, il cliente riceve una sola email (modello "Mailbox Usage Warning") con l\'elenco delle caselle interessate. Letto una volta al giorno dai server il cui modulo riporta le caselle; per le caselle senza limite non parte nessun avviso.',
+    'settings.service_expiry_notice' => 'Avvisa i clienti che un servizio sta per finire, giorni prima',
+    'settings.service_expiry_notice_hint' => 'Giorni prima della fine di un servizio che non viene rinnovato, separati da virgole: "15, 7, 1" manda tre email (modello "Service Expiry Notice"). Per i servizi con il rinnovo automatico disattivato, con una disdetta a fine periodo, o con una data di fine indicata dal modulo del server. Vuoto: nessun avviso.',
     'settings.invoice_renewals_separately' => 'Fattura ogni rinnovo separatamente, così un cliente può rinnovare un servizio e lasciarne scadere un altro',
     'settings.invoice_generate_as_draft' => 'Prepara le fatture di rinnovo come bozze, emesse dallo staff',
     'settings.invoice_generate_as_draft_hint' => 'Acceso: il giro dei rinnovi prepara bozze, senza numero e non inviate al cliente. Controllale in Fatture → Bozze, elimina quelle sbagliate (sistema anche il servizio, o il giro successivo la riprepara) ed emetti le altre: solo allora ricevono il numero e partono via email.',

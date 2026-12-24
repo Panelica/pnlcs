@@ -108,6 +108,8 @@ class SettingController extends Controller
         'AutoSuspensionDays', 'AutoSuspendInvoicedOnly', 'AutoTerminationDays', 'AutoTerminationEnabled',
         // Warn a customer when a mailbox nears its size limit.
         'MailboxUsageWarningPercent',
+        // Tell a customer ahead of time that a service ends without renewing.
+        \App\Services\ServiceExpiryNoticeService::SETTING,
         'FraudLabsApiKey', 'FraudLabsEnabled',
         'MaxMindAccountId', 'MaxMindEnabled', 'MaxMindLicenseKey',
         'TwilioAccountSid', 'TwilioAuthToken', 'TwilioVerifyEnabled', 'TwilioVerifyServiceSid',
@@ -213,6 +215,8 @@ class SettingController extends Controller
             'AutoSuspensionDays' => 'sometimes|nullable|integer|min:0',
             'AutoTerminationDays' => 'sometimes|nullable|integer|min:1',
             'MailboxUsageWarningPercent' => 'sometimes|nullable|integer|in:0,70,75,80,85,90,95',
+            // Whole days from 1 to 365, separated by commas.
+            'ServiceExpiryNoticeDays' => ['sometimes', 'nullable', 'string', 'max:60', 'regex:/^\s*(?:[1-9]\d{0,1}|[12]\d{2}|3[0-5]\d|36[0-5])(?:\s*,\s*(?:[1-9]\d{0,1}|[12]\d{2}|3[0-5]\d|36[0-5]))*\s*$/'],
             'FraudTorExitScore' => 'sometimes|nullable|integer|between:0,100',
             'LateFeeType' => 'sometimes|nullable|in:none,flat,percent',
             'LateFeeAmount' => 'sometimes|nullable|numeric|min:0',
