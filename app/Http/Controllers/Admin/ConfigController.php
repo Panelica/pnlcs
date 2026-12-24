@@ -1261,7 +1261,7 @@ class ConfigController extends Controller
         $gateways = collect($registry->getGatewayModules())
             ->map(function (string $name) use ($registry, $stored) {
                 $module = $registry->getGatewayModule($name);
-                $values = ($stored[$name] ?? collect())->pluck('value', 'setting');
+                $values = ($stored[$name] ?? collect())->pluck('value', 'setting')->toArray();
 
                 return (object) [
                     'name' => $name,
@@ -1269,8 +1269,8 @@ class ConfigController extends Controller
                     // The label WITHOUT the operator's override, so the field's
                     // placeholder shows what clearing it would go back to.
                     'default_label' => $module?->getModuleName() ?: ucwords(str_replace('_', ' ', $name)),
-                    'fields' => $module?->getConfigFields() ?? [],
-                    'values' => $values->toArray(),
+                    'fields' => $this->gatewayFields($module, (string) $name, $values),
+                    'values' => $values,
                     'active' => (string) ($values['active'] ?? '0') === '1',
                     // Automatic payment can only ever use a gateway that
                     // stores cards, and its switch lives on another screen
@@ -1282,7 +1282,7 @@ class ConfigController extends Controller
                     // whose required keys are empty (usableGateways). Named on
                     // its card, so the operator who ticked it knows why the
                     // customer does not see it.
-                    'missing' => $module ? $registry->missingGatewaySettings($module, $values->toArray()) : [],
+                    'missing' => $module ? $registry->missingGatewaySettings($module, $values) : [],
                 ];
             })
             ->sortBy(fn ($gw) => [$gw->active ? 0 : 1, $gw->label])
@@ -2476,9 +2476,40 @@ class ConfigController extends Controller
             'settings.'.PaymentFeeService::REFUND => ['sometimes', 'nullable', 'in:0,1'],
         ]);
 
+        $posted = $this->readPostedSettings($request);
+        $stored = GatewaySettings::where('gateway', $gateway)->pluck('value', 'setting')->all();
+        $fields = $this->gatewayFields($module, $gateway, $stored);
+
+        if ($module instanceof ModuleConfigProviderInterface && $fields !== []) {
+            try {
+                $schema = app(ModuleConfigSchema::class)->normalize($module->configSchema('gateway'), ConfigScope::Gateway);
+            } catch (\Throwable) {
+                $schema = [];
+            }
+
+            if ($schema !== []) {
+                // Required keys are what makes a gateway activatable, not what
+                // lets its card be saved: an operator preparing a gateway may
+                // fill the fields one visit at a time; usableGateways() hides
+                // it until they are all there.
+                $checked = array_map(fn (array $field): array => ['required' => false] + $field, $fields);
+                $error = app(ModuleConfigSchema::class)->validate($checked, ['settings' => $posted], 'settings', $stored);
+                if ($error !== null) {
+                    return back()->withInput()->withErrors(['settings' => $error]);
+                }
+
+                if ($module instanceof ModuleValidationInterface) {
+                    $extra = $module->validateConfig('gateway', $posted, $stored);
+                    if ($extra !== []) {
+                        return back()->withInput()->withErrors(['settings' => (string) reset($extra)]);
+                    }
+                }
+            }
+        }
+
         $settings = $this->sanitiseModuleSettings(
-            $this->readPostedSettings($request),
-            $this->secretFieldNames($module->getConfigFields())
+            $posted,
+            $this->secretFieldNames($fields)
         );
 
         // An unticked checkbox posts nothing, so it has to be written as off
@@ -2528,7 +2559,47 @@ class ConfigController extends Controller
         return $settings;
     }
 
-    /** The names a module marks as secret, so a blank one can mean "keep". */
+    /**
+     * The fields a gateway card renders: the module's declared gateway schema
+     * when it has one, its legacy getConfigFields() otherwise. Dynamic selects
+     * are filled through the declared option sources.
+     *
+     * @param  array<string, mixed>  $values
+     * @return list<array<string, mixed>>
+     */
+    private function gatewayFields(?object $module, string $type, array $values): array
+    {
+        if ($module === null) {
+            return [];
+        }
+
+        if ($module instanceof ModuleConfigProviderInterface) {
+            try {
+                $fields = app(ModuleConfigSchema::class)->normalize($module->configSchema('gateway'), ConfigScope::Gateway);
+            } catch (\Throwable) {
+                $fields = [];
+            }
+
+            if ($fields !== []) {
+                return app(ModuleOptionsResolver::class)->resolve($fields, $module, 'gateway:'.$type, $values);
+            }
+        }
+
+        $legacy = method_exists($module, 'getConfigFields') ? (array) $module->getConfigFields() : [];
+        $fields = [];
+        foreach ($legacy as $key => $field) {
+            if (! is_array($field)) {
+                continue;
+            }
+            if (! isset($field['name']) && is_string($key)) {
+                $field['name'] = $key;
+            }
+            $fields[] = $field;
+        }
+
+        return $fields;
+    }
+
     /**
      * The fields a registrar screen renders: the module's declared registrar
      * schema when it has one, its legacy getConfigFields() otherwise. Dynamic
@@ -2558,6 +2629,7 @@ class ConfigController extends Controller
         return method_exists($module, 'getConfigFields') ? (array) $module->getConfigFields() : [];
     }
 
+    /** The names a module marks as secret, so a blank one can mean "keep". */
     private function secretFieldNames(array $configFields): array
     {
         return ModuleSettings::secretFieldNames($configFields);
