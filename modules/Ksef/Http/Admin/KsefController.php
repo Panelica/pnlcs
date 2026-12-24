@@ -121,9 +121,20 @@ class KsefController extends Controller
 
     public function showImported(KsefImportedInvoice $imported): View
     {
+        $document = ImportedInvoiceXml::parse($imported->xml);
+        $displayAmounts = [];
+        foreach (['net', 'vat', 'gross'] as $key) {
+            $value = $imported->{$key};
+            $documentAmount = (float) ($document['totals'][$key] ?? 0);
+            $displayAmounts[$key] = ($value === null || ((float) $value == 0.0 && $documentAmount > 0))
+                ? ($documentAmount > 0 ? $documentAmount : $value)
+                : (float) $value;
+        }
+
         return view('admin.ksef.imported-show', [
             'imported' => $imported,
-            'document' => ImportedInvoiceXml::parse($imported->xml),
+            'document' => $document,
+            'displayAmounts' => $displayAmounts,
         ]);
     }
 

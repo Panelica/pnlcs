@@ -15,10 +15,6 @@
     </div>
 </div>
 
-@php($displayAmount = function ($value, string $key) use ($document) {
-    $doc = (float) ($document['totals'][$key] ?? 0);
-    return ($value === null || ((float) $value == 0.0 && $doc > 0)) ? ($doc > 0 ? $doc : $value) : (float) $value;
-})
 <div class="card" style="margin-bottom:16px;">
     <div class="card-body">
         <table class="data-table" style="width:100%;">
@@ -28,9 +24,9 @@
                 <tr><th>{{ __('messages.ksef.issue_date') }}</th><td>{{ $imported->issue_date?->format(date_fmt()) ?? '—' }}</td></tr>
                 <tr><th>{{ __('messages.ksef.seller') }}</th><td>{{ $imported->seller_name ?: '—' }} @if($imported->seller_nip)<span style="color:var(--pn-muted);">({{ $imported->seller_nip }})</span>@endif</td></tr>
                 <tr><th>{{ __('messages.ksef.buyer') }}</th><td>{{ $imported->buyer_name ?: '—' }} @if($imported->buyer_nip)<span style="color:var(--pn-muted);">({{ $imported->buyer_nip }})</span>@endif</td></tr>
-                <tr><th>{{ __('messages.ksef.net') }}</th><td>{{ $displayAmount($imported->net, 'net') !== null ? number_format((float) $displayAmount($imported->net, 'net'), 2, ',', ' ') : '—' }} {{ $imported->currency }}</td></tr>
-                <tr><th>{{ __('messages.ksef.vat') }}</th><td>{{ $displayAmount($imported->vat, 'vat') !== null ? number_format((float) $displayAmount($imported->vat, 'vat'), 2, ',', ' ') : '—' }} {{ $imported->currency }}</td></tr>
-                <tr><th>{{ __('messages.ksef.gross') }}</th><td>{{ $displayAmount($imported->gross, 'gross') !== null ? number_format((float) $displayAmount($imported->gross, 'gross'), 2, ',', ' ') : '—' }} {{ $imported->currency }}</td></tr>
+                <tr><th>{{ __('messages.ksef.net') }}</th><td>{{ ($displayAmounts['net'] ?? null) !== null ? number_format((float) ($displayAmounts['net'] ?? null), 2, ',', ' ') : '—' }} {{ $imported->currency }}</td></tr>
+                <tr><th>{{ __('messages.ksef.vat') }}</th><td>{{ ($displayAmounts['vat'] ?? null) !== null ? number_format((float) ($displayAmounts['vat'] ?? null), 2, ',', ' ') : '—' }} {{ $imported->currency }}</td></tr>
+                <tr><th>{{ __('messages.ksef.gross') }}</th><td>{{ ($displayAmounts['gross'] ?? null) !== null ? number_format((float) ($displayAmounts['gross'] ?? null), 2, ',', ' ') : '—' }} {{ $imported->currency }}</td></tr>
                 <tr><th>{{ __('messages.ksef.imported_at') }}</th><td>{{ $imported->imported_at?->format(date_fmt().' H:i') ?? '—' }}</td></tr>
             </tbody>
         </table>
