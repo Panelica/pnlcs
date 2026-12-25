@@ -147,6 +147,17 @@ return [
         'when_full' => 'Pełna skrzynka nie przyjmuje nowych wiadomości, a nadawca otrzymuje komunikat o błędzie.',
         'what_to_do' => 'Aby działały dalej, usuń lub zarchiwizuj stare wiadomości, zaczynając od tych z załącznikami, wysłanych i z kosza.',
     ],
+    'service_expiry_notice' => [
+        'subject' => 'Twoja usługa kończy się :date - :product',
+        'ends_on' => '{1} Twoja usługa kończy się jutro, :date, i nie zostanie odnowiona.|[2,*] Twoja usługa kończy się :date, za :days dni, i nie zostanie odnowiona.',
+        'reason_no_renewal' => 'Automatyczne odnawianie tej usługi jest wyłączone: nie zostanie ponownie zafakturowana, a opłacony okres kończy się tego dnia.',
+        'reason_cancellation' => 'Poproszono o jej anulowanie z końcem opłaconego okresu.',
+        'reason_fixed_term' => 'Została uruchomiona na czas określony i nie odnawia się samoczynnie.',
+        'keep_no_renewal' => 'Aby ją zachować, przed tym dniem włącz ponownie automatyczne odnawianie na stronie usługi.',
+        'keep_cancellation' => 'Jeśli zmieniłeś zdanie, skontaktuj się z nami przed tym dniem.',
+        'keep_fixed_term' => 'Aby ją zachować, skontaktuj się z nami przed tym dniem.',
+        'view_service' => 'Zobacz usługę',
+    ],
     'renewal_notice' => [
         'subject' => ':account: odnowienia, które zafakturujemy :date - :company',
         'intro' => 'Te usługi i domeny zbliżają się do odnowienia. Zafakturujemy je :date.',

@@ -146,6 +146,17 @@ return [
         'when_full' => 'Ein volles Postfach nimmt keine neuen Nachrichten an, und wer dorthin schreibt, erhält eine Fehlermeldung.',
         'what_to_do' => 'Damit sie weiter funktionieren, löschen oder archivieren Sie alte Nachrichten, zuerst die mit Anhängen, die gesendeten Nachrichten und den Papierkorb.',
     ],
+    'service_expiry_notice' => [
+        'subject' => 'Ihr Dienst endet am :date - :product',
+        'ends_on' => '{1} Ihr Dienst endet morgen, am :date, und wird nicht verlängert.|[2,*] Ihr Dienst endet am :date, in :days Tagen, und wird nicht verlängert.',
+        'reason_no_renewal' => 'Die automatische Verlängerung ist für diesen Dienst ausgeschaltet: Er wird nicht erneut in Rechnung gestellt, und der bereits bezahlte Zeitraum endet an diesem Tag.',
+        'reason_cancellation' => 'Sie haben ihn zum Ende des bereits bezahlten Zeitraums gekündigt.',
+        'reason_fixed_term' => 'Er wurde für eine feste Laufzeit eingerichtet und verlängert sich nicht von selbst.',
+        'keep_no_renewal' => 'Um ihn zu behalten, schalten Sie die automatische Verlängerung vor diesem Tag auf der Seite des Dienstes wieder ein.',
+        'keep_cancellation' => 'Falls Sie es sich anders überlegt haben, kontaktieren Sie uns vor diesem Tag.',
+        'keep_fixed_term' => 'Um ihn zu behalten, kontaktieren Sie uns vor diesem Tag.',
+        'view_service' => 'Dienst ansehen',
+    ],
     'renewal_notice' => [
         'subject' => ':account: Verlängerungen, die wir am :date in Rechnung stellen - :company',
         'intro' => 'Diese Dienste und Domains stehen zur Verlängerung an. Wir stellen sie am :date in Rechnung.',

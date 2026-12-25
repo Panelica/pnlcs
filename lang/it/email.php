@@ -139,6 +139,17 @@ return [
         'when_full' => 'Una casella piena rifiuta i nuovi messaggi, e chi le scrive riceve un errore.',
         'what_to_do' => 'Per farle continuare a funzionare, elimina o archivia i messaggi vecchi, a partire da quelli con allegati, dalla posta inviata e dal cestino.',
     ],
+    'service_expiry_notice' => [
+        'subject' => 'Il tuo servizio termina il :date - :product',
+        'ends_on' => '{1} Il tuo servizio termina domani, :date, e non viene rinnovato.|[2,*] Il tuo servizio termina il :date, tra :days giorni, e non viene rinnovato.',
+        'reason_no_renewal' => 'Il rinnovo automatico di questo servizio è disattivato: non viene più fatturato, e il periodo già pagato finisce in quella data.',
+        'reason_cancellation' => 'Hai chiesto di disdirlo alla fine del periodo già pagato.',
+        'reason_fixed_term' => 'È stato attivato per un tempo determinato e non si rinnova da solo.',
+        'keep_no_renewal' => 'Per tenerlo, riattiva il rinnovo automatico dalla pagina del servizio prima di quella data.',
+        'keep_cancellation' => 'Se hai cambiato idea, contattaci prima di quella data.',
+        'keep_fixed_term' => 'Per tenerlo, contattaci prima di quella data.',
+        'view_service' => 'Vedi il servizio',
+    ],
     'renewal_notice' => [
         'subject' => ':account: rinnovi che fattureremo il :date - :company',
         'intro' => 'Questi servizi e domini sono in scadenza. Li fattureremo il :date.',

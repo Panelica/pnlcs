@@ -146,6 +146,17 @@ return [
         'when_full' => 'Dolu bir posta kutusu yeni iletileri reddeder ve ona yazan kişi bir hata iletisi alır.',
         'what_to_do' => 'Çalışmaya devam etmeleri için eski iletileri silin veya arşivleyin; ekli iletilerden, gönderilmiş postadan ve çöp kutusundan başlayın.',
     ],
+    'service_expiry_notice' => [
+        'subject' => 'Hizmetiniz :date tarihinde sona eriyor - :product',
+        'ends_on' => '{1} Hizmetiniz yarın, :date tarihinde sona eriyor ve yenilenmeyecek.|[2,*] Hizmetiniz :days gün sonra, :date tarihinde sona eriyor ve yenilenmeyecek.',
+        'reason_no_renewal' => 'Bu hizmet için otomatik yenileme kapalı: yeniden faturalandırılmaz ve ödenmiş dönem o tarihte sona erer.',
+        'reason_cancellation' => 'Hizmetin, ödenmiş dönemin sonunda iptal edilmesini istediniz.',
+        'reason_fixed_term' => 'Belirli bir süre için kuruldu ve kendiliğinden yenilenmez.',
+        'keep_no_renewal' => 'Hizmeti korumak için o tarihten önce hizmet sayfasından otomatik yenilemeyi yeniden açın.',
+        'keep_cancellation' => 'Fikrinizi değiştirdiyseniz o tarihten önce bizimle iletişime geçin.',
+        'keep_fixed_term' => 'Hizmeti korumak için o tarihten önce bizimle iletişime geçin.',
+        'view_service' => 'Hizmeti görüntüle',
+    ],
     'renewal_notice' => [
         'subject' => ':account: :date tarihinde faturalayacağımız yenilemeler - :company',
         'intro' => 'Bu hizmetlerin ve alan adlarının yenileme zamanı yaklaşıyor. Bunları :date tarihinde faturalayacağız.',

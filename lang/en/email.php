@@ -147,6 +147,17 @@ return [
         'when_full' => 'A full mailbox refuses new messages, and whoever writes to it gets an error.',
         'what_to_do' => 'To keep them working, delete or archive old messages, starting with the ones that carry attachments, the sent mail and the trash.',
     ],
+    'service_expiry_notice' => [
+        'subject' => 'Your service ends on :date - :product',
+        'ends_on' => '{1} Your service ends tomorrow, :date, and is not renewed.|[2,*] Your service ends on :date, in :days days, and is not renewed.',
+        'reason_no_renewal' => 'Automatic renewal is switched off for this service: it is not invoiced again, and the period already paid ends on that date.',
+        'reason_cancellation' => 'You asked to cancel it at the end of the period already paid.',
+        'reason_fixed_term' => 'It was set up for a fixed time and does not renew by itself.',
+        'keep_no_renewal' => 'To keep it, switch automatic renewal back on from the service page before that date.',
+        'keep_cancellation' => 'If you have changed your mind, contact us before that date.',
+        'keep_fixed_term' => 'To keep it, contact us before that date.',
+        'view_service' => 'View the service',
+    ],
     'renewal_notice' => [
         'subject' => ':account: renewals we will invoice on :date - :company',
         'intro' => 'These services and domains are coming up for renewal. We will invoice them on :date.',

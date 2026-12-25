@@ -146,6 +146,17 @@ return [
         'when_full' => '邮箱存满后会拒收新邮件，发件人会收到错误提示。',
         'what_to_do' => '为保证正常使用，请删除或归档旧邮件，先从带附件的邮件、已发送邮件和垃圾箱开始。',
     ],
+    'service_expiry_notice' => [
+        'subject' => '您的服务将于 :date 到期 - :product',
+        'ends_on' => '{1} 您的服务将于明天（:date）到期，且不会续订。|[2,*] 您的服务将于 :date 到期（还有 :days 天），且不会续订。',
+        'reason_no_renewal' => '此服务已关闭自动续订：不会再次开具发票，已付费的期限在该日期结束。',
+        'reason_cancellation' => '您已申请在已付费期限结束时取消该服务。',
+        'reason_fixed_term' => '该服务按固定期限开通，不会自动续订。',
+        'keep_no_renewal' => '如需保留，请在该日期之前在服务页面重新开启自动续订。',
+        'keep_cancellation' => '如果您改变了主意，请在该日期之前联系我们。',
+        'keep_fixed_term' => '如需保留，请在该日期之前联系我们。',
+        'view_service' => '查看服务',
+    ],
     'renewal_notice' => [
         'subject' => ':account：我们将于 :date 开票的续费项目 - :company',
         'intro' => '以下服务和域名即将续费。我们将于 :date 开具发票。',
