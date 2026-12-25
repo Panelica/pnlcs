@@ -10,7 +10,7 @@ use App\Services\MassPaymentService;
 
 /*
  * A series moved from another system has to go on from where it stopped
- * (1000000012 after 1000000011 issued in WHMCS), not start again at 1: the
+ * (1000000012 after 1000000011 issued in the old system), not start again at 1: the
  * first number of the invoice and the proforma series can be set.
  */
 

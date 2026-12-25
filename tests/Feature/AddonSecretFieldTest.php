@@ -21,7 +21,7 @@ const KSEF_TEST_KEY = "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEF
 
 test('the stored KSeF private key is not put back into the settings page', function () {
     Setting::set('addon_ksef_active', '1');
-    AddonSetting::setSetting('ksef', 'private_key', KSEF_TEST_KEY);
+    AddonSetting::setSetting('ksef', 'prod_private_key', KSEF_TEST_KEY);
 
     $page = $this->actingAs(secretStaff(), 'admin')->get(route('admin.config.addons.modules.show', 'ksef'))->assertOk()->getContent();
 
@@ -31,15 +31,15 @@ test('the stored KSeF private key is not put back into the settings page', funct
 
 test('saving the page with the key left blank keeps it; a new key replaces it', function () {
     Setting::set('addon_ksef_active', '1');
-    AddonSetting::setSetting('ksef', 'private_key', KSEF_TEST_KEY);
+    AddonSetting::setSetting('ksef', 'prod_private_key', KSEF_TEST_KEY);
     $staff = secretStaff();
 
-    $this->actingAs($staff, 'admin')->post(route('admin.config.addons.modules.settings', 'ksef'), ['nip' => '5261040828', 'private_key' => ''])->assertSessionHas('success');
-    expect(AddonSetting::getForAddon('ksef')['private_key'])->toBe(KSEF_TEST_KEY)
+    $this->actingAs($staff, 'admin')->post(route('admin.config.addons.modules.settings', 'ksef'), ['nip' => '5261040828', 'prod_private_key' => ''])->assertSessionHas('success');
+    expect(AddonSetting::getForAddon('ksef')['prod_private_key'])->toBe(KSEF_TEST_KEY)
         ->and(AddonSetting::getForAddon('ksef')['nip'])->toBe('5261040828');
 
-    $this->actingAs($staff, 'admin')->post(route('admin.config.addons.modules.settings', 'ksef'), ['private_key' => 'NEW KEY']);
-    expect(AddonSetting::getForAddon('ksef')['private_key'])->toBe('NEW KEY');
+    $this->actingAs($staff, 'admin')->post(route('admin.config.addons.modules.settings', 'ksef'), ['prod_private_key' => 'NEW KEY']);
+    expect(AddonSetting::getForAddon('ksef')['prod_private_key'])->toBe('NEW KEY');
 });
 
 test('a field marked secret counts as secret wherever module settings are saved', function () {
