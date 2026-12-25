@@ -49,4 +49,7 @@ return [
     'amount_due' => 'Сума за плащане',
     'thank_you' => 'Благодарим ви за доверието!',
     'total' => 'Общо',
+    'credit_note' => 'КРЕДИТНО ИЗВЕСТИЕ',
+    'credit_note_for' => 'Кредитно известие към фактура :num от :date',
+    'credit_note_partial_for' => 'Кредитно известие към част от фактура :num от :date',
 ];
