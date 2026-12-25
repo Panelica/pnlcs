@@ -6,6 +6,7 @@ use App\Models\GatewaySettings;
 use App\Models\Product;
 use App\Models\RegistrarSettings;
 use App\Models\Server;
+use App\Models\Setting;
 use App\Services\Module\ModuleRegistry;
 use App\Services\Module\ModuleSwitchboard;
 
@@ -184,4 +185,119 @@ test('a module switch asks for the permission of that module type\'s own page', 
     ]);
     toggleModule($this, $gateways, 'gateway', 'banktransfer', true)->assertRedirect();
     expect(GatewaySettings::where('gateway', 'banktransfer')->where('setting', 'active')->value('value'))->toBe('1');
+});
+
+test('the server modules page shows the active modules first, the rest below', function () {
+    $admin = modulesAdmin();
+    Server::whereRaw('LOWER(type) = ?', ['vultr'])->delete();
+    Product::whereRaw('LOWER(server_type) = ?', ['vultr'])->update(['server_type' => null]);
+    toggleModule($this, $admin, 'server', 'vultr', false);
+    toggleModule($this, $admin, 'server', 'panelica', true);
+
+    $this->actingAs($admin, 'admin')
+        ->get(route('admin.config.server-modules'))
+        ->assertOk()
+        ->assertSeeInOrder([
+            'class="modules-section"', e(__('common.status.active')), 'data-module="server/panelica"',
+            'class="modules-section"', e(__('common.status.inactive')), 'data-module="server/vultr"',
+        ], false);
+});
+
+test('the registrars page shows the active registrars first, the rest below', function () {
+    $admin = modulesAdmin();
+    toggleModule($this, $admin, 'registrar', 'namecheap', true);
+    toggleModule($this, $admin, 'registrar', 'enom', false);
+
+    $this->actingAs($admin, 'admin')
+        ->get(route('admin.config.registrars'))
+        ->assertOk()
+        ->assertSeeInOrder([
+            'class="modules-section"', e(__('common.status.active')), 'Namecheap',
+            'class="modules-section"', e(__('common.status.inactive')), 'Enom',
+        ], false);
+});
+
+test('the add-ons page shows the active add-ons first, the rest below', function () {
+    Setting::set('addon_staffboard_active', '1');
+    Setting::set('addon_ksef_active', '0');
+
+    $this->actingAs(modulesAdmin(), 'admin')
+        ->get(route('admin.config.addons.modules'))
+        ->assertOk()
+        ->assertSeeInOrder([
+            'class="modules-section"', e(__('common.status.active')), 'Staff Board',
+            'class="modules-section"', e(__('common.status.inactive')), 'KSeF',
+        ], false);
+});
+
+test('the gateways page shows the active gateways first, the rest below', function () {
+    $admin = modulesAdmin();
+    toggleModule($this, $admin, 'gateway', 'banktransfer', true);
+    toggleModule($this, $admin, 'gateway', 'mollie', false);
+
+    $this->actingAs($admin, 'admin')
+        ->get(route('admin.config.gateways'))
+        ->assertOk()
+        ->assertSeeInOrder([
+            'class="modules-section"', e(__('common.status.active')), 'Bank Transfer',
+            'class="modules-section"', e(__('common.status.inactive')), 'Mollie',
+        ], false);
+});
+
+test('the ssl page leaves out a section with nothing in it', function () {
+    $admin = modulesAdmin();
+    Product::whereRaw('LOWER(ssl_module) = ?', ['gogetssl'])->update(['ssl_module' => null]);
+    $this->actingAs($admin, 'admin')->post(route('admin.config.sslModules.toggle', ['module' => 'gogetssl']), ['active' => '0']);
+
+    $html = $this->actingAs($admin, 'admin')->get(route('admin.config.sslModules'))->assertOk()->getContent();
+
+    expect(substr_count($html, 'class="modules-section"'))->toBe(1)
+        ->and($html)->toContain(e(__('common.status.inactive')).' <span');
+});
+
+test('each module page counts the modules in its sections', function (string $type, string $route, Closure $setUp) {
+    $admin = modulesAdmin();
+    $setUp($this, $admin);
+
+    $rows = app(ModuleSwitchboard::class)->rowsFor($type);
+    $active = $rows->filter(fn ($row) => $row->active)->count();
+    $inactive = $rows->count() - $active;
+    $heading = fn (string $status, int $count) => e(__($status)).' <span style="color:var(--pn-muted);font-weight:400;">('.$count.')</span>';
+
+    expect($active)->toBeGreaterThan(0)->and($inactive)->toBeGreaterThan(0);
+
+    $this->actingAs($admin, 'admin')->get(route($route))
+        ->assertOk()
+        ->assertSee($heading('common.status.active', $active), false)
+        ->assertSee($heading('common.status.inactive', $inactive), false);
+})->with([
+    'server modules' => ['server', 'admin.config.server-modules', function ($test, $admin) {
+        Server::whereRaw('LOWER(type) = ?', ['vultr'])->delete();
+        Product::whereRaw('LOWER(server_type) = ?', ['vultr'])->update(['server_type' => null]);
+        toggleModule($test, $admin, 'server', 'vultr', false);
+        toggleModule($test, $admin, 'server', 'panelica', true);
+    }],
+    'add-ons' => ['addon', 'admin.config.addons.modules', function () {
+        Setting::set('addon_staffboard_active', '1');
+        Setting::set('addon_ksef_active', '0');
+    }],
+    'registrars' => ['registrar', 'admin.config.registrars', function ($test, $admin) {
+        toggleModule($test, $admin, 'registrar', 'namecheap', true);
+        toggleModule($test, $admin, 'registrar', 'enom', false);
+    }],
+    'gateways' => ['gateway', 'admin.config.gateways', function ($test, $admin) {
+        toggleModule($test, $admin, 'gateway', 'banktransfer', true);
+        toggleModule($test, $admin, 'gateway', 'mollie', false);
+    }],
+]);
+
+test('the ssl page counts its one switched-off module under Inactive', function () {
+    $admin = modulesAdmin();
+    Product::whereRaw('LOWER(ssl_module) = ?', ['gogetssl'])->update(['ssl_module' => null]);
+    $this->actingAs($admin, 'admin')->post(route('admin.config.sslModules.toggle', ['module' => 'gogetssl']), ['active' => '0']);
+
+    $this->actingAs($admin, 'admin')->get(route('admin.config.sslModules'))
+        ->assertOk()
+        ->assertSee(e(__('common.status.inactive')).' <span style="color:var(--pn-muted);font-weight:400;">(1)</span>', false)
+        ->assertDontSee(e(__('common.status.active')).' <span style="color:var(--pn-muted);font-weight:400;">', false);
 });
