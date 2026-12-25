@@ -3,6 +3,7 @@
 namespace Modules\Gateways\PayPal;
 
 use App\Contracts\GatewayModuleInterface;
+use App\Contracts\ModuleConfigProviderInterface;
 use App\Contracts\TokenizableGatewayInterface;
 use App\Models\Client;
 use App\Models\Currency;
@@ -17,7 +18,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
-class PayPalModule implements GatewayModuleInterface, TokenizableGatewayInterface
+class PayPalModule implements GatewayModuleInterface, ModuleConfigProviderInterface, TokenizableGatewayInterface
 {
     public function getModuleName(): string
     {
@@ -47,6 +48,33 @@ class PayPalModule implements GatewayModuleInterface, TokenizableGatewayInterfac
             ["name" => "charge_billing_currency", "label" => "Charge in the invoice's billing currency", "type" => "yesno", "default" => "0",
                 "description" => "An invoice billed in another currency (Setup > Currencies) is charged in that currency, at the rate on the invoice, so the customer pays the amount they saw. The payment is still recorded in the shop currency. A currency PayPal does not take is charged in the shop currency. Your PayPal account must accept payments in those currencies (Payment receiving preferences), or they wait as pending."],
         ];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function configSchema(string $scope): array
+    {
+        if ($scope !== 'gateway') {
+            return [];
+        }
+
+        return [
+            ['name' => 'email', 'label' => 'PayPal Email', 'type' => 'text'],
+            ['name' => 'client_id', 'label' => 'Client ID', 'type' => 'text', 'required' => true],
+            ['name' => 'client_secret', 'label' => 'Client Secret', 'type' => 'password', 'required' => true],
+            ['name' => 'sandbox', 'label' => 'Sandbox Mode', 'type' => 'select', 'options' => ['0' => 'Live', '1' => 'Sandbox']],
+            ['name' => 'charge_billing_currency', 'label' => "Charge in the invoice's billing currency", 'type' => 'bool', 'default' => '0',
+                'description' => "An invoice billed in another currency (Setup > Currencies) is charged in that currency, at the rate on the invoice, so the customer pays the amount they saw. The payment is still recorded in the shop currency. A currency PayPal does not take is charged in the shop currency. Your PayPal account must accept payments in those currencies (Payment receiving preferences), or they wait as pending."],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function credentialRequirement(): array
+    {
+        return ['kind' => 'none', 'required' => false, 'fields' => []];
     }
 
     private function getSetting(string $key): ?string
