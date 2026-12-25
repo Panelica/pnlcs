@@ -16,9 +16,9 @@ class SalesTaxLiabilityReport extends AbstractReport
     public function generate(Request $request): array
     {
         [$from, $to] = $this->getDateRange($request);
-        $rows = DB::table("invoices")
+        $rows = $this->wherePaidOrCredited(DB::table('invoices'))
             ->selectRaw("DATE_FORMAT(date_paid, '%Y-%m') as month, SUM(subtotal) as subtotal, SUM(tax) as tax, SUM(tax2) as tax2, SUM(total) as total")
-            ->where("status", "paid")->where("type", "!=", "proforma")->whereBetween("date_paid", [$from, $to.' 23:59:59'])
+            ->where("type", "!=", "proforma")->whereBetween("date_paid", [$from, $to.' 23:59:59'])
             // A top-up and a payment for several invoices are no sale: the
             // invoices their money pays are counted here on their own.
             ->where("type", "!=", MassPaymentService::TYPE)
