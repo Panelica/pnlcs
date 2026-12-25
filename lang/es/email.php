@@ -119,6 +119,7 @@ return [
         'paid_subject' => 'Confirmación del pago de la factura - n.º :number',
         'reminder_body' => 'Le recordamos que su factura vence pronto.',
         'reminder_subject' => 'Recordatorio de pago - factura n.º :number',
+        'proforma_paid_subject' => 'Proforma #:proforma pagada - VAT factura #:invoice',
     ],
     'account_invitation' => [
         'subject' => 'Tu área de cliente en :company está lista',
@@ -161,6 +162,7 @@ return [
         'next_steps' => 'Revise los detalles a continuación y envíe una nueva notificación de pago. Si cree que se trata de un error, contacte con soporte.',
         'reason' => 'Motivo',
         'reported_amount' => 'Importe notificado',
+        'subject' => 'No se pudo verificar la notificación de pago de la factura #:number',
     ],
     'invoice_overdue' => [
         'amount_due' => 'Importe pendiente',
@@ -317,6 +319,9 @@ return [
         'reply_from' => 'Respuesta de',
         'ticket_id' => 'ID del ticket',
         'view_conversation' => 'Inicie sesión en su cuenta para ver la conversación completa y responder.',
+        'reply_above' => 'Por favor escriba su respuesta encima de esta línea.',
+        'customer_replied' => 'El cliente ha respondido a este ticket.',
+        'file_too_large' => 'Esta respuesta viene con un archivo que es demasiado grande para un correo electrónico. Puedes descargarlo desde el ticket.',
     ],
     'ksef_issued' => [
         'subject' => 'Factura electrónica (KSeF) - n.º :number',
@@ -374,5 +379,20 @@ return [
         'not_you' => 'Si no fue usted, contacte con nosotros de inmediato. Quien haya hecho el cambio podrá recibir los enlaces para restablecer la contraseña de la cuenta.',
         'how_staff' => 'El cambio lo hizo nuestro equipo en su cuenta.',
         'not_you_staff' => 'Si usted no pidió este cambio, contacte con nosotros de inmediato.',
+    ],
+    'mailbox_usage_warning' => [
+        'subject' => 'Buzones casi llenos en :domain - :company',
+        'intro' => 'Estos buzones de correo de tu servicio :service están cerca de su límite de tamaño:',
+        'col_mailbox' => 'Buzón',
+        'col_used' => 'Usado',
+        'col_limit' => 'Límite',
+        'when_full' => 'Un buzón lleno rechaza mensajes nuevos y quien escribe en él recibe un error.',
+        'what_to_do' => 'Para que sigan funcionando, elimina o archiva los mensajes antiguos, empezando por los que llevan archivos adjuntos, el correo enviado y la papelera.',
+    ],
+    'proforma_paid' => [
+        'received' => 'Hemos recibido su pago por la proforma #:proforma.',
+        'vat_ready' => 'Su VAT factura #:invoice ha sido emitida y está adjunta a este mensaje.',
+        'proforma_number' => 'Número de formulario',
+        'vat_invoice_number' => 'VAT número de factura',
     ],
 ];

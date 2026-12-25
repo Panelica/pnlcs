@@ -80,6 +80,7 @@ return [
         'skip_exists' => 'existe déjà',
         'skip_not_found' => 'introuvable (mode mise à jour)',
         'skip_other_client' => 'appartient à un autre client, laissé tel quel',
+        'skip_open_invoice' => 'facture ouverte (:status), non importée',
     ],
     'log_date' => 'Date',
     'log_total' => 'Lus',
@@ -106,7 +107,6 @@ return [
         'product_id_not_found' => 'L’id de produit associé « :id » n’existe pas dans PNLCS.',
         'server_not_found' => 'Serveur « :name » introuvable dans PNLCS.',
     ],
-
     'steps' => [
         'connect' => 'Se connecter',
         'map' => 'Associer les champs',
@@ -125,4 +125,6 @@ return [
     'product_mapping_hint' => 'Associez les produits WHMCS aux produits PNLCS. « Correspondre par nom » les lie au produit PNLCS du même nom, ou les importe sans produit s’il n’existe pas.',
     'product_match_by_name' => 'Correspondre par nom',
     'note_services_header' => 'Services WHMCS :',
+    'target_invoices' => 'Factures',
+    'invoices_hint' => 'Les factures payées, annulées et remboursées sont importées en historique, avec leurs lignes et paiements, sous leurs numéros WHMCS. Rien n\'est envoyé par la poste, renouvelé ou facturé, et la numérotation de votre propre facture n\'est pas modifiée. Les factures en cours sont laissées de côté : réglez-les dans WHMCS ou déposez-les ici. Importez d\'abord les clients ; une facture déjà importée est ignorée.',
 ];

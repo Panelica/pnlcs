@@ -45,4 +45,11 @@ return [
     'taxed' => 'Incluye impuesto',
     'thank_you' => 'Gracias por su negocio!',
     'total' => 'Total',
+    'rate_kind_reference' => 'tasa de referencia',
+    'proforma' => 'PROFORMA INVOICE',
+    'vat_summary_desc' => 'Descripción',
+    'vat_net_total' => 'Total neto',
+    'vat_total' => 'Total VAT',
+    'vat_gross_total' => 'Total bruto',
+    'amount_due' => 'Monto adeudado',
 ];

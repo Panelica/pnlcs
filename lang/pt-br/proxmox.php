@@ -12,7 +12,6 @@ return [
     'package_changed' => 'O convidado #:vmid agora tem os recursos do novo plano. Mudanças de CPU e memória em um convidado KVM ligado valem após uma reinicialização.',
     'reinstalled' => 'O convidado #:vmid foi reinstalado e está iniciando.',
     'claimed' => 'O convidado #:vmid agora está vinculado a este serviço e marcado como dele.',
-
     'power_done' => [
         'start' => 'O servidor está iniciando.',
         'stop' => 'O servidor foi desligado.',
@@ -22,7 +21,6 @@ return [
         'suspend' => 'O servidor está pausado.',
         'resume' => 'O servidor está em execução novamente.',
     ],
-
     'error' => [
         'no_server' => 'Nenhum servidor Proxmox está configurado para este serviço.',
         'no_guest' => 'Este serviço ainda não tem servidor virtual.',
@@ -65,8 +63,8 @@ return [
         'backup_running' => 'Um backup deste servidor já está em andamento.',
         'backup_missing' => 'Esse backup não pertence a este servidor.',
         'backup_protected' => 'Esse backup está protegido e não pode ser excluído aqui.',
+        'pool_short' => 'O conjunto IPv4 de :server não possui endereços adicionais :count livres.',
     ],
-
     'check' => [
         'no_vendor' => 'Nenhum snippet vendor de cloud-init está definido. As imagens cloud de Debian, Ubuntu e RHEL recusam login SSH com senha, então os clientes não conseguiriam entrar com a senha que o PNLCS fornece. Crie o snippet com os comandos abaixo e informe-o neste servidor.',
         'vendor_missing' => 'O snippet vendor :volume não existe no nó :node. Crie-o com os comandos abaixo.',
@@ -106,8 +104,8 @@ return [
         'no_backup_storage' => 'Nenhum armazenamento de backup está definido, então os backups dos clientes estão desativados.',
         'images_rights' => 'Opcional: a biblioteca de imagens precisa de :privs para baixar imagens pelo painel administrativo.',
         'images_ready' => 'A biblioteca de imagens pode baixar imagens de nuvem e modelos de contêiner.',
+        'vendor_rights' => 'O snippet do fornecedor :volume não pode ser fornecido a novos convidados: o token precisa de Datastore.AllocateSpace em :storage.',
     ],
-
     'commands' => [
         'snippet' => 'O snippet vendor: login SSH com senha para os clientes e agente convidado QEMU',
         'snippet_setting' => 'Depois informe :volume como snippet vendor de cloud-init deste servidor',
@@ -119,7 +117,6 @@ return [
         'recipes' => 'Templates a partir das imagens cloud oficiais. Execute o bloco de cada sistema que você quer vender; cada template usa o próximo ID de VM livre.',
         'images' => 'Opcional: deixar o PNLCS baixar imagens de nuvem e modelos de contêiner',
     ],
-
     'admin' => [
         'vm_where' => 'ID da VM / nó',
         'vm_where_value' => '#:vmid em :node (:type)',
@@ -169,8 +166,8 @@ return [
         'claim_title' => 'Vincular um convidado existente',
         'claim_placeholder' => 'Número da VM',
         'linked_to' => 'vinculado ao serviço nº :service',
+        'extra_addresses' => 'Endereços adicionais',
     ],
-
     'product' => [
         'title' => 'Servidores virtuais Proxmox VE',
         'subtitle' => 'o que o cliente recebe quando este produto é provisionado',
@@ -266,14 +263,18 @@ return [
         'opt_taken' => 'Este produto já vende :option (em ":group"). Altere em Opções configuráveis.',
         'opt_group_name' => ':product - opções do servidor',
         'opt_group_description' => 'Criado na página do produto: o cliente escolhe estas opções ao pedir o servidor virtual.',
-        'opt_cores_label' => ':n núcleo|:n núcleos',
+        'opt_cores_label' => '{1} :n núcleo|[2,*] :n núcleos',
         'opt_os_hint' => 'Os modelos marcados acima, primeiro o do produto. Dê preço a um sistema pago, como um licenciado.',
         'opt_os_none' => 'Marque primeiro os sistemas operacionais acima.',
         'opt_save_first' => 'Salve primeiro o produto como produto Proxmox.',
         'create_hint' => 'Salve primeiro o produto: as configurações do servidor virtual (recursos, modelo, rede, opções de pedido) abrem na próxima página.',
         'images_link' => 'Instalar sistemas prontos',
+        'extra_ipv4' => 'Endereços IPv4 adicionais',
+        'opt_extra_ipv4' => 'Endereços IPv4 adicionais',
+        'opt_extra_ipv4_label' => '{0} Nenhum endereço adicional|{1} :n endereço IPv4 adicional|[2,*] :n endereços IPv4 adicionais',
+        'opt_extra_ipv4_hint' => 'Dado a partir do pool IPv4 do servidor, cada um em uma placa de rede própria (net1, net2, ...), quando o endereço acima vier do pool. No máximo :max por servidor. Os clientes podem adicionar mais posteriormente como uma atualização.',
+        'opt_extra_ipv4_needs_pool' => 'Endereços IPv4 adicionais vêm do pool IPv4 do servidor. Defina o endereço IPv4 como "Um do pool IPv4 do servidor" primeiro ou ofereça apenas "Nenhum endereço adicional".',
     ],
-
     'client' => [
         'title' => 'Servidor virtual',
         'loading' => 'Verificando...',
@@ -373,7 +374,6 @@ return [
         'ssh_keys_hint' => 'Uma chave por linha, no formato OpenSSH (o conteúdo do seu arquivo .pub). Elas são colocadas no servidor para você entrar sem senha.',
         'ssh_keys_invalid' => 'Isso não parece uma chave pública SSH. Cole o conteúdo do seu arquivo .pub, uma chave por linha (no máximo 10).',
     ],
-
     'reinstall_started' => 'Reinstalando o convidado #:vmid. Isso leva alguns minutos; a página mostra quando terminar.',
     'power_pending' => 'O Proxmox ainda está executando isso; o status é atualizado quando terminar.',
     'snapshot_created' => 'Snapshot :name criado.',
@@ -385,19 +385,16 @@ return [
     'backup_restored' => 'O backup foi restaurado.',
     'backup_restore_started' => 'Restaurando o backup. Isso leva alguns minutos; a página mostra quando terminar.',
     'backup_deleted' => 'Backup excluído.',
-
     'job' => [
         'reinstall' => 'reinstalação',
         'restore' => 'restauração',
         'rollback' => 'volta ao snapshot',
     ],
-
     'job_running' => [
         'reinstall' => 'Reinstalando o sistema operacional...',
         'restore' => 'Restaurando o backup...',
         'rollback' => 'Voltando ao snapshot...',
     ],
-
     'images' => [
         'button' => 'Imagens',
         'title' => 'Sistemas prontos para :name',
@@ -436,5 +433,42 @@ return [
         'step_creating' => 'Importando o disco',
         'step_created' => 'Disco importado',
         'step_templating' => 'Criando o modelo',
+    ],
+    'extra_ipv4_restart' => 'Seus endereços IPv4 adicionais entrarão em vigor na próxima inicialização: reinicie-o no painel.',
+    'capacity' => [
+        'button' => 'Capacidade',
+        'title' => 'Capacidade de :name',
+        'intro' => 'O que cada nó possui e o que os convidados receberam: seus núcleos, memória e discos. O que um host usa agora diz pouco sobre o que ele ainda pode suportar; o que foi vendido sim. "PNLCS" conta os convidados PNLCS configurados. Somente os convidados que o token API pode ver são contados.',
+        'line' => 'A equipe é informada quando um nó ultrapassa :line% de sua memória ou disco (a configuração de alerta de capacidade do servidor).',
+        'line_off' => 'Os alertas de capacidade estão desativados para este servidor.',
+        'error' => 'Proxmox não pôde ser lido: :error',
+        'none' => 'Nenhum nó para mostrar.',
+        'offline' => 'off-line',
+        'guests' => ':running em execução, :stopped parado, :ours configurado por PNLCS',
+        'resource' => 'Recurso',
+        'total' => 'Total',
+        'given' => 'Dado aos convidados',
+        'ours' => 'PNLCS',
+        'free' => 'Esquerda',
+        'share' => 'Dado',
+        'now' => 'Agora',
+        'cpu' => 'CPU',
+        'memory' => 'Memória',
+        'disk' => 'Disco',
+        'threads' => ':n tópicos',
+        'load' => 'carregar :n%',
+        'storage' => 'Armazenar',
+        'services' => 'Serviços neste servidor em PNLCS',
+        'ipv4_title' => 'IPv4 conjunto',
+        'ipv4_summary' => ':used em uso, :free gratuito.',
+        'ipv4_none' => 'Nenhum endereço do pool está em uso.',
+        'ipv4_address' => 'Endereço',
+        'ipv4_kind' => 'Usar',
+        'ipv4_kind_main' => 'Endereço do servidor',
+        'ipv4_kind_extra' => 'Adicional',
+        'ipv4_service' => 'Serviço',
+        'ipv4_client' => 'Cliente',
+        'alert' => 'Alerta de capacidade (%)',
+        'alert_hint' => 'Informe à equipe quando os convidados receberam esse compartilhamento de memória ou disco de um nó. Vazio = 80, 0 = nunca. Pode ultrapassar 100 quando você vende demais de propósito.',
     ],
 ];

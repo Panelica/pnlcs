@@ -13,7 +13,6 @@ return [
     'extra_ipv4_restart' => 'Sus direcciones IPv4 adicionales se aplican en el próximo arranque: reinícielo desde el panel.',
     'reinstalled' => 'El invitado #:vmid se reinstaló y está arrancando.',
     'claimed' => 'El invitado #:vmid está ahora vinculado a este servicio y marcado como suyo.',
-
     'power_done' => [
         'start' => 'El servidor está arrancando.',
         'stop' => 'El servidor se apagó.',
@@ -23,7 +22,6 @@ return [
         'suspend' => 'El servidor está en pausa.',
         'resume' => 'El servidor vuelve a funcionar.',
     ],
-
     'error' => [
         'no_server' => 'No hay ningún servidor Proxmox configurado para este servicio.',
         'no_guest' => 'Este servicio aún no tiene servidor virtual.',
@@ -68,7 +66,6 @@ return [
         'backup_missing' => 'Esa copia de seguridad no pertenece a este servidor.',
         'backup_protected' => 'Esa copia de seguridad está protegida y no puede eliminarse aquí.',
     ],
-
     'check' => [
         'no_vendor' => 'No hay ningún fragmento vendor de cloud-init definido. Las imágenes cloud de Debian, Ubuntu y RHEL rechazan el inicio de sesión SSH con contraseña, así que los clientes no podrían entrar con la contraseña que les da PNLCS. Cree el fragmento con los comandos de abajo e indíquelo en este servidor.',
         'vendor_missing' => 'El fragmento vendor :volume no existe en el nodo :node. Créelo con los comandos de abajo.',
@@ -110,7 +107,6 @@ return [
         'images_rights' => 'Opcional: la biblioteca de imágenes necesita :privs para descargar imágenes desde el panel de administración.',
         'images_ready' => 'La biblioteca de imágenes puede descargar imágenes cloud y plantillas de contenedor.',
     ],
-
     'commands' => [
         'snippet' => 'El fragmento vendor: inicio de sesión SSH con contraseña para los clientes y agente invitado QEMU',
         'snippet_setting' => 'Después indique :volume como fragmento vendor de cloud-init de este servidor',
@@ -122,7 +118,6 @@ return [
         'recipes' => 'Plantillas a partir de las imágenes cloud oficiales. Ejecute el bloque de cada sistema que quiera vender; cada plantilla toma el siguiente ID de VM libre.',
         'images' => 'Opcional: permitir que PNLCS descargue imágenes cloud y plantillas de contenedor',
     ],
-
     'admin' => [
         'vm_where' => 'ID de VM / nodo',
         'vm_where_value' => '#:vmid en :node (:type)',
@@ -174,7 +169,6 @@ return [
         'claim_placeholder' => 'Número de VM',
         'linked_to' => 'vinculado al servicio n.º :service',
     ],
-
     'product' => [
         'title' => 'Servidores virtuales Proxmox VE',
         'subtitle' => 'lo que recibe un cliente cuando se aprovisiona este producto',
@@ -270,7 +264,7 @@ return [
         'opt_taken' => 'Este producto ya vende :option (en «:group»). Cámbielo en Opciones configurables.',
         'opt_group_name' => ':product - opciones del servidor',
         'opt_group_description' => 'Creado en la página del producto: el cliente las elige al pedir el servidor virtual.',
-        'opt_cores_label' => ':n núcleo|:n núcleos',
+        'opt_cores_label' => '{1} :n núcleo|[2,*] :n núcleos',
         'extra_ipv4' => 'Direcciones IPv4 adicionales',
         'opt_extra_ipv4' => 'Direcciones IPv4 adicionales',
         'opt_extra_ipv4_label' => '{0} Sin dirección adicional|{1} :n dirección IPv4 adicional|[2,*] :n direcciones IPv4 adicionales',
@@ -282,7 +276,6 @@ return [
         'create_hint' => 'Guarde primero el producto: los ajustes del servidor virtual (recursos, plantilla, red, opciones de pedido) se abren en la página siguiente.',
         'images_link' => 'Instalar sistemas listos para usar',
     ],
-
     'client' => [
         'title' => 'Servidor virtual',
         'loading' => 'Comprobando...',
@@ -382,7 +375,6 @@ return [
         'ssh_keys_hint' => 'Una clave por línea, en formato OpenSSH (el contenido de su archivo .pub). Se añaden al servidor para que pueda entrar sin contraseña.',
         'ssh_keys_invalid' => 'Esto no parece una clave pública SSH. Pegue el contenido de su archivo .pub, una clave por línea (como máximo 10).',
     ],
-
     'reinstall_started' => 'Reinstalando el invitado #:vmid. Tarda unos minutos; la página indicará cuando termine.',
     'power_pending' => 'Proxmox todavía lo está ejecutando; el estado se actualiza cuando termine.',
     'snapshot_created' => 'Instantánea :name tomada.',
@@ -394,19 +386,16 @@ return [
     'backup_restored' => 'La copia de seguridad se ha restaurado.',
     'backup_restore_started' => 'Restaurando la copia de seguridad. Tarda unos minutos; la página indicará cuando termine.',
     'backup_deleted' => 'Copia de seguridad eliminada.',
-
     'job' => [
         'reinstall' => 'reinstalación',
         'restore' => 'restauración',
         'rollback' => 'vuelta a la instantánea',
     ],
-
     'job_running' => [
         'reinstall' => 'Reinstalando el sistema operativo...',
         'restore' => 'Restaurando la copia de seguridad...',
         'rollback' => 'Volviendo a la instantánea...',
     ],
-
     'capacity' => [
         'button' => 'Capacidad',
         'title' => 'Capacidad de :name',

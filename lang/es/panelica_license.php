@@ -2,14 +2,12 @@
 
 return [
     'plan_option' => ':name (su precio: $:monthly al mes, $:yearly al año)',
-
     'state' => [
         'none' => 'En preparación',
         'waiting' => 'Esperando la instalación',
         'licensed' => 'Con licencia',
         'ended' => 'Finalizada',
     ],
-
     'license_status' => [
         'active' => 'Activa',
         'suspended' => 'Suspendida',
@@ -19,14 +17,12 @@ return [
         'pending' => 'Pendiente',
         'unknown' => 'Desconocido',
     ],
-
     'install_state' => [
         'waiting' => 'Esperando su panel',
         'linked' => 'Vinculado a usted',
         'not_linked' => 'No vinculado',
         'expired' => 'Caducado',
     ],
-
     'field' => [
         'key' => 'Clave de licencia',
         'plan' => 'Plan',
@@ -34,15 +30,20 @@ return [
         'valid_until' => 'Válida hasta',
         'server' => 'Servidor',
         'last_seen' => 'Última conexión',
+        'when' => 'Cuando',
+        'movement' => 'Movimiento',
+        'what' => 'Para qué',
+        'amount' => 'Cantidad',
+        'left' => 'Saldo después',
     ],
-
     'action' => [
         'check_now' => 'Comprobar ahora',
         'new_link' => 'Obtener un nuevo enlace de instalación',
         'attach' => 'Asociar licencia',
         'retry_renewal' => 'Reintentar la renovación',
+        'unbind' => 'Libere el servidor vinculado',
+        'cancel' => 'Terminar la llave para siempre',
     ],
-
     'client' => [
         'title' => 'Licencia de Panelica',
         'waiting_lead' => 'Su licencia se activa automáticamente cuando instala Panelica con su propio comando de instalación. No necesita introducir ninguna clave de licencia.',
@@ -63,7 +64,6 @@ return [
         'ended' => 'Esta licencia ha finalizado.',
         'preparing' => 'Su licencia se está preparando. Su comando de instalación aparecerá aquí en breve.',
     ],
-
     'admin' => [
         'title' => 'Licencia de Panelica',
         'license' => 'Licencia',
@@ -82,8 +82,9 @@ return [
         'checked' => 'Última comprobación',
         'last_error' => 'Requiere atención:',
         'renewal_waiting' => 'Periodo pagado aún sin comprar:',
+        'unbind_confirm' => '¿Liberar el servidor al que está vinculada esta clave? Luego, el cliente puede activarlo en otra máquina.',
+        'cancel_confirm' => '¿Terminar esta clave definitivamente en Panelica? Esto no se puede deshacer.',
     ],
-
     'page' => [
         'menu' => 'Panelica',
         'title' => 'Licencias de Panelica',
@@ -144,7 +145,6 @@ return [
         'semiannually' => '6 meses',
         'per_quarter' => ':price / 3 meses',
         'per_half_year' => ':price / 6 meses',
-        'product_name_label' => 'Nombre del producto',
         'no_plans' => 'Panelica Central no ofrece planes para esta cuenta.',
         'no_usd_rate' => 'Los precios de Panelica están en dólares estadounidenses. Añada una moneda USD con su tipo de cambio (Configuración, Monedas) para ver precios sugeridos y su margen en su propia moneda.',
         'market_usd_rate' => 'Los precios sugeridos y los márgenes usan el tipo de cambio de mercado de hoy, 1 USD = :rate :code, consultado una vez al día. Añada una moneda USD (Configuración, Monedas) para usar su propio tipo.',
@@ -189,15 +189,16 @@ return [
         'no_licenses' => 'Su cuenta de partner aún no tiene licencias.',
         'on_this_site' => 'Servicio aquí',
         'central_error' => 'Panelica Central no respondió: :error',
+        'prices_saved' => 'Los precios de :name se guardan.',
+        'movements' => 'Movimientos de equilibrio',
+        'this_month' => 'Este mes: :in entra, :out sale',
     ],
-
     'script' => [
         'unknown' => 'Este enlace de instalación no es válido. Abra la página de su servicio para ver el comando de instalación actual.',
         'not_active' => 'Este enlace de instalación no está activo. Abra la página de su servicio o póngase en contacto con soporte.',
         'used' => 'Este enlace de instalación ya se ha utilizado: la licencia está activa. Abra la página de su servicio o póngase en contacto con soporte.',
         'unavailable' => 'La instalación no puede comenzar en este momento. Inténtelo de nuevo dentro de unos minutos.',
     ],
-
     'result' => [
         'already_licensed' => 'La licencia ya está comprada; no se ha cobrado nada.',
         'waiting' => 'Enlace de instalación listo. La licencia se compra cuando aparezca el servidor del cliente.',
@@ -215,8 +216,9 @@ return [
         'refreshed' => 'Datos de la licencia actualizados.',
         'new_link' => 'Nuevo comando de instalación creado. El anterior ya no funciona.',
         'attached' => 'Licencia asociada a este servicio.',
+        'unbound' => 'La clave ya no está vinculada a un servidor; el cliente puede activarlo nuevamente.',
+        'cancelled' => 'La clave finaliza definitivamente en Panelica.',
     ],
-
     'error' => [
         'no_key' => 'Falta la clave API de partner en este registro de servidor.',
         'unreachable' => 'No se ha podido contactar con Panelica Central.',
@@ -234,5 +236,13 @@ return [
         'license_id' => 'Introduzca el ID de licencia que muestra Panelica Central.',
         'link_fixed' => 'El enlace de instalación ya no puede cambiar: la licencia está comprada o finalizada.',
         'no_renewal_waiting' => 'No hay ninguna renovación pendiente.',
+        'no_license' => 'Este servicio aún no tiene una clave Panelica.',
+    ],
+    'movement' => [
+        'license_renewal' => 'Renovación',
+        'license_purchase' => 'Nueva clave',
+        'adjustment' => 'Ajuste',
+        'refund' => 'Reembolso',
+        'renewal' => 'Renovación',
     ],
 ];
