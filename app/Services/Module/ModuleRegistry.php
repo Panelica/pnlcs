@@ -471,7 +471,14 @@ class ModuleRegistry
      */
     public function missingGatewaySettings(object $module, array $values): array
     {
-        return collect($module->getConfigFields())
+        $fields = $module instanceof ModuleConfigProviderInterface
+            ? $this->configFields('gateway', (string) $module->getModuleName(), ConfigScope::Gateway)
+            : [];
+        if ($fields === []) {
+            $fields = (array) $module->getConfigFields();
+        }
+
+        return collect($fields)
             ->filter(fn ($field) => $field['required'] ?? false)
             ->reject(fn ($field) => trim((string) ($values[$field['name']] ?? '')) !== '')
             ->map(fn ($field) => (string) ($field['label'] ?? $field['name']))

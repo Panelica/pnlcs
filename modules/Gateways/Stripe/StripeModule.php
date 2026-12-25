@@ -3,6 +3,7 @@
 namespace Modules\Gateways\Stripe;
 
 use App\Contracts\GatewayModuleInterface;
+use App\Contracts\ModuleConfigProviderInterface;
 use App\Contracts\TokenizableGatewayInterface;
 use App\Enums\GatewayEventClaim;
 use App\Models\Client;
@@ -16,7 +17,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
-class StripeModule implements GatewayModuleInterface, TokenizableGatewayInterface
+class StripeModule implements GatewayModuleInterface, ModuleConfigProviderInterface, TokenizableGatewayInterface
 {
     public function getModuleName(): string
     {
@@ -37,6 +38,36 @@ class StripeModule implements GatewayModuleInterface, TokenizableGatewayInterfac
             ["name" => "charge_billing_currency", "label" => "Charge in the invoice's billing currency", "type" => "yesno", "default" => "0",
                 "description" => "An invoice billed in another currency (Setup > Currencies) is charged in that currency, at the rate on the invoice, so the customer's statement shows the amount they saw. The payment is still recorded in the shop currency."],
         ];
+    }
+
+    /**
+     * The gateway scope stores settings encrypted in gateway_settings, so the
+     * passwords are declared as password fields and there is no separate
+     * credential mapping.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function configSchema(string $scope): array
+    {
+        if ($scope !== 'gateway') {
+            return [];
+        }
+
+        return [
+            ['name' => 'publishable_key', 'label' => 'Publishable Key', 'type' => 'text', 'required' => true],
+            ['name' => 'secret_key', 'label' => 'Secret Key', 'type' => 'password', 'required' => true],
+            ['name' => 'webhook_secret', 'label' => 'Webhook Signing Secret', 'type' => 'password'],
+            ['name' => 'charge_billing_currency', 'label' => "Charge in the invoice's billing currency", 'type' => 'bool', 'default' => '0',
+                'description' => "An invoice billed in another currency (Setup > Currencies) is charged in that currency, at the rate on the invoice, so the customer's statement shows the amount they saw. The payment is still recorded in the shop currency."],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function credentialRequirement(): array
+    {
+        return ['kind' => 'none', 'required' => false, 'fields' => []];
     }
 
     /** How stale a signed webhook may be, matching Stripe's own libraries. */

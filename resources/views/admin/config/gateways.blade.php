@@ -86,7 +86,7 @@
                     @endphp
                     <div class="form-group">
                         <label class="form-label">{{ $field['label'] ?? ucfirst(str_replace('_', ' ', $key)) }}</label>
-                        @if($type === 'password')
+                        @if(in_array($type, ['password', 'secret'], true))
                             {{-- A stored secret never travels back to the browser. It used to be
                                  printed into value=, which put the live key in the page source of
                                  every visit. The field now ships empty and a blank submission means
@@ -95,7 +95,7 @@
                             <input type="password" name="settings[{{ $key }}]" value="" class="form-control" autocomplete="new-password" placeholder="{{ (string) $value !== '' ? __('admin.settings.smtp_password_keep') : '' }}">
                         @elseif($type === 'textarea')
                             <textarea name="settings[{{ $key }}]" rows="3" class="form-control">{{ $value }}</textarea>
-                        @elseif($type === 'yesno')
+                        @elseif(in_array($type, ['yesno', 'bool', 'boolean'], true))
                             <select name="settings[{{ $key }}]" class="form-control">
                                 <option value="0" {{ (string) $value === '0' ? 'selected' : '' }}>{{ __('common.no') }}</option>
                                 <option value="1" {{ (string) $value === '1' ? 'selected' : '' }}>{{ __('common.yes') }}</option>
