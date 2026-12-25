@@ -96,7 +96,7 @@ class SettingController extends Controller
         'Email', 'EmailFromName', 'MailCopyTo',
         // Files of a staff reply sent with its email, up to this many MB; 0 is off.
         \App\Mail\TicketReplyMail::ATTACHMENT_LIMIT,
-        'InvoiceNumberFormat', 'InvoiceNumberYearlyReset', 'InvoiceDueDays', 'InvoiceDueEndOfMonth', 'InvoiceDaysBeforeDue', 'BillingRunTime', 'PaymentReminderFirstDays', 'ConsolidatedBillingDay', 'ConsolidatedBillingMonths', 'RenewalNoticeDay', 'InvoiceRenewalsSeparately', 'InvoiceGenerateAsDraft', 'InvoiceLinePeriodDisplay',
+        'InvoiceNumberFormat', 'InvoiceNumberYearlyReset', 'InvoiceNumberFirst', 'InvoiceDueDays', 'InvoiceDueEndOfMonth', 'InvoiceDaysBeforeDue', 'BillingRunTime', 'PaymentReminderFirstDays', 'ConsolidatedBillingDay', 'ConsolidatedBillingMonths', 'RenewalNoticeDay', 'InvoiceRenewalsSeparately', 'InvoiceGenerateAsDraft', 'InvoiceLinePeriodDisplay',
         // The invoice document template: the built-in view or an uploaded one.
         // The tax page's two switches (#305).
         'TaxEnabled', 'TaxInclusivePrices', 'TaxRatesAutoUpdate',
@@ -112,7 +112,7 @@ class SettingController extends Controller
         'MaxMindAccountId', 'MaxMindEnabled', 'MaxMindLicenseKey',
         'TwilioAccountSid', 'TwilioAuthToken', 'TwilioVerifyEnabled', 'TwilioVerifyServiceSid',
         'WhatsappVerifyEnabled', 'WhatsappBusinessNumber', 'WhatsappAppSecret', 'WhatsappWebhookVerifyToken',
-        'ProformaEnabled', 'ProformaOrdersOnly', 'ProformaNumberFormat', 'HidePaidProformas', 'ProformaCombinedPaidEmail',
+        'ProformaEnabled', 'ProformaOrdersOnly', 'ProformaNumberFormat', 'ProformaNumberFirst', 'HidePaidProformas', 'ProformaCombinedPaidEmail',
         'LateFeeAmount', 'LateFeeMinDays', 'LateFeeType',
         'CreditNoteOnRefund',
         'MailEnabled', 'MailType', 'MaintenanceMode', 'PhoneNumber',
@@ -202,6 +202,8 @@ class SettingController extends Controller
             'DomainRenewalReminders' => 'sometimes|nullable|in:0,1',
             'PaymentReferenceSource' => 'sometimes|nullable|in:id,number',
             'InvoiceDueEndOfMonth' => 'sometimes|nullable|in:0,1',
+            'InvoiceNumberFirst' => 'sometimes|nullable|integer|min:0|max:999999999999',
+            'ProformaNumberFirst' => 'sometimes|nullable|integer|min:0|max:999999999999',
             // Required when sent: an empty start time must not quietly become
             // the default while the operator believes they set something else.
             'BillingRunTime' => 'sometimes|required|date_format:H:i',
