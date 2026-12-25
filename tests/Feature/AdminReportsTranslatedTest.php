@@ -2,6 +2,7 @@
 
 use App\Models\Admin;
 use App\Models\Language;
+use App\Models\Service;
 
 /*
  * The 27 admin reports wrote their titles, descriptions, categories and
@@ -27,9 +28,10 @@ test('the reports page reads in the admin\'s language, with the same addresses',
 
 test('a report shows its title and columns in the admin\'s language', function () {
     $admin = Admin::factory()->create(['language' => 'tr']);
+    Service::factory()->create(['registration_date' => now()->subYear()]);
 
     $this->actingAs($admin, 'admin')->get(route('admin.reports.show', 'customer-retention').'?lang=tr')->assertOk()
-        ->assertSee('Müşteri Bağlılığı')->assertSee('Ölçüt')->assertSee('Bağlılık oranı')->assertDontSee('Retention Rate');
+        ->assertSee('Müşteri Bağlılığı')->assertSee('Ölçüt')->assertSee('Müşteri kaybı %')->assertDontSee('Customer Churn');
 });
 
 test('a word with no translation is shown as the report wrote it', function () {
@@ -46,5 +48,5 @@ test('the CSV export carries the translated column names', function () {
 
     $csv = $this->actingAs($admin, 'admin')->get(route('admin.reports.export', 'customer-retention').'?lang=tr')->streamedContent();
 
-    expect(strtok($csv, "\n"))->toContain('Ölçüt');
+    expect(strtok($csv, "\n"))->toContain('Müşteri kaybı %');
 });

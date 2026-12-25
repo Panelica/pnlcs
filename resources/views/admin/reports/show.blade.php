@@ -72,7 +72,7 @@
                     @foreach($values as $i => $val)
                     <td style="padding:8px 14px;border-bottom:1px solid var(--pn-border);white-space:nowrap;">
                         @if(is_numeric($val) && $val > 100 && !str_contains((string)$val, '-'))
-                            {{ number_format((float)$val, 2) }}
+                            {{ number_format((float)$val, is_int($val) ? 0 : 2) }}
                         @else
                             {{-- Only a label the report wrote itself (a metric's name, a status word), never a name or a tag. --}}
                             {{ is_string($val) && in_array($columns[$i] ?? '', ['Metric', 'Status'], true) ? report_text($val) : $val }}
@@ -87,7 +87,7 @@
                 <tr style="font-weight:700;background:var(--pn-body-bg);">
                     @foreach($totals as $t)
                     <td style="padding:10px 14px;border-top:2px solid var(--pn-border);">
-                        @if(is_numeric($t) && $t > 100){{ number_format((float)$t, 2) }}@else{{ is_string($t) ? report_text($t) : $t }}@endif
+                        @if(is_numeric($t) && $t > 100){{ number_format((float)$t, is_int($t) ? 0 : 2) }}@else{{ is_string($t) ? report_text($t) : $t }}@endif
                     </td>
                     @endforeach
                 </tr>
@@ -101,6 +101,38 @@
         @endif
     </div>
 </div>
+
+@if(!empty($summary))
+<div class="card" style="margin-top:16px;">
+    <div class="card-body" style="padding:0;overflow-x:auto;">
+        <table class="table" style="width:100%;font-size:13px;">
+            <thead>
+                <tr>
+                    @foreach(['Metric', 'Value'] as $col)
+                    <th style="padding:10px 14px;background:var(--pn-primary);color:#fff;font-size:12px;font-weight:600;white-space:nowrap;">{{ report_text($col) }}</th>
+                    @endforeach
+                </tr>
+            </thead>
+            <tbody>
+                @foreach($summary as $line)
+                <tr>
+                    <td style="padding:8px 14px;border-bottom:1px solid var(--pn-border);">{{ report_text($line->metric) }}</td>
+                    <td style="padding:8px 14px;border-bottom:1px solid var(--pn-border);">{{ is_numeric($line->value) ? number_format((float) $line->value) : $line->value }}</td>
+                </tr>
+                @endforeach
+            </tbody>
+        </table>
+    </div>
+</div>
+@endif
+
+@if(!empty($notes))
+<ul style="margin:16px 0 0;padding-left:18px;list-style:disc;font-size:12px;line-height:1.6;color:var(--pn-muted);">
+    @foreach($notes as $note)
+    <li>{{ $note }}</li>
+    @endforeach
+</ul>
+@endif
 
 <div style="margin-top:12px;font-size:12px;color:var(--pn-muted);">
     {{ __('admin.reports.footer', ['count' => count($rows), 'date' => now()->format('Y-m-d H:i')]) }}
