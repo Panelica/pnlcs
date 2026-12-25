@@ -3,6 +3,7 @@
 namespace Modules\Gateways\Iyzico;
 
 use App\Contracts\GatewayModuleInterface;
+use App\Contracts\ModuleConfigProviderInterface;
 use App\Contracts\TokenizableGatewayInterface;
 use App\Models\Client;
 use App\Models\Currency;
@@ -31,7 +32,7 @@ use Illuminate\Support\Facades\Log;
  * belongs to. Same shape as verifyPaymentIntent / verifyCapture in the Stripe
  * and PayPal modules.
  */
-class IyzicoModule implements GatewayModuleInterface, TokenizableGatewayInterface
+class IyzicoModule implements GatewayModuleInterface, ModuleConfigProviderInterface, TokenizableGatewayInterface
 {
     /** The version tag iyzico expects on a signed request. */
     private const AUTH_VERSION = 'IYZWSv2';
@@ -81,6 +82,44 @@ class IyzicoModule implements GatewayModuleInterface, TokenizableGatewayInterfac
                 'default' => '1',
             ],
         ];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function configSchema(string $scope): array
+    {
+        if ($scope !== 'gateway') {
+            return [];
+        }
+
+        return [
+            ['name' => 'api_key', 'label' => 'API key', 'type' => 'text', 'required' => true],
+            ['name' => 'secret_key', 'label' => 'Secret key', 'type' => 'password', 'required' => true],
+            ['name' => 'sandbox', 'label' => 'Sandbox (test) environment', 'type' => 'bool', 'default' => '0'],
+            ['name' => 'installments', 'label' => 'Instalments offered (comma separated: 1,2,3,6,9)', 'type' => 'text', 'default' => '1'],
+            [
+                'name' => 'payment_group',
+                'label' => 'Payment group (PRODUCT unless iyzico says otherwise)',
+                'type' => 'select',
+                'default' => 'PRODUCT',
+                'options' => [
+                    'PRODUCT' => 'PRODUCT',
+                    'LISTING' => 'LISTING',
+                    'SUBSCRIPTION' => 'SUBSCRIPTION',
+                    'OTHER' => 'OTHER',
+                ],
+            ],
+            ['name' => 'save_cards', 'label' => 'Let the customer store their card', 'type' => 'bool', 'default' => '1'],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function credentialRequirement(): array
+    {
+        return ['kind' => 'none', 'required' => false, 'fields' => []];
     }
 
     private function getSetting(string $key): ?string
