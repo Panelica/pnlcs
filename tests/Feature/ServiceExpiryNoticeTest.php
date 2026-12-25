@@ -118,6 +118,8 @@ test('a service that does not end, or is not the customer\'s to be told about, g
     'terminated' => [fn () => senService(7, ['status' => 'terminated'])],
     'free product, whose due date is not an end' => [fn () => senService(7, [], ['pay_type' => 'free'])],
     'one-time product' => [fn () => senService(7, [], ['pay_type' => 'onetime'])],
+    'free cycle on a recurring product' => [fn () => senService(7, ['billing_cycle' => 'Free Account'])],
+    'one-time cycle on a recurring product' => [fn () => senService(7, ['billing_cycle' => 'One Time'])],
     'no due date' => [fn () => senService(7, ['next_due_date' => null])],
     'ends today' => [fn () => senService(0)],
     'already past its due date' => [fn () => senService(-3)],

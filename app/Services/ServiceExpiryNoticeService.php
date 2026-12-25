@@ -143,8 +143,11 @@ class ServiceExpiryNoticeService
         }
 
         // A free or one-time product is not renewed either way: its due date
-        // is not an end.
-        if (! $service->auto_renew && ($service->product?->pay_type ?? 'recurring') === 'recurring') {
+        // is not an end. The same for one service of a recurring product that
+        // is on a free or one-time cycle, which has no length in months.
+        if (! $service->auto_renew
+            && ($service->product?->pay_type ?? 'recurring') === 'recurring'
+            && BillingCycleHelper::months($service->billing_cycle ?: 'Monthly') !== null) {
             return [$due, self::REASON_NO_RENEWAL];
         }
 
