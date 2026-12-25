@@ -3,6 +3,8 @@
 namespace App\Reports;
 
 use App\Contracts\ReportModuleInterface;
+use App\Services\MassPaymentService;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -68,5 +70,34 @@ abstract class AbstractReport implements ReportModuleInterface
     protected function getMonth(Request $request): int
     {
         return (int) $request->input('month', now()->month);
+    }
+
+    /**
+     * Keep the paid invoices of a query on invoices, each with its credit notes.
+     *
+     * A full refund takes an invoice off 'paid', while its credit note is a
+     * paid invoice with negative amounts: reading 'paid' alone took the refund
+     * off twice. An invoice with a credit note stays, in the month it was paid,
+     * and the note takes it back in the month of the refund.
+     *
+     * A note only counts beside its invoice. One that was never paid in full,
+     * was cancelled, or brought in money for other invoices is not in the
+     * report, so its note has nothing there to take back.
+     */
+    protected function wherePaidOrCredited(Builder $query): Builder
+    {
+        return $query
+            ->where(fn (Builder $q) => $q->where('invoices.status', 'paid')
+                ->orWhere(fn (Builder $q) => $q->where('invoices.status', 'refunded')
+                    ->whereExists(fn (Builder $q) => $q->selectRaw('1')->from('invoices as notes')
+                        ->whereColumn('notes.credited_invoice_id', 'invoices.id'))))
+            ->where(fn (Builder $q) => $q->whereNull('invoices.credited_invoice_id')
+                ->orWhereExists(fn (Builder $q) => $q->selectRaw('1')->from('invoices as credited')
+                    ->whereColumn('credited.id', 'invoices.credited_invoice_id')
+                    ->whereIn('credited.status', ['paid', 'refunded'])
+                    ->whereNotNull('credited.date_paid')
+                    ->whereNotExists(fn (Builder $q) => $q->selectRaw('1')->from('invoice_items as credited_items')
+                        ->whereColumn('credited_items.invoice_id', 'credited.id')
+                        ->whereIn('credited_items.type', ['AddFunds', MassPaymentService::ITEM_TYPE]))));
     }
 }
