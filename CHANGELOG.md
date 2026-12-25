@@ -2,6 +2,222 @@
 
 All notable changes to PNLCS are documented here. Newest first.
 
+## 1.40.0 — 2026-12-25
+
+One VAT invoice per payment however often it is confirmed, a dark theme and a
+faster ticket desk for staff, a start time for the daily billing run, and
+French and Brazilian Portuguese.
+
+### Read this before you update
+
+The update keeps your settings and your data. Point 1 needs something from
+you if you use KSeF; points 2 to 5 are changes you will notice. If none of
+them is about your shop, there is nothing to do.
+
+1. **If you use KSeF (Polish e-invoicing)**, each environment - integration,
+   demo, production - now has a certificate and private key of its own. What
+   you saved before stays in use until you fill in a field of the environment
+   you work in. From then on only that environment's own fields count, so
+   enter the certificate, its private key and, if the key has one, its
+   passphrase together. With the certificate alone KSeF counts as not
+   configured.
+2. **Emails to some customers change language.** A customer whose language is
+   switched off in your shop was still emailed in it, and one with no language
+   set was emailed in English. Both now get your shop's default language, the
+   one the site shows them. Everybody else's emails stay as they are.
+3. **More replies land in the right ticket.** A customer's reply whose subject
+   lost the ticket number opened a new ticket. It is now added to the ticket
+   whose email it answers, while that ticket is open. New-ticket emails to
+   the staff of a department no longer go in copy to the customer's contacts;
+   the company address keeps its copies as they were.
+4. **French and Brazilian Portuguese are translated.** Both showed English
+   until now. If one of them is switched on in your shop, your customers see
+   it translated after the update. Much of the text is machine translated; you
+   can change any of it under Setup → Languages.
+5. **Two reports show other figures.** Reports → Customer Retention now shows
+   the customers and the revenue lost in each month. The old rate stayed near
+   100% however many left. Server Revenue Forecast shows less where a price
+   covers a term such as ten months, which it counted as one month.
+
+Everything else that could change how your shop works is off until you turn it
+on: the end-of-service notice, files and department addresses in ticket
+emails, emails to staff about client replies, the contact form's minimum time,
+the first invoice number and the dark theme. The billing run still starts at
+06:00. The Docker image is still `panelica/pnlcs-runtime:1.5`.
+
+No beta came before this release. In a test before publishing, two identical
+shops, one on 1.39.0 and one on this version, ran the same 35 days of billing:
+the same 37 invoices and the same 134 emails came out.
+
+Thank you [@redlotusaustin](https://github.com/redlotusaustin) (#693 to #707,
+#723), [@dnshouse](https://github.com/dnshouse) (#738, #741, #744, #747 to
+#750), [@hedon77](https://github.com/hedon77) (#724, #754),
+[@vvezzola](https://github.com/vvezzola) (#727, #753),
+[@davidcelekli](https://github.com/davidcelekli) (#745, #746),
+[@Jeimerson](https://github.com/Jeimerson) (#751) and
+[@somosdigital-net](https://github.com/somosdigital-net) (#732).
+
+### Added
+
+**Billing and products**
+
+- **The daily billing run starts when you say** (#703): Setup → General
+  Settings → Invoicing. Overdue marks, card charges, suspension, late fees and
+  reminders follow in the same order and at the same distance as before; the
+  database backup and the exchange rates move with it.
+- **Cancel a renewal invoice for good** (#705). "Cancel, Do Not Raise Again"
+  stands beside the ordinary button, which still lets the next run raise the
+  renewal again. The API takes `stop_rebill`.
+- **A first number for invoices and proformas** (#741), for a series continued
+  from another system.
+- **Products priced by their options** (#727). With the box ticked on the
+  product, it may cost 0 by itself and the chosen options make the price.
+- **A notice before a service ends without renewing** (#753). Enter the days,
+  such as `15, 7, 1`, under Setup → General Settings → Automation
+  ([guide](https://github.com/Panelica/pnlcs/blob/v1.40.0/docs/guides/service-expiry-notice.md)).
+- **The recurring total with add-ons** on the service page, for staff and for
+  the customer (#704).
+
+**Tickets and email**
+
+- **On the ticket list** (#693): an "Assigned to me" filter, an auto-refresh
+  and a button that closes the ticked tickets without emailing anybody.
+- **Newest reply first** (#694), for each member of staff under My Account and
+  for customers on the ticket page.
+- **Files from a staff reply go with the email** (#695), up to the size you
+  set. **Staff can be told about client replies** in their departments, each
+  on their own staff form.
+- **Ticket email from the department's address** (#696), a switch on each
+  department, and sender fields on every email template. Check SPF and DKIM of
+  the address first.
+- **A minimum time on the contact form** (#698): a message sent back faster
+  than a person can type is dropped. Setup → General Settings → Security.
+
+**Staff area**
+
+- **A dark theme** (#700). Each member of staff turns it on under their name in
+  the top bar; it is remembered per browser.
+- **Link a server account to a service you already bill** (#707), instead of
+  importing it as a second one.
+- **Customer Retention** shows customer and revenue churn for this month and
+  the twelve before it (#746).
+- **KSeF** (#724): imported invoices are grouped by month and show their
+  lines, an import shows its progress and goes on after a rate limit.
+
+**Languages**
+
+- French and Brazilian Portuguese (#751), and most of what was missing in
+  Spanish (#751) and Bulgarian (#744). About 60 texts new in this release are
+  still in English in the first three, about 110 in Bulgarian.
+
+### Changed
+
+- **The lists of clients, domains, services, orders, invoices and tickets
+  filter by status with the same tabs** (#699). Clients and domains had a
+  drop-down.
+- **Staff forms that list your clients** use one order, active first, and one
+  label (#701). Create Ticket suggests clients as you type.
+- **The figures on a client's page open the tab they count** (#702).
+- **Module pages list what is switched on first** (#750).
+- **Stripe's settings come from the form the module declares** (#754). What
+  you saved stays as it is.
+
+### Fixed
+
+- **A paid proforma could get two VAT invoices** (#747) when its payment was
+  confirmed twice at the same moment, and two proformas could get the same
+  invoice number. One invoice is issued now, and each has its own number.
+- **An order's first invoice lists the product before its addons** (#732).
+- **The service page failed with error 500** when a module named a usage figure
+  after a language file (#749).
+- **A setting the browser refuses opens its tab.** Saving General Settings did
+  nothing, without a message, when the wrong value was on another tab.
+- **The window for a ticket department scrolls**, so its save button is in
+  reach on a small screen.
+
+### Database changes
+
+Seven migrations, all additive and safe to run twice. They took under a second
+together on a small shop. Five of them add columns to existing tables, which
+can take longer on a very large one.
+
+- `admins.preferences` (#694, #695) and `invoices.rebill_renewals`, which is on
+  for every existing invoice, so they behave as before (#705);
+- `environment` and `last_activity_at` on the KSeF import tables; existing rows
+  get the environment you had chosen (#724);
+- `ticket_departments.send_from_address`, off (#696);
+- the table `service_expiry_notices` and the email template "Service Expiry
+  Notice" in every installed language (#753).
+
+### For theme and module authors
+
+- **An addon can have a section in the admin sidebar** (#723): `sidebar` on its
+  `adminMenu()` entry, with `icon`, `children` and a `badge` on a child
+  ([modules guide](https://github.com/Panelica/pnlcs/blob/v1.40.0/docs/developer/modules.md)).
+- A server module can name the domains that carry mail with `mailDomains()` and
+  `mailDomainsNotice()` (part of #706).
+- A server module that knows when a service ends implements
+  `App\Contracts\ServiceExpiryProvider` (#753).
+- A report may return `summary` and `notes` beside its table (#746).
+- A gateway can declare its settings with `configSchema('gateway')`, as Stripe
+  does (#754). `getConfigFields()` still works.
+- A theme with its own contact page: add
+  `@include('client.partials.form-spam-guard')` inside the form before you set
+  a minimum time. Without it every message from that page is dropped.
+- Theme copies of the pages below keep working. They do not show what is new
+  on them until you add it.
+
+### Views a theme may override that changed
+
+- `admin/auth/login.blade.php`
+- `admin/auth/two-factor.blade.php`
+- `admin/bulk/mass-email.blade.php`
+- `admin/clients/index.blade.php`
+- `admin/clients/show.blade.php`
+- `admin/config/addon-modules.blade.php`
+- `admin/config/addon-output.blade.php`
+- `admin/config/admins.blade.php`
+- `admin/config/billable-items.blade.php`
+- `admin/config/client-groups.blade.php`
+- `admin/config/email-templates.blade.php`
+- `admin/config/gateways.blade.php`
+- `admin/config/modules.blade.php`
+- `admin/config/registrars.blade.php`
+- `admin/config/server-sync.blade.php`
+- `admin/config/ssl-modules.blade.php`
+- `admin/config/ticket-departments.blade.php`
+- `admin/config/ticket-statuses.blade.php`
+- `admin/domains/index.blade.php`
+- `admin/invoices/create.blade.php`
+- `admin/invoices/index.blade.php`
+- `admin/invoices/show.blade.php`
+- `admin/ksef/imported-show.blade.php`
+- `admin/ksef/index.blade.php`
+- `admin/layouts/app.blade.php`
+- `admin/orders/index.blade.php`
+- `admin/products/create.blade.php`
+- `admin/products/edit.blade.php`
+- `admin/projects/create.blade.php`
+- `admin/quotes/create.blade.php`
+- `admin/reports/show.blade.php`
+- `admin/services/index.blade.php`
+- `admin/services/show.blade.php`
+- `admin/settings/appearance.blade.php`
+- `admin/settings/general.blade.php`
+- `admin/settings/my-account.blade.php`
+- `admin/tickets/create.blade.php`
+- `admin/tickets/index.blade.php`
+- `admin/tickets/show.blade.php`
+- `client/cart/configure.blade.php`
+- `client/cart/store.blade.php`
+- `client/contact.blade.php`
+- `client/services/hosting/email.blade.php`
+- `client/services/show.blade.php`
+- `client/tickets/show.blade.php`
+- `emails/ticket-reply.blade.php`
+- `sections/hosting-plans.blade.php`
+- `sections/vps-plans.blade.php`
+
 ## 1.39.0 — 2026-12-23
 
 Eighteen reviewed pull requests: a correct income forecast, a warning for
