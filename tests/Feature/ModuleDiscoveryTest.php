@@ -96,8 +96,11 @@ test('a manifest whose class is not the type it claims is ignored', function () 
 test('a manifest whose class throws while loading is skipped and discovery continues', function () {
     // Sorted before its healthy sibling on purpose: if discovery aborted at
     // the broken manifest, the second module would never register either.
+    // A parent class that does not exist: PHP throws an Error that discovery
+    // can catch. (A missing trait would not do: on PHP 8.4 that is a fatal
+    // error no code can catch, and it ended the whole test run.)
     writeModule(base_path('modules/Gateways/ZzDiscoveryBroken'), 'ZzBrokenModule',
-        "class ZzBrokenModule extends \\Modules\\Gateways\\BankTransfer\\BankTransferModule\n{\n    use \\Modules\\Gateways\\ZzTraitThatDoesNotExist;\n}",
+        'class ZzBrokenModule extends \\Modules\\Gateways\\ZzClassThatDoesNotExist {}',
         ['name' => 'ZzDiscoveryBroken', 'type' => 'gateway']);
 
     writeModule(base_path('modules/Gateways/ZzDiscoveryStillWorks'), 'ZzStillWorksModule',
