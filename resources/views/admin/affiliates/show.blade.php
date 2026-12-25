@@ -13,7 +13,8 @@
             <table class="table mb-0" style="width:100%;">
                 <tr><td style="width:140px;"><strong>{{ __('admin.affiliates.client_label') }}</strong></td><td>{{ $affiliate->client?->first_name }} {{ $affiliate->client?->last_name }} ({{ $affiliate->client?->email }})</td></tr>
                 <tr><td><strong>{{ __('admin.affiliates.visitors_label') }}</strong></td><td>{{ number_format($affiliate->visitors) }}</td></tr>
-                <tr><td><strong>{{ __('admin.affiliates.balance_label') }}</strong></td><td><strong>{{ money_fmt($affiliate->balance) }}</strong></td></tr>
+                <tr><td><strong>{{ __('admin.affiliates.balance_label') }}</strong></td><td><strong>{{ money_fmt($affiliate->balance - ($affiliate->refunded ?? 0)) }}</strong></td></tr>
+                <tr><td><strong>di cui Stornato</strong></td><td>{{ money_fmt($affiliate->refunded ?? 0) }}</td></tr>
                 <tr><td><strong>{{ __('admin.affiliates.withdrawn_label') }}</strong></td><td>{{ money_fmt($affiliate->withdrawn) }}</td></tr>
                 <tr><td><strong>{{ __('admin.affiliates.referral_link') }}</strong></td><td><code>{{ $affiliate->link() }}</code></td></tr>
             </table>
@@ -52,14 +53,14 @@
                 <button class="btn btn-primary btn-sm" type="submit">{{ __('admin.affiliates.save_settings') }}</button>
             </form>
 
-            @if($affiliate->balance > 0)
+            @if(($affiliate->balance - ($affiliate->refunded ?? 0)) > 0)
             <hr style="margin:16px 0;">
             <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;">
                 <form method="POST" action="{{ route('admin.affiliates.payout', $affiliate) }}" style="display:flex;gap:8px;align-items:flex-end;">
                     @csrf
                     <div>
                         <label class="form-label">{{ __('admin.affiliates.payout_amount') }}</label>
-                        <input type="number" name="amount" step="0.01" max="{{ $affiliate->balance }}" class="form-control" style="width:150px;" value="{{ $affiliate->balance }}">
+                        <input type="number" name="amount" step="0.01" max="{{ $affiliate->balance - ($affiliate->refunded ?? 0) }}" class="form-control" style="width:150px;" value="{{ $affiliate->balance - ($affiliate->refunded ?? 0) }}">
                     </div>
                     <button class="btn btn-success btn-sm" type="submit">{{ __('admin.affiliates.process_payout') }}</button>
                 </form>
@@ -67,7 +68,7 @@
                     @csrf
                     <div>
                         <label class="form-label">{{ __('admin.affiliates.credit_amount') }}</label>
-                        <input type="number" name="amount" step="0.01" max="{{ $affiliate->balance }}" class="form-control" style="width:150px;" value="{{ $affiliate->balance }}">
+                        <input type="number" name="amount" step="0.01" max="{{ $affiliate->balance - ($affiliate->refunded ?? 0) }}" class="form-control" style="width:150px;" value="{{ $affiliate->balance - ($affiliate->refunded ?? 0) }}">
                     </div>
                     <button class="btn btn-primary btn-sm" type="submit">{{ __('admin.affiliates.add_to_balance') }}</button>
                 </form>
@@ -87,8 +88,14 @@
             <tr>
                 <td>{{ $tx->date?->timezone(display_tz())->format(datetime_fmt()) ?? 'N/A' }}</td>
                 <td>{{ $tx->description }}</td>
-                <td>{{ money_fmt(($tx->amount_in ?? 0) > 0 ? $tx->amount_in : $tx->amount_out) }}</td>
-                <td>{{ $tx->gateway ? payment_method_label((string) $tx->gateway) : '-' }}</td>
+                <td @if($tx->gateway === 'affiliate_commission' && ($tx->amount_in ?? 0) <= 0 && ($tx->amount_out ?? 0) > 0) style="color:#c00;" @endif>{{ money_fmt(($tx->amount_in ?? 0) > 0 ? $tx->amount_in : $tx->amount_out) }}</td>
+                <td>
+                    @if($tx->gateway === 'affiliate_commission' && ($tx->amount_in ?? 0) <= 0 && ($tx->amount_out ?? 0) > 0)
+                        <span style="color:#c00;"><strong>{{ __('admin.affiliates.stornato') }}</strong></span>
+                    @else
+                        {{ $tx->gateway ? payment_method_label((string) $tx->gateway) : '-' }}
+                    @endif
+                </td>
             </tr>
             @empty
             <tr><td colspan="4" style="text-align:center;color:#999;">{{ __('admin.affiliates.no_referrals') }}</td></tr>
