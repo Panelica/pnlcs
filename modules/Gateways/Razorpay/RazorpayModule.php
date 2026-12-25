@@ -3,13 +3,14 @@
 namespace Modules\Gateways\Razorpay;
 
 use App\Contracts\GatewayModuleInterface;
+use App\Contracts\ModuleConfigProviderInterface;
 use App\Models\GatewaySettings;
 use App\Models\Invoice;
 use App\Models\Transaction;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
-class RazorpayModule implements GatewayModuleInterface
+class RazorpayModule implements GatewayModuleInterface, ModuleConfigProviderInterface
 {
     protected string $apiUrl = 'https://api.razorpay.com/v1';
 
@@ -31,6 +32,31 @@ class RazorpayModule implements GatewayModuleInterface
             ['name' => 'webhook_secret', 'label' => 'Webhook Secret', 'type' => 'password'],
             ['name' => 'test_mode', 'label' => 'Test Mode', 'type' => 'yesno', 'default' => '1'],
         ];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function configSchema(string $scope): array
+    {
+        if ($scope !== 'gateway') {
+            return [];
+        }
+
+        return [
+            ['name' => 'key_id', 'label' => 'Razorpay Key ID', 'type' => 'text', 'required' => true],
+            ['name' => 'key_secret', 'label' => 'Razorpay Key Secret', 'type' => 'password', 'required' => true],
+            ['name' => 'webhook_secret', 'label' => 'Webhook Secret', 'type' => 'password'],
+            ['name' => 'test_mode', 'label' => 'Test Mode', 'type' => 'bool', 'default' => '1'],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function credentialRequirement(): array
+    {
+        return ['kind' => 'none', 'required' => false, 'fields' => []];
     }
 
     private function getSetting(string $key): ?string
