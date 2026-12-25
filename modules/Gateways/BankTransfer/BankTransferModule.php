@@ -3,10 +3,11 @@
 namespace Modules\Gateways\BankTransfer;
 
 use App\Contracts\GatewayModuleInterface;
+use App\Contracts\ModuleConfigProviderInterface;
 use App\Models\GatewaySettings;
 use App\Models\Invoice;
 
-class BankTransferModule implements GatewayModuleInterface
+class BankTransferModule implements GatewayModuleInterface, ModuleConfigProviderInterface
 {
     public function getModuleName(): string
     {
@@ -50,6 +51,43 @@ class BankTransferModule implements GatewayModuleInterface
         $fields[] = ["name" => "notes", "label" => "Additional note (optional)", "type" => "textarea"];
 
         return $fields;
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function configSchema(string $scope): array
+    {
+        if ($scope !== 'gateway') {
+            return [];
+        }
+
+        $fields = [
+            ['name' => 'account_name', 'label' => 'Account holder (the same for every bank)', 'type' => 'text'],
+        ];
+
+        foreach (self::SLOTS as $n => $keys) {
+            $label = 'Bank '.($n + 1);
+            $fields[] = ['name' => $keys['active'], 'label' => "$label - show to customers?", 'type' => 'bool', 'default' => '1'];
+            $fields[] = ['name' => $keys['name'], 'label' => "$label - bank name", 'type' => 'text'];
+            $fields[] = ['name' => $keys['currency'], 'label' => "$label - currency (ISO code, e.g. PLN / EUR)", 'type' => 'text'];
+            $fields[] = ['name' => $keys['iban'], 'label' => "$label - IBAN", 'type' => 'text'];
+            $fields[] = ['name' => $keys['account_number'], 'label' => "$label - account number (if no IBAN)", 'type' => 'text'];
+            $fields[] = ['name' => $keys['sort_code'], 'label' => "$label - sort code / routing (optional)", 'type' => 'text'];
+            $fields[] = ['name' => $keys['swift'], 'label' => "$label - SWIFT/BIC (optional)", 'type' => 'text'];
+        }
+
+        $fields[] = ['name' => 'notes', 'label' => 'Additional note (optional)', 'type' => 'textarea'];
+
+        return $fields;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function credentialRequirement(): array
+    {
+        return ['kind' => 'none', 'required' => false, 'fields' => []];
     }
 
     /** Setting keys per bank slot; slot 0 carries the legacy single-account keys. */
