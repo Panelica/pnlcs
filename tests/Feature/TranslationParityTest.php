@@ -193,7 +193,9 @@ const UNTRANSLATED_VALUE_BUDGET = [
     // is the product name, "Panelica", in every language.
     // +1 2026-12-02 (#546): the module platform screen's badge reads
     // "Platform", the word Turkish uses too.
-    'tr' => 61,
+    // +2 2026-12-17: KSeF environment names follow the API documentation:
+    // "Demo" and "Prod" are the same in Turkish too.
+    'tr' => 63,
     // Measured 2026-09-23: words German writes the same way - Name, Status,
     // Server, Support, Tickets, Logo, Favicon, Downloads, PHP.
     // Raised 2026-09-24 by 25, on a native speaker's review (Dirk Mehmke):
@@ -205,9 +207,13 @@ const UNTRANSLATED_VALUE_BUDGET = [
     // "Domains" in German too, as the labels above it already are.
     // +1 2026-12-02 (#546): the module platform screen's scope label reads
     // "Server", the word German uses too.
-    'de' => 193,
+    // +3 2026-12-17: KSeF environment names follow the API documentation:
+    // "Integration", "Demo" and "Prod" are the same in German too.
+    'de' => 196,
     'pl' => 111,
-    'zh' => 40,
+    // +2 2026-12-17: KSeF environment names follow the API documentation:
+    // "Demo" and "Prod" are the same in Chinese too.
+    'zh' => 42,
 ];
 
 test('a complete language is translated, not merely present', function () {
