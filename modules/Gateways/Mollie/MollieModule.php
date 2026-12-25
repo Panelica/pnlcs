@@ -3,13 +3,14 @@
 namespace Modules\Gateways\Mollie;
 
 use App\Contracts\GatewayModuleInterface;
+use App\Contracts\ModuleConfigProviderInterface;
 use App\Models\GatewaySettings;
 use App\Models\Invoice;
 use App\Models\Transaction;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
-class MollieModule implements GatewayModuleInterface
+class MollieModule implements GatewayModuleInterface, ModuleConfigProviderInterface
 {
     protected string $apiUrl = 'https://api.mollie.com/v2';
 
@@ -42,6 +43,31 @@ class MollieModule implements GatewayModuleInterface
             ['name' => 'charge_billing_currency', 'label' => "Charge in the invoice's billing currency", 'type' => 'yesno', 'default' => '0',
                 'description' => "An invoice billed in another currency (Setup > Currencies) is charged in that currency, at the rate on the invoice, so the customer's statement shows the amount they saw. The payment is still recorded in the shop currency. A currency Mollie does not take is charged in the shop currency."],
         ];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function configSchema(string $scope): array
+    {
+        if ($scope !== 'gateway') {
+            return [];
+        }
+
+        return [
+            ['name' => 'api_key', 'label' => 'Mollie API Key', 'type' => 'password', 'required' => true],
+            ['name' => 'test_mode', 'label' => 'Test Mode', 'type' => 'bool', 'default' => '1'],
+            ['name' => 'charge_billing_currency', 'label' => "Charge in the invoice's billing currency", 'type' => 'bool', 'default' => '0',
+                'description' => "An invoice billed in another currency (Setup > Currencies) is charged in that currency, at the rate on the invoice, so the customer's statement shows the amount they saw. The payment is still recorded in the shop currency. A currency Mollie does not take is charged in the shop currency."],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function credentialRequirement(): array
+    {
+        return ['kind' => 'none', 'required' => false, 'fields' => []];
     }
 
     private function getSetting(string $key): ?string
