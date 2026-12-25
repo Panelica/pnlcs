@@ -3,6 +3,7 @@
 namespace Modules\Gateways\Tpay;
 
 use App\Contracts\GatewayModuleInterface;
+use App\Contracts\ModuleConfigProviderInterface;
 use App\Models\GatewayLog;
 use App\Models\GatewaySettings;
 use App\Models\Invoice;
@@ -10,7 +11,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
-class TpayModule implements GatewayModuleInterface
+class TpayModule implements GatewayModuleInterface, ModuleConfigProviderInterface
 {
     public function getModuleName(): string
     {
@@ -30,6 +31,31 @@ class TpayModule implements GatewayModuleInterface
             ['name' => 'confirmation_code', 'label' => 'Security Code (kod bezpieczeństwa)', 'type' => 'password', 'required' => true],
             ['name' => 'sandbox',           'label' => 'Sandbox Mode',             'type' => 'select', 'options' => ['0' => 'Live', '1' => 'Sandbox']],
         ];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function configSchema(string $scope): array
+    {
+        if ($scope !== 'gateway') {
+            return [];
+        }
+
+        return [
+            ['name' => 'client_id', 'label' => 'Open API Client ID', 'type' => 'text', 'required' => true],
+            ['name' => 'client_secret', 'label' => 'Open API Client Secret', 'type' => 'password', 'required' => true],
+            ['name' => 'confirmation_code', 'label' => 'Security Code (kod bezpieczeństwa)', 'type' => 'password', 'required' => true],
+            ['name' => 'sandbox', 'label' => 'Sandbox Mode', 'type' => 'select', 'options' => ['0' => 'Live', '1' => 'Sandbox']],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function credentialRequirement(): array
+    {
+        return ['kind' => 'none', 'required' => false, 'fields' => []];
     }
 
     private function getSetting(string $key): ?string
