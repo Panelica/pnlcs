@@ -40,62 +40,77 @@ class ProformaService
         }
 
         try {
-            $vat = DB::transaction(function () use ($proforma) {
-                $vat = Invoice::create([
-                    'client_id' => $proforma->client_id,
-                    ...$this->buyerFromProforma($proforma),
-                    'invoice_num' => app(InvoiceService::class)->generateInvoiceNumber('vat'),
-                    'date' => now()->toDateString(),
-                    'due_date' => now()->toDateString(),
-                    'date_paid' => now(),
-                    'status' => InvoiceStatus::Paid->value,
-                    'type' => 'vat',
-                    'source_invoice_id' => $proforma->id,
-                    'subtotal' => $proforma->subtotal,
-                    'credit' => $proforma->credit,
-                    'tax' => $proforma->tax,
-                    'tax2' => $proforma->tax2,
-                    'total' => $proforma->total,
-                    'tax_rate' => $proforma->tax_rate,
-                    'tax_rate2' => $proforma->tax_rate2,
-                    'payment_method' => $proforma->payment_method,
-                    'notes' => $this->withProformaReference($proforma),
-                    // The same amounts at the same rate. Left out, the model
-                    // stamped today's rate and bulletin on the VAT invoice, so
-                    // a TRY customer's legal invoice showed a different lira
-                    // amount from the proforma they had paid.
-                    'source_currency' => $proforma->source_currency,
-                    'billing_currency' => $proforma->billing_currency ?? $proforma->source_currency,
-                    'exchange_rate' => $proforma->exchange_rate,
-                    'exchange_rate_source' => $proforma->exchange_rate_source,
-                    'exchange_rate_kind' => $proforma->exchange_rate_kind,
-                    'exchange_rate_date' => $proforma->exchange_rate_date,
-                    'exchange_rate_ref' => $proforma->exchange_rate_ref,
-                    'tax_mode' => $proforma->tax_mode,
-                    'language' => $proforma->language,
-                ]);
-
-                foreach ($proforma->items as $item) {
-                    InvoiceItem::create([
-                        'invoice_id' => $vat->id,
-                        'client_id' => $proforma->client_id,
-                        'type' => $item->type,
-                        'rel_id' => $item->rel_id,
-                        'description' => $item->description,
-                        'qty' => $item->qty,
-                        'amount' => $item->amount,
-                        'taxed' => $item->taxed,
-                        'tax_rate' => $item->tax_rate,
-                        'tax_label' => $item->tax_label,
-                        'unit' => $item->unit,
-                        'due_date' => $item->due_date,
-                    ]);
+            // Under the numbering lock: two receipts issued at the same moment
+            // could otherwise read the same highest number and both take it, and
+            // a payment confirmed twice at once (the gateway's webhook and the
+            // customer's return) could issue two receipts for one proforma.
+            [$vat, $created] = InvoiceService::withNumberLock(function () use ($proforma) {
+                $existing = Invoice::where('source_invoice_id', $proforma->id)->first();
+                if ($existing) {
+                    return [$existing, false];
                 }
 
-                Log::info('Proforma #'.$proforma->id.' issued VAT invoice #'.$vat->id.' ('.$vat->invoice_num.')');
+                return [DB::transaction(function () use ($proforma) {
+                    $vat = Invoice::create([
+                        'client_id' => $proforma->client_id,
+                        ...$this->buyerFromProforma($proforma),
+                        'invoice_num' => app(InvoiceService::class)->generateInvoiceNumber('vat'),
+                        'date' => now()->toDateString(),
+                        'due_date' => now()->toDateString(),
+                        'date_paid' => now(),
+                        'status' => InvoiceStatus::Paid->value,
+                        'type' => 'vat',
+                        'source_invoice_id' => $proforma->id,
+                        'subtotal' => $proforma->subtotal,
+                        'credit' => $proforma->credit,
+                        'tax' => $proforma->tax,
+                        'tax2' => $proforma->tax2,
+                        'total' => $proforma->total,
+                        'tax_rate' => $proforma->tax_rate,
+                        'tax_rate2' => $proforma->tax_rate2,
+                        'payment_method' => $proforma->payment_method,
+                        'notes' => $this->withProformaReference($proforma),
+                        // The same amounts at the same rate. Left out, the model
+                        // stamped today's rate and bulletin on the VAT invoice, so
+                        // a TRY customer's legal invoice showed a different lira
+                        // amount from the proforma they had paid.
+                        'source_currency' => $proforma->source_currency,
+                        'billing_currency' => $proforma->billing_currency ?? $proforma->source_currency,
+                        'exchange_rate' => $proforma->exchange_rate,
+                        'exchange_rate_source' => $proforma->exchange_rate_source,
+                        'exchange_rate_kind' => $proforma->exchange_rate_kind,
+                        'exchange_rate_date' => $proforma->exchange_rate_date,
+                        'exchange_rate_ref' => $proforma->exchange_rate_ref,
+                        'tax_mode' => $proforma->tax_mode,
+                        'language' => $proforma->language,
+                    ]);
 
-                return $vat;
+                    foreach ($proforma->items as $item) {
+                        InvoiceItem::create([
+                            'invoice_id' => $vat->id,
+                            'client_id' => $proforma->client_id,
+                            'type' => $item->type,
+                            'rel_id' => $item->rel_id,
+                            'description' => $item->description,
+                            'qty' => $item->qty,
+                            'amount' => $item->amount,
+                            'taxed' => $item->taxed,
+                            'tax_rate' => $item->tax_rate,
+                            'tax_label' => $item->tax_label,
+                            'unit' => $item->unit,
+                            'due_date' => $item->due_date,
+                        ]);
+                    }
+
+                    Log::info('Proforma #'.$proforma->id.' issued VAT invoice #'.$vat->id.' ('.$vat->invoice_num.')');
+
+                    return $vat;
+                }), true];
             });
+
+            if (! $created) {
+                return $vat;
+            }
 
             // Notify the client (with the VAT invoice PDF) — outside the
             // transaction so listeners see committed state.
