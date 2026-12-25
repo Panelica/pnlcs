@@ -547,7 +547,9 @@ class ServiceController extends Controller
             'auto_renew' => ! $service->auto_renew,
         ]);
 
-        $status = $service->auto_renew ? 'enabled' : 'disabled';
+        // In the customer's language, as DomainController does: the raw
+        // English word showed up inside the Bulgarian sentence.
+        $status = mb_strtolower($service->auto_renew ? __('client.status.enabled') : __('client.status.disabled'));
 
         return back()->with('success', __('messages.success.auto_renewal_toggled', ['status' => $status, 'domain' => $service->domain]));
     }

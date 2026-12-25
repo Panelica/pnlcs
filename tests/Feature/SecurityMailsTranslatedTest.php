@@ -3,6 +3,7 @@
 use App\Mail\LoginEmailChangedMail;
 use App\Mail\NewDeviceLoginMail;
 use App\Mail\PasswordResetMail;
+use App\Models\Language;
 
 /**
  * The three account-security e-mails (password reset, new-device sign-in, the
@@ -23,6 +24,8 @@ function securityMails(): array
 }
 
 test('the security e-mails come in the customer\'s language, subject and body', function () {
+    // Switched on: an email takes the language the site shows the customer.
+    Language::updateOrCreate(['code' => 'tr'], ['name' => 'tr', 'native_name' => 'tr', 'is_active' => true]);
     \App\Models\Client::factory()->create(['email' => 'mail-tr@example.test', 'language' => 'tr']);
 
     $expect = [

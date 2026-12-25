@@ -3,6 +3,7 @@
 namespace App\Mail;
 
 use App\Http\Controllers\Client\EmailVerificationController;
+use App\Mail\Concerns\LocalizesToRecipient;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
@@ -22,6 +23,7 @@ use Illuminate\Queue\SerializesModels;
  */
 class EmailVerificationMail extends Mailable
 {
+    use LocalizesToRecipient;
     use SerializesModels;
 
     /** Same header the password reset uses; the logger checks for it. */
@@ -32,7 +34,10 @@ class EmailVerificationMail extends Mailable
         public string $email,
         public string $firstName = '',
         public string $verificationCode = '',
-    ) {}
+    ) {
+        // In the language of the account the address belongs to.
+        $this->localizeTo($this->email);
+    }
 
     public function headers(): Headers
     {

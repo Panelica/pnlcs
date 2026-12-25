@@ -11,7 +11,7 @@ use App\Models\Client;
  * withLocale($mailable->locale, …). The locale must therefore be set before
  * the mail is dispatched — the constructor is the right place. Each mailable
  * hands this trait the model (or email) the message is about, and it sets
- * $mailable->locale from that client's language, defaulting to English.
+ * $mailable->locale from the language the site shows that client in.
  */
 trait LocalizesToRecipient
 {
@@ -19,9 +19,11 @@ trait LocalizesToRecipient
     {
         $client = $this->resolveClient($source);
 
-        $language = $client->language ?? null;
-        if (is_string($language) && $language !== '' && $language !== 'en') {
-            $this->locale($language);
+        // The language the site shows the customer (Client::siteLocale), English
+        // too: a mail sent while someone browses in another language would
+        // otherwise take that language instead of the customer's.
+        if ($client) {
+            $this->locale($client->siteLocale());
         }
     }
 
