@@ -6,6 +6,7 @@ use App\Models\Setting;
 use App\Services\NotificationService;
 use App\Support\SqlDump;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Symfony\Component\Process\Process;
 
@@ -84,7 +85,7 @@ class DbBackupCommand extends Command
                 && str_starts_with((string) file_get_contents($file, false, null, 0, 2), "\x1f\x8b");
 
             if (!$ok) {
-                @unlink($file);
+                File::delete($file);
                 $error = trim($process->getErrorOutput()) ?: 'unknown error';
 
                 // A mysqldump that is installed but cannot talk to this server
@@ -103,7 +104,7 @@ class DbBackupCommand extends Command
                     return self::SUCCESS;
                 }
 
-                @unlink($file);
+                File::delete($file);
                 Log::error('DB backup failed', ['error' => $error]);
                 app(NotificationService::class)->dispatch('backup.failed', [
                     'event_type' => 'backup.failed',
@@ -114,7 +115,7 @@ class DbBackupCommand extends Command
                 return self::FAILURE;
             }
         } finally {
-            @unlink($cnf);
+            File::delete($cnf);
         }
 
         $removed = $this->rotate($dir, (int) ($this->option('retention') ?: Setting::get('db_backup_retention', '7')));
@@ -184,7 +185,7 @@ class DbBackupCommand extends Command
 
         $removed = 0;
         foreach (array_slice($files, $keep) as $old) {
-            if (@unlink($old)) {
+            if (File::delete($old)) {
                 $removed++;
             }
         }

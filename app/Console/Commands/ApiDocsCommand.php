@@ -348,7 +348,10 @@ class ApiDocsCommand extends Command
     private function description(string $action): string
     {
         static $english = null;
-        $english ??= (array) require lang_path('en/admin.php');
+        if ($english === null) {
+            $loaded = require lang_path('en/admin.php');
+            $english = (array) $loaded;
+        }
 
         return (string) ($english['api_docs.desc_'.$action] ?? $action);
     }

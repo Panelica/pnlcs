@@ -2,6 +2,7 @@
 
 namespace App\Services\Updates;
 
+use Illuminate\Support\Facades\File;
 use Symfony\Component\Process\Process;
 
 /**
@@ -73,12 +74,12 @@ final class Shell
         $probe = @tempnam($dir, 'pnlcs');
         if ($probe === false || ! str_starts_with($probe, rtrim($dir, '/').'/')) {
             if ($probe !== false) {
-                @unlink($probe);
+                File::delete($probe);
             }
 
             return false;
         }
-        @unlink($probe);
+        File::delete($probe);
 
         return true;
     }

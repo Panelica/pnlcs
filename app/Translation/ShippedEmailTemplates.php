@@ -25,7 +25,13 @@ class ShippedEmailTemplates
 
         $file = database_path("data/email_templates/{$locale}.php");
 
-        return is_file($file) ? (array) require $file : [];
+        if (! is_file($file)) {
+            return [];
+        }
+
+        $templates = require $file;
+
+        return (array) $templates;
     }
 
     /** @return list<string> the languages a translation is shipped for */

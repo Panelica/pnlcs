@@ -18,7 +18,7 @@ use Modules\Addons\BankPayments\Support\TransferTitle;
  */
 class Camt053Parser implements BankStatementParser
 {
-    public const NAMESPACE = 'urn:iso:std:iso:20022:tech:xsd:camt.053.001.08';
+    public const ISO_NAMESPACE = 'urn:iso:std:iso:20022:tech:xsd:camt.053.001.08';
 
     public function parse(string $contents, string $filename): array
     {

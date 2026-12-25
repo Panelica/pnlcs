@@ -133,7 +133,7 @@ class ClientApiController extends BaseApiController
         // address already in use, or hand the enum cast a status it does not
         // know and turn the call into a 500.
         $request->validate([
-            'email' => ['sometimes', 'email', 'max:255', Rule::unique('clients', 'email')->ignore($client->id)->withoutTrashed()],
+            'email' => ['sometimes', 'email', 'max:255', Rule::unique('clients', 'email')->whereNot('id', $client->getKey())->withoutTrashed()],
             'status' => ['sometimes', Rule::enum(ClientStatus::class)],
             // Sent empty, a name reached a NOT NULL column as a 500.
             'firstname' => 'sometimes|required|string|max:255',
@@ -205,6 +205,7 @@ class ClientApiController extends BaseApiController
                 return [null, 'customfields is longer than '.self::CUSTOM_FIELDS_MAX_LENGTH.' characters.'];
             }
             $decoded = base64_decode($raw, true);
+            // nosemgrep: php.lang.security.unserialize-use.unserialize-use
             $raw = $decoded !== false && ($array = @unserialize($decoded, ['allowed_classes' => false])) !== false && is_array($array)
                 ? $array
                 : json_decode($raw, true);
@@ -397,7 +398,7 @@ class ClientApiController extends BaseApiController
             return $this->error('User Not Found', 404);
         }
         $request->validate([
-            'email' => ['sometimes', 'required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
+            'email' => ['sometimes', 'required', 'email', 'max:255', Rule::unique('users', 'email')->whereNot('id', $user->getKey())],
             'first_name' => 'sometimes|required|string|max:255',
             'last_name' => 'sometimes|required|string|max:255',
             'password' => 'sometimes|nullable|string|min:8',

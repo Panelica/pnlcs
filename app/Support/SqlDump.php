@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use PDO;
 use RuntimeException;
@@ -80,7 +81,7 @@ class SqlDump
             gzwrite($gz, "SET FOREIGN_KEY_CHECKS=1;\n\n-- Dump completed on ".now()->format('Y-m-d H:i:s')."\n");
         } catch (\Throwable $e) {
             gzclose($gz);
-            @unlink($file);
+            File::delete($file);
             Log::error('PHP dump failed', ['error' => $e->getMessage()]);
 
             return false;

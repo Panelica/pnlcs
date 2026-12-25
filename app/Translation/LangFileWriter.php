@@ -2,6 +2,7 @@
 
 namespace App\Translation;
 
+use Illuminate\Support\Facades\File;
 use RuntimeException;
 
 /**
@@ -232,13 +233,13 @@ class LangFileWriter
                 }
             }
         } catch (\Throwable $e) {
-            @unlink($tmp);
+            File::delete($tmp);
 
             throw $e instanceof RuntimeException ? $e : new RuntimeException("{$target}: {$e->getMessage()}", 0, $e);
         }
 
         if (! rename($tmp, $target)) {
-            @unlink($tmp);
+            File::delete($tmp);
 
             throw new RuntimeException("Could not write {$target}.");
         }

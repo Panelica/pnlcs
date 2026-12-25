@@ -13,6 +13,7 @@ use App\Services\ThemeService;
 use App\Support\Timezones;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cookie;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Mail;
 use Symfony\Component\Mailer\Transport\Smtp\EsmtpTransport;
 
@@ -831,14 +832,33 @@ class SettingController extends Controller
 
     public function removeLogo()
     {
-        $path = Setting::get('custom_logo_path', '');
-        if ($path && file_exists(public_path($path))) {
-            unlink(public_path($path));
+        $path = $this->brandingFile((string) Setting::get('custom_logo_path', ''));
+        if ($path !== null) {
+            File::delete($path);
         }
         Setting::set('custom_logo_path', '', 'appearance');
         ThemeService::clearCache();
 
         return back()->with('success', __('messages.success.logo_removed'));
+    }
+
+    private function brandingFile(string $path): ?string
+    {
+        if (! str_starts_with($path, '/branding/')) {
+            return null;
+        }
+        $name = substr($path, strlen('/branding/'));
+        if ($name === '' || basename($name) !== $name) {
+            return null;
+        }
+        $dir = realpath(public_path('branding'));
+        $candidate = $dir !== false ? $dir.'/'.$name : null;
+        if ($candidate === null || ! is_file($candidate) || is_link($candidate)) {
+            return null;
+        }
+        $real = realpath($candidate);
+
+        return $real !== false && dirname($real) === $dir ? $real : null;
     }
 
     // ═══════════════════════════════════════════════════════
@@ -847,9 +867,9 @@ class SettingController extends Controller
 
     public function removeFavicon()
     {
-        $path = Setting::get("custom_favicon_path", "");
-        if ($path && file_exists(public_path($path))) {
-            unlink(public_path($path));
+        $path = $this->brandingFile((string) Setting::get("custom_favicon_path", ""));
+        if ($path !== null) {
+            File::delete($path);
         }
         Setting::set("custom_favicon_path", "", "appearance");
         ThemeService::clearCache();
@@ -904,9 +924,10 @@ class SettingController extends Controller
             abort(400);
         }
 
-        $path = dirname(\App\Services\InvoicePdfService::customTemplatePath()).'/'.$file;
-        if (is_file($path)) {
-            unlink($path);
+        $dir = realpath(dirname(\App\Services\InvoicePdfService::customTemplatePath()));
+        $path = $dir !== false ? $dir.'/'.$file : null;
+        if ($path !== null && is_file($path) && ! is_link($path) && realpath($path) !== false && dirname((string) realpath($path)) === $dir) {
+            File::delete($path);
         }
 
         return $this->settingsRedirect($request, 'invoicing')
