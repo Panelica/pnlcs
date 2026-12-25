@@ -3584,6 +3584,8 @@ return [
     'custom_fields.type_textarea' => 'Długi tekst',
     'terminated' => 'Zakończony',
     'ticket_departments' => [
+        'import_protocol_unknown' => 'Ten protokół nie jest dostępny w panelu ani w żadnym aktywnym module.',
+        'import_protocol_unavailable' => 'Niedostępny',
         'email_hint_text' => ' (adres, na który piszą klienci; służy do importu ich wiadomości)',
         'in_use_by_tickets' => '„:name” nadal zawiera zgłoszenia (:count), więc nie może zostać usunięty. Najpierw przenieś je do innego działu.',
     ],
