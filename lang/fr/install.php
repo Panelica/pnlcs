@@ -65,6 +65,6 @@ return [
     'next_login' => '1. Connectez-vous en tant que <code>:username</code>',
     'next_smtp' => '2. Configurez SMTP pour la livraison des e-mails',
     'next_gateway' => '3. Configurez au moins une passerelle de paiement',
-    'next_modules' => '4. Ajouter des plugins de serveur et de registraire',
+    'next_modules' => '4. Ajouter des plugins de serveur et de bureau d\'enregistrement',
     'go_login' => 'Accédez à Connexion administrateur →',
 ];

@@ -64,7 +64,7 @@ return [
         'subtitle' => 'Inscrivez-vous pour un nouveau compte',
         'title' => 'Créer un compte',
     ],
-    'remember_me' => 'Souviens-toi de moi',
+    'remember_me' => 'Se souvenir de moi',
     'reset' => [
         'confirm_password' => 'Confirmer le nouveau mot de passe',
         'email' => 'Adresse email',

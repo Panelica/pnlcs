@@ -46,10 +46,10 @@ return [
     'thank_you' => 'Gracias por su negocio!',
     'total' => 'Total',
     'rate_kind_reference' => 'tasa de referencia',
-    'proforma' => 'PROFORMA INVOICE',
+    'proforma' => 'FACTURA PROFORMA',
     'vat_summary_desc' => 'Descripción',
     'vat_net_total' => 'Total neto',
-    'vat_total' => 'Total VAT',
+    'vat_total' => 'Total IVA',
     'vat_gross_total' => 'Total bruto',
     'amount_due' => 'Monto adeudado',
 ];

@@ -30,10 +30,10 @@ return [
         'valid_until' => 'Válida hasta',
         'server' => 'Servidor',
         'last_seen' => 'Última conexión',
-        'when' => 'Cuando',
+        'when' => 'Cuándo',
         'movement' => 'Movimiento',
         'what' => 'Para qué',
-        'amount' => 'Cantidad',
+        'amount' => 'Importe',
         'left' => 'Saldo después',
     ],
     'action' => [
@@ -42,7 +42,7 @@ return [
         'attach' => 'Asociar licencia',
         'retry_renewal' => 'Reintentar la renovación',
         'unbind' => 'Libere el servidor vinculado',
-        'cancel' => 'Terminar la llave para siempre',
+        'cancel' => 'Cancelar la clave definitivamente',
     ],
     'client' => [
         'title' => 'Licencia de Panelica',
@@ -190,7 +190,7 @@ return [
         'on_this_site' => 'Servicio aquí',
         'central_error' => 'Panelica Central no respondió: :error',
         'prices_saved' => 'Los precios de :name se guardan.',
-        'movements' => 'Movimientos de equilibrio',
+        'movements' => 'Movimientos del saldo',
         'this_month' => 'Este mes: :in entra, :out sale',
     ],
     'script' => [

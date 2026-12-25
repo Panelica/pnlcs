@@ -183,7 +183,7 @@ return [
         'showing_results' => 'Mostrando del :from al :to de :total resultados',
         'summary' => 'Resumen',
         'total' => 'Total',
-        'breadcrumb' => 'Migaja de pan',
+        'breadcrumb' => 'Ruta de navegación',
     ],
     'no' => 'No',
     'none' => 'Ninguno',

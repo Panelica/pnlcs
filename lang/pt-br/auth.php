@@ -48,7 +48,7 @@ return [
         'address' => 'Endereço',
         'agree_terms' => 'Eu concordo com os Termos de Serviço',
         'city' => 'Cidade',
-        'company' => 'nome da empresa',
+        'company' => 'Nome da empresa',
         'confirm_password' => 'Confirme sua senha',
         'country' => 'País',
         'email' => 'Endereço de email',
@@ -64,7 +64,7 @@ return [
         'subtitle' => 'Registre-se para uma nova conta',
         'title' => 'Criar uma conta',
     ],
-    'remember_me' => 'Lembre de mim',
+    'remember_me' => 'Lembrar de mim',
     'reset' => [
         'confirm_password' => 'Confirme a nova senha',
         'email' => 'Endereço de email',

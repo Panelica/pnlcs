@@ -6,7 +6,7 @@ return [
     'menu_title' => 'Importar do WHMCS',
     'connection_title' => 'Conexão com o banco de dados do WHMCS',
     'connection_name' => 'Nome',
-    'host' => 'Servidor',
+    'host' => 'Host',
     'port' => 'Porta',
     'database' => 'Banco de dados',
     'username' => 'Usuário',

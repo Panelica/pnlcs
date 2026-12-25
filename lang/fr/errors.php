@@ -19,5 +19,5 @@ return [
         'title' => 'Erreur de serveur',
     ],
     'go_back' => 'Retourner',
-    'go_home' => 'Rentrer à la maison',
+    'go_home' => 'Retour à l\'accueil',
 ];

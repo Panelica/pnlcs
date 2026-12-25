@@ -392,7 +392,7 @@ return [
     'proforma_paid' => [
         'received' => 'Hemos recibido su pago por la proforma #:proforma.',
         'vat_ready' => 'Su VAT factura #:invoice ha sido emitida y está adjunta a este mensaje.',
-        'proforma_number' => 'Número de formulario',
-        'vat_invoice_number' => 'VAT número de factura',
+        'proforma_number' => 'Número de proforma',
+        'vat_invoice_number' => 'Número de factura con IVA',
     ],
 ];

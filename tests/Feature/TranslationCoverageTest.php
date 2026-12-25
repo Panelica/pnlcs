@@ -43,8 +43,8 @@ test('the shipped complete translations are complete, a stub that returns Englis
     foreach (['de', 'tr', 'pl', 'zh'] as $locale) {
         expect($coverage->percent($locale))->toBe(100.0);
     }
-    // lang/fr returns the English files: counted as English now, not as French.
-    expect($coverage->percent('fr'))->toBeLessThan(50.0);
+    // lang/nl returns the English files: counted as English now, not as Dutch.
+    expect($coverage->percent('nl'))->toBeLessThan(50.0);
 });
 
 test('a German text that is the English one counts as missing, and is what "translate missing" sends', function () {
@@ -97,11 +97,11 @@ test('the English text given back by machine translation is kept, and not asked 
 });
 
 test('the languages page shows the corrected progress', function () {
-    coverageLanguage('fr');
+    coverageLanguage('nl');
     $admin = Admin::factory()->create(['role_id' => AdminRole::factory()->fullAdmin()->create()->id]);
 
     $this->actingAs($admin, 'admin')->get(route('admin.config.languages.index'))->assertOk();
 
-    expect((float) Language::where('code', 'fr')->value('translation_progress'))->toBe(app(TranslationCoverage::class)->percent('fr'))
-        ->and((float) Language::where('code', 'fr')->value('translation_progress'))->toBeLessThan(50.0);
+    expect((float) Language::where('code', 'nl')->value('translation_progress'))->toBe(app(TranslationCoverage::class)->percent('nl'))
+        ->and((float) Language::where('code', 'nl')->value('translation_progress'))->toBeLessThan(50.0);
 });
