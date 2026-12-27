@@ -58,7 +58,7 @@ class TicketMessageEditor
             : "Ticket #{$ticket->tid}: opening message edited", $by, $ticket->client_id);
     }
 
-    /** Take a reply out of the thread: its text, earlier versions and files. */
+    /** Take a reply out of the thread: its text, original email, earlier versions and files. */
     public function remove(Ticket $ticket, TicketReply $reply, string $by): void
     {
         if ($reply->removed_at !== null) {
@@ -70,7 +70,7 @@ class TicketMessageEditor
 
         DB::transaction(function () use ($reply, $by) {
             $reply->revisions()->delete();
-            $this->saveWithoutTouching($reply, ['message' => '', 'attachment' => null, 'editor' => $by, 'removed_at' => now()]);
+            $this->saveWithoutTouching($reply, ['message' => '', 'original_message' => null, 'attachment' => null, 'editor' => $by, 'removed_at' => now()]);
         });
 
         $disk = Storage::disk('local');

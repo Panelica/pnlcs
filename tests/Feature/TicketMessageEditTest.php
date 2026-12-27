@@ -101,6 +101,28 @@ test('removing a reply takes its text, earlier versions and files, and leaves a 
         ->assertDontSee('hunter2');
 });
 
+test('removing an emailed reply takes the original email with it', function () {
+    [, $ticket, $reply] = tmeTicket();
+    $reply->update(['original_message' => "Thanks.\n> the quoted part"]);
+
+    $this->actingAs(tmeAdmin(), 'admin')->delete(route('admin.tickets.replies.destroy', [$ticket, $reply]))
+        ->assertSessionHas('success');
+
+    expect($reply->fresh()->removed_at)->not->toBeNull()
+        ->and($reply->fresh()->original_message)->toBeNull();
+});
+
+test('the update clears the original email of replies removed before, and only of those', function () {
+    [, $ticket, $removed] = tmeTicket();
+    $removed->update(['message' => '', 'removed_at' => now()->subDay(), 'original_message' => 'the email']);
+    $kept = TicketReply::factory()->create(['ticket_id' => $ticket->id, 'message' => 'Thanks.', 'original_message' => 'the email']);
+
+    (require database_path('migrations/2026_12_27_110000_clear_original_message_of_removed_replies.php'))->up();
+
+    expect($removed->fresh()->original_message)->toBeNull()
+        ->and($kept->fresh()->original_message)->toBe('the email');
+});
+
 test('the customer sees the marks by default', function () {
     [$user, $ticket, $reply] = tmeTicket();
     $other = TicketReply::factory()->create(['ticket_id' => $ticket->id, 'admin' => null, 'message' => 'Second message']);
