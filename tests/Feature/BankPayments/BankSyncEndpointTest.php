@@ -8,38 +8,14 @@ use App\Models\Setting;
 use App\Providers\AddonServiceProvider;
 use App\Services\AddonManager;
 use Carbon\Carbon;
-use Carbon\CarbonInterface;
 use Modules\Addons\BankPayments\Models\BankImport;
 use Modules\Addons\BankPayments\Models\BankMailbox;
 use Modules\Addons\BankPayments\Models\BankMatch;
 use Modules\Addons\BankPayments\Models\BankMessage;
 use Modules\Addons\BankPayments\Services\BankMailboxClient;
+use Tests\Support\BankPaymentsSyncEndpointClient;
 
 beforeEach(fn () => ensureBankPaymentsTables());
-
-class BankPaymentsSyncEndpointClient implements BankMailboxClient
-{
-    public function test(BankMailbox $mailbox): array
-    {
-        return ['success' => true, 'message' => 'connected', 'uidvalidity' => 12];
-    }
-
-    public function fetch(BankMailbox $mailbox, ?CarbonInterface $since, int $limit): array
-    {
-        return [
-            'uidvalidity' => 12,
-            'messages' => [[
-                'uid' => 21,
-                'raw' => file_get_contents(base_path('tests/Fixtures/BankPayments/nest-bank-incoming-transfer.eml')),
-            ]],
-            'error' => null,
-        ];
-    }
-
-    public function markSeen(BankMailbox $mailbox, int $uid): void {}
-
-    public function disconnect(): void {}
-}
 
 function bootBankPaymentsAddonForSyncEndpoint(): void
 {

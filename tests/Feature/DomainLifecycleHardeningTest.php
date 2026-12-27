@@ -13,6 +13,7 @@ use App\Models\Setting;
 use App\Services\NotificationService;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
+use Tests\Support\FakeBalanceRegistrar;
 
 /*
  * What a host that sells domains for a living needed and the product lacked.
@@ -199,15 +200,3 @@ test('the corporate pages render without an operator writing anything', function
     $this->get(route('pages.ssl'))->assertOk();
     $this->get(route('pages.mail-setup'))->assertOk()->assertSee('mail.');
 });
-
-// ---------------------------------------------------- test helper module
-
-class FakeBalanceRegistrar extends \Modules\Registrars\Manual\ManualRegistrar
-{
-    public static float $balance = 0.0;
-
-    public function getBalance(): array
-    {
-        return ['success' => true, 'try' => self::$balance, 'usd' => self::$balance / 35];
-    }
-}

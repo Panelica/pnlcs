@@ -16,7 +16,7 @@ use App\Models\Upgrade;
 use App\Models\User;
 use App\Services\Module\ModuleRegistry;
 use App\Services\UpgradeService;
-use Modules\Servers\Custom\CustomModule;
+use Tests\Support\PlanChangeTestModule;
 
 /*
  * The options of a service that moves to another product.
@@ -128,29 +128,6 @@ it('refuses a choice the new plan does not offer', function () {
     expect($fx['service']->fresh()->product_id)->toBe($fx['small']['product']->id)
         ->and(Upgrade::where('rel_id', $fx['service']->id)->count())->toBe(0);
 });
-
-/** A server module that may refuse a package change, and warns what dropping an option loses. */
-class PlanChangeTestModule extends CustomModule
-{
-    public static bool $refuse = false;
-
-    public function getModuleName(): string
-    {
-        return 'planchangetest';
-    }
-
-    public function changePackage(Service $service, array $newPackage): array
-    {
-        return self::$refuse
-            ? ['success' => false, 'message' => 'The account uses more space than the smaller plan has.']
-            : ['success' => true];
-    }
-
-    public function optionRemovalWarnings(Service $service): array
-    {
-        return ['Dropping the remote copy deletes the copies kept so far.', '', ['not a line']];
-    }
-}
 
 /** pco() with the service on a server of PlanChangeTestModule, moving down to the small plan. */
 function pcoOnServer(): array

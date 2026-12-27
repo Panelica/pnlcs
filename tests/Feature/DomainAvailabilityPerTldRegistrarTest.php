@@ -7,27 +7,14 @@ use App\Services\DomainAvailability;
 use App\Services\Module\ModuleRegistry;
 use App\Services\WhoisLookup;
 use Illuminate\Support\Facades\Http;
-use Modules\Registrars\OpenProvider\OpenProviderRegistrar;
+use Tests\Support\PerTldFakeRegistrar;
 
-/**
+/*
  * A TLD that names its own registrar is asked about through that registrar,
  * not the default one - a private or registry-specific TLD can only be
  * answered by its own EPP registrar. The default registrar still gets every
  * other name in one bulk request.
  */
-class PerTldFakeRegistrar extends OpenProviderRegistrar
-{
-    public static array $asked = [];
-
-    public function __construct() {}
-
-    public function checkAvailability(string $domain): array
-    {
-        self::$asked[] = $domain;
-
-        return ['available' => str_starts_with($domain, 'free'), 'domain' => $domain];
-    }
-}
 
 function perTldSetup(array $pricing): void
 {
