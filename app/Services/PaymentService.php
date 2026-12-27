@@ -336,6 +336,7 @@ class PaymentService
             $result = $this->performRefund($invoice, $amount, [
                 'gateway_refund' => false,
                 'cash_only' => true,
+                'already_returned' => true,
                 'payment_transaction' => $payment,
                 'refund_ref' => $refundId,
                 'reason' => $options['reason'] ?? 'Refunded at the gateway',
@@ -379,7 +380,11 @@ class PaymentService
         // A payment fee stays with the shop unless its gateway is set to
         // refund it: it is not part of what can be given back.
         $kept = app(PaymentFeeService::class)->keptOnRefund($invoice);
-        $paid = round($this->amountPaid($invoice) + $appliedCredit - $kept, 2);
+        $refundable = round($this->amountPaid($invoice) + $appliedCredit, 2);
+        // Money the gateway has already returned is booked as it happened: a
+        // full refund made in its dashboard includes the fee, whatever the
+        // shop would have kept.
+        $paid = ! empty($options['already_returned']) ? $refundable : round($refundable - $kept, 2);
 
         if ($paid <= 0.009) {
             return ['success' => false, 'message' => __('admin.invoices.refund_nothing_paid')];

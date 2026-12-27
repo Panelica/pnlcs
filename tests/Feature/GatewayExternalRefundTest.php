@@ -6,8 +6,10 @@ use App\Models\GatewayEvent;
 use App\Models\GatewaySettings;
 use App\Models\Invoice;
 use App\Models\Transaction;
+use App\Services\InvoiceService;
 use App\Services\Module\ModuleRegistry;
 use App\Services\NotificationService;
+use App\Services\PaymentFeeService;
 use App\Services\PaymentService;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -241,6 +243,23 @@ test('a won dispute books nothing', function () {
     ]]])->assertOk();
 
     expect(gerRefunds($invoice)->count())->toBe(0)->and($invoice->fresh()->status)->toBe('paid');
+});
+
+test('a full refund at the gateway is booked when the payment carried a fee the shop keeps', function () {
+    gerSettings('stripe', ['active' => '1', 'payment_fee_fixed' => '5']);
+    app()->forgetInstance('pnlcs.payment_fee_terms');
+    $client = Client::factory()->create(['tax_exempt' => true, 'credit' => 0]);
+    $invoice = app(InvoiceService::class)->createInvoice($client, [
+        ['type' => 'Hosting', 'rel_id' => 0, 'description' => 'Hosting', 'amount' => 100, 'taxed' => false],
+    ], ['due_date' => now()->addDays(7)->toDateString(), 'payment_method' => 'stripe']);
+    app(PaymentFeeService::class)->price($invoice->fresh(), 'stripe');
+    app(PaymentService::class)->applyPayment($invoice->fresh(), 'stripe', 'pi_ger');
+    expect((float) Transaction::where('transaction_id', 'pi_ger')->value('amount_in'))->toBe(105.0);
+
+    gerStripe(gerStripeCharge('evt_fee', 10500, 10500, [['id' => 're_fee', 'amount' => 10500, 'status' => 'succeeded']]))->assertOk();
+
+    expect((float) gerRefunds($invoice)->sum('amount_out'))->toBe(105.0)
+        ->and($invoice->fresh()->status)->toBe('refunded');
 });
 
 // ---------------------------------------------------------------- Mollie
