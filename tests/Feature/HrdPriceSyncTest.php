@@ -12,6 +12,7 @@ use App\Models\RegistrarSettings;
 use App\Models\Setting;
 use Modules\Registrars\HRD\HrdClient;
 use Modules\Registrars\HRD\HrdRegistrar;
+use Tests\Support\PrivacyHrdClient;
 
 /*
  * #375. The partner purchase prices are pulled from HRD and written, with the
@@ -410,30 +411,6 @@ it('calls no extension local when the installation has not said which country it
     // .pl is then simply another country's extension, not "ours".
     expect(DomainPricing::where('extension', '.pl')->value('category'))->toBe('country');
 });
-
-/** An HRD client whose domain/info and privacySet are recorded instead of sent. */
-class PrivacyHrdClient extends HrdClient
-{
-    public ?string $lastName = null;
-
-    public ?bool $lastPrivacy = null;
-
-    public function __construct(private string $privacy = 'false')
-    {
-        parent::__construct('login', 'pass', '00');
-    }
-
-    public function domainInfo(string $domain): array
-    {
-        return ['name' => $domain, 'status' => 'registered', 'exDate' => '2027-01-01', 'privacy' => $this->privacy];
-    }
-
-    public function domainPrivacySet(string $domain, bool $privacy): void
-    {
-        $this->lastName = $domain;
-        $this->lastPrivacy = $privacy;
-    }
-}
 
 it('switches WHOIS privacy through domain/privacySet', function () {
     $client = new PrivacyHrdClient;

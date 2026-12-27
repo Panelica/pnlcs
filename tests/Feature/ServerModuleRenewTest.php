@@ -9,7 +9,7 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Models\Service;
 use App\Services\Module\ModuleRegistry;
-use Modules\Servers\Custom\CustomModule;
+use Tests\Support\RenewingTestModule;
 
 /*
  * A paid renewal moved the due date and told the service's module nothing.
@@ -17,25 +17,6 @@ use Modules\Servers\Custom\CustomModule;
  * period from a vendor lapses at the vendor unless that period is bought too.
  * A server module offering renew() is now called after the date has moved.
  */
-
-class RenewingTestModule extends CustomModule
-{
-    public static array $calls = [];
-
-    public static bool $refuse = false;
-
-    public function renew(Service $service): array
-    {
-        self::$calls[] = ['id' => $service->id, 'due' => $service->fresh()->next_due_date?->toDateString()];
-
-        return self::$refuse ? ['success' => false, 'message' => 'vendor balance too low'] : ['success' => true, 'message' => 'renewed'];
-    }
-
-    public function getModuleName(): string
-    {
-        return 'renewingtest';
-    }
-}
 
 function renewalPaid(string $serverType, string $status = 'active', bool $fromOrder = false): Service
 {

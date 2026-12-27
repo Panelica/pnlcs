@@ -4,35 +4,12 @@ use App\Models\Admin;
 use App\Models\Setting;
 use App\Providers\AddonServiceProvider;
 use App\Services\AddonManager;
-use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 use Modules\Addons\BankPayments\Models\BankMailbox;
 use Modules\Addons\BankPayments\Services\BankMailboxClient;
+use Tests\Support\BankPaymentsMailboxTestClient;
 
 beforeEach(fn () => ensureBankPaymentsTables());
-
-class BankPaymentsMailboxTestClient implements BankMailboxClient
-{
-    public bool $ok = true;
-
-    public function test(BankMailbox $mailbox): array
-    {
-        return [
-            'success' => $this->ok,
-            'message' => $this->ok ? 'connected' : 'failed',
-            'uidvalidity' => 7,
-        ];
-    }
-
-    public function fetch(BankMailbox $mailbox, ?CarbonInterface $since, int $limit): array
-    {
-        return ['uidvalidity' => 7, 'messages' => [], 'error' => null];
-    }
-
-    public function markSeen(BankMailbox $mailbox, int $uid): void {}
-
-    public function disconnect(): void {}
-}
 
 function bootBankPaymentsAddonForMailbox(): void
 {

@@ -7,6 +7,7 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Services\Sms\SmsCodeVerifier;
 use App\Services\Sms\TwilioVerifyClient;
+use Tests\Support\SmsProviderTestSender;
 
 /*
  * Phone verification was tied to Twilio Verify. A host using a local SMS
@@ -14,18 +15,6 @@ use App\Services\Sms\TwilioVerifyClient;
  * An addon can now bind an SmsSender; when Twilio is not set up, codes of
  * our own go out through it.
  */
-
-class SmsProviderTestSender implements SmsSender
-{
-    public array $sent = [];
-
-    public function send(string $to, string $message): bool
-    {
-        $this->sent[] = [$to, $message];
-
-        return true;
-    }
-}
 
 function spvClient(): array
 {
