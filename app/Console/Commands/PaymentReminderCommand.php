@@ -59,8 +59,11 @@ class PaymentReminderCommand extends Command
 
         foreach ($invoices as $invoice) {
             // The invoice was just issued (and its "invoice created" email went
-            // out). A reminder on the same day is noise, not a reminder.
-            if ($invoice->created_at !== null && $invoice->created_at->copy()->startOfDay()->gte($today)) {
+            // out). A reminder on the same day is noise, not a reminder. A
+            // draft may have been created days ago: it is dated the day it is
+            // issued.
+            if (($invoice->created_at !== null && $invoice->created_at->copy()->startOfDay()->gte($today))
+                || $invoice->date?->isSameDay($today)) {
                 continue;
             }
 
