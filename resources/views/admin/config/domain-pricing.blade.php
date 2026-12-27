@@ -117,6 +117,7 @@
                     <div class="form-group"><label class="form-label">{{ __('admin.domain_pricing.renew_price', ['currency' => $currencySymbol]) }}</label><input type="number" name="renew_price" id="tld-ren" step="0.01" required class="form-control"></div>
                     <div class="form-group"><label class="form-label"><input type="checkbox" name="is_popular" id="tld-popular" value="1"> {{ __('admin.domain_pricing.is_popular') }}</label></div>
                     <div class="form-group"><label class="form-label"><input type="hidden" name="epp_code" value="0"><input type="checkbox" name="epp_code" id="tld-epp" value="1" checked> {{ __('admin.domain_pricing.epp_code') }}</label></div>
+                    <div class="form-group"><label class="form-label"><input type="hidden" name="dns_management" value="0"><input type="checkbox" name="dns_management" id="tld-dns" value="1"> {{ __('admin.domain_pricing.dns_management') }}</label></div>
                     <div class="form-group"><label class="form-label">{{ __('admin.domain_pricing.category') }}</label><select name="category" id="tld-cat" class="form-control"><option value="generic">{{ __('client.domain_pricing.generic') }}</option><option value="local">{{ __('client.domain_pricing.local_tlds') }}</option><option value="country">{{ __('client.domain_pricing.country_tab') }}</option><option value="new" selected>{{ __('client.domain_pricing.new_tlds') }}</option></select></div>
                     <div class="form-group"><label class="form-label">{{ __("admin.domain_pricing.restore_price") }}</label><input type="number" name="restore_price" id="tld-restore" step="0.01" min="0" value="0" class="form-control"></div>
                     <div class="form-group"><label class="form-label">{{ __("admin.domain_pricing.privacy_price") }}</label><input type="number" name="privacy_price" id="tld-privacy" step="0.01" min="0" class="form-control"><p style="font-size:11px;color:#999;margin-top:4px;">{{ __("admin.domain_pricing.privacy_price_hint") }}</p></div>
@@ -144,6 +145,7 @@ function openAddTLD() {
     document.getElementById('tld-modal-title').textContent = '{{ __("admin.domain_pricing.add_tld_title") }}';
     document.getElementById('tld-form').action = '{{ route("admin.config.domain-pricing.store") }}';
     document.getElementById('tld-method-field').innerHTML = '';
+    document.getElementById('tld-dns').checked = false;
     document.getElementById('tld-ext').value = '';
     document.getElementById('tld-reg').value = '';
     document.getElementById('tld-trans').value = '';
@@ -184,6 +186,7 @@ function openEditTLD(d) {
     document.getElementById('tld-sort').value = d.sort_order || 0;
     document.getElementById('tld-enabled').checked = !!d.enabled;
     document.getElementById('tld-epp').checked = d.epp_code === undefined || d.epp_code === null ? true : !!d.epp_code;
+    document.getElementById('tld-dns').checked = !!d.dns_management;
     document.getElementById('tld-margin').value = d.margin_percent === null || d.margin_percent === undefined ? '' : d.margin_percent;
     document.getElementById('tld-sync').checked = d.sync_prices === undefined || d.sync_prices === null ? true : !!d.sync_prices;
     document.getElementById('modal-tld').style.display = 'flex';

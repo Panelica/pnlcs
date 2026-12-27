@@ -245,3 +245,43 @@ it('keeps zone calls a second apart, which is what the registrar\'s gateway allo
 
     Sleep::assertSleptTimes(1);
 });
+
+it('opens the editor for a domain ordered in the shop when its extension is sold with DNS management', function (bool $sold) {
+    [$user, $domain] = dnsFixture();
+    dnsFake();
+    \App\Models\Currency::where('is_default', true)->first()
+        ?? \App\Models\Currency::create(['code' => 'EUR', 'prefix' => '€', 'suffix' => '', 'rate' => 1, 'is_default' => true]);
+    \App\Models\DomainPricing::updateOrCreate(['extension' => '.com'], [
+        'register_price' => 12, 'transfer_price' => 10, 'renew_price' => 14, 'enabled' => true, 'min_years' => 1, 'max_years' => 10,
+        'auto_registrar' => 'domainnameapi', 'dns_management' => $sold,
+    ]);
+
+    $carts = app(\App\Services\CartService::class);
+    $cart = $carts->addDomain($carts->getOrCreateCart($domain->client_id), 'ordered-zone.com', 'register', 1);
+    $carts->checkout($cart->fresh(), $domain->client_id, 'banktransfer');
+
+    $ordered = Domain::where('domain', 'ordered-zone.com')->sole();
+    expect($ordered->dns_management)->toBe($sold);
+
+    $ordered->update(['status' => 'active']);
+    $page = $this->actingAs($user)->get(route('client.domains.dns', $ordered));
+    $sold ? $page->assertOk() : $page->assertRedirect(route('client.domains.show', $ordered));
+})->with(['sold with it' => true, 'sold without it' => false]);
+
+it('lets the operator set DNS management on an extension, and leaves it alone when the form does not send it', function () {
+    $admin = \App\Models\Admin::factory()->create();
+    $prices = ['register_price' => 12, 'transfer_price' => 10, 'renew_price' => 14];
+    $flag = fn () => \App\Models\DomainPricing::where('extension', '.dnsflag')->sole()->dns_management;
+
+    $this->actingAs($admin, 'admin')->get(route('admin.config.domain-pricing'))->assertOk()->assertSee('name="dns_management"', false);
+
+    $this->post(route('admin.config.domain-pricing.store'), ['extension' => '.dnsflag', 'dns_management' => '1'] + $prices)->assertSessionHasNoErrors();
+    expect($flag())->toBeTrue();
+
+    $row = \App\Models\DomainPricing::where('extension', '.dnsflag')->sole();
+    $this->put(route('admin.config.domain-pricing.update', $row), ['extension' => '.dnsflag'] + $prices)->assertSessionHasNoErrors();
+    expect($flag())->toBeTrue();
+
+    $this->put(route('admin.config.domain-pricing.update', $row), ['extension' => '.dnsflag', 'dns_management' => '0'] + $prices)->assertSessionHasNoErrors();
+    expect($flag())->toBeFalse();
+});

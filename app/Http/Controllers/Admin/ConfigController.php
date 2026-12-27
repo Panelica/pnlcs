@@ -1238,6 +1238,7 @@ class ConfigController extends Controller
             'auto_registrar' => 'nullable|string',
             'sort_order' => 'nullable|integer',
             'enabled' => 'boolean',
+            'dns_management' => 'boolean',
         ]);
         $v['enabled'] = $request->boolean('enabled');
         $v['is_popular'] = $request->boolean('is_popular');
@@ -2426,6 +2427,7 @@ class ConfigController extends Controller
             'auto_registrar' => 'nullable|string',
             'sort_order' => 'nullable|integer',
             'enabled' => 'boolean',
+            'dns_management' => 'boolean',
         ]);
         $v['enabled'] = $request->boolean('enabled');
         $v['is_popular'] = $request->boolean('is_popular');
