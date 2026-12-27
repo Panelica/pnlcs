@@ -14,7 +14,7 @@ class Ticket extends Model
     use HasAttachmentPaths;
     use HasFactory;
 
-    protected $fillable = ['tid', 'department_id', 'client_id', 'contact_id', 'name', 'email', 'cc', 'title', 'message', 'status', 'priority', 'admin', 'attachment', 'last_reply', 'flag', 'escalated_at', 'service', 'merged_ticket_id', 'editor', 'edited_at'];
+    protected $fillable = ['tid', 'department_id', 'client_id', 'contact_id', 'name', 'email', 'cc', 'title', 'message', 'status', 'priority', 'admin', 'attachment', 'last_reply', 'flag', 'escalated_at', 'service', 'merged_ticket_id', 'editor', 'edited_at', 'original_message'];
 
     /**
      * Somebody has replied: the clock starts again.

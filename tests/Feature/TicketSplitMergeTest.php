@@ -6,6 +6,7 @@ use App\Models\AdminRole;
 use App\Models\Client;
 use App\Models\Ticket;
 use App\Models\TicketDepartment;
+use App\Models\TicketMessageRevision;
 use App\Models\TicketNote;
 use App\Models\TicketReply;
 use Illuminate\Support\Facades\Event;
@@ -111,6 +112,29 @@ test('a split opens a ticket from the chosen replies, with their dates and files
         ->and($ticket->notes()->pluck('message')->all())->toBe(["2 message(s) split into ticket #{$new->tid}."]);
 
     Event::assertNotDispatched(TicketOpened::class);
+});
+
+test('the email a trimmed reply arrived as, and its earlier texts, survive a split and a merge', function () {
+    $client = Client::factory()->create();
+    $ticket = tsmTicket($client);
+    $reply = tsmReply($ticket, 'New text, corrected', '2026-02-01 11:00:00');
+    $reply->update(['original_message' => "New text\n> the quoted conversation", 'editor' => 'agent', 'edited_at' => '2026-02-01 12:00:00']);
+    TicketMessageRevision::create(['ticket_id' => $ticket->id, 'ticket_reply_id' => $reply->id, 'message' => 'New text', 'editor' => 'agent']);
+    $staff = tsmAdmin();
+
+    $this->actingAs($staff, 'admin')->post(route('admin.tickets.split', $ticket), [
+        'reply_ids' => [$reply->id], 'title' => 'Split off', 'department_id' => $ticket->department_id, 'priority' => 'Medium',
+    ])->assertRedirect();
+
+    $new = Ticket::where('title', 'Split off')->firstOrFail();
+    expect($new->original_message)->toContain('the quoted conversation')
+        ->and($new->editor)->toBe('agent')
+        ->and($new->edited_at->toDateTimeString())->toBe('2026-02-01 12:00:00')
+        ->and($new->revisions()->pluck('message')->all())->toBe(['New text']);
+    $this->actingAs($staff, 'admin')->get(route('admin.tickets.show', $new))->assertOk()->assertSee('the quoted conversation');
+
+    $this->actingAs($staff, 'admin')->post(route('admin.tickets.merge', $new), ['into' => $ticket->tid])->assertRedirect();
+    expect($ticket->replies()->value('original_message'))->toContain('the quoted conversation');
 });
 
 test('the customer is told about a split ticket only when staff ask', function () {
