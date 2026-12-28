@@ -46,29 +46,15 @@ class KsefInvoiceImporter
             ->latest('finished_at')
             ->first();
 
-        $latestStored = KsefImportedInvoice::where('environment', $environment)
-            ->whereNotNull('permanent_storage_date')
-            ->max('permanent_storage_date');
-
-        if ($from === null) {
-            if ($last !== null) {
-                $from = CarbonImmutable::instance($last->to_date)->subDay();
-                $dateType = 'PermanentStorage';
-            } elseif ($latestStored !== null) {
-                // Earlier runs may have ended as "error" after fetching most
-                // invoices (e.g. token expiry or a 429). Resume from what is
-                // already stored instead of re-downloading the whole year.
-                $from = CarbonImmutable::parse($latestStored)->subDay();
-                $dateType = 'PermanentStorage';
-            } else {
-                $from = CarbonImmutable::now()->startOfYear();
-                $dateType = 'Issue';
-            }
-        } else {
-            $from = CarbonImmutable::instance($from);
-            $dateType = $last === null && $latestStored === null ? 'Issue' : 'PermanentStorage';
+        // Sales are fetched before costs, so a run that failed may have stored
+        // one direction and not reached the other: each starts from its own.
+        $starts = [];
+        foreach (['sales', 'cost'] as $direction) {
+            $starts[$direction] = $this->startFor($direction, $environment, $last, $from);
         }
 
+        // The run is logged with the wider of the two.
+        [$from, $dateType] = $starts['cost'][0]->lessThan($starts['sales'][0]) ? $starts['cost'] : $starts['sales'];
         $to = CarbonImmutable::now();
 
         $run = KsefImportRun::create([
@@ -92,7 +78,9 @@ class KsefInvoiceImporter
             $endpoint = rtrim((string) $settings['endpoint'], '/');
 
             foreach ([['Subject1', 'sales'], ['Subject2', 'cost']] as [$subject, $direction]) {
-                foreach ($this->ranges($from, $to) as [$rangeFrom, $rangeTo]) {
+                [$directionFrom, $dateType] = $starts[$direction];
+
+                foreach ($this->ranges($directionFrom, $to) as [$rangeFrom, $rangeTo]) {
                     // KSeF's pageOffset is a page index (0 = first page), not
                     // an item offset. Sending 100 after the first page asked
                     // for item 10 000 and failed with HTTP 400 (code 21405).
@@ -209,6 +197,36 @@ class KsefInvoiceImporter
 
             return $this->result('error', $fetched, $created, $updated, $errors + 1, $e->getMessage());
         }
+    }
+
+    /**
+     * Where one direction is fetched from, and which date KSeF filters on.
+     *
+     * @return array{0: CarbonImmutable, 1: string}
+     */
+    private function startFor(string $direction, string $environment, ?KsefImportRun $last, ?CarbonInterface $from): array
+    {
+        $latestStored = KsefImportedInvoice::where('environment', $environment)
+            ->where('direction', $direction)
+            ->whereNotNull('permanent_storage_date')
+            ->max('permanent_storage_date');
+
+        if ($from !== null) {
+            return [CarbonImmutable::instance($from), $last === null && $latestStored === null ? 'Issue' : 'PermanentStorage'];
+        }
+
+        if ($last !== null) {
+            return [CarbonImmutable::instance($last->to_date)->subDay(), 'PermanentStorage'];
+        }
+
+        if ($latestStored !== null) {
+            // Earlier runs may have ended as "error" after fetching most
+            // invoices (e.g. token expiry or a 429). Resume from what is
+            // already stored instead of re-downloading the whole year.
+            return [CarbonImmutable::parse($latestStored)->subDay(), 'PermanentStorage'];
+        }
+
+        return [CarbonImmutable::now()->startOfYear(), 'Issue'];
     }
 
     /**

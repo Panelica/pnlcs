@@ -619,7 +619,9 @@ it('resumes from already imported invoices instead of re-downloading the whole y
     $client = Mockery::mock(KsefClient::class);
     $client->shouldReceive('authenticate')->once()->andReturn('token');
     $client->shouldReceive('queryInvoiceMetadata')->andReturnUsing(function ($token, $endpoint, $subject, $from, $to, $dateType) use (&$captured) {
-        $captured ??= ['from' => $from, 'dateType' => $dateType];
+        if ($subject === 'Subject2') {
+            $captured ??= ['from' => $from, 'dateType' => $dateType];
+        }
 
         return ['invoices' => []];
     });
@@ -632,6 +634,43 @@ it('resumes from already imported invoices instead of re-downloading the whole y
         ->and(Carbon::parse($captured['from'])->toDateString())->toBe('2026-06-24');
 });
 
+
+it('fetches the costs from the start of the year when the first import failed after the sales', function () {
+    ksefImportConfigured();
+
+    $failing = true;
+    $captured = [];
+    $client = Mockery::mock(KsefClient::class);
+    $client->shouldReceive('authenticate')->andReturn('token');
+    $client->shouldReceive('downloadInvoice')->andReturn('<Faktura><P_2>FV-1</P_2></Faktura>');
+    $client->shouldReceive('queryInvoiceMetadata')->andReturnUsing(function ($token, $endpoint, $subject, $from, $to, $dateType) use (&$failing, &$captured) {
+        if ($failing && $subject === 'Subject2') {
+            throw new RuntimeException('KSeF is not available');
+        }
+        if (! $failing) {
+            $captured[$subject] ??= [Carbon::parse($from)->toDateString(), $dateType];
+        }
+
+        return ['invoices' => $subject === 'Subject2' ? [] : [[
+            'ksefNumber' => '1111111111-20261120-CUR-01',
+            'invoiceNumber' => 'FV-1',
+            'issueDate' => now()->toDateString(),
+            'permanentStorageDate' => now()->toIso8601String(),
+            'seller' => ['nip' => '6482409327', 'name' => 'Us'],
+            'buyer' => ['nip' => '5261040828', 'name' => 'Buyer'],
+            'netAmount' => 100, 'vatAmount' => 23, 'grossAmount' => 123, 'currency' => 'PLN',
+        ]]];
+    });
+
+    app()->instance(KsefClient::class, $client);
+
+    expect(app(KsefInvoiceImporter::class)->import()['status'])->toBe('error');
+    $failing = false;
+    expect(app(KsefInvoiceImporter::class)->import()['status'])->toBe('ok');
+
+    expect($captured['Subject1'])->toBe([now()->subDay()->toDateString(), 'PermanentStorage'])
+        ->and($captured['Subject2'])->toBe([now()->startOfYear()->toDateString(), 'Issue']);
+});
 
 it('aborts the import when KSeF rate limits a download instead of retrying every invoice', function () {
     ksefImportConfigured();
