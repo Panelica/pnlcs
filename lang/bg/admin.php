@@ -2659,7 +2659,7 @@ return [
     'products.type_other' => 'Друго',
     'products.type_reseller' => 'Реселър хостинг',
     'products.type_ssl' => 'SSL сертификат',
-    'products.type_vps' => 'VPS/Дедикиран сървър',
+    'products.type_vps' => 'VPS/Самостоятелен сървър',
     'products.add_product_service' => 'Добави артикул за фактура',
     'products.confirm_delete_product_service' => 'Да се изтрие ли този продукт/услуга?',
     'products.no_products_services' => 'Все още няма артикули за фактури.',
