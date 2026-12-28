@@ -6,6 +6,7 @@ use App\Events\TicketClosed;
 use App\Events\TicketOpened;
 use App\Models\ActivityLog;
 use App\Models\Ticket;
+use App\Models\TicketMessageRevision;
 use App\Models\TicketNote;
 use App\Models\TicketReply;
 use Illuminate\Support\Collection;
@@ -44,6 +45,7 @@ class TicketMergeService
                 'admin' => (string) ($from->admin ?? ''),
                 'message' => (string) $from->message,
                 'attachment' => $from->attachment,
+                'original_message' => $from->original_message,
             ]);
             $opening->created_at = $from->created_at;
             $opening->updated_at = $from->created_at;
@@ -106,7 +108,13 @@ class TicketMergeService
             ]);
             $new->created_at = $first->created_at;
             $new->last_reply = $replies->last()->created_at;
+            // What the reply kept beside its text goes with it: the email as it
+            // arrived, and who edited it from what.
+            $new->original_message = $first->original_message;
+            $new->editor = $first->editor;
+            $new->edited_at = $first->edited_at;
             $new->save();
+            TicketMessageRevision::where('ticket_reply_id', $first->id)->update(['ticket_id' => $new->id, 'ticket_reply_id' => null]);
 
             $first->delete();
             TicketReply::whereIn('id', $replies->slice(1)->pluck('id'))->update(['ticket_id' => $new->id]);
