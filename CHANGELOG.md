@@ -2,6 +2,121 @@
 
 All notable changes to PNLCS are documented here. Newest first.
 
+## 1.41.0 — 2026-12-29
+
+Refunds made in a payment gateway's own dashboard are booked as they happened,
+three reports are corrected, and Bulgarian is complete. This release is mostly
+corrections.
+
+### Read this before you update
+
+The update keeps your settings and your data; the one thing it deletes is in
+point 5. Nothing new is switched on. If none of these points is about your
+shop, there is nothing to do.
+
+1. **If you charge a payment fee and refund from the gateway's own dashboard**
+   (Stripe, PayPal, Mollie, Razorpay), look at those invoices. When the whole
+   payment went back, fee included, PNLCS did not record the refund and the
+   invoice stayed *Paid*. It is now recorded in full. The update does not
+   correct earlier ones: open the invoice and record the refund there with
+   *Refund via gateway* unticked, which books it without the fee. A gateway
+   set to refund its fee was not affected.
+2. **If you refund at the gateway and also record it in PNLCS by hand**, the
+   refund was booked a second time when the gateway reported it. It is now
+   booked once; refunds that already stand there twice stay as they are. The
+   two are matched by payment and amount. So if you return money another way
+   and later refund exactly the same amount of the same payment at the
+   gateway, record the later one by hand.
+3. **If you issue a credit note on refund** (Setup → General Settings, off by
+   default), Reports → Income by Product and Sales Tax Liability show other
+   figures, for past months too. A sale refunded in full was taken off twice:
+   a sale of 100 came out as -100. The sale now counts in the month it was
+   paid and the refund in the month it was made. If you filed tax from Sales
+   Tax Liability, compare those months.
+4. **Reports → Aging Invoices names two groups differently.** Invoices not due
+   yet, or due today, are now "Not yet due", and "0-30 days" is "1-30 days",
+   in the CSV export as well. Change the name in a spreadsheet or script that
+   reads it.
+5. **Ticket replies you removed lose their original email.** Removing a reply
+   emptied its text but kept the email it came from in the database. The
+   update deletes what is left of replies already removed. This cannot be
+   undone. Every other reply keeps its original email.
+6. **If you use KSeF and your first import failed part of the way**, purchase
+   invoices from earlier in the year may be missing: the next import fetched
+   only recent ones. Sales and purchases now each continue from where they
+   stopped. If an import has completed since, it does not go back by itself,
+   so compare the purchase invoices in PNLCS with KSeF once.
+
+The Docker image is still `panelica/pnlcs-runtime:1.5`.
+
+No beta came before this release. In a test before publishing, two identical
+shops, one on 1.40.0 and one on this version, ran the same 35 days of billing:
+the same 35 invoices and the same 129 emails came out.
+
+Thank you [@ertugrulkeyvan](https://github.com/ertugrulkeyvan) (#768 to #773),
+[@hedon77](https://github.com/hedon77) (#758 to #764),
+[@dnshouse](https://github.com/dnshouse) (#774 to #776) and
+[@davidcelekli](https://github.com/davidcelekli) (#757, #767).
+
+### Added
+
+- **Bulgarian is complete** (#776): the 107 texts that came with 1.40.0, and
+  six that were still in English.
+
+### Changed
+
+- **The settings of every payment gateway PNLCS ships come from the form its
+  module declares** (#758 to #764), as Stripe's do since 1.40.0: Authorize.Net,
+  bank transfer, iyzico, Mollie, PayPal, Razorpay and Tpay. The screen looks
+  the same and what you saved stays as it is.
+
+### Fixed
+
+- **A refund of a whole payment that carried a fee**, made at the gateway, is
+  recorded, fee included (#768).
+- **A refund recorded by hand is not booked again** when the gateway reports
+  it (#769).
+- **A refund with a credit note is taken off Income by Product and Sales Tax
+  Liability once** (#757).
+- **Aging Invoices** no longer lists invoices that are not due yet as up to 30
+  days late (#767).
+- **No payment reminder on the day a draft invoice is issued** (#770). A draft
+  created days earlier got one together with the invoice email.
+- **A reply split into a new ticket keeps its original email and its edit
+  history** (#772).
+- **Removing a ticket reply removes its original email too** (#773).
+- **A KSeF import that failed between sales and purchases** fetches the
+  purchases from where they stopped (#771).
+- **The tools that build the styles and scripts are updated** (#775). `npm
+  audit` listed nine advisories in them and now lists none. None of these tools
+  is part of what an installation runs.
+
+### Database changes
+
+Two migrations, both safe to run twice. They took under a second together on a
+small shop.
+
+- `tickets.original_message`, empty for every existing ticket (#772). Adding
+  the column can take longer on a very large `tickets` table.
+- The original email of ticket replies already removed is deleted (#773).
+  Rolling the migration back does not bring it back.
+
+### For theme and module authors
+
+- A report that extends `App\Reports\AbstractReport` can call
+  `wherePaidOrCredited()` to count paid invoices together with their credit
+  notes (#757).
+- All gateways PNLCS ships now declare `configSchema('gateway')` and can serve
+  as examples. `getConfigFields()` still works for yours.
+- A theme copy of the page below keeps working. It shows the original email of
+  a split-off message once you add
+  `@include('admin.tickets.original-email', ['original' => $ticket->original_message])`.
+
+### Views a theme may override that changed
+
+- `admin/tickets/original-email.blade.php` (new)
+- `admin/tickets/show.blade.php`
+
 ## 1.40.0 — 2026-12-25
 
 One VAT invoice per payment however often it is confirmed, a dark theme and a
