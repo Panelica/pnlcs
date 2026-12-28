@@ -325,9 +325,28 @@ class PaymentService
                 return ['success' => true, 'status' => 'duplicate'];
             }
 
+            $share = round((float) $payment->amount_in * max(0.0, min(1.0, $fraction)), 2);
+
+            // Staff may have booked this refund by hand after making it at the
+            // gateway. That row has no gateway id; take the id onto it, so the
+            // money is booked once and a later delivery is recognised by it.
+            $byHand = Transaction::query()
+                ->where('refund_id', $payment->id)
+                ->where('gateway', $gateway)
+                ->where(fn ($q) => $q->whereNull('transaction_id')->orWhere('transaction_id', ''))
+                ->whereBetween('amount_out', [$share - 0.005, $share + 0.005])
+                ->where('amount_out', '>', 0)
+                ->oldest('id')
+                ->first();
+            if ($byHand) {
+                $byHand->update(['transaction_id' => $refundId]);
+
+                return ['success' => true, 'status' => 'duplicate'];
+            }
+
             $returned = (float) Transaction::query()->where('refund_id', $payment->id)->sum('amount_out');
             $remaining = round((float) $payment->amount_in - $returned, 2);
-            $amount = min(round((float) $payment->amount_in * max(0.0, min(1.0, $fraction)), 2), $remaining);
+            $amount = min($share, $remaining);
 
             if ($amount <= 0.009) {
                 return ['success' => true, 'status' => 'nothing_to_record'];

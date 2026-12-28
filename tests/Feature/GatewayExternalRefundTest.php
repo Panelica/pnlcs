@@ -139,6 +139,31 @@ test('a refund made from the invoice page and then announced by Stripe is booked
         ->and((float) gerRefunds($invoice)->sum('amount_out'))->toBe(30.0);
 });
 
+test('a partial refund booked by hand is not booked again when the gateway announces it', function () {
+    $invoice = gerPaidInvoice('stripe', 'pi_ger');
+    app(PaymentService::class)->refundInvoice($invoice, 30.0, ['gateway_refund' => false]);
+    $refund = ['id' => 're_hand', 'amount' => 3000, 'status' => 'succeeded'];
+
+    gerStripe(gerStripeCharge('evt_hand', 10000, 3000, [$refund]))->assertOk();
+
+    expect(gerRefunds($invoice)->pluck('transaction_id')->all())->toBe(['re_hand'])
+        ->and((float) gerRefunds($invoice)->sum('amount_out'))->toBe(30.0);
+
+    // A second refund of the same amount is new money.
+    gerStripe(gerStripeCharge('evt_hand2', 10000, 6000, [['id' => 're_next', 'amount' => 3000, 'status' => 'succeeded'], $refund]))->assertOk();
+
+    expect((float) gerRefunds($invoice)->sum('amount_out'))->toBe(60.0);
+});
+
+test('a gateway refund of another amount than the one booked by hand is booked', function () {
+    $invoice = gerPaidInvoice('stripe', 'pi_ger');
+    app(PaymentService::class)->refundInvoice($invoice, 30.0, ['gateway_refund' => false]);
+
+    gerStripe(gerStripeCharge('evt_other', 10000, 2000, [['id' => 're_other', 'amount' => 2000, 'status' => 'succeeded']]))->assertOk();
+
+    expect((float) gerRefunds($invoice)->sum('amount_out'))->toBe(50.0);
+});
+
 test('a refund that failed or was cancelled books nothing', function () {
     $invoice = gerPaidInvoice('stripe', 'pi_ger');
 
