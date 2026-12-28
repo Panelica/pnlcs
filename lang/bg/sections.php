@@ -92,7 +92,7 @@ return [
         'business_hosting' => 'Бизнес хостинг',
         'claim_now' => 'Вземете сега',
         'contact' => 'Контакти',
-        'dedicated_server' => 'Самостоятелен сървър',
+        'dedicated_server' => 'Нает сървър',
         'domain_search' => 'Търсене на домейн',
         'domain_transfer' => 'Трансфер на домейн',
         'domains' => 'Домейни',

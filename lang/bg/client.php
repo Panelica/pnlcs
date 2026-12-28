@@ -1645,7 +1645,7 @@ return [
     'hosting.cron.ex.php' => 'PHP скрипт',
     'hosting.cron.ex.phpver' => 'PHP 8.3 скрипт',
     'hosting.cron.ex.url' => 'Извикване на URL',
-    'hosting.cron.ex.wp' => 'Задачи на WordPress',
+    'hosting.cron.ex.wp' => 'Cron на WordPress',
     'hosting.cron.examples' => 'Примери:',
     'hosting.cron.hr' => 'Час',
     'hosting.cron.limit_reached' => 'Достигнахте лимита за cron задачи на вашия план.',
