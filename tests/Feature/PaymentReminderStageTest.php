@@ -23,6 +23,9 @@ function chaseInvoice(int $dueInDays, string $status = 'unpaid', bool $createdTo
         'client_id' => Client::factory()->create()->id,
         'status' => $status,
         'total' => 75,
+        // Fixed: the factory picks a day in the last three months, and an
+        // invoice that happens to be dated today is not reminded today.
+        'date' => now()->subDays(60)->toDateString(),
         'due_date' => now()->addDays($dueInDays)->toDateString(),
     ]);
 
