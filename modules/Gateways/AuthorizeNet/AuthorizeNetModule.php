@@ -3,12 +3,13 @@
 namespace Modules\Gateways\AuthorizeNet;
 
 use App\Contracts\GatewayModuleInterface;
+use App\Contracts\ModuleConfigProviderInterface;
 use App\Models\GatewaySettings;
 use App\Models\Invoice;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
-class AuthorizeNetModule implements GatewayModuleInterface
+class AuthorizeNetModule implements GatewayModuleInterface, ModuleConfigProviderInterface
 {
     public function getModuleName(): string
     {
@@ -28,6 +29,31 @@ class AuthorizeNetModule implements GatewayModuleInterface
             ["name" => "client_key",      "label" => "Client Key (Accept.js)", "type" => "text"],
             ["name" => "sandbox",         "label" => "Test Mode",         "type" => "select", "options" => ["0" => "Live", "1" => "Sandbox"]],
         ];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function configSchema(string $scope): array
+    {
+        if ($scope !== 'gateway') {
+            return [];
+        }
+
+        return [
+            ['name' => 'api_login_id', 'label' => 'API Login ID', 'type' => 'text', 'required' => true],
+            ['name' => 'transaction_key', 'label' => 'Transaction Key', 'type' => 'password', 'required' => true],
+            ['name' => 'client_key', 'label' => 'Client Key (Accept.js)', 'type' => 'text'],
+            ['name' => 'sandbox', 'label' => 'Test Mode', 'type' => 'select', 'options' => ['0' => 'Live', '1' => 'Sandbox']],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function credentialRequirement(): array
+    {
+        return ['kind' => 'none', 'required' => false, 'fields' => []];
     }
 
     private function getSetting(string $key): ?string
