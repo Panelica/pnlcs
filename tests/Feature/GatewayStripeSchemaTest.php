@@ -13,6 +13,7 @@ use App\Services\Module\ModulePlatformReport;
 use App\Services\Module\ModuleRegistry;
 use App\Support\Module\ConfigScope;
 use App\Support\Module\ModuleConfigSchema;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Modules\Gateways\Stripe\StripeModule;
 use Tests\TestCase;
 
@@ -23,6 +24,10 @@ use Tests\TestCase;
  */
 final class GatewayStripeSchemaTest extends TestCase
 {
+    // Each process of a parallel run gets a database of its own only for a
+    // test that uses a database trait (tests/TestCase.php).
+    use DatabaseTransactions;
+
     private function admin(): Admin
     {
         return Admin::factory()->create([

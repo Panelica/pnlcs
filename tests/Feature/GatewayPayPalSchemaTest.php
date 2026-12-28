@@ -12,11 +12,16 @@ use App\Models\GatewaySettings;
 use App\Services\Module\ModulePlatformReport;
 use App\Support\Module\ConfigScope;
 use App\Support\Module\ModuleConfigSchema;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Modules\Gateways\PayPal\PayPalModule;
 use Tests\TestCase;
 
 final class GatewayPayPalSchemaTest extends TestCase
 {
+    // Each process of a parallel run gets a database of its own only for a
+    // test that uses a database trait (tests/TestCase.php).
+    use DatabaseTransactions;
+
     private function admin(): Admin
     {
         return Admin::factory()->create([
