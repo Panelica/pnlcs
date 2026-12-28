@@ -17,7 +17,8 @@ class AgingInvoicesReport extends AbstractReport
         $rows = DB::table("invoices")
             ->join("clients", "clients.id", "=", "invoices.client_id")
 ->whereNull("clients.deleted_at")
-            ->selectRaw("invoices.id, CONCAT(clients.first_name, ' ', clients.last_name) as client, invoices.total, invoices.due_date, DATEDIFF(NOW(), invoices.due_date) as days_overdue, CASE WHEN DATEDIFF(NOW(), invoices.due_date) <= 30 THEN '0-30 days' WHEN DATEDIFF(NOW(), invoices.due_date) <= 60 THEN '31-60 days' WHEN DATEDIFF(NOW(), invoices.due_date) <= 90 THEN '61-90 days' ELSE '90+ days' END as aging_bracket")
+            // Due today is not late yet, as in markOverdueInvoices().
+            ->selectRaw("invoices.id, CONCAT(clients.first_name, ' ', clients.last_name) as client, invoices.total, invoices.due_date, DATEDIFF(NOW(), invoices.due_date) as days_overdue, CASE WHEN DATEDIFF(NOW(), invoices.due_date) <= 0 THEN 'Not yet due' WHEN DATEDIFF(NOW(), invoices.due_date) <= 30 THEN '1-30 days' WHEN DATEDIFF(NOW(), invoices.due_date) <= 60 THEN '31-60 days' WHEN DATEDIFF(NOW(), invoices.due_date) <= 90 THEN '61-90 days' ELSE '90+ days' END as aging_bracket")
             // The statuses Invoice::scopeOutstanding() counts: a part-paid
             // invoice was left out, although money is still owed on it.
             ->whereIn("invoices.status", ["unpaid", "overdue", "partially_paid"])
