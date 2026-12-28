@@ -1641,7 +1641,7 @@ return [
     'hosting.cron.empty' => 'Все още няма cron задачи.',
     'hosting.cron.enable' => 'Включи',
     'hosting.cron.enabled' => 'Активна',
-    'hosting.cron.ex.laravel' => 'Задачи на Laravel',
+    'hosting.cron.ex.laravel' => 'Cron на Laravel',
     'hosting.cron.ex.php' => 'PHP скрипт',
     'hosting.cron.ex.phpver' => 'PHP 8.3 скрипт',
     'hosting.cron.ex.url' => 'Извикване на URL',
