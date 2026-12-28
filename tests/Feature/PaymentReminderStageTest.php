@@ -4,6 +4,7 @@ use App\Mail\PaymentReminderMail;
 use App\Models\Client;
 use App\Models\Invoice;
 use App\Models\Setting;
+use App\Services\InvoiceService;
 use Illuminate\Support\Facades\Mail;
 
 /**
@@ -43,6 +44,23 @@ test('an invoice is not reminded on the day it is issued', function () {
 
     Mail::assertNothingQueued();
     expect($invoice->fresh()->reminder_stage)->toBeNull();
+});
+
+test('a draft created earlier is not reminded on the day it is issued', function () {
+    Mail::fake();
+    $invoice = chaseInvoice(3, 'draft');
+    $invoice->forceFill(['invoice_num' => null, 'date' => now()->subDays(5)->toDateString(), 'due_date' => now()->subDays(2)->toDateString(), 'created_at' => now()->subDays(5)])->saveQuietly();
+    app(InvoiceService::class)->publishDraft($invoice);
+    $invoice->refresh();
+    expect($invoice->status)->toBe('unpaid')
+        ->and($invoice->due_date->toDateString())->toBe(now()->addDays(3)->toDateString());
+
+    $this->artisan('pnlcs:payment-reminders')->assertSuccessful();
+    Mail::assertNotQueued(PaymentReminderMail::class);
+
+    $this->travel(1)->days();
+    $this->artisan('pnlcs:payment-reminders')->assertSuccessful();
+    Mail::assertQueued(PaymentReminderMail::class, 1);
 });
 
 test('the first reminder stage follows the setting', function () {
