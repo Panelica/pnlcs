@@ -825,14 +825,38 @@ class SettingController extends Controller
 
     public function removeLogo()
     {
-        $path = Setting::get('custom_logo_path', '');
-        if ($path && file_exists(public_path($path))) {
-            unlink(public_path($path));
+        $path = $this->brandingFile((string) Setting::get('custom_logo_path', ''));
+        if ($path !== null) {
+            unlink($path);
         }
         Setting::set('custom_logo_path', '', 'appearance');
         ThemeService::clearCache();
 
         return back()->with('success', __('messages.success.logo_removed'));
+    }
+
+    /**
+     * Resolve a stored /branding/... path to the file it names inside
+     * public/branding, or null when it names anything else: another folder,
+     * a traversal, or a symlink out of it.
+     */
+    private function brandingFile(string $path): ?string
+    {
+        if (! str_starts_with($path, '/branding/')) {
+            return null;
+        }
+        $name = substr($path, strlen('/branding/'));
+        if ($name === '' || basename($name) !== $name) {
+            return null;
+        }
+        $dir = realpath(public_path('branding'));
+        $candidate = $dir !== false ? $dir.'/'.$name : null;
+        if ($candidate === null || ! is_file($candidate) || is_link($candidate)) {
+            return null;
+        }
+        $real = realpath($candidate);
+
+        return $real !== false && dirname($real) === $dir ? $real : null;
     }
 
     // ═══════════════════════════════════════════════════════
@@ -841,9 +865,9 @@ class SettingController extends Controller
 
     public function removeFavicon()
     {
-        $path = Setting::get("custom_favicon_path", "");
-        if ($path && file_exists(public_path($path))) {
-            unlink(public_path($path));
+        $path = $this->brandingFile((string) Setting::get("custom_favicon_path", ""));
+        if ($path !== null) {
+            unlink($path);
         }
         Setting::set("custom_favicon_path", "", "appearance");
         ThemeService::clearCache();

@@ -107,3 +107,90 @@ test('the stored file is named after its content, not the name it was sent with'
 
     expect($path)->toEndWith('.png');
 });
+
+test('removing the logo deletes it when it is inside the branding folder', function () {
+    $dir = public_path('branding');
+    if (! is_dir($dir)) {
+        mkdir($dir, 0755, true);
+    }
+    $logo = $dir.'/logo_test_'.uniqid().'.png';
+    file_put_contents($logo, pngBytes());
+    Setting::set('custom_logo_path', '/branding/'.basename($logo), 'appearance');
+
+    $this->actingAs(brandingAdmin(), 'admin')
+        ->delete(route('admin.settings.appearance.logo.remove'))
+        ->assertSessionHasNoErrors();
+
+    expect(is_file($logo))->toBeFalse()
+        ->and(Setting::get('custom_logo_path'))->toBe('');
+});
+
+test('a logo path that escapes the branding folder is not deleted', function () {
+    $outside = public_path('logo_outside_'.uniqid().'.png');
+    file_put_contents($outside, pngBytes());
+    Setting::set('custom_logo_path', '/branding/../'.basename($outside), 'appearance');
+
+    $this->actingAs(brandingAdmin(), 'admin')
+        ->delete(route('admin.settings.appearance.logo.remove'))
+        ->assertSessionHasNoErrors();
+
+    expect(is_file($outside))->toBeTrue()
+        ->and(Setting::get('custom_logo_path'))->toBe('');
+
+    @unlink($outside);
+});
+
+test('a symlink inside the branding folder is not followed when removing the logo', function () {
+    $dir = public_path('branding');
+    if (! is_dir($dir)) {
+        mkdir($dir, 0755, true);
+    }
+    $target = tempnam(sys_get_temp_dir(), 'brand_target_');
+    file_put_contents($target, pngBytes());
+    $link = $dir.'/logo_link_'.uniqid().'.png';
+    symlink($target, $link);
+    Setting::set('custom_logo_path', '/branding/'.basename($link), 'appearance');
+
+    $this->actingAs(brandingAdmin(), 'admin')
+        ->delete(route('admin.settings.appearance.logo.remove'))
+        ->assertSessionHasNoErrors();
+
+    expect(is_file($target))->toBeTrue()
+        ->and(is_link($link))->toBeTrue();
+
+    @unlink($link);
+    @unlink($target);
+});
+
+test('removing the favicon deletes it when it is inside the branding folder', function () {
+    $dir = public_path('branding');
+    if (! is_dir($dir)) {
+        mkdir($dir, 0755, true);
+    }
+    $favicon = $dir.'/favicon_test_'.uniqid().'.ico';
+    file_put_contents($favicon, icoBytes());
+    Setting::set('custom_favicon_path', '/branding/'.basename($favicon), 'appearance');
+
+    $this->actingAs(brandingAdmin(), 'admin')
+        ->delete(route('admin.settings.appearance.favicon.remove'))
+        ->assertSessionHasNoErrors();
+
+    expect(is_file($favicon))->toBeFalse()
+        ->and(Setting::get('custom_favicon_path'))->toBe('');
+});
+
+test('a favicon path that escapes the branding folder is not deleted', function () {
+    $outside = public_path('favicon_outside_'.uniqid().'.ico');
+    file_put_contents($outside, icoBytes());
+    Setting::set('custom_favicon_path', '/branding/../'.basename($outside), 'appearance');
+
+    $this->actingAs(brandingAdmin(), 'admin')
+        ->delete(route('admin.settings.appearance.favicon.remove'))
+        ->assertSessionHasNoErrors();
+
+    expect(is_file($outside))->toBeTrue()
+        ->and(Setting::get('custom_favicon_path'))->toBe('');
+
+    @unlink($outside);
+});
+
