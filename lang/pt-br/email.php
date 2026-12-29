@@ -3,12 +3,12 @@
 return [
     'account' => [
         'signup_body' => 'Obrigado por se registrar! Sua conta foi criada.',
-        'signup_subject' => 'Bem vindo a :company',
+        'signup_subject' => 'Bem-vindo a :company',
     ],
     'account_signup' => [
         'manage_body' => 'Agora você pode fazer login na sua área de cliente para gerenciar seus serviços, visualizar faturas e enviar tickets de suporte.',
         'questions' => 'Se você tiver alguma dúvida, sinta-se à vontade para abrir um ticket de suporte.',
-        'welcome' => 'Bem vindo a :company! Sua conta foi criada com sucesso.',
+        'welcome' => 'Bem-vindo a :company! Sua conta foi criada com sucesso.',
     ],
     'affiliate' => [
         'welcome_body' => 'Sua conta de afiliado foi ativada.',
@@ -117,7 +117,7 @@ return [
         'overdue_subject' => 'Fatura vencida - #:number',
         'paid_body' => 'Obrigado! Seu pagamento foi recebido.',
         'paid_subject' => 'Confirmação de pagamento da fatura - #:number',
-        'proforma_paid_subject' => 'Proforma #:proforma pago - VAT fatura #:invoice',
+        'proforma_paid_subject' => 'Pró-forma #:proforma paga - Fatura VAT #:invoice',
         'reminder_body' => 'Este é um lembrete amigável de que sua fatura vencerá em breve.',
         'reminder_subject' => 'Lembrete de pagamento - Fatura nº:number',
     ],
@@ -191,7 +191,7 @@ return [
         'received' => 'Recebemos seu pagamento pela pró-forma #:proforma.',
         'vat_ready' => 'Sua fatura VAT nº:invoice foi emitida e está anexada a esta mensagem.',
         'proforma_number' => 'Número pró-forma',
-        'vat_invoice_number' => 'VAT número da fatura',
+        'vat_invoice_number' => 'Número da fatura VAT',
     ],
     'order' => [
         'confirmation_body' => 'Obrigado pelo seu pedido! Estamos processando isso agora.',
@@ -244,10 +244,10 @@ return [
     'service_welcome' => [
         'mail_heading' => 'Configuração de e-mail',
         'mail_intro' => 'Você pode usar as caixas de correio criadas para o seu domínio no telefone e em programas como o Outlook com essas configurações.',
-        'mail_server_label' => 'Servidor de correio',
+        'mail_server_label' => 'Servidor de e-mail',
         'mail_incoming_label' => 'Recebimento de e-mail',
         'mail_outgoing_label' => 'Envio de e-mail',
-        'mail_username_note' => 'O nome de usuário é o seu endereço de e-mail completo e a senha é aquela que você definiu ao criar a caixa de correio. O correio enviado requer autenticação.',
+        'mail_username_note' => 'O nome de usuário é o seu endereço de e-mail completo e a senha é aquela que você definiu ao criar a caixa de correio. O envio de e-mail requer autenticação.',
         'mail_guide_link' => 'Guia de configuração passo a passo (Outlook, iPhone, Android)',
         'access_heading' => 'Seus detalhes de acesso',
         'credentials_intro' => 'Faça login com os detalhes abaixo e mantenha-os em um lugar seguro.',
@@ -266,13 +266,13 @@ return [
     ],
     'ssl' => [
         'certificate_expiring_body' => 'Seu certificado SSL para :domain expirará em :date.',
-        'certificate_expiring_subject' => 'SSL Certificado expirará em breve - :domain',
+        'certificate_expiring_subject' => 'Certificado SSL expirará em breve - :domain',
         'certificate_issued_body' => 'Seu certificado SSL foi emitido e está pronto para download.',
-        'certificate_issued_subject' => 'SSL Certificado emitido - :domain',
+        'certificate_issued_subject' => 'Certificado SSL emitido - :domain',
         'configuration_required_body' => 'Seu certificado SSL requer configuração antes de ser emitido.',
-        'configuration_required_subject' => 'SSL Configuração necessária - :domain',
+        'configuration_required_subject' => 'Configuração SSL necessária - :domain',
         'configuration_submitted_body' => 'Sua configuração SSL foi enviada. Estamos processando sua solicitação.',
-        'configuration_submitted_subject' => 'SSL Configuração enviada',
+        'configuration_submitted_subject' => 'Configuração SSL enviada',
     ],
     'ssl_config_required' => [
         'activate_text' => 'Para ativar seu certificado SSL, você precisa concluir o processo de configuração fornecendo seu CSR (solicitação de assinatura de certificado) e selecionando um método de validação de domínio.',
@@ -284,7 +284,7 @@ return [
         'order_number' => 'Pedido #',
         'ssl_certificate' => 'Certificado SSL',
         'thanks' => 'Obrigado,',
-        'title' => 'SSL Configuração de certificado necessária',
+        'title' => 'Configuração do certificado SSL necessária',
     ],
     'ssl_expiring' => [
         'body' => 'Seu certificado SSL expira em :days dia(s).',
@@ -294,7 +294,7 @@ return [
         'questions' => 'Se você tiver alguma dúvida sobre o processo de renovação, entre em contato com nossa equipe de suporte.',
         'renew_recommend' => 'Para evitar qualquer interrupção do serviço, recomendamos renovar o seu certificado o mais rápido possível.',
         'thanks' => 'Obrigado,',
-        'title' => 'SSL Certificado expirará em breve',
+        'title' => 'Certificado SSL expirará em breve',
         'view_button' => 'Ver detalhes do certificado',
     ],
     'ssl_issued' => [
@@ -304,14 +304,14 @@ return [
         'download_includes' => 'Seu download incluirá:',
         'expires' => 'Expira',
         'hello' => 'Olá :name,',
-        'include_ca' => 'CA Pacote (.ca-bundle)',
+        'include_ca' => 'Pacote CA (.ca-bundle)',
         'include_crt' => 'Arquivo de certificado (.crt)',
         'include_fullchain' => 'Certificado de cadeia completa (.fullchain.crt)',
         'include_key' => 'Chave privada (.key) — se armazenada',
         'install_asap' => 'Instale o certificado em seu servidor web o mais rápido possível.',
         'issued' => 'Emitida',
         'thanks' => 'Obrigado,',
-        'title' => 'SSL Certificado emitido',
+        'title' => 'Certificado SSL emitido',
         'view_button' => 'Ver detalhes do certificado',
     ],
     'ticket' => [
@@ -370,7 +370,7 @@ return [
         'requested' => 'Recebemos uma solicitação para redefinir a senha da sua conta (:email).',
         'choose' => 'Clique no botão abaixo para escolher uma nova senha. Este link expira em 60 minutos.',
         'action' => 'Redefinir senha',
-        'fallback' => 'Se o botão não funcionar, copie e cole este URL em seu navegador:',
+        'fallback' => 'Se o botão não funcionar, copie e cole esta URL em seu navegador:',
         'ignore' => 'Se você não solicitou uma redefinição de senha, pode ignorar este e-mail com segurança — sua senha não será alterada.',
     ],
     'new_device_login' => [
@@ -383,8 +383,8 @@ return [
         'not_you' => 'Caso contrário, altere sua senha e saia das sessões que você não reconhece:',
     ],
     'withdrawal' => [
-        'subject' => 'Recebemos sua retirada do pedido :order',
-        'received' => 'Recebemos sua retirada do pedido :order em :date às :time.',
+        'subject' => 'Recebemos sua desistência do pedido :order',
+        'received' => 'Recebemos sua desistência do pedido :order em :date às :time.',
         'next' => 'Encerraremos os serviços do pedido e, no prazo de 14 dias a partir de hoje, reembolsaremos o que você pagou, menos a parte do serviço que você já recebeu. Excluem-se os domínios já registados ou transferidos e os certificados já emitidos.',
     ],
     'login_email_changed' => [
