@@ -25,7 +25,7 @@ class SubmitInvoiceJob implements ShouldQueue
 
     public int $tries = 3;
 
-    public function __construct(public int $ksefInvoiceId) {}
+    public function __construct(public int $ksefInvoiceId, public bool $manual = false) {}
 
     public function handle(KsefService $service): void
     {
@@ -35,6 +35,6 @@ class SubmitInvoiceJob implements ShouldQueue
             return;
         }
 
-        $service->send($record);
+        $service->send($record, $this->manual);
     }
 }

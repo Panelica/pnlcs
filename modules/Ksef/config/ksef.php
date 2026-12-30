@@ -11,6 +11,13 @@ return [
     //   - prod:        production, real invoices.
     'environment' => 'integration',
 
+    // Which paid invoices are submitted to KSeF:
+    //   all      — every VAT invoice (also consumer invoices without NIP),
+    //   business — only buyers whose client type is company,
+    //   never    — keep eligible invoices pending for manual sending/deletion;
+    //              importing purchase invoices still runs.
+    'send_mode' => 'business',
+
     // KSeF 2.0 API endpoints (official hosts from the OpenAPI contract).
     'endpoints' => [
         'integration' => 'https://api-test.ksef.mf.gov.pl/v2',

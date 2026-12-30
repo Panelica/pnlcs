@@ -33,7 +33,7 @@ class KsefModule implements AddonModuleInterface, AdminMenuProvider
 
     public function getVersion(): string
     {
-        return '1.1.0';
+        return '1.2.0';
     }
 
     public function getAuthor(): string
@@ -49,6 +49,13 @@ class KsefModule implements AddonModuleInterface, AdminMenuProvider
     public function changelog(): array
     {
         return [
+            [
+                'version' => '1.2.0',
+                'date' => '2026-12-30',
+                'changes' => [
+                    'Send mode: all invoices, companies only, or hold eligible invoices for manual sending or deletion.',
+                ],
+            ],
             [
                 'version' => '1.1.0',
                 'date' => '2026-09-07',
