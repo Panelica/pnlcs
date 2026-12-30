@@ -23,6 +23,18 @@ use Modules\Ksef\Support\XadesSigner;
  */
 class KsefClient
 {
+    /**
+     * The form code KSeF 2.0 production accepts: FA(3), schema 1-0E. FA(2)
+     * was withdrawn on 1 February 2026 and fails session open with 21405.
+     *
+     * @var array{systemCode: string, schemaVersion: string, value: string}
+     */
+    private const SESSION_FORM_CODE = [
+        'systemCode' => 'FA (3)',
+        'schemaVersion' => '1-0E',
+        'value' => 'FA',
+    ];
+
     protected float $lastRequestAt = 0.0;
 
     public function __construct(
@@ -214,11 +226,7 @@ class KsefClient
                 ->timeout((int) $settings['http']['request_timeout'])
                 ->connectTimeout((int) $settings['http']['connect_timeout'])
                 ->post($endpoint.'/sessions/online', [
-                    'formCode' => [
-                        'systemCode' => 'FA (2)',
-                        'schemaVersion' => '1-0E',
-                        'value' => 'FA',
-                    ],
+                    'formCode' => self::SESSION_FORM_CODE,
                     'encryption' => [
                         'encryptedSymmetricKey' => base64_encode($encryptedKey),
                         'initializationVector' => base64_encode($iv),

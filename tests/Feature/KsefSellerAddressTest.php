@@ -7,7 +7,7 @@ use App\Models\Setting;
 use Modules\Ksef\Support\InvoiceXmlBuilder;
 
 /**
- * The FA(2) seller address read the Address1/Address2 settings, which no
+ * The KSeF seller address read the Address1/Address2 settings, which no
  * screen writes; General Settings saves Address, Postcode and CompanyCity.
  * Every seller's address came out as "Polska".
  */

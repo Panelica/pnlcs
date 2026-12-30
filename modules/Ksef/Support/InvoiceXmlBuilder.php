@@ -6,17 +6,18 @@ use App\Models\Invoice;
 use App\Models\Setting;
 
 /**
- * Builds a minimal but valid FA(2) invoice XML for KSeF 2.0.
+ * Builds the invoice XML for KSeF 2.0.
  *
- * Follows schemat_FA(2)_v1-0E.xsd (targetNamespace
- * http://crd.gov.pl/wzor/2023/06/29/12648/).
+ * Follows the FA(3) structure (schema 1-0E, targetNamespace
+ * http://crd.gov.pl/wzor/2025/06/25/13775/), mandatory in production since
+ * 1 February 2026; FA(2) is no longer accepted there.
  */
 class InvoiceXmlBuilder
 {
-    private const NS = 'http://crd.gov.pl/wzor/2023/06/29/12648/';
+    private const NS = 'http://crd.gov.pl/wzor/2025/06/25/13775/';
 
     /**
-     * @return string FA(2) XML document
+     * @return string FA(3) XML document
      */
     public function build(Invoice $invoice, string $sellerNip): string
     {
@@ -66,8 +67,8 @@ class InvoiceXmlBuilder
     private function naglowek(): string
     {
         return '<Naglowek>'
-            .'<KodFormularza kodSystemowy="FA (2)" wersjaSchemy="1-0E">FA</KodFormularza>'
-            .'<WariantFormularza>2</WariantFormularza>'
+            .'<KodFormularza kodSystemowy="FA (3)" wersjaSchemy="1-0E">FA</KodFormularza>'
+            .'<WariantFormularza>3</WariantFormularza>'
             .'<DataWytworzeniaFa>'.gmdate('Y-m-d\TH:i:s\Z').'</DataWytworzeniaFa>'
             .'<SystemInfo>PNLCS</SystemInfo>'
             .'</Naglowek>';
@@ -112,6 +113,10 @@ class InvoiceXmlBuilder
             .($name !== '' ? '<Nazwa>'.e($name).'</Nazwa>' : '')
             .'</DaneIdentyfikacyjne>'
             .$address
+            // FA(3) requires the two flags on every buyer: 1 = yes, 2 = no.
+            // This shop does not sell to a JST subunit or VAT-group member.
+            .'<JST>2</JST>'
+            .'<GV>2</GV>'
             .'</Podmiot2>';
     }
 
@@ -220,8 +225,11 @@ class InvoiceXmlBuilder
 
     private function rateCode(float $rate): string
     {
+        // FA(3) requires the label for the zero rate: "0 KR" is the domestic
+        // 0% rate this builder books under P_13_6_1. The bare "0" FA(2) used
+        // is not in the FA(3) enumeration.
         if ($rate <= 0) {
-            return '0';
+            return '0 KR';
         }
 
         return rtrim(rtrim(number_format($rate, 2, '.', ''), '0'), '.');
