@@ -33,7 +33,7 @@ beforeEach(function () {
     Setting::set('addon_ksef_active', '0');
 });
 
-function ksefSendModeConfigure(string $mode = 'business'): void
+function ksefSendModeConfigure(string $mode = 'all'): void
 {
     AddonSetting::setSetting('ksef', 'nip', '6482409327');
     AddonSetting::setSetting('ksef', 'environment', 'integration');
@@ -63,11 +63,11 @@ function ksefSendModeAdmin(): Admin
     ]);
 }
 
-it('offers three send modes and defaults to companies only', function () {
+it('offers three send modes and defaults to every invoice', function () {
     $settings = KsefSettings::resolve();
     $field = collect(KsefSettings::fields())->firstWhere('name', 'send_mode');
 
-    expect($settings['send_mode'])->toBe('business')
+    expect($settings['send_mode'])->toBe('all')
         ->and($field)->not->toBeNull()
         ->and($field['type'])->toBe('select')
         ->and(array_keys($field['options']))->toBe(['all', 'business', 'never']);
@@ -76,7 +76,7 @@ it('offers three send modes and defaults to companies only', function () {
     expect(KsefSettings::resolve()['send_mode'])->toBe('never');
 
     AddonSetting::setSetting('ksef', 'send_mode', 'unknown');
-    expect(KsefSettings::resolve()['send_mode'])->toBe('business');
+    expect(KsefSettings::resolve()['send_mode'])->toBe('all');
 });
 
 it('queues every eligible invoice automatically in all mode', function () {
@@ -242,4 +242,28 @@ it('does not remove a sent or accepted record from the KSeF list', function () {
         ->assertSessionHas('error');
 
     expect(KsefInvoice::find($record->id))->not->toBeNull();
+});
+
+/*
+ * The update path: a shop that configured KSeF before this setting existed has
+ * no send_mode row at all, and every release until now submitted every paid
+ * VAT invoice, consumers included. Installing this version must not change
+ * that by itself, so the unset default is "all" and this test is the guard.
+ */
+it('keeps sending consumer invoices when no send mode was ever saved', function () {
+    Bus::fake();
+    AddonSetting::setSetting('ksef', 'nip', '6482409327');
+    AddonSetting::setSetting('ksef', 'environment', 'integration');
+    AddonSetting::setSetting('ksef', 'private_key', 'test-key');
+    AddonSetting::setSetting('ksef', 'certificate', 'test-cert');
+    Setting::set('addon_ksef_active', '1');
+
+    expect(AddonSetting::where('addon', 'ksef')->where('setting', 'send_mode')->exists())->toBeFalse();
+
+    $service = app(KsefService::class);
+    $record = $service->queueForInvoice(ksefSendModeInvoice('individual'));
+
+    expect($record)->not->toBeNull()
+        ->and($record->status)->toBe('pending');
+    Bus::assertDispatchedTimes(SubmitInvoiceJob::class, 1);
 });

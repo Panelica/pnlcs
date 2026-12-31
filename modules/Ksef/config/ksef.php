@@ -16,7 +16,11 @@ return [
     //   business — only buyers whose client type is company,
     //   never    — keep eligible invoices pending for manual sending/deletion;
     //              importing purchase invoices still runs.
-    'send_mode' => 'business',
+    // The default is 'all' because that is what every installation did before
+    // this setting existed: an update must not silently stop sending the
+    // consumer invoices a shop is sending today. An operator who wants the
+    // narrower scope picks it themselves.
+    'send_mode' => 'all',
 
     // KSeF 2.0 API endpoints (official hosts from the OpenAPI contract).
     'endpoints' => [

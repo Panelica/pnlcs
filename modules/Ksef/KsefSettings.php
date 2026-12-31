@@ -34,7 +34,7 @@ final class KsefSettings
         $fields = [
             ['name' => 'nip', 'label' => __('messages.ksef.nip'), 'type' => 'text', 'hint' => __('messages.ksef.nip_hint')],
             ['name' => 'environment', 'label' => __('messages.ksef.environment'), 'type' => 'select', 'options' => $environmentLabels, 'default' => $d['environment']],
-            ['name' => 'send_mode', 'label' => __('messages.ksef.send_mode'), 'type' => 'select', 'options' => self::sendModeLabels(), 'default' => $d['send_mode'] ?? 'business', 'hint' => __('messages.ksef.send_mode_hint')],
+            ['name' => 'send_mode', 'label' => __('messages.ksef.send_mode'), 'type' => 'select', 'options' => self::sendModeLabels(), 'default' => $d['send_mode'] ?? 'all', 'hint' => __('messages.ksef.send_mode_hint')],
         ];
 
         foreach (self::ENVIRONMENTS as $environment) {
@@ -83,7 +83,7 @@ final class KsefSettings
         return [
             'nip' => Nip::normalize(self::pick($stored, 'nip', $defaults['nip'])),
             'environment' => $environment,
-            'send_mode' => self::sendMode($stored, (string) ($defaults['send_mode'] ?? 'business')),
+            'send_mode' => self::sendMode($stored, (string) ($defaults['send_mode'] ?? 'all')),
             'private_key' => $credentials['private_key'],
             'private_key_passphrase' => $credentials['private_key_passphrase'],
             'certificate' => $credentials['certificate'],
@@ -139,7 +139,10 @@ final class KsefSettings
             return $mode;
         }
 
-        return in_array($default, self::SEND_MODES, true) ? $default : 'business';
+        // Fall back to sending everything, the behaviour of every release
+        // before this setting: a stored value we cannot read must not quietly
+        // narrow what a shop submits.
+        return in_array($default, self::SEND_MODES, true) ? $default : 'all';
     }
 
     /**

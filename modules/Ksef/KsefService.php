@@ -101,7 +101,7 @@ class KsefService
      */
     public function sendMode(): string
     {
-        return (string) (KsefSettings::resolve()['send_mode'] ?? 'business');
+        return (string) (KsefSettings::resolve()['send_mode'] ?? 'all');
     }
 
     /**
