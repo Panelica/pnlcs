@@ -18,6 +18,6 @@ return [
         'message' => 'Algo deu errado do nosso lado. Por favor, tente novamente mais tarde.',
         'title' => 'Erro no servidor',
     ],
-    'go_back' => 'Volte',
-    'go_home' => 'Ir para casa',
+    'go_back' => 'Voltar',
+    'go_home' => 'Ir para a página inicial',
 ];

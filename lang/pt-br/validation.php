@@ -2,7 +2,7 @@
 
 return [
     'accepted' => 'O campo :attribute deve ser aceito.',
-    'active_url' => 'O campo :attribute não é um URL válido.',
+    'active_url' => 'O campo :attribute não é uma URL válida.',
     'attributes' => [],
     'confirmed' => 'A confirmação :attribute não corresponde.',
     'email' => 'Insira um endereço de e-mail válido.',
@@ -20,5 +20,5 @@ return [
     'password_requirements' => 'A senha deve ter pelo menos 8 caracteres.',
     'required' => 'O campo :attribute é obrigatório.',
     'string' => 'O campo :attribute deve ser uma string.',
-    'unique' => 'O :attribute já foi obtido.',
+    'unique' => 'O :attribute já está em uso.',
 ];
