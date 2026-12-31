@@ -3,6 +3,7 @@
 namespace App\Services\Module;
 
 use App\Contracts\GatewayModuleInterface;
+use App\Contracts\MailboxClientInterface;
 use App\Contracts\ModuleConfigProviderInterface;
 use App\Contracts\RegistrarModuleInterface;
 use App\Contracts\ServerModuleInterface;
@@ -24,6 +25,9 @@ class ModuleRegistry
     protected array $registrarModules = [];
 
     protected array $sslModules = [];
+
+    /** @var array<string, string> key => class, found by manifest discovery */
+    protected array $mailModules = [];
 
     /** @var array<string, array<string, string>> type => key => manifest path, for modules found by discovery */
     protected array $discovered = [];
@@ -61,6 +65,13 @@ class ModuleRegistry
         'gateway' => GatewayModuleInterface::class,
         'registrar' => RegistrarModuleInterface::class,
         'ssl' => SslModuleInterface::class,
+        // A mail module IS a mailbox client: its manifest class implements
+        // MailboxClientInterface. The type only gets the module discovered,
+        // contract-checked and its provider loaded - no core code reads the
+        // mail registry. The provider has to replace the container binding
+        // with a client that falls back to the shipped IMAP client for the
+        // departments the module does not serve.
+        'mail' => MailboxClientInterface::class,
     ];
 
     /**
@@ -102,6 +113,7 @@ class ModuleRegistry
             'gateway' => $this->registerGateway($name, $class),
             'registrar' => $this->registerRegistrar($name, $class),
             'ssl' => $this->registerSsl($name, $class),
+            'mail' => $this->registerMail($name, $class),
         };
 
         $this->discovered[$type][self::key($name)] = $manifestPath;
@@ -153,6 +165,7 @@ class ModuleRegistry
             'gateway' => $this->gatewayModules,
             'registrar' => $this->registrarModules,
             'ssl' => $this->sslModules,
+            'mail' => $this->mailModules,
             default => [],
         };
     }
@@ -175,6 +188,11 @@ class ModuleRegistry
     public function registerSsl(string $name, string $class): void
     {
         $this->sslModules[self::key($name)] = $class;
+    }
+
+    public function registerMail(string $name, string $class): void
+    {
+        $this->mailModules[self::key($name)] = $class;
     }
 
     /**
@@ -599,5 +617,15 @@ class ModuleRegistry
     public function getSslModules(): array
     {
         return array_keys($this->sslModules);
+    }
+
+    /**
+     * The installed mail transports (manifest type "mail").
+     *
+     * @return list<string>
+     */
+    public function getMailModules(): array
+    {
+        return array_keys($this->mailModules);
     }
 }
