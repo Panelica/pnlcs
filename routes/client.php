@@ -254,6 +254,11 @@ Route::prefix('client')->name('client.')->middleware(['banned.ip', 'client.permi
         Route::get('domains/{domain}/glue', [DomainController::class, 'glue'])->name('domains.glue');
         Route::post('domains/{domain}/glue', [DomainController::class, 'saveGlue'])->name('domains.glue.save');
         Route::delete('domains/{domain}/glue', [DomainController::class, 'deleteGlue'])->name('domains.glue.delete');
+        Route::get('domains/{domain}/dns', [DomainController::class, 'dns'])->name('domains.dns');
+        Route::post('domains/{domain}/dns', [DomainController::class, 'storeDns'])->name('domains.dns.store');
+        Route::put('domains/{domain}/dns', [DomainController::class, 'updateDns'])->name('domains.dns.update');
+        Route::delete('domains/{domain}/dns', [DomainController::class, 'destroyDns'])->name('domains.dns.destroy');
+        Route::post('domains/{domain}/dns/nameservers', [DomainController::class, 'useRegistrarDns'])->name('domains.dns.nameservers');
         Route::post('domains/{domain}/renew', [DomainController::class, 'renew'])->name('domains.renew');
         Route::post('domains/{domain}/restore', [DomainController::class, 'restore'])->name('domains.restore');
         Route::get('domains/{domain}/epp', [DomainController::class, 'getEppCode'])->middleware('client.confirm')->name('domains.epp');

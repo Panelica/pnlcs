@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Contracts\CannotManageTransferLock;
 use App\Contracts\ManagesChildNameservers;
+use App\Contracts\ManagesDnsRecords;
 use App\Contracts\ManagesDomainContacts;
 use App\Contracts\ManagesWhoisPrivacy;
 use App\Contracts\RegistrarModuleInterface;
@@ -14,7 +15,8 @@ use Illuminate\Support\Facades\Log;
 
 /**
  * Registrar actions on one domain that the client area and staff both offer:
- * WHOIS privacy, the WHOIS contact and glue records. Each is available only
+ * WHOIS privacy, the WHOIS contact, glue records and the registrar's DNS
+ * zone. Each is available only
  * when the domain is active and its registrar module has the capability.
  * The callers check who may act; this class does the work and records it.
  */
@@ -60,6 +62,17 @@ class DomainRegistrarActions
         $module = $this->registrar($domain);
 
         return $module instanceof ManagesChildNameservers && $this->isActive($domain) ? $module : null;
+    }
+
+    /**
+     * The registrar's zone editor, for a domain sold with DNS management.
+     * The flag is the operator's: it is set per extension and per domain.
+     */
+    public function dnsModule(Domain $domain): ?ManagesDnsRecords
+    {
+        $module = $this->registrar($domain);
+
+        return $module instanceof ManagesDnsRecords && $this->isActive($domain) && $domain->dns_management ? $module : null;
     }
 
     /** The extension's yearly WHOIS privacy price; 0 when free or not offered. */
@@ -252,6 +265,129 @@ class DomainRegistrarActions
         }
 
         return ['success' => (bool) ($result['success'] ?? false), 'message' => (string) ($result['message'] ?? '')];
+    }
+
+    /**
+     * The zone's records in the order an operator reads a zone; null when the
+     * registrar could not be read.
+     *
+     * @return list<array{id: string, type: string, name: string, content: string, ttl: int, priority: ?int, editable: bool}>|null
+     */
+    public function dnsRecords(Domain $domain): ?array
+    {
+        $module = $this->dnsModule($domain);
+        if (! $module) {
+            return null;
+        }
+
+        try {
+            $records = $module->getDnsRecords($domain);
+        } catch (\Throwable $e) {
+            Log::warning("DNS zone lookup failed for {$domain->domain}: {$e->getMessage()}");
+
+            return null;
+        }
+
+        if ($records === null) {
+            return null;
+        }
+
+        $order = array_flip(['SOA', 'NS', 'A', 'AAAA', 'CNAME', 'MX', 'TXT', 'SRV', 'CAA']);
+        usort($records, fn (array $a, array $b) => [$order[$a['type']] ?? 99, $a['type'], $a['name'] === '@' ? '' : $a['name'], $a['content']]
+            <=> [$order[$b['type']] ?? 99, $b['type'], $b['name'] === '@' ? '' : $b['name'], $b['content']]);
+
+        return $records;
+    }
+
+    /**
+     * A record name as the customer typed it, read as a name under this
+     * domain: "@" or nothing for the domain itself, "www", "www.example.com".
+     * Null when it is not a name a zone can hold.
+     */
+    public function dnsName(Domain $domain, ?string $input): ?string
+    {
+        $name = strtolower(rtrim(trim((string) $input), '.'));
+        $apex = strtolower($domain->domain);
+        if ($name === '' || $name === '@' || $name === $apex) {
+            return '@';
+        }
+        if (str_ends_with($name, '.'.$apex)) {
+            $name = substr($name, 0, -strlen('.'.$apex));
+        }
+
+        // Labels may start with an underscore (_dmarc, _sip._tcp) and the
+        // first may be a wildcard.
+        return preg_match('/^(\*\.)?(?!-)[a-z0-9_-]{1,63}(?<!-)(\.(?!-)[a-z0-9_-]{1,63}(?<!-))*$|^\*$/', $name) ? $name : null;
+    }
+
+    /**
+     * What a record's value must look like for its type, as validation rules
+     * for `content`. Only the types whose value has one obvious shape are
+     * checked here; the registrar has the last word on the rest.
+     *
+     * @return list<mixed>
+     */
+    public static function dnsContentRules(string $type): array
+    {
+        return match (strtoupper($type)) {
+            'A' => ['required', 'ip', 'ipv4'],
+            'AAAA' => ['required', 'ip', 'ipv6'],
+            default => ['required', 'string', 'max:1024'],
+        };
+    }
+
+    /** @return array{success: bool, message: string} */
+    public function createDnsRecord(Domain $domain, string $type, string $name, string $content, int $ttl, ?int $priority): array
+    {
+        return $this->dnsCall($domain, 'create', fn (ManagesDnsRecords $module) => $module->createDnsRecord($domain, strtoupper($type), $name, trim($content), $ttl, $priority));
+    }
+
+    /** @return array{success: bool, message: string} */
+    public function updateDnsRecord(Domain $domain, string $id, string $content, int $ttl, ?int $priority): array
+    {
+        return $this->dnsCall($domain, 'update', fn (ManagesDnsRecords $module) => $module->updateDnsRecord($domain, $id, trim($content), $ttl, $priority));
+    }
+
+    /** @return array{success: bool, message: string} */
+    public function deleteDnsRecord(Domain $domain, string $id): array
+    {
+        return $this->dnsCall($domain, 'delete', fn (ManagesDnsRecords $module) => $module->deleteDnsRecord($domain, $id));
+    }
+
+    /**
+     * Point the domain at the registrar's DNS, and record the nameservers it
+     * answered with once it has.
+     *
+     * @return array{success: bool, message: string, nameservers: list<string>}
+     */
+    public function useRegistrarDns(Domain $domain): array
+    {
+        $result = $this->dnsCall($domain, 'nameserver switch', fn (ManagesDnsRecords $module) => $module->useRegistrarDns($domain));
+        $nameservers = array_values(array_filter(array_map('strval', (array) ($result['nameservers'] ?? []))));
+
+        if ($result['success'] && $nameservers !== []) {
+            $domain->update(['nameservers' => json_encode($nameservers)]);
+        }
+
+        return ['success' => $result['success'], 'message' => $result['message'], 'nameservers' => $nameservers];
+    }
+
+    /** @return array{success: bool, message: string, nameservers?: mixed} */
+    private function dnsCall(Domain $domain, string $what, \Closure $call): array
+    {
+        $module = $this->dnsModule($domain);
+        if (! $module) {
+            return ['success' => false, 'message' => ''];
+        }
+
+        try {
+            $result = $call($module);
+        } catch (\Throwable $e) {
+            Log::error("DNS record {$what} failed for {$domain->domain}: {$e->getMessage()}");
+            $result = ['success' => false, 'message' => ''];
+        }
+
+        return ['success' => (bool) ($result['success'] ?? false), 'message' => (string) ($result['message'] ?? '')] + array_intersect_key($result, ['nameservers' => true]);
     }
 
     private function isActive(Domain $domain): bool

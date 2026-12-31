@@ -1366,6 +1366,7 @@ return [
     'domain_pricing.category' => 'Categoria',
     'domain_pricing.is_popular' => 'Popular',
     'domain_pricing.epp_code' => 'A transferência precisa de um código EPP/auth',
+    'domain_pricing.dns_management' => 'Vendida com gerenciamento de DNS',
     'domain_pricing.extension' => 'Extensão',
     'domain_pricing.grace' => 'Carência',
     'domain_pricing.grace_period' => 'Período de Carência (dias)',

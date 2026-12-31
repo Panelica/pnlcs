@@ -150,6 +150,15 @@
         <a href="{{ route('client.services.dns', $dnsHosting['service']) }}" class="btn btn-primary btn-sm">{{ __('client.domains.manage_dns') }} &rarr;</a>
     </div>
 </div>
+@elseif($canManageDns ?? false)
+{{-- No hosting account holds the zone, and the registrar keeps one. --}}
+<div class="pn-card" style="margin-bottom:20px;">
+    <div class="pn-card-header">{{ __('client.domains.dns_management') }}</div>
+    <div class="pn-card-body">
+        <p style="font-size:13px; color:#555; margin-bottom:12px;">{{ __('client.domains.dns_registrar_hint') }}</p>
+        <a href="{{ route('client.domains.dns', $domain) }}" class="btn btn-primary btn-sm">{{ __('client.domains.manage_dns') }} &rarr;</a>
+    </div>
+</div>
 @endif
 
 {{-- Give the domain to another client account. --}}

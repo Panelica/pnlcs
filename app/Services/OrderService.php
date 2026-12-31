@@ -1340,6 +1340,17 @@ class OrderService
         return $reason;
     }
 
+    /** The TLD pricing row this domain's extension is sold from. */
+    private function pricingForTld(string $domain): ?DomainPricing
+    {
+        $domain = Domain::normalise($domain);
+        if (! str_contains($domain, '.')) {
+            return null;
+        }
+
+        return DomainPricing::whereRaw('LOWER(extension) = ?', [strtolower(substr($domain, strpos($domain, '.')))])->first();
+    }
+
     /**
      * The registrar the operator set up for this domain's extension.
      *
@@ -1353,10 +1364,7 @@ class OrderService
             return null;
         }
 
-        $tld = '.'.substr($domain, strpos($domain, '.') + 1);
-
-        $registrar = trim((string) DomainPricing::whereRaw('LOWER(extension) = ?', [strtolower($tld)])
-            ->value('auto_registrar'));
+        $registrar = trim((string) $this->pricingForTld($domain)?->auto_registrar);
 
         // "manual" is what the pricing form means by an empty field (it saves
         // '' for its Manual choice) and what a CSV import writes for it, so it
@@ -1420,6 +1428,9 @@ class OrderService
             'payment_method' => $order->payment_method,
             // Chosen in the cart; sent to the registrar at registration.
             'id_protection' => ! empty($item['id_protection']),
+            // Whether the extension is sold with DNS management, as it is
+            // set there today; the domain keeps its own copy.
+            'dns_management' => (bool) $this->pricingForTld($item['domain'] ?? '')?->dns_management,
         ]);
     }
 
