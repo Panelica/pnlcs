@@ -41,9 +41,15 @@ The decision that produced this shape is recorded in [ADR 0001](adr/0001-module-
 The core does not call `ModuleLifecycleInterface` yet: `install()`, `upgrade()`
 and `uninstall()` are not run on any event, so a module that needs tables or
 data sets them up in its own migrations or service provider. The core reads
-`ModuleCapabilitiesInterface`, `ModuleOptionSourceInterface` and
-`ModuleServerFormInterface`; no built-in module implements them yet, and the
-reference module and the tests show them in use.
+`ModuleCapabilitiesInterface` where a module declares it (no built-in does yet;
+the reference module and the tests show it in use), and reads configuration
+through `ModuleConfigProviderInterface` and the manifest resolver.
+
+Every shipped module type with module-specific settings — server, gateway,
+registrar and SSL — now declares its fields on `ModuleConfigProviderInterface`
+for its own scope (`server`/`product`, `gateway`, `registrar`, `ssl`). The
+`ModuleOptionSourceInterface` and `ModuleServerFormInterface` adapters remain
+for modules that have not moved those capabilities to the manifest yet.
 
 A module that owns its product card implements `ModuleProductPanelInterface`
 instead of adding fields to the core form. `productPanel()` returns the card,
@@ -73,12 +79,13 @@ separates the declaration (`metrics()`, safe at render time) from the reading
 (`snapshot()`, called by the poller and the live-usage endpoint only), which
 also makes the reading dependency-injectable.
 
-HestiaCP, cPanel, Plesk, DirectAdmin and Panelica are on the usage provider:
-they declare disk and bandwidth there and the poller writes both the metric
-rows and the legacy `disk_usage`/`bw_usage` columns. HestiaCP and cPanel read
-one bulk listing per server per poll; Plesk, DirectAdmin and Panelica report per
-client, so they are one or two calls per service. Panelica also declares its
-account counters and the live CPU/RAM as metrics. A module on the provider is
+HestiaCP, cPanel, Plesk, DirectAdmin, aaPanel, Vultr, Proxmox and Panelica are
+on the usage provider: they declare their metrics there and the poller writes
+both the metric rows and the legacy `disk_usage`/`bw_usage` columns. HestiaCP,
+cPanel and aaPanel report in bulk per server; Plesk, DirectAdmin and Panelica
+report per client; Vultr reports the plan disk as a limit with no used value,
+and Proxmox reports its disks and monthly traffic. Panelica also declares its
+account counters and live CPU/RAM as metrics. A module on the provider is
 polled through it instead of the legacy `usageUpdate()`.
 
 The live response keeps the legacy `disk`, `bandwidth`, `counts`, `cpu` and
@@ -96,8 +103,10 @@ rest on the legacy contracts:
 - **Usage**: return a `UsageProvider` whose `metrics()` declares and whose
   `snapshot()` reads. The poller and the live-usage endpoint are the only
   callers of `snapshot()`.
-- **Settings**: point `settingsSchema` at the schema reference; the values
-  still live in `ModuleSettings`.
+- **Settings**: declare the fields in `configSchema($scope)` for the module's
+  scope; the values still live in `ModuleSettings`. The manifest's
+  `settingsSchema` reference is reserved for the schema-producer decision
+  ([#765](https://github.com/Panelica/pnlcs/issues/765)).
 - **Customer panel port**: set `clientPanelPort` when customers sign in on
   another port than the one the module talks to (cPanel: 2083 beside WHM's
   2087). The welcome mail links to it; a module that sets nothing keeps the
@@ -107,16 +116,16 @@ A module can keep the legacy methods while it migrates, so the change can be
 one capability per pull request. The interfaces are removed in 2.0, after the
 deprecation window.
 
-The built-in Proxmox, Panelica and HestiaCP modules declare their server-form
-profile on the manifest this way; the core keeps no entry for them. The
-remaining built-ins still use the table in the server form and migrate one at a
-time.
+All built-in server modules declare their server-form profile on the manifest;
+the core keeps no per-module entry. Gateways, registrars and SSL modules declare
+their configuration through `configSchema()` for their own scope, with legacy
+`getConfigFields()` kept as the fallback until a module migrates.
 
-
-The two adapters above are deprecated in 1.x: a module declares the same things
-on the manifest, and the resolver reads the old methods only when the manifest
-does not. They stay in 1.x so existing modules keep working and are removed in
-2.0, after a deprecation window.
+`ModuleUsageInterface`, `ModuleServerFormInterface` and
+`ModuleOptionSourceInterface` are deprecated adapters in 1.x: a module declares
+the same capabilities on the manifest, and the resolver reads the legacy methods
+only when the manifest does not. They stay in 1.x so existing modules keep
+working and are removed in 2.0, after a deprecation window.
 
 The operational contract of each type stays unchanged: `ServerModuleInterface`,
 `GatewayModuleInterface`, `RegistrarModuleInterface`, `SslModuleInterface`,
@@ -131,10 +140,14 @@ are allowed.
 |---|---|---|
 | `server` | `servers.settings` | no — use credentials |
 | `product` | `products.config_options.modules.<name>` | no — use credentials |
+| `gateway` | `gateway_settings` (encrypted) | yes — password / secret fields |
+| `registrar` | `registrar_settings` (encrypted) | yes — password / secret fields |
+| `ssl` | `ssl_module_settings` (encrypted) | yes — password / secret fields |
 
-These are the two scopes the platform renders and stores today. Gateways,
-registrars, SSL modules and addons keep their own settings screens; scopes for
-them are planned (see the waves in [Module migration](modules-migration.md)).
+These are the scopes the platform renders and stores today. Server modules
+answer for `server` and `product`; gateways, registrars and SSL modules each
+answer for their own scope. Addons still keep their own settings screens; addon
+settings and capabilities are wave W6 in [Module migration](modules-migration.md).
 
 Namespaced product storage avoids collisions between modules. The platform
 still reads a flat key of the same name for data written before the platform;
