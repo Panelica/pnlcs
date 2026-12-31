@@ -27,6 +27,7 @@ function theme() {
 
 function base(options) {
     const l = labels();
+    const { danger, confirmText, ...swalOptions } = options;
 
     return Swal.fire({
         theme: theme(),
@@ -37,26 +38,27 @@ function base(options) {
             title: 'pn-dialog__title',
             htmlContainer: 'pn-dialog__text',
             actions: 'pn-dialog__actions',
-            confirmButton: 'pn-dialog__button pn-dialog__button--confirm' + (options.danger ? ' pn-dialog__button--danger' : ''),
+            confirmButton: 'pn-dialog__button pn-dialog__button--confirm' + (danger ? ' pn-dialog__button--danger' : ''),
             cancelButton: 'pn-dialog__button pn-dialog__button--cancel',
         },
-        confirmButtonText: options.confirmText || (options.showCancelButton ? (options.danger ? l.delete : l.confirm) : l.ok) || 'OK',
+        confirmButtonText: confirmText || (options.showCancelButton ? (danger ? l.delete : l.confirm) : l.ok) || 'OK',
         cancelButtonText: l.cancel || 'Cancel',
-        ...options,
+        ...swalOptions,
     });
 }
 
 export const pnDialog = {
     confirm(message, options = {}) {
         const l = labels();
+        const { danger, confirmText, ...swalOptions } = options;
 
         return base({
             title: options.title || l.confirm_title || '',
             text: String(message ?? ''),
-            icon: options.danger ? 'warning' : 'question',
+            icon: danger ? 'warning' : 'question',
             showCancelButton: true,
-            focusCancel: !!options.danger,
-            ...options,
+            focusCancel: !!danger,
+            ...swalOptions,
         }).then((result) => result.isConfirmed === true);
     },
 

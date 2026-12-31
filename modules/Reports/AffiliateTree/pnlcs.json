@@ -1,0 +1,15 @@
+{
+    "name": "affiliatetree",
+    "type": "report",
+    "class": "Modules\\Reports\\AffiliateTree\\AffiliateTreeModule",
+    "version": "1.0.0",
+    "display_name": "Affiliate Tree",
+    "description": "Visualizzazione grafica della rete di segnalazioni affiliati (chi ha segnalato chi)",
+    "author": {
+        "name": "ProntoDrive / Emanuele Bernava"
+    },
+    "requires": {
+        "pnlcs": ">=1.3 <2"
+    },
+    "provider": "Modules\\Reports\\AffiliateTree\\AffiliateTreeServiceProvider"
+}

@@ -140,6 +140,6 @@ test('the built-in manifests register nothing on their own', function () {
 
     expect($builtIn('server'))->toEqualCanonicalizing(['custom', 'panelica', 'cpanel', 'plesk', 'directadmin', 'proxmox', 'hestiacp', 'aapanel', 'vultr', 'panelicalicense'])
         ->and($builtIn('gateway'))->toEqualCanonicalizing(['banktransfer', 'stripe', 'paypal', 'authorize', 'mollie', 'razorpay', 'tpay', 'iyzico'])
-        ->and($builtIn('registrar'))->toEqualCanonicalizing(['namecheap', 'resellerclub', 'openprovider', 'enom', 'manual', 'hrd', 'domainnameapi', 'ovh'])
+        ->and($builtIn('registrar'))->toEqualCanonicalizing(['namecheap', 'resellerclub', 'openprovider', 'realtimeregister', 'enom', 'manual', 'hrd', 'domainnameapi', 'ovh'])
         ->and($builtIn('ssl'))->toEqualCanonicalizing(['gogetssl']);
 });
