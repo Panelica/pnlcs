@@ -1353,11 +1353,12 @@ out `name`, `type` or `class` is skipped silently.
 | `mail` | `App\Contracts\MailboxClientInterface` | `fetchMessages`, `markProcessed`, `disconnect` |
 
 A `mail` manifest only gets the module discovered, contract-checked and its
-provider loaded: no core code reads the mail registry, and `import_protocol`
-on a ticket department still accepts only `imap` or `pop3`. The module's own
+provider loaded: no core code reads the mail registry. The module's own
 service provider has to rebind `App\Contracts\MailboxClientInterface` in the
 container, falling back to the shipped IMAP client for the departments it
-does not serve.
+does not serve, and register the protocol it speaks with
+`App\Services\Mail\MailImportProtocols::register()` so that a department can be
+set to it at all.
 
 A gateway that can store a card and charge it later (automatic payment) also
 implements `App\Contracts\TokenizableGatewayInterface` (`beginVaulting`,
