@@ -1580,7 +1580,11 @@ class AutoChargeService
             return 'customer_has_opted_out';
         }
 
-        if (($type = $this->lineTheCustomerEnded($invoice)) !== null) {
+        // Nor does what follows, which reads a line that is not active as one the
+        // customer ended. What an order has just bought is 'pending' until its
+        // invoice is paid, so a new domain or service could never be paid for
+        // with the card the page offered.
+        if ($this->customerCard === null && ($type = $this->lineTheCustomerEnded($invoice)) !== null) {
             // Named by line type so an operator reading the skipped counts can
             // tell a cancelled service from a domain whose renewal was switched
             // off, without opening the invoice.
