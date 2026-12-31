@@ -3510,6 +3510,8 @@ return [
     'custom_fields.type_textarea' => 'Uzun Metin',
     'terminated' => 'Sonlandırılmış',
     'ticket_departments' => [
+        'import_protocol_unknown' => 'Bu protokol panel veya etkin bir modül tarafından sağlanmıyor.',
+        'import_protocol_unavailable' => 'Kullanılamıyor',
         'email_hint_text' => ' (müşterilerin yazdığı adres; gelen e-postaları içe aktarmak için)',
         'in_use_by_tickets' => '":name" hâlâ :count destek talebi içeriyor, bu nedenle silinemez. Önce bunları başka bir departmana taşıyın.',
     ],

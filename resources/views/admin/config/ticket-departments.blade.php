@@ -102,7 +102,19 @@
                 <div id="ed-imp-fields">
                     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
                         <div class="form-group"><label class="form-label">{{ __('admin.ticket_departments.import_protocol') }}</label>
-                            <select name="import_protocol" id="ed-imp-protocol" class="form-control"><option value="imap">IMAP</option><option value="pop3">POP3</option></select></div>
+                            <select name="import_protocol" id="ed-imp-protocol" class="form-control">
+                                @php($protocols = \App\Services\Mail\MailImportProtocols::all())
+                                @foreach($protocols as $protocol => $label)
+                                <option value="{{ $protocol }}">{{ $label }}</option>
+                                @endforeach
+                                {{-- A stored protocol nothing provides any more (its module was
+                                     uninstalled) still appears, marked, so the modal shows what
+                                     is stored and what a save would reject. --}}
+                                @php($stored = $departments->pluck('import_protocol')->filter(fn ($p) => $p && ! isset($protocols[$p]))->unique())
+                                @foreach($stored as $protocol)
+                                <option value="{{ $protocol }}">{{ ucfirst($protocol) }} ({{ __('admin.ticket_departments.import_protocol_unavailable') }})</option>
+                                @endforeach
+                            </select></div>
                         <div class="form-group"><label class="form-label">{{ __('admin.ticket_departments.import_encryption') }}</label>
                             <select name="import_encryption" id="ed-imp-enc" class="form-control"><option value="ssl">SSL</option><option value="tls">STARTTLS</option><option value="none">{{ __('common.no') }}</option></select></div>
                         <div class="form-group"><label class="form-label">{{ __('admin.ticket_departments.import_host') }}</label>
@@ -138,7 +150,8 @@ function openEditDept(d) {
     document.getElementById('ed-hidden').checked = !!d.hidden;
     document.getElementById('ed-send-from').checked = !!d.send_from_address;
     document.getElementById('ed-imp-active').checked = !!d.import_active;
-    document.getElementById('ed-imp-protocol').value = d.import_protocol || 'imap';
+    // The stored value exactly, no 'imap' fallback, so the modal shows what the department is really set to.
+    document.getElementById('ed-imp-protocol').value = d.import_protocol || '';
     document.getElementById('ed-imp-enc').value = d.import_encryption || 'ssl';
     document.getElementById('ed-imp-host').value = d.import_host || '';
     document.getElementById('ed-imp-port').value = d.import_port || '';

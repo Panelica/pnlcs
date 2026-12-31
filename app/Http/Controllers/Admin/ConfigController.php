@@ -66,6 +66,7 @@ use App\Models\TicketStatus;
 use App\Models\TodoItem;
 use App\Models\Transaction;
 use App\Rules\EmailList;
+use App\Services\Mail\MailImportProtocols;
 use App\Services\Module\ModuleConfigService;
 use App\Services\Module\ModuleManifestResolver;
 use App\Services\Module\ModuleOptionsResolver;
@@ -1603,7 +1604,14 @@ class ConfigController extends Controller
         $v = $request->validate([
             'name' => 'required', 'description' => 'nullable|string', 'email' => 'nullable|email',
             'clients_only' => 'boolean', 'hidden' => 'boolean', 'sort_order' => 'nullable|integer', 'feedback_request' => 'boolean',
-            'import_protocol' => 'nullable|in:imap,pop3', 'import_host' => 'nullable|string|max:255',
+            // Modules can offer further protocols (MailImportProtocols); one
+            // nothing provides is rejected with a message of its own.
+            'import_protocol' => ['nullable', 'string', function (string $attribute, mixed $value, \Closure $fail): void {
+                if (! is_string($value) || ! MailImportProtocols::knows($value)) {
+                    $fail(__('admin.ticket_departments.import_protocol_unknown'));
+                }
+            }],
+            'import_host' => 'nullable|string|max:255',
             'import_port' => 'nullable|integer|min:1|max:65535', 'import_encryption' => 'nullable|in:ssl,tls,none',
             'import_username' => 'nullable|string|max:255', 'import_password' => 'nullable|string|max:255',
             'import_folder' => 'nullable|string|max:255',
