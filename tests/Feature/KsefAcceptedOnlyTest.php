@@ -18,7 +18,7 @@ use Modules\Ksef\KsefService;
  */
 function ksefRecord(): KsefInvoice
 {
-    $client = Client::factory()->create(['email' => 'buyer@example.pl']);
+    $client = Client::factory()->create(['email' => 'buyer@example.pl', 'client_type' => 'company']);
     $invoice = Invoice::factory()->create(['client_id' => $client->id, 'status' => 'paid', 'subtotal' => 100, 'total' => 100]);
 
     return KsefInvoice::create(['invoice_id' => $invoice->id, 'status' => 'pending']);
@@ -78,7 +78,7 @@ it('prints no KSeF block for a number that was never accepted', function () {
 // Sent as it is, it would be an ordinary invoice with negative lines.
 it('does not queue a credit note as an ordinary invoice', function () {
     Bus::fake();
-    $client = Client::factory()->create();
+    $client = Client::factory()->create(['client_type' => 'company']);
     $invoice = Invoice::factory()->create(['client_id' => $client->id, 'status' => 'paid', 'total' => 100]);
     $note = Invoice::factory()->create(['client_id' => $client->id, 'status' => 'paid', 'total' => -100, 'credited_invoice_id' => $invoice->id]);
 

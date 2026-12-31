@@ -68,10 +68,26 @@ class KsefService
             return null;
         }
 
+        $mode = $this->sendMode();
+
+        if ($mode === 'business' && ! $this->isCompanyInvoice($invoice)) {
+            $this->logAction('skip_not_business', ['invoice_id' => $invoice->id]);
+
+            return null;
+        }
+
         $record = KsefInvoice::firstOrCreate(
             ['invoice_id' => $invoice->id],
             ['status' => 'pending'],
         );
+
+        if ($mode === 'never') {
+            // Manual mode: the record waits in the KSeF list for the operator
+            // to send it by hand or remove it; no automatic job is queued.
+            $this->logAction('hold_manual', ['invoice_id' => $invoice->id, 'ksef_invoice_id' => $record->id]);
+
+            return $record->fresh();
+        }
 
         // Hand the invoice to KSeF in the background: the external API must
         // never block the payment request. The scheduler picks the job up.
@@ -81,16 +97,64 @@ class KsefService
     }
 
     /**
+     * The configured sending mode: all, business or never.
+     */
+    public function sendMode(): string
+    {
+        return (string) (KsefSettings::resolve()['send_mode'] ?? 'business');
+    }
+
+    /**
+     * Whether the invoice's buyer is a company (the business sending mode).
+     */
+    private function isCompanyInvoice(?Invoice $invoice): bool
+    {
+        return $invoice !== null
+            && strtolower(trim((string) $invoice->buyer('client_type'))) === 'company';
+    }
+
+    /**
+     * Whether an operator may send this record by hand. Manual sending
+     * overrides the "never" mode, but the "business" mode still excludes
+     * consumer invoices.
+     */
+    public function canSendManually(KsefInvoice $record): bool
+    {
+        if ($record->invoice === null) {
+            return false;
+        }
+
+        return $this->sendMode() !== 'business' || $this->isCompanyInvoice($record->invoice);
+    }
+
+    /**
      * Submit a queued invoice to KSeF.
      *
      * @return array{success: bool, message: string}
      */
-    public function send(KsefInvoice $record): array
+    public function send(KsefInvoice $record, bool $manual = false): array
     {
+        $mode = $this->sendMode();
+        $invoice = $record->invoice;
+
+        if (! $manual && $mode === 'never') {
+            $this->logAction('hold_manual', ['invoice_id' => $record->invoice_id, 'ksef_invoice_id' => $record->id]);
+
+            return ['success' => false, 'message' => __('messages.ksef.send_held')];
+        }
+
+        if ($mode === 'business' && ! $this->isCompanyInvoice($invoice)) {
+            $message = __('messages.ksef.send_mode_business_only');
+            $record->update(['status' => 'error', 'error_message' => $message]);
+            $this->logAction('skip_not_business', ['invoice_id' => $record->invoice_id, 'ksef_invoice_id' => $record->id]);
+
+            return ['success' => false, 'message' => $message];
+        }
+
         $record->increment('attempts');
 
         try {
-            $result = $this->client->submit($record->invoice, $record);
+            $result = $this->client->submit($invoice, $record);
 
             if ($result['success'] ?? false) {
                 $record->update([

@@ -112,6 +112,10 @@
                                         @csrf
                                         <button type="submit" class="btn btn-sm btn-outline" style="font-size:12px;padding:3px 10px;">{{ __('messages.ksef.resend') }}</button>
                                     </form>
+                                    <form method="POST" action="{{ route('admin.ksef.destroy', $r) }}" style="display:inline;margin:0;" onsubmit="return pnConfirm(event, @js(__('messages.ksef.confirm_delete')))">
+                                        @csrf @method('DELETE')
+                                        <button type="submit" class="btn btn-sm btn-outline" style="font-size:12px;padding:3px 10px;color:#c43c35;">{{ __('common.actions.delete') }}</button>
+                                    </form>
                                     @endif
                                     @if(in_array($r->status, ['sent', 'accepted'], true))
                                     <form method="POST" action="{{ route('admin.ksef.mark-corrected', $r) }}" style="display:inline;margin:0;" onsubmit="return pnConfirm(event, @js(__('messages.ksef.confirm_corrected')));">

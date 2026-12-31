@@ -174,10 +174,34 @@ class KsefController extends Controller
      */
     public function resend(KsefInvoice $record)
     {
+        if (! $this->service->canSendManually($record)) {
+            return back()->with('error', __('messages.ksef.send_mode_business_only'));
+        }
+
         $record->update(['status' => 'pending', 'error_message' => null]);
-        SubmitInvoiceJob::dispatch($record->id);
+        SubmitInvoiceJob::dispatch($record->id, true);
 
         return back()->with('success', __('messages.ksef.queued'));
+    }
+
+    /**
+     * Remove a waiting/failed record from the KSeF status list. The invoice
+     * itself stays in PNLCS; sent and accepted documents cannot be removed.
+     */
+    public function destroy(KsefInvoice $record)
+    {
+        if (! in_array($record->status, ['pending', 'error', 'rejected'], true)) {
+            return back()->with('error', __('messages.ksef.delete_not_allowed'));
+        }
+
+        $this->service->logAction('deleted', [
+            'invoice_id' => $record->invoice_id,
+            'ksef_invoice_id' => $record->id,
+        ], ['status' => $record->status]);
+
+        $record->delete();
+
+        return back()->with('success', __('messages.ksef.deleted'));
     }
 
     /**

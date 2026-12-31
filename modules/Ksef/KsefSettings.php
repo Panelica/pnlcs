@@ -18,6 +18,8 @@ final class KsefSettings
 {
     public const ENVIRONMENTS = ['integration', 'demo', 'prod'];
 
+    public const SEND_MODES = ['all', 'business', 'never'];
+
     /**
      * Config fields declared by the addon, rendered and saved by the addon
      * skeleton (AddonController / addon-output view).
@@ -32,6 +34,7 @@ final class KsefSettings
         $fields = [
             ['name' => 'nip', 'label' => __('messages.ksef.nip'), 'type' => 'text', 'hint' => __('messages.ksef.nip_hint')],
             ['name' => 'environment', 'label' => __('messages.ksef.environment'), 'type' => 'select', 'options' => $environmentLabels, 'default' => $d['environment']],
+            ['name' => 'send_mode', 'label' => __('messages.ksef.send_mode'), 'type' => 'select', 'options' => self::sendModeLabels(), 'default' => $d['send_mode'] ?? 'business', 'hint' => __('messages.ksef.send_mode_hint')],
         ];
 
         foreach (self::ENVIRONMENTS as $environment) {
@@ -80,6 +83,7 @@ final class KsefSettings
         return [
             'nip' => Nip::normalize(self::pick($stored, 'nip', $defaults['nip'])),
             'environment' => $environment,
+            'send_mode' => self::sendMode($stored, (string) ($defaults['send_mode'] ?? 'business')),
             'private_key' => $credentials['private_key'],
             'private_key_passphrase' => $credentials['private_key_passphrase'],
             'certificate' => $credentials['certificate'],
@@ -113,6 +117,29 @@ final class KsefSettings
             'private_key_passphrase' => $environment.'_private_key_passphrase',
             'certificate' => $environment.'_certificate',
         ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function sendModeLabels(): array
+    {
+        return [
+            'all' => __('messages.ksef.send_mode_all'),
+            'business' => __('messages.ksef.send_mode_business'),
+            'never' => __('messages.ksef.send_mode_never'),
+        ];
+    }
+
+    private static function sendMode(array $stored, string $default): string
+    {
+        $mode = (string) self::pick($stored, 'send_mode', $default);
+
+        if (in_array($mode, self::SEND_MODES, true)) {
+            return $mode;
+        }
+
+        return in_array($default, self::SEND_MODES, true) ? $default : 'business';
     }
 
     /**

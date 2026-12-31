@@ -13,5 +13,6 @@ Route::middleware(['web', 'admin.auth', 'admin.2fa', 'admin.permission:manage_pr
         Route::get('ksef/imported/{imported}/xml', [KsefController::class, 'downloadImportedXml'])->name('ksef.imported.xml');
         Route::get('ksef/imported/{imported}', [KsefController::class, 'showImported'])->name('ksef.imported.show');
         Route::post('ksef/invoices/{record}/resend', [KsefController::class, 'resend'])->name('ksef.resend');
+        Route::delete('ksef/invoices/{record}', [KsefController::class, 'destroy'])->name('ksef.destroy');
         Route::post('ksef/invoices/{record}/mark-corrected', [KsefController::class, 'markCorrected'])->name('ksef.mark-corrected');
     });
