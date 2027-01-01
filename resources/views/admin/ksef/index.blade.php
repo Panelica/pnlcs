@@ -177,6 +177,7 @@
                             <tr>
                                 <th style="padding:8px;text-align:left;color:var(--pn-muted);border-bottom:1px solid var(--border);">{{ __('messages.ksef.invoice_number') }}</th>
                                 <th style="padding:8px;text-align:left;color:var(--pn-muted);border-bottom:1px solid var(--border);">{{ __('messages.ksef.issue_date') }}</th>
+                                <th style="padding:8px;text-align:left;color:var(--pn-muted);border-bottom:1px solid var(--border);">{{ __('messages.ksef.received_date') }}</th>
                                 <th style="padding:8px;text-align:left;color:var(--pn-muted);border-bottom:1px solid var(--border);width:28%;">{{ $tab === 'sales' ? __('messages.ksef.buyer') : __('messages.ksef.seller') }}</th>
                                 <th style="padding:8px;text-align:right;color:var(--pn-muted);border-bottom:1px solid var(--border);">{{ __('messages.ksef.net') }}</th>
                                 <th style="padding:8px;text-align:right;color:var(--pn-muted);border-bottom:1px solid var(--border);">{{ __('messages.ksef.vat') }}</th>
@@ -189,6 +190,7 @@
                                 <tr style="background:{{ $loop->even ? '#f8fafc' : 'transparent' }};">
                                     <td style="padding:8px;">@if($r->invoice_number)<a href="{{ route('admin.ksef.imported.show', $r) }}" style="color:#337ab7;">{{ $r->invoice_number }}</a>@else—@endif</td>
                                     <td style="padding:8px;">{{ $r->issue_date?->format(date_fmt()) ?? '—' }}</td>
+                                    <td style="padding:8px;">{{ $r->acquisition_date?->format(date_fmt()) ?? '—' }}</td>
                                     <td style="padding:8px;white-space:normal;overflow-wrap:anywhere;word-break:break-word;max-width:320px;">{{ $party ?: '—' }}</td>
                                     <td style="padding:8px;text-align:right;">{{ $r->net !== null ? number_format((float) $r->net, 2, ',', ' ') : '—' }}</td>
                                     <td style="padding:8px;text-align:right;">{{ $r->vat !== null ? number_format((float) $r->vat, 2, ',', ' ') : '—' }}</td>

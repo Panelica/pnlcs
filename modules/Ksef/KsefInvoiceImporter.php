@@ -417,8 +417,9 @@ class KsefInvoiceImporter
                 'direction' => $direction,
                 'invoice_number' => $this->value($metadata, ['invoiceNumber', 'invoice_number']) ?? $parsed['invoice_number'],
                 'issue_date' => $this->date($this->value($metadata, ['issueDate', 'issue_date'])) ?? $parsed['issue_date'],
-                'invoicing_date' => $this->date($this->value($metadata, ['invoicingDate', 'invoicing_date'])),
-                'permanent_storage_date' => $this->date($this->value($metadata, ['permanentStorageDate', 'permanent_storage_date'])),
+                'invoicing_date' => $this->localDate($this->value($metadata, ['invoicingDate', 'invoicing_date'])),
+                'acquisition_date' => $this->localDate($this->value($metadata, ['acquisitionDate', 'acquisition_date'])),
+                'permanent_storage_date' => $this->localDate($this->value($metadata, ['permanentStorageDate', 'permanent_storage_date'])),
                 'seller_nip' => $sellerNip,
                 'seller_name' => $seller['name'] ?? $parsed['seller_name'],
                 'buyer_nip' => Nip::normalize($buyer['nip'] ?? $parsed['buyer_nip'] ?? ''),
@@ -515,6 +516,35 @@ class KsefInvoiceImporter
 
         try {
             return Carbon::parse((string) $value)->toDateString();
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * A KSeF metadata timestamp is an instant in UTC (e.g. the KSeF number
+     * assigned at 23:34 UTC is 00:34 the next day in Warsaw). Store the date
+     * the operator sees, not the UTC calendar day; a date-only value stays as
+     * it is because it is already a calendar date.
+     */
+    private function localDate(mixed $value): ?string
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        try {
+            $text = trim((string) $value);
+
+            if ($text === '') {
+                return null;
+            }
+
+            if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $text) === 1) {
+                return Carbon::parse($text)->toDateString();
+            }
+
+            return Carbon::parse($text)->timezone(display_tz())->toDateString();
         } catch (Throwable) {
             return null;
         }

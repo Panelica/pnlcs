@@ -499,6 +499,7 @@ API 访问可能已中断。在无法读取余额期间，也无法发出余额�
     'ksef.import_ok' => 'KSeF 发票导入已完成。',
     'ksef.none_in_period' => '所选期间没有发票。',
     'ksef.issue_date' => '开票日期',
+    'ksef.received_date' => '接收日期',
     'ksef.invoice_number' => '发票号码',
     'ksef.invoice_items' => '发票明细',
     'ksef.item_no' => '序号',
