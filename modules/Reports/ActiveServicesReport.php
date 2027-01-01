@@ -20,7 +20,7 @@ class ActiveServicesReport extends AbstractReport
             ->leftJoin("products", "products.id", "=", "services.product_id")
             ->selectRaw("services.id, CONCAT(clients.first_name, ' ', clients.last_name) as client, COALESCE(products.name, 'N/A') as product, services.domain, services.amount, services.billing_cycle, services.next_due_date, services.status")
             ->where("services.status", "active")
-            ->orderBy("services.next_due_date")->limit(500)->get();
+            ->orderBy("services.next_due_date")->get();
         return ["columns" => ["ID", "Client", "Product", "Domain", "Amount", "Cycle", "Next Due", "Status"], "rows" => $rows->toArray()];
     }
     public function hasDateFilter(): bool { return false; }

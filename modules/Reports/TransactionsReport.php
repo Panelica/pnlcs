@@ -19,7 +19,7 @@ class TransactionsReport extends AbstractReport
             ->leftJoin("clients", "clients.id", "=", "transactions.client_id")
             ->selectRaw("transactions.id, transactions.date, CONCAT(clients.first_name, ' ', clients.last_name) as client, transactions.gateway, transactions.transaction_id, transactions.amount_in, transactions.amount_out, transactions.fees")
             ->whereBetween("transactions.date", [$from, $to])
-            ->orderBy("transactions.date", "desc")->limit(500)->get();
+            ->orderBy("transactions.date", "desc")->get();
         return ["columns" => ["ID", "Date", "Client", "Gateway", "Transaction ID", "In", "Out", "Fees"], "rows" => $rows->toArray()];
     }
 }
