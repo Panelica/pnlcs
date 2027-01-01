@@ -8,12 +8,15 @@ use App\Models\Invoice;
 use App\Models\InvoiceItem;
 use App\Services\InvoiceService;
 use App\Services\Module\ModuleRegistry;
+use App\Support\BusinessClock;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class FundsController extends Controller
 {
+    public function __construct(private readonly BusinessClock $clock) {}
+
     use ResolvesClient;
 
     public function index()
@@ -132,8 +135,8 @@ class FundsController extends Controller
             ...Invoice::buyerSnapshotFrom($client),
             'invoice_num'    => app(InvoiceService::class)->generateInvoiceNumber($type),
             'type'           => $type,
-            'date'           => today(),
-            'due_date'       => today(),
+            'date'           => $this->clock->today(),
+            'due_date'       => $this->clock->today(),
             'subtotal'       => $validated['amount'],
             'credit'         => 0,
             'tax'            => 0,

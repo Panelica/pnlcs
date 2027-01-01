@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\Client;
 use App\Models\Credit;
+use App\Support\BusinessClock;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -19,6 +20,8 @@ use Illuminate\Support\Facades\DB;
  */
 class ClientCreditController extends Controller
 {
+    public function __construct(private readonly BusinessClock $clock) {}
+
     public function index(Client $client)
     {
         return view('admin.clients.credit', [
@@ -46,7 +49,7 @@ class ClientCreditController extends Controller
             }
 
             $signed = $v['type'] === 'add' ? $amount : -$amount;
-            Credit::create(['client_id' => $locked->id, 'admin_id' => $admin?->id, 'date' => now()->format('Y-m-d'),
+            Credit::create(['client_id' => $locked->id, 'admin_id' => $admin?->id, 'date' => $this->clock->today(),
                 'description' => $v['description'], 'amount' => $signed]);
             $locked->increment('credit', $signed);
 

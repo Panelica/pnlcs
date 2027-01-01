@@ -180,11 +180,11 @@
                 <div class="card-body">
                     <div class="form-group">
                         <label class="form-label">{{ __('admin.invoices.invoice_date') }} <span style="color:#d9534f;">*</span></label>
-                        <input type="date" name="date" required value="{{ old('date', now()->toDateString()) }}" class="form-control" @change="setDueDate()">
+                        <input type="date" name="date" required value="{{ old('date', app(\App\Support\BusinessClock::class)->today()) }}" class="form-control" @change="setDueDate()">
                     </div>
                     <div class="form-group">
                         <label class="form-label">{{ __('admin.invoices.due_date') }} <span style="color:#d9534f;">*</span></label>
-                        <input type="date" name="due_date" required value="{{ old('due_date', $defaultDueDate ?? now()->addDays($dueDays ?? 14)->toDateString()) }}" class="form-control">
+                        <input type="date" name="due_date" required value="{{ old('due_date', $defaultDueDate ?? \Carbon\Carbon::parse(app(\App\Support\BusinessClock::class)->today())->addDays($dueDays ?? 14)->toDateString()) }}" class="form-control">
                     </div>
                 </div>
             </div>

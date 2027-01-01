@@ -28,6 +28,7 @@ use App\Models\ServiceAddon;
 use App\Models\Setting;
 use App\Models\SslOrder;
 use App\Services\Addons\AddonExecutionService;
+use App\Support\BusinessClock;
 use App\Support\Addons\AddonPayloadSanitizer;
 use App\Services\Module\ModuleRegistry;
 use Carbon\Carbon;
@@ -42,7 +43,8 @@ class OrderService
     public function __construct(
         protected InvoiceService $invoiceService,
         protected InvoiceGenerationService $invoiceGenerationService,
-        protected ProvisioningService $provisioning
+        protected ProvisioningService $provisioning,
+        protected BusinessClock $clock
     ) {}
 
     /**
@@ -90,7 +92,7 @@ class OrderService
             $order = Order::create([
                 'order_num' => $orderNum,
                 'client_id' => $client->id,
-                'date' => now()->toDateString(),
+                'date' => $this->clock->today(),
                 'amount' => $totalAmount,
                 'payment_method' => $paymentMethod,
                 'status' => OrderStatus::Pending->value,
@@ -539,7 +541,7 @@ class OrderService
 
                 $svc->update([
                     'status' => ServiceStatus::Active->value,
-                    'registration_date' => $svc->registration_date ?? now()->toDateString(),
+                    'registration_date' => $svc->registration_date ?? $this->clock->today(),
                 ]);
 
                 // The same event a module's create raises: the welcome mail,
@@ -624,9 +626,9 @@ class OrderService
             if ($orderHasServices || $serviceAddon->first_invoice_date) {
                 $next = $serviceAddon->next_due_date
                     ?? $serviceAddon->service?->next_due_date
-                    ?? BillingCycleHelper::advance(now(), $cycle)->toDateString();
+                    ?? BillingCycleHelper::advance(Carbon::parse($this->clock->today()), $cycle)->toDateString();
             } else {
-                $base = $serviceAddon->next_due_date ? Carbon::parse($serviceAddon->next_due_date) : now();
+                $base = $serviceAddon->next_due_date ? Carbon::parse($serviceAddon->next_due_date) : Carbon::parse($this->clock->today());
                 $next = BillingCycleHelper::advance($base, $cycle)->toDateString();
             }
 
@@ -686,7 +688,7 @@ class OrderService
                 ->whereNotIn('id', $live->pluck('id')->all())
                 ->update([
                     'status' => ServiceStatus::Cancelled->value,
-                    'termination_date' => now()->toDateString(),
+                    'termination_date' => $this->clock->today(),
                 ]);
 
             Domain::where('order_id', $order->id)
@@ -719,7 +721,7 @@ class OrderService
             if ($result['success'] ?? false) {
                 $service->fresh()->update([
                     'status' => ServiceStatus::Cancelled->value,
-                    'termination_date' => now()->toDateString(),
+                    'termination_date' => $this->clock->today(),
                 ]);
             }
         }
@@ -831,7 +833,7 @@ class OrderService
 
                 $service->update([
                     'status' => ServiceStatus::Suspended->value,
-                    'suspension_date' => now()->toDateString(),
+                    'suspension_date' => $this->clock->today(),
                     'suspension_reason' => self::FRAUD_SUSPENSION_REASON,
                 ]);
             }
@@ -944,7 +946,7 @@ class OrderService
             Credit::create([
                 'client_id' => $client->id,
                 'admin_id' => null,
-                'date' => now()->toDateString(),
+                'date' => $this->clock->today(),
                 'description' => "Invoice #{$invoice->invoice_num} reopened — returned payment taken back",
                 'amount' => -$paid,
             ]);
@@ -1017,7 +1019,7 @@ class OrderService
             'amount' => $item['amount'] ?? 0,
             'billing_cycle' => $billingCycle,
             'next_due_date' => $this->calculateNextDueDate($billingCycle),
-            'registration_date' => now()->toDateString(),
+            'registration_date' => $this->clock->today(),
             'status' => ServiceStatus::Pending->value,
             'username' => $item['username'] ?? null,
             'notes' => $item['notes'] ?? null,
@@ -1409,9 +1411,9 @@ class OrderService
             // hearing about it. An order that names its own registrar still
             // wins; a TLD with none set is still done by hand.
             'registrar' => $item['registrar'] ?? $this->registrarForTld($item['domain'] ?? '') ?? 'Manual',
-            'registration_date' => now()->toDateString(),
-            'expiry_date' => now()->addYears(max(1, (int) ($item['registration_period'] ?? 1)))->toDateString(),
-            'next_due_date' => now()->addYears(max(1, (int) ($item['registration_period'] ?? 1)))->toDateString(),
+            'registration_date' => $this->clock->today(),
+            'expiry_date' => Carbon::parse($this->clock->today())->addYears(max(1, (int) ($item['registration_period'] ?? 1)))->toDateString(),
+            'next_due_date' => Carbon::parse($this->clock->today())->addYears(max(1, (int) ($item['registration_period'] ?? 1)))->toDateString(),
             'status' => DomainStatus::Pending->value,
             'registration_period' => (int) ($item['registration_period'] ?? 1),
             // What the renewal costs, which is not what was paid to register.
@@ -1425,7 +1427,7 @@ class OrderService
 
     private function calculateNextDueDate(string $billingCycle): string
     {
-        return BillingCycleHelper::advance(now(), $billingCycle)->toDateString();
+        return BillingCycleHelper::advance(Carbon::parse($this->clock->today()), $billingCycle)->toDateString();
     }
 
     private function buildServiceDescription(Service $service, array $item): string
@@ -1440,7 +1442,7 @@ class OrderService
 
         $dueDate = $service->next_due_date
             ? Carbon::parse($service->next_due_date)
-            : Carbon::now()->addMonths(Service::monthsInCycle($cycle));
+            : Carbon::parse($this->clock->today())->addMonths(Service::monthsInCycle($cycle));
         $periodStart = $dueDate->copy()->subMonths(Service::monthsInCycle($cycle));
 
         return app(InvoiceLineDescription::class)->service(

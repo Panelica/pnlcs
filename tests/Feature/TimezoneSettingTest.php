@@ -26,7 +26,7 @@ test('an unset or nonsense timezone falls back to the app default', function () 
     Setting::where('setting', 'Timezone')->delete();
     expect(display_tz())->toBe(config('app.timezone'));
 
-    app()->forgetInstance('pnlcs.display_tz');
+    app(\App\Support\BusinessClock::class)->flush();
     Setting::updateOrCreate(['setting' => 'Timezone'], ['value' => 'Mars/Olympus']);
     expect(display_tz())->toBe(config('app.timezone'));
 });

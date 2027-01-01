@@ -10,6 +10,7 @@ use App\Models\DomainPricing;
 use App\Models\Invoice;
 use App\Models\TodoItem;
 use App\Services\Module\ModuleRegistry;
+use App\Support\BusinessClock;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -29,6 +30,8 @@ use Illuminate\Support\Facades\Log;
  */
 class DomainRestoreService
 {
+    public function __construct(private readonly BusinessClock $clock) {}
+
     public const ITEM_TYPE = 'DomainRestore';
 
     public function restorePrice(Domain $domain): ?float
@@ -68,7 +71,7 @@ class DomainRestoreService
             'rel_id' => $domain->id,
             'description' => __('client.domains.restore_line', ['domain' => $domain->domain]),
             'amount' => $amount,
-        ]], ['due_date' => today()]);
+        ]], ['due_date' => $this->clock->today()]);
 
         ActivityLog::log("Restore invoice #{$invoice->invoice_num} raised for {$domain->domain}", auth()->user()?->email, $domain->client_id);
 
@@ -120,7 +123,7 @@ class DomainRestoreService
             'title' => __('admin.domains.restore_todo', ['domain' => $domain->domain]),
             'description' => __('admin.domains.restore_todo_desc', ['invoice' => $invoice->invoice_num, 'registrar' => $domain->registrar ?: '-']),
             'status' => 'pending',
-            'due_date' => today(),
+            'due_date' => $this->clock->today(),
         ]);
         ActivityLog::log("Domain {$domain->domain} paid for restore; left to an admin (invoice #{$invoice->invoice_num})", null, $domain->client_id);
     }

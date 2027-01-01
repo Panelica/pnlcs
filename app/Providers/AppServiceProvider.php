@@ -11,6 +11,7 @@ use App\Services\ThemeManager;
 use App\Services\ReportManager;
 use App\Services\WidgetManager;
 use App\Services\AddonManager;
+use App\Support\BusinessClock;
 use App\View\Composers\ThemeComposer;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -38,6 +39,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(ThemeManager::class);
         $this->app->singleton(ReportManager::class);
         $this->app->singleton(AddonManager::class);
+        $this->app->singleton(BusinessClock::class);
         $this->app->singleton(WidgetManager::class, function () {
             $m = new WidgetManager();
             $m->register("overview", new \App\Widgets\OverviewWidget());

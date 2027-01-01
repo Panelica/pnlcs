@@ -16,9 +16,12 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use App\Services\ClientLoginEmail;
+use App\Support\BusinessClock;
 
 class ClientApiController extends BaseApiController
 {
+    public function __construct(private readonly BusinessClock $clock) {}
+
     /** The longest customfields string accepted, checked before it is decoded. */
     private const CUSTOM_FIELDS_MAX_LENGTH = 65536;
 
@@ -352,7 +355,7 @@ class ClientApiController extends BaseApiController
         $validated = $request->validate(['clientid' => 'required|exists:clients,id', 'description' => 'required|string', 'amount' => 'required|numeric|min:0.01']);
         // The ledger line and the balance move together or not at all.
         DB::transaction(function () use ($validated) {
-            Credit::create(['client_id' => $validated['clientid'], 'date' => now()->format('Y-m-d'), 'description' => $validated['description'], 'amount' => $validated['amount']]);
+            Credit::create(['client_id' => $validated['clientid'], 'date' => $this->clock->today(), 'description' => $validated['description'], 'amount' => $validated['amount']]);
             Client::whereKey($validated['clientid'])->increment('credit', $validated['amount']);
         });
 
