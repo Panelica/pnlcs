@@ -29,6 +29,14 @@ return [
         'prod' => 'https://api.ksef.mf.gov.pl/v2',
     ],
 
+    // KSeF 2.0 QR verification (KOD I) hosts, from the official QR code
+    // documentation. The old ksef.mf.gov.pl/web/verify links are rejected.
+    'qr_endpoints' => [
+        'integration' => 'https://qr-test.ksef.mf.gov.pl',
+        'demo' => 'https://qr-demo.ksef.mf.gov.pl',
+        'prod' => 'https://qr.ksef.mf.gov.pl',
+    ],
+
     // Kept for backward compatibility. New installs store credentials under
     // <environment>_private_key / <environment>_private_key_passphrase /
     // <environment>_certificate in the addon settings store.
