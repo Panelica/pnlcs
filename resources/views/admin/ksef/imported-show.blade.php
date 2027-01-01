@@ -22,6 +22,7 @@
                 <tr><th style="width:220px;">{{ __('messages.ksef.direction') }}</th><td>{{ $imported->direction === 'sales' ? __('messages.ksef.tab_sales') : __('messages.ksef.tab_costs') }}</td></tr>
                 <tr><th>{{ __('messages.ksef.invoice_number') }}</th><td>{{ $imported->invoice_number ?: '—' }}</td></tr>
                 <tr><th>{{ __('messages.ksef.issue_date') }}</th><td>{{ $imported->issue_date?->format(date_fmt()) ?? '—' }}</td></tr>
+                <tr><th>{{ __('messages.ksef.received_date') }}</th><td>{{ $imported->acquisition_date?->format(date_fmt()) ?? '—' }}</td></tr>
                 <tr><th>{{ __('messages.ksef.seller') }}</th><td>{{ $imported->seller_name ?: '—' }} @if($imported->seller_nip)<span style="color:var(--pn-muted);">({{ $imported->seller_nip }})</span>@endif</td></tr>
                 <tr><th>{{ __('messages.ksef.buyer') }}</th><td>{{ $imported->buyer_name ?: '—' }} @if($imported->buyer_nip)<span style="color:var(--pn-muted);">({{ $imported->buyer_nip }})</span>@endif</td></tr>
                 <tr><th>{{ __('messages.ksef.net') }}</th><td>{{ ($displayAmounts['net'] ?? null) !== null ? number_format((float) ($displayAmounts['net'] ?? null), 2, ',', ' ') : '—' }} {{ $imported->currency }}</td></tr>

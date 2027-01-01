@@ -555,6 +555,7 @@ Der API-Zugriff ist möglicherweise unterbrochen. Während der Kontostand nicht 
     'ksef.import_ok' => 'Der KSeF-Rechnungsimport ist abgeschlossen.',
     'ksef.none_in_period' => 'Keine Rechnungen im gewählten Zeitraum.',
     'ksef.issue_date' => 'Rechnungsdatum',
+    'ksef.received_date' => 'Empfangsdatum',
     'ksef.invoice_number' => 'Rechnungsnummer',
     'ksef.invoice_items' => 'Rechnungspositionen',
     'ksef.item_no' => 'Nr.',

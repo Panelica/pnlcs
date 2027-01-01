@@ -500,6 +500,7 @@ Dostęp do API może być uszkodzony. Dopóki saldo jest nieczytelne, ostrzeżen
     'ksef.import_ok' => 'Import faktur z KSeF zakończony.',
     'ksef.none_in_period' => 'Brak faktur w wybranym okresie.',
     'ksef.issue_date' => 'Data wystawienia',
+    'ksef.received_date' => 'Data otrzymania',
     'ksef.invoice_number' => 'Numer faktury',
     'ksef.invoice_items' => 'Pozycje faktury',
     'ksef.item_no' => 'Lp.',

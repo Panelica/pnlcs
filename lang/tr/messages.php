@@ -553,6 +553,7 @@ API erişimi bozulmuş olabilir. Bakiye okunamadığı sürece düşük bakiye u
     'ksef.import_ok' => 'KSeF fatura içe aktarma tamamlandı.',
     'ksef.none_in_period' => 'Seçilen dönemde fatura yok.',
     'ksef.issue_date' => 'Düzenleme tarihi',
+    'ksef.received_date' => 'Alış tarihi',
     'ksef.invoice_number' => 'Fatura numarası',
     'ksef.invoice_items' => 'Fatura kalemleri',
     'ksef.item_no' => 'Sıra',

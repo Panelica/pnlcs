@@ -500,6 +500,7 @@ API access may be broken. While the balance cannot be read, no low-balance warni
     'ksef.import_ok' => 'KSeF invoice import finished.',
     'ksef.none_in_period' => 'No invoices in the selected period.',
     'ksef.issue_date' => 'Issue date',
+    'ksef.received_date' => 'Received date',
     'ksef.invoice_number' => 'Invoice number',
     'ksef.invoice_items' => 'Invoice items',
     'ksef.item_no' => 'No.',

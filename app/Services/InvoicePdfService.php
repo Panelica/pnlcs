@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Enums\InvoiceStatus;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
+use App\Models\KsefImportedInvoice;
+use App\Models\KsefInvoice;
 use App\Models\Setting;
 use App\Models\TaxRule;
 use App\Support\TaxNotice;
@@ -14,6 +16,7 @@ use BaconQrCode\Writer;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Modules\Gateways\BankTransfer\BankTransferModule;
 use Modules\Ksef\KsefSettings;
+use Modules\Ksef\Support\QrVerificationLink;
 use Symfony\Component\HttpFoundation\Response;
 
 class InvoicePdfService
@@ -839,32 +842,41 @@ class InvoicePdfService
         }
 
         $number = (string) $ksef->ksef_number;
-        $url = $this->ksefVerifyUrl($number);
+        $url = $this->ksefVerificationUrl($ksef);
 
         return [
             'number' => $number,
-            'qr' => $this->qrDataUri($url),
+            'qr' => $url !== null ? $this->qrDataUri($url) : '',
         ];
     }
 
     /**
-     * The official KSeF verification URL encoded into the QR. Test
-     * environments point at ksef-test so a scanned code is not mistaken for a
-     * production invoice.
+     * The KOD I verification URL for a KSeF invoice.
+     *
+     * KOD I hashes the raw XML sent to KSeF. The accepted import keeps a
+     * copy of the same document for older rows whose submission XML is no
+     * longer stored.
      */
-    private function ksefVerifyUrl(string $number): string
+    private function ksefVerificationUrl(KsefInvoice $ksef): ?string
     {
+        $number = (string) $ksef->ksef_number;
+        $xml = trim((string) ($ksef->request_xml ?? ''));
+
+        if ($xml === '') {
+            $xml = trim((string) (KsefImportedInvoice::where('ksef_number', $number)->value('xml') ?? ''));
+        }
+
+        if ($xml === '') {
+            return null;
+        }
+
         // The environment the operator chose in the addon's settings. The
-        // config value is only the module's file default ("integration"), so
-        // reading it pointed production invoices at the test site.
+        // config value is only the module's file default ("integration").
         $env = class_exists(KsefSettings::class)
             ? (string) KsefSettings::resolve()['environment']
             : (string) config('ksef.environment', 'prod');
-        $base = in_array($env, ['integration', 'demo'], true)
-            ? 'https://ksef-test.mf.gov.pl/web/verify'
-            : 'https://ksef.mf.gov.pl/web/verify';
 
-        return $base.'?nr='.rawurlencode($number);
+        return QrVerificationLink::forInvoiceXml($xml, $env);
     }
 
     /**
