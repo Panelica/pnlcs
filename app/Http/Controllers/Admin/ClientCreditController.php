@@ -46,7 +46,7 @@ class ClientCreditController extends Controller
             }
 
             $signed = $v['type'] === 'add' ? $amount : -$amount;
-            Credit::create(['client_id' => $locked->id, 'admin_id' => $admin?->id, 'date' => now()->format('Y-m-d'),
+            Credit::create(['client_id' => $locked->id, 'admin_id' => $admin?->id, 'date' => operator_today(),
                 'description' => $v['description'], 'amount' => $signed]);
             $locked->increment('credit', $signed);
 

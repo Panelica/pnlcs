@@ -199,7 +199,7 @@ class PaymentService
      */
     public function openStatusFor(Invoice $invoice): string
     {
-        if ($invoice->due_date && $invoice->due_date->copy()->startOfDay()->lt(now()->startOfDay())) {
+        if ($invoice->due_date && $invoice->due_date->toDateString() < operator_today()) {
             return InvoiceStatus::Overdue->value;
         }
 
@@ -464,7 +464,7 @@ class PaymentService
                 Credit::create([
                     'client_id' => $client->id,
                     'admin_id' => null,
-                    'date' => now()->toDateString(),
+                    'date' => operator_today(),
                     'description' => __('client.invoices.refund_balance_line', ['num' => $invoice->invoice_num], $client->recordLocale()),
                     'amount' => $fromCredit,
                 ]);
@@ -481,7 +481,7 @@ class PaymentService
                     'client_id' => $invoice->client_id,
                     'invoice_id' => $invoice->id,
                     'gateway' => $gateway,
-                    'date' => now()->toDateString(),
+                    'date' => operator_today(),
                     'description' => __('client.invoices.refund_line', ['num' => $invoice->invoice_num ?: $invoice->id], $client?->recordLocale())
                         .(! empty($options['reason']) ? ' — '.$options['reason'] : ''),
                     'amount_in' => 0,
@@ -507,7 +507,7 @@ class PaymentService
                     Credit::create([
                         'client_id' => $client->id,
                         'admin_id' => null,
-                        'date' => now()->toDateString(),
+                        'date' => operator_today(),
                         'description' => __('client.invoices.refund_funds_line', ['num' => $invoice->invoice_num], $client->recordLocale()),
                         'amount' => -$reclaim,
                     ]);
@@ -587,7 +587,7 @@ class PaymentService
             'client_id' => $invoice->client_id,
             'invoice_id' => $invoice->id,
             'gateway' => $gateway,
-            'date' => now()->toDateString(),
+            'date' => operator_today(),
             'description' => $options['description'] ?? __('client.invoices.payment_line', ['num' => $invoice->invoice_num ?: $invoice->id], $invoice->client?->recordLocale()),
             'amount_in' => $amount,
             'fees' => (float) ($options['fees'] ?? 0),
@@ -628,7 +628,7 @@ class PaymentService
         Credit::create([
             'client_id' => $client->id,
             'admin_id' => null,
-            'date' => now()->toDateString(),
+            'date' => operator_today(),
             'description' => $description,
             'amount' => $amount,
         ]);

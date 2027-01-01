@@ -282,7 +282,7 @@ class InvoiceApiController extends BaseApiController
             'transid' => 'nullable|string|max:255',
             'gateway' => 'nullable|string|max:100',
         ]);
-        $tx = Transaction::create(['client_id' => $validated['userid'], 'date' => now()->format('Y-m-d'), 'description' => $validated['description'], 'amount_in' => $validated['amountin'] ?? 0, 'amount_out' => $validated['amountout'] ?? 0, 'transaction_id' => $request->transid, 'invoice_id' => $request->invoiceid, 'gateway' => $request->gateway]);
+        $tx = Transaction::create(['client_id' => $validated['userid'], 'date' => operator_today(), 'description' => $validated['description'], 'amount_in' => $validated['amountin'] ?? 0, 'amount_out' => $validated['amountout'] ?? 0, 'transaction_id' => $request->transid, 'invoice_id' => $request->invoiceid, 'gateway' => $request->gateway]);
 
         return $this->success(['transactionid' => $tx->id]);
     }

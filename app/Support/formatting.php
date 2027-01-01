@@ -365,9 +365,10 @@ if (! function_exists('display_tz')) {
     /**
      * The timezone the operator picked in Settings → General.
      *
-     * Timestamps are stored in UTC and stay that way; this is only the clock
-     * the panel shows them on. Resolved once per request, since Setting::get()
-     * is a query every time.
+     * Timestamps are stored in UTC and stay that way; this is the operator's
+     * clock - the one the panel shows times on and the one that decides which
+     * calendar day a document is dated on (see operator_today()). Resolved
+     * once per request, since Setting::get() is a query every time.
      */
     function display_tz(): string
     {
@@ -385,6 +386,21 @@ if (! function_exists('display_tz')) {
         app()->instance('pnlcs.display_tz', $tz);
 
         return $tz;
+    }
+}
+
+if (! function_exists('operator_today')) {
+    /**
+     * Today's date (Y-m-d) on the operator's calendar.
+     *
+     * Timestamps stay UTC, but a document written at 00:30 in Warsaw belongs
+     * to that day - and across New Year to that year's number series - even
+     * while UTC is still on the day before. Date-only fields and the date
+     * placeholders of document numbers use this, not now()->toDateString().
+     */
+    function operator_today(): string
+    {
+        return now(display_tz())->toDateString();
     }
 }
 

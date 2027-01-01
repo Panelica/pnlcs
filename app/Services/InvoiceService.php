@@ -67,7 +67,7 @@ class InvoiceService
     {
         $days = $client->payment_terms_days ?? (int) Setting::get('InvoiceDueDays', 14);
         $endOfMonth = $client->payment_terms_end_of_month ?? (bool) (int) Setting::get('InvoiceDueEndOfMonth', 0);
-        $due = Carbon::parse($issued ?? now())->startOfDay()->addDays(max(0, (int) $days));
+        $due = Carbon::parse($issued ?? now(display_tz()))->startOfDay()->addDays(max(0, (int) $days));
 
         if ($endOfMonth) {
             $due = $due->endOfMonth()->startOfDay();
@@ -143,7 +143,7 @@ class InvoiceService
                 'invoice_num' => $options['invoice_num'] ?? ($status === InvoiceStatus::Draft->value
                     ? null
                     : $this->generateInvoiceNumber($options['type'] ?? $this->defaultType())),
-                'date' => $options['date'] ?? now()->toDateString(),
+                'date' => $options['date'] ?? operator_today(),
                 'due_date' => $options['due_date'] ?? self::defaultDueDate(isset($options['date']) ? Carbon::parse($options['date']) : null, $client),
                 'status' => $status,
                 'type' => $options['type'] ?? $this->defaultType(),
@@ -224,14 +224,14 @@ class InvoiceService
                 $updates['invoice_num'] = $this->generateInvoiceNumber($invoice->type ?: $this->defaultType());
             }
 
-            $today = now()->startOfDay();
-            if ($invoice->date && $invoice->date->copy()->startOfDay()->lt($today)) {
-                $updates['date'] = $today->toDateString();
+            $today = operator_today();
+            if ($invoice->date && $invoice->date->toDateString() < $today) {
+                $updates['date'] = $today;
                 if ($invoice->due_date) {
                     $usual = self::defaultDueDate($invoice->date, $invoice->client);
                     $updates['due_date'] = $invoice->due_date->toDateString() === $usual
-                        ? self::defaultDueDate($today, $invoice->client)
-                        : $invoice->due_date->copy()->addDays((int) $invoice->date->copy()->startOfDay()->diffInDays($today))->toDateString();
+                        ? self::defaultDueDate(Carbon::parse($today), $invoice->client)
+                        : $invoice->due_date->copy()->addDays((int) Carbon::parse($invoice->date->toDateString())->diffInDays(Carbon::parse($today)))->toDateString();
                 }
             }
 
@@ -779,6 +779,8 @@ class InvoiceService
             return 1 + (int) Invoice::where('type', $type)->max('id');
         }
 
+        $year = now(display_tz())->year;
+
         // The text in front of {num}, as it is written on an issued number:
         // a date placeholder there stands for digits, not for its own name.
         $prefix = $this->renderDatePlaceholders(substr((string) $format, 0, $pos));
@@ -804,7 +806,7 @@ class InvoiceService
             // Reset each year: only the numbers issued this year count,
             // so January starts a fresh sequence again.
             if (Setting::get('InvoiceNumberYearlyReset', '0') === '1') {
-                $query->whereYear('date', now()->year);
+                $query->whereYear('date', $year);
             }
 
             return 1 + (int) $query->value('seq');
@@ -823,7 +825,7 @@ class InvoiceService
             ->selectRaw('MAX(CAST(SUBSTRING(invoice_num, ?) AS UNSIGNED)) as seq', [strlen($prefix) + 1]);
 
         if (Setting::get('InvoiceNumberYearlyReset', '0') === '1') {
-            $query->whereYear('date', now()->year);
+            $query->whereYear('date', $year);
         }
 
         return 1 + (int) $query->value('seq');
@@ -839,6 +841,7 @@ class InvoiceService
     {
         $suffix = $this->renderDatePlaceholders($after);
         $length = mb_strlen($suffix);
+        $year = now(display_tz())->year;
 
         $query = Invoice::where('type', $type)
             ->where('invoice_num', 'like', '%'.addcslashes($suffix, '%_\\'))
@@ -846,7 +849,7 @@ class InvoiceService
             ->selectRaw('MAX(CAST(LEFT(invoice_num, CHAR_LENGTH(invoice_num) - ?) AS UNSIGNED)) as seq', [$length]);
 
         if (Setting::get('InvoiceNumberYearlyReset', '0') === '1') {
-            $query->whereYear('date', now()->year);
+            $query->whereYear('date', $year);
         }
 
         return 1 + (int) $query->value('seq');
@@ -855,7 +858,7 @@ class InvoiceService
     /** A number format's date placeholders, written out as they are on an issued number. */
     private function renderDatePlaceholders(string $format): string
     {
-        $now = now();
+        $now = now(display_tz());
 
         return str_replace(
             ['{year}', '{yy}', '{month}', '{day}'],
@@ -904,7 +907,7 @@ class InvoiceService
             Credit::create([
                 'client_id' => $client->id,
                 'admin_id' => null,
-                'date' => now()->toDateString(),
+                'date' => operator_today(),
                 'description' => "Invoice #{$invoice->invoice_num} cancelled — credit returned",
                 'amount' => $applied,
             ]);
@@ -965,8 +968,8 @@ class InvoiceService
                     'client_id' => $original->client_id,
                     ...$buyer,
                     'invoice_num' => $this->generateInvoiceNumber('vat'),
-                    'date' => now()->toDateString(),
-                    'due_date' => now()->toDateString(),
+                    'date' => operator_today(),
+                    'due_date' => operator_today(),
                     'date_paid' => now(),
                     'status' => InvoiceStatus::Paid->value,
                     'type' => 'vat',

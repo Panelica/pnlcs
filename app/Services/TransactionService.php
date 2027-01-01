@@ -13,7 +13,7 @@ class TransactionService
             'client_id' => $invoice->client_id,
             'currency_id' => $data['currency_id'] ?? null,
             'gateway' => $data['gateway'] ?? 'manual',
-            'date' => now(),
+            'date' => operator_today(),
             'description' => $data['description'] ?? __('client.invoices.payment_line', ['num' => $invoice->invoice_num], $invoice->client?->recordLocale()),
             'amount_in' => $data['amount'] ?? $invoice->amountDue(),
             'fees' => $data['fees'] ?? 0,
@@ -29,7 +29,7 @@ class TransactionService
         return Transaction::create([
             'client_id' => $invoice->client_id,
             'gateway' => 'manual',
-            'date' => now(),
+            'date' => operator_today(),
             'description' => __('client.invoices.refund_line', ['num' => $invoice->invoice_num], $invoice->client?->recordLocale()).($reason ? " - {$reason}" : ''),
             'amount_in' => 0,
             'amount_out' => $amount,

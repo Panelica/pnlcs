@@ -352,7 +352,7 @@ class ClientApiController extends BaseApiController
         $validated = $request->validate(['clientid' => 'required|exists:clients,id', 'description' => 'required|string', 'amount' => 'required|numeric|min:0.01']);
         // The ledger line and the balance move together or not at all.
         DB::transaction(function () use ($validated) {
-            Credit::create(['client_id' => $validated['clientid'], 'date' => now()->format('Y-m-d'), 'description' => $validated['description'], 'amount' => $validated['amount']]);
+            Credit::create(['client_id' => $validated['clientid'], 'date' => operator_today(), 'description' => $validated['description'], 'amount' => $validated['amount']]);
             Client::whereKey($validated['clientid'])->increment('credit', $validated['amount']);
         });
 

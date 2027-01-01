@@ -168,11 +168,12 @@ class AddonService
         $supported = BillingCycleHelper::pricingColumn($cycle) !== null;
         $offered = $supported && $addon->offeredOn($cycle);
 
+        $today = Carbon::parse(operator_today());
         $due = $service->next_due_date
             ? Carbon::parse($service->next_due_date)->startOfDay()
             : null;
         $remainingDays = $due
-            ? max(0, (int) now()->startOfDay()->diffInDays($due, false))
+            ? max(0, (int) $today->diffInDays($due, false))
             : 0;
 
         $available = $offered && $remainingDays > 0;
@@ -182,7 +183,7 @@ class AddonService
         // a leap year makes the count a day longer. Any other date is a
         // partial period (or prepaid cycles) and is charged by the day.
         $startsToday = $due
-            && BillingCycleHelper::rewind($due, $cycle)->startOfDay()->equalTo(now()->startOfDay());
+            && BillingCycleHelper::rewind($due, $cycle)->startOfDay()->equalTo($today);
         $prorated = $available && ! $startsToday;
         $first = $prorated
             ? round($full * $remainingDays / $cycleDays, 2)
@@ -243,7 +244,7 @@ class AddonService
 
         $price = $quote['full_amount'];
         $first = $quote['first_amount'];
-        $date = now()->startOfDay();
+        $date = Carbon::parse(operator_today());
 
         return DB::transaction(function () use ($service, $addon, $cycle, $price, $first, $date, $quote) {
             // The addon gets an order like a product does. No invoice yet: the
@@ -305,7 +306,7 @@ class AddonService
 
         $serviceAddon->loadMissing('client', 'service', 'addon', 'order');
         $issue = $serviceAddon->first_invoice_date
-            ?: ($serviceAddon->next_due_date ?: now());
+            ?: ($serviceAddon->next_due_date ?: Carbon::parse(operator_today()));
         $first = $serviceAddon->firstPeriodAmount();
         $order = $serviceAddon->order;
 
@@ -431,14 +432,14 @@ class AddonService
         if ($firstPeriod) {
             $start = $serviceAddon->first_invoice_date
                 ? Carbon::parse($serviceAddon->first_invoice_date)->startOfDay()
-                : now()->startOfDay();
+                : Carbon::parse(operator_today());
             $end = $serviceAddon->next_due_date
                 ? Carbon::parse($serviceAddon->next_due_date)->startOfDay()
                 : BillingCycleHelper::advance($start, $cycle);
         } else {
             $start = $serviceAddon->next_due_date
                 ? Carbon::parse($serviceAddon->next_due_date)->startOfDay()
-                : now()->startOfDay();
+                : Carbon::parse(operator_today());
             $end = BillingCycleHelper::advance($start, $cycle);
         }
 
@@ -624,7 +625,7 @@ class AddonService
                 ];
 
                 if ($serviceAddon->isDraft()) {
-                    $orderFields['date'] = ($serviceAddon->first_invoice_date ?: $serviceAddon->next_due_date ?: now())->toDateString();
+                    $orderFields['date'] = ($serviceAddon->first_invoice_date ?: $serviceAddon->next_due_date ?: Carbon::parse(operator_today()))->toDateString();
                 }
 
                 $serviceAddon->order->update($orderFields);
@@ -684,7 +685,7 @@ class AddonService
         }
 
         $next = $serviceAddon->next_due_date
-            ?: BillingCycleHelper::advance(now(), (string) ($serviceAddon->billing_cycle ?: 'Monthly'));
+            ?: BillingCycleHelper::advance(Carbon::parse(operator_today()), (string) ($serviceAddon->billing_cycle ?: 'Monthly'));
 
         $serviceAddon->update(['status' => 'active', 'next_due_date' => $next]);
     }

@@ -68,7 +68,7 @@ class DomainRestoreService
             'rel_id' => $domain->id,
             'description' => __('client.domains.restore_line', ['domain' => $domain->domain]),
             'amount' => $amount,
-        ]], ['due_date' => today()]);
+        ]], ['due_date' => operator_today()]);
 
         ActivityLog::log("Restore invoice #{$invoice->invoice_num} raised for {$domain->domain}", auth()->user()?->email, $domain->client_id);
 
@@ -120,7 +120,7 @@ class DomainRestoreService
             'title' => __('admin.domains.restore_todo', ['domain' => $domain->domain]),
             'description' => __('admin.domains.restore_todo_desc', ['invoice' => $invoice->invoice_num, 'registrar' => $domain->registrar ?: '-']),
             'status' => 'pending',
-            'due_date' => today(),
+            'due_date' => operator_today(),
         ]);
         ActivityLog::log("Domain {$domain->domain} paid for restore; left to an admin (invoice #{$invoice->invoice_num})", null, $domain->client_id);
     }
