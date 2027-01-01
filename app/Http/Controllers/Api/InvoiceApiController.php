@@ -13,11 +13,14 @@ use App\Models\Transaction;
 use App\Services\InvoiceGenerationService;
 use App\Services\InvoiceService;
 use App\Services\PaymentService;
+use App\Support\BusinessClock;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
 class InvoiceApiController extends BaseApiController
 {
+    public function __construct(private readonly BusinessClock $clock) {}
+
     public function getInvoices(Request $request)
     {
         $query = Invoice::with('client');
@@ -282,7 +285,7 @@ class InvoiceApiController extends BaseApiController
             'transid' => 'nullable|string|max:255',
             'gateway' => 'nullable|string|max:100',
         ]);
-        $tx = Transaction::create(['client_id' => $validated['userid'], 'date' => operator_today(), 'description' => $validated['description'], 'amount_in' => $validated['amountin'] ?? 0, 'amount_out' => $validated['amountout'] ?? 0, 'transaction_id' => $request->transid, 'invoice_id' => $request->invoiceid, 'gateway' => $request->gateway]);
+        $tx = Transaction::create(['client_id' => $validated['userid'], 'date' => $this->clock->today(), 'description' => $validated['description'], 'amount_in' => $validated['amountin'] ?? 0, 'amount_out' => $validated['amountout'] ?? 0, 'transaction_id' => $request->transid, 'invoice_id' => $request->invoiceid, 'gateway' => $request->gateway]);
 
         return $this->success(['transactionid' => $tx->id]);
     }

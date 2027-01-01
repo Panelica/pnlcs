@@ -7,6 +7,7 @@ use App\Models\ActivityLog;
 use App\Models\Client;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
+use App\Support\BusinessClock;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -28,6 +29,8 @@ use Illuminate\Support\Facades\DB;
  */
 class MassPaymentService
 {
+    public function __construct(private readonly BusinessClock $clock) {}
+
     public const TYPE = 'masspay';
 
     /** The invoice_items.type of a line that pays another invoice. */
@@ -72,8 +75,8 @@ class MassPaymentService
                 'client_id' => $client->id,
                 'type' => self::TYPE,
                 'invoice_num' => $numbers->renderInvoiceNumber(self::NUMBER_FORMAT, $numbers->nextInvoiceSequence(self::NUMBER_FORMAT, self::TYPE)),
-                'date' => operator_today(),
-                'due_date' => operator_today(),
+                'date' => $this->clock->today(),
+                'due_date' => $this->clock->today(),
                 'subtotal' => $total,
                 'credit' => 0,
                 'tax' => 0,

@@ -147,7 +147,7 @@ test('a payment after local midnight books its transaction on the operator day',
 
 test('an unset timezone still dates documents by the app clock', function () {
     Setting::where('setting', 'Timezone')->delete();
-    app()->forgetInstance('pnlcs.display_tz');
+    app(\App\Support\BusinessClock::class)->flush();
 
     $this->travelTo(Carbon::parse('2026-12-31 23:30:00', 'UTC'));
 

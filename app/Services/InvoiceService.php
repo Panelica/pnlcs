@@ -21,10 +21,13 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use App\Support\BusinessClock;
 use Modules\Gateways\BankTransfer\BankTransferModule;
 
 class InvoiceService
 {
+    public function __construct(private readonly BusinessClock $clock) {}
+
     /**
      * The named database lock that serialises invoice numbering. The next
      * number is "the highest issued, plus one", read and written in two
@@ -67,7 +70,7 @@ class InvoiceService
     {
         $days = $client->payment_terms_days ?? (int) Setting::get('InvoiceDueDays', 14);
         $endOfMonth = $client->payment_terms_end_of_month ?? (bool) (int) Setting::get('InvoiceDueEndOfMonth', 0);
-        $due = Carbon::parse($issued ?? now(display_tz()))->startOfDay()->addDays(max(0, (int) $days));
+        $due = Carbon::parse($issued ?? app(BusinessClock::class)->now())->startOfDay()->addDays(max(0, (int) $days));
 
         if ($endOfMonth) {
             $due = $due->endOfMonth()->startOfDay();
@@ -143,7 +146,7 @@ class InvoiceService
                 'invoice_num' => $options['invoice_num'] ?? ($status === InvoiceStatus::Draft->value
                     ? null
                     : $this->generateInvoiceNumber($options['type'] ?? $this->defaultType())),
-                'date' => $options['date'] ?? operator_today(),
+                'date' => $options['date'] ?? $this->clock->today(),
                 'due_date' => $options['due_date'] ?? self::defaultDueDate(isset($options['date']) ? Carbon::parse($options['date']) : null, $client),
                 'status' => $status,
                 'type' => $options['type'] ?? $this->defaultType(),
@@ -224,7 +227,7 @@ class InvoiceService
                 $updates['invoice_num'] = $this->generateInvoiceNumber($invoice->type ?: $this->defaultType());
             }
 
-            $today = operator_today();
+            $today = $this->clock->today();
             if ($invoice->date && $invoice->date->toDateString() < $today) {
                 $updates['date'] = $today;
                 if ($invoice->due_date) {
@@ -779,7 +782,7 @@ class InvoiceService
             return 1 + (int) Invoice::where('type', $type)->max('id');
         }
 
-        $year = now(display_tz())->year;
+        $year = $this->clock->now()->year;
 
         // The text in front of {num}, as it is written on an issued number:
         // a date placeholder there stands for digits, not for its own name.
@@ -841,7 +844,7 @@ class InvoiceService
     {
         $suffix = $this->renderDatePlaceholders($after);
         $length = mb_strlen($suffix);
-        $year = now(display_tz())->year;
+        $year = $this->clock->now()->year;
 
         $query = Invoice::where('type', $type)
             ->where('invoice_num', 'like', '%'.addcslashes($suffix, '%_\\'))
@@ -858,7 +861,7 @@ class InvoiceService
     /** A number format's date placeholders, written out as they are on an issued number. */
     private function renderDatePlaceholders(string $format): string
     {
-        $now = now(display_tz());
+        $now = $this->clock->now();
 
         return str_replace(
             ['{year}', '{yy}', '{month}', '{day}'],
@@ -907,7 +910,7 @@ class InvoiceService
             Credit::create([
                 'client_id' => $client->id,
                 'admin_id' => null,
-                'date' => operator_today(),
+                'date' => $this->clock->today(),
                 'description' => "Invoice #{$invoice->invoice_num} cancelled — credit returned",
                 'amount' => $applied,
             ]);
@@ -968,8 +971,8 @@ class InvoiceService
                     'client_id' => $original->client_id,
                     ...$buyer,
                     'invoice_num' => $this->generateInvoiceNumber('vat'),
-                    'date' => operator_today(),
-                    'due_date' => operator_today(),
+                    'date' => $this->clock->today(),
+                    'due_date' => $this->clock->today(),
                     'date_paid' => now(),
                     'status' => InvoiceStatus::Paid->value,
                     'type' => 'vat',

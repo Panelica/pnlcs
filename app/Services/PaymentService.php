@@ -10,6 +10,7 @@ use App\Models\Invoice;
 use App\Models\Setting;
 use App\Models\Transaction;
 use App\Services\Module\ModuleRegistry;
+use App\Support\BusinessClock;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
@@ -27,6 +28,8 @@ use Illuminate\Support\Facades\Log;
  */
 class PaymentService
 {
+    public function __construct(private readonly BusinessClock $clock) {}
+
     /**
      * Invoice statuses that can still receive a regular payment.
      */
@@ -199,7 +202,7 @@ class PaymentService
      */
     public function openStatusFor(Invoice $invoice): string
     {
-        if ($invoice->due_date && $invoice->due_date->toDateString() < operator_today()) {
+        if ($invoice->due_date && $invoice->due_date->toDateString() < $this->clock->today()) {
             return InvoiceStatus::Overdue->value;
         }
 
@@ -464,7 +467,7 @@ class PaymentService
                 Credit::create([
                     'client_id' => $client->id,
                     'admin_id' => null,
-                    'date' => operator_today(),
+                    'date' => $this->clock->today(),
                     'description' => __('client.invoices.refund_balance_line', ['num' => $invoice->invoice_num], $client->recordLocale()),
                     'amount' => $fromCredit,
                 ]);
@@ -481,7 +484,7 @@ class PaymentService
                     'client_id' => $invoice->client_id,
                     'invoice_id' => $invoice->id,
                     'gateway' => $gateway,
-                    'date' => operator_today(),
+                    'date' => $this->clock->today(),
                     'description' => __('client.invoices.refund_line', ['num' => $invoice->invoice_num ?: $invoice->id], $client?->recordLocale())
                         .(! empty($options['reason']) ? ' — '.$options['reason'] : ''),
                     'amount_in' => 0,
@@ -507,7 +510,7 @@ class PaymentService
                     Credit::create([
                         'client_id' => $client->id,
                         'admin_id' => null,
-                        'date' => operator_today(),
+                        'date' => $this->clock->today(),
                         'description' => __('client.invoices.refund_funds_line', ['num' => $invoice->invoice_num], $client->recordLocale()),
                         'amount' => -$reclaim,
                     ]);
@@ -587,7 +590,7 @@ class PaymentService
             'client_id' => $invoice->client_id,
             'invoice_id' => $invoice->id,
             'gateway' => $gateway,
-            'date' => operator_today(),
+            'date' => $this->clock->today(),
             'description' => $options['description'] ?? __('client.invoices.payment_line', ['num' => $invoice->invoice_num ?: $invoice->id], $invoice->client?->recordLocale()),
             'amount_in' => $amount,
             'fees' => (float) ($options['fees'] ?? 0),
@@ -628,7 +631,7 @@ class PaymentService
         Credit::create([
             'client_id' => $client->id,
             'admin_id' => null,
-            'date' => operator_today(),
+            'date' => $this->clock->today(),
             'description' => $description,
             'amount' => $amount,
         ]);

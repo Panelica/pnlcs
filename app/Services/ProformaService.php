@@ -6,6 +6,7 @@ use App\Enums\InvoiceStatus;
 use App\Events\InvoiceCreated;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
+use App\Support\BusinessClock;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -18,6 +19,8 @@ use Illuminate\Support\Facades\Log;
  */
 class ProformaService
 {
+    public function __construct(private readonly BusinessClock $clock) {}
+
     /**
      * Issue (once) the VAT invoice for a paid proforma.
      */
@@ -55,8 +58,8 @@ class ProformaService
                         'client_id' => $proforma->client_id,
                         ...$this->buyerFromProforma($proforma),
                         'invoice_num' => app(InvoiceService::class)->generateInvoiceNumber('vat'),
-                        'date' => operator_today(),
-                        'due_date' => operator_today(),
+                        'date' => $this->clock->today(),
+                        'due_date' => $this->clock->today(),
                         'date_paid' => now(),
                         'status' => InvoiceStatus::Paid->value,
                         'type' => 'vat',
