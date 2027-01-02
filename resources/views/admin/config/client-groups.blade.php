@@ -25,7 +25,7 @@
                 {{ $group->discount_percent ?? 0 }}%
                 @foreach($group->productGroupDiscounts as $own)
                     @if($name = $productGroups->firstWhere('id', $own->product_group_id)?->name)
-                    <div style="font-size:12px;color:#888;">{{ $name }}: {{ (float) $own->discount_percent }}%</div>
+                    <div style="font-size:12px;color:#888;">{{ $name }}: {{ (float) $own->discount_percent }}%@if($own->byVolume())@foreach($own->tiers as $tier), {{ __('admin.client_groups.tier_from', ['threshold' => (float) $tier->threshold, 'percent' => (float) $tier->discount_percent]) }}@endforeach ({{ __('admin.client_groups.basis_'.$own->basis) }})@endif</div>
                     @endif
                 @endforeach
             </td>

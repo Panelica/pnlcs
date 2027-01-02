@@ -548,6 +548,25 @@ class CartService
         $productGroups = $group !== null ? $this->productGroupsFor($items) : [];
         $discountable = [];
 
+        // A discount that grows with the products the client holds counts
+        // the ones in this basket too, as the invoice will: the product that
+        // reaches a threshold is charged at the new rate.
+        $inBasket = [];
+        foreach ($productGroups as $index => $productGroupId) {
+            if ((float) ($items[$index]['price'] ?? 0) > 0) {
+                $inBasket[$productGroupId] = ($inBasket[$productGroupId] ?? 0) + 1;
+            }
+        }
+        $groupPercents = [];
+        $groupPercent = function (?int $productGroupId) use (&$groupPercents, $group, $cart, $inBasket): float {
+            return $groupPercents[$productGroupId ?? 0] ??= app(ClientGroupDiscountService::class)->percentFor(
+                $group,
+                $this->cartClient($cart),
+                $productGroupId,
+                alsoProducts: $inBasket[$productGroupId ?? 0] ?? 0,
+            );
+        };
+
         foreach ($items as $index => $item) {
             $price = (float) ($item['price'] ?? 0);
             $setupFee = (float) ($item['setup_fee'] ?? 0);
@@ -558,7 +577,7 @@ class CartService
             // A domain line belongs to no product group; the setup fee and
             // the addons take the discount of their product, as on the invoice.
             $percent = $group !== null
-                ? number_format($group->discountFor($productGroups[$index] ?? null), 2, '.', '')
+                ? number_format($groupPercent($productGroups[$index] ?? null), 2, '.', '')
                 : '0.00';
             $discountable[$percent] ??= ['taxable' => 0.0, 'untaxed' => 0.0];
 

@@ -44,6 +44,9 @@ class ClientGroup extends Model
      * product group when there is one - zero included, which keeps it at full
      * price - else the group's general discount. A line of no product group
      * (a domain, a manual line) takes the general discount.
+     *
+     * A discount that grows by volume is given here at its lowest step: what
+     * a client has reached is worked out by ClientGroupDiscountService.
      */
     public function discountFor(?int $productGroupId): float
     {
@@ -58,6 +61,6 @@ class ClientGroup extends Model
     public function givesDiscount(): bool
     {
         return (float) $this->discount_percent > 0
-            || $this->productGroupDiscounts->contains(fn (ClientGroupDiscount $own) => (float) $own->discount_percent > 0);
+            || $this->productGroupDiscounts->contains(fn (ClientGroupDiscount $own) => $own->highestPercent() > 0);
     }
 }

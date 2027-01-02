@@ -12,13 +12,9 @@ use App\Models\Client;
 use App\Models\Credit;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
-use App\Models\Product;
-use App\Models\Service;
-use App\Models\ServiceAddon;
 use App\Models\Setting;
 use App\Models\TaxRule;
 use App\Models\Transaction;
-use App\Models\Upgrade;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
@@ -322,11 +318,25 @@ class InvoiceService
             return;
         }
 
-        // A group can be given a discount of its own on some product groups:
-        // each line takes the discount of the product group it was sold from.
-        $productGroups = $this->productGroupsOf($invoice->items);
+        // A group can be given a discount of its own on some product groups,
+        // and that one can grow with what the client holds: each line takes
+        // the discount of the product group it was sold from. The services
+        // this invoice sells count as held already.
+        $discounts = app(ClientGroupDiscountService::class);
+        $lines = $discounts->lineProductGroups($invoice->items);
+        $percents = [];
+        $percentOf = function (?int $productGroupId) use (&$percents, $discounts, $group, $invoice, $lines): float {
+            return $percents[$productGroupId ?? 0] ??= $discounts->percentFor(
+                $group,
+                $invoice->client,
+                $productGroupId,
+                array_values(array_intersect_key($lines['services'], array_filter($lines['groups'], fn (int $id) => $id === $productGroupId))),
+                at: $invoice->date ? Carbon::parse($invoice->date) : null,
+            );
+        };
+
         $byPercent = $invoice->items->groupBy(
-            fn ($item) => number_format($group->discountFor($productGroups[$item->id] ?? null), 2, '.', '')
+            fn ($item) => number_format($percentOf($lines['groups'][$item->id] ?? null), 2, '.', '')
         );
 
         foreach ($byPercent as $percent => $items) {
@@ -357,64 +367,6 @@ class InvoiceService
                 }
             }
         }
-    }
-
-    /**
-     * The product group each line was sold from, by line id: the product of
-     * its service for a service, setup fee or overage line, of the addon's
-     * service for an addon, and the product an upgrade moves to. A line that
-     * belongs to no product (a domain, a manual line) is left out.
-     *
-     * @param  Collection<array-key, mixed>  $items
-     * @return array<int, int>
-     */
-    private function productGroupsOf(Collection $items): array
-    {
-        $serviceOf = [];
-        $productOf = [];
-
-        $ofType = fn (array $types) => $items->whereIn('type', $types)->filter(fn ($item) => (int) $item->rel_id > 0);
-
-        foreach ($ofType(['Hosting', 'Service', 'hosting', 'service', 'Setup', 'Overage']) as $item) {
-            $serviceOf[$item->id] = (int) $item->rel_id;
-        }
-
-        $addonLines = $ofType(['Addon']);
-        $addonServices = $addonLines->isEmpty() ? [] : ServiceAddon::whereIn('id', $addonLines->pluck('rel_id'))->pluck('service_id', 'id');
-        foreach ($addonLines as $item) {
-            if (isset($addonServices[$item->rel_id])) {
-                $serviceOf[$item->id] = (int) $addonServices[$item->rel_id];
-            }
-        }
-
-        $upgradeLines = $ofType(['Upgrade']);
-        $upgrades = $upgradeLines->isEmpty() ? [] : Upgrade::whereIn('id', $upgradeLines->pluck('rel_id'))->get()->keyBy('id');
-        foreach ($upgradeLines as $item) {
-            $upgrade = $upgrades[$item->rel_id] ?? null;
-
-            if ($upgrade?->type === 'product') {
-                $productOf[$item->id] = (int) $upgrade->new_value;
-            } elseif ($upgrade !== null) {
-                $serviceOf[$item->id] = (int) $upgrade->rel_id;
-            }
-        }
-
-        if ($serviceOf !== []) {
-            $products = Service::whereIn('id', array_unique($serviceOf))->pluck('product_id', 'id');
-            foreach ($serviceOf as $itemId => $serviceId) {
-                if (! empty($products[$serviceId])) {
-                    $productOf[$itemId] = (int) $products[$serviceId];
-                }
-            }
-        }
-
-        if ($productOf === []) {
-            return [];
-        }
-
-        $groups = Product::whereIn('id', array_unique($productOf))->pluck('group_id', 'id');
-
-        return array_filter(array_map(fn (int $productId) => (int) ($groups[$productId] ?? 0), $productOf));
     }
 
     /**
