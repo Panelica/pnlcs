@@ -93,18 +93,20 @@ test('updateTld persists the secondary fields and can disable a TLD', function (
 // ---------------------------------------------------------------------------
 
 test('a fixed amount promotion can be created and its expiry is persisted', function () {
+    $expiry = now()->addYear()->toDateString();
+
     $this->actingAs(cfgAdmin(), 'admin')
         ->post(route('admin.config.promotions.store'), [
             'code' => 'FIXED5',
             'type' => 'fixed_amount',
             'value' => 5,
             'max_uses' => 0,
-            'expiration_date' => '2027-01-01',
+            'expiration_date' => $expiry,
         ])->assertRedirect()->assertSessionHasNoErrors();
 
     $promo = Promotion::where('code', 'FIXED5')->firstOrFail();
     expect($promo->type)->toBe('fixed_amount')
-        ->and($promo->expiration_date->toDateString())->toBe('2027-01-01')
+        ->and($promo->expiration_date->toDateString())->toBe($expiry)
         ->and($promo->isValid())->toBeTrue();
 });
 
