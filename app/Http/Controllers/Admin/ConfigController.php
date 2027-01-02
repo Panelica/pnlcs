@@ -27,6 +27,7 @@ use App\Models\BannedIp;
 use App\Models\BillableItem;
 use App\Models\Client;
 use App\Models\ClientGroup;
+use App\Models\ClientGroupDiscount;
 use App\Models\ConfigOption;
 use App\Models\ConfigOptionGroup;
 use App\Models\ConfigOptionLink;
@@ -49,6 +50,7 @@ use App\Models\Pricing;
 use App\Models\Product;
 use App\Models\ProductAddon;
 use App\Models\ProductBundle;
+use App\Models\ProductGroup;
 use App\Models\Promotion;
 use App\Models\Quote;
 use App\Models\RegistrarSettings;
@@ -90,6 +92,7 @@ use App\Support\ServerAddress;
 use App\Support\TaxNotice;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -2787,21 +2790,125 @@ class ConfigController extends Controller
     // ===== CLIENT GROUPS =====
     public function clientGroups()
     {
-        return view('admin.config.client-groups', ['groups' => ClientGroup::withCount('clients')->get()]);
+        return view('admin.config.client-groups', [
+            'groups' => ClientGroup::withCount('clients')->with('productGroupDiscounts.tiers')->get(),
+            'productGroups' => ProductGroup::orderBy('sort_order')->orderBy('name')->get(['id', 'name']),
+        ]);
     }
 
     public function storeClientGroup(Request $request)
     {
-        ClientGroup::create($request->validate(['name' => 'required', 'color' => 'nullable|string|max:7', 'discount_percent' => 'nullable|numeric|min:0|max:100', 'suspend_exempt' => 'sometimes|boolean', 'terminate_exempt' => 'sometimes|boolean']));
+        $data = $request->validate($this->clientGroupRules());
+        $group = ClientGroup::create(Arr::except($data, 'product_group_discounts'));
+        $this->saveProductGroupDiscounts($group, $data['product_group_discounts'] ?? null, $data['product_group_basis'] ?? [], $data['product_group_tiers'] ?? []);
 
         return back()->with('success', __('admin.messages.client_group_created'));
     }
 
     public function updateClientGroup(Request $request, ClientGroup $group)
     {
-        $group->update($request->validate(['name' => 'required', 'color' => 'nullable|string|max:7', 'discount_percent' => 'nullable|numeric|min:0|max:100', 'suspend_exempt' => 'sometimes|boolean', 'terminate_exempt' => 'sometimes|boolean']));
+        $data = $request->validate($this->clientGroupRules());
+        $group->update(Arr::except($data, 'product_group_discounts'));
+        $this->saveProductGroupDiscounts($group, $data['product_group_discounts'] ?? null, $data['product_group_basis'] ?? [], $data['product_group_tiers'] ?? []);
 
         return back()->with('success', __('admin.messages.client_group_updated'));
+    }
+
+    /** @return array<string, mixed> */
+    private function clientGroupRules(): array
+    {
+        return [
+            'name' => 'required',
+            'color' => 'nullable|string|max:7',
+            'discount_percent' => 'nullable|numeric|min:0|max:100',
+            'suspend_exempt' => 'sometimes|boolean',
+            'terminate_exempt' => 'sometimes|boolean',
+            'product_group_discounts' => 'sometimes|array',
+            'product_group_discounts.*' => 'nullable|numeric|min:0|max:100',
+            'product_group_basis' => 'sometimes|array',
+            'product_group_basis.*' => ['nullable', Rule::in(ClientGroupDiscount::BASES)],
+            'product_group_tiers' => 'sometimes|array',
+            // "10=20, 20=30": from 10 on 20%, from 20 on 30%.
+            'product_group_tiers.*' => ['nullable', 'string', 'max:500', function (string $attribute, mixed $value, \Closure $fail) {
+                if (self::discountTiers((string) $value) === null) {
+                    $fail(__('admin.client_groups.tiers_invalid'));
+                }
+            }],
+        ];
+    }
+
+    /**
+     * The discounts of the group on single product groups, as the form sent
+     * them: a number is kept - zero included, it keeps that product group at
+     * full price - and an empty field goes back to the general discount. A
+     * request without the fields (the API, an older form) changes nothing.
+     *
+     * A discount by volume has a basis other than "fixed" and its tiers; with
+     * no percentage of its own it gives nothing below the first threshold.
+     *
+     * @param  array<int|string, mixed>|null  $discounts  percent by product group id
+     * @param  array<int|string, mixed>  $bases  what the tiers count, by product group id
+     * @param  array<int|string, mixed>  $tiers  "threshold=percent, ..." by product group id
+     */
+    private function saveProductGroupDiscounts(ClientGroup $group, ?array $discounts, array $bases = [], array $tiers = []): void
+    {
+        if ($discounts === null) {
+            return;
+        }
+
+        $known = ProductGroup::whereIn('id', array_keys($discounts))->pluck('id')->all();
+
+        foreach ($known as $productGroupId) {
+            $percent = $discounts[$productGroupId] ?? null;
+            $basis = (string) ($bases[$productGroupId] ?? ClientGroupDiscount::BASIS_FIXED) ?: ClientGroupDiscount::BASIS_FIXED;
+            $steps = $basis === ClientGroupDiscount::BASIS_FIXED ? [] : (self::discountTiers((string) ($tiers[$productGroupId] ?? '')) ?? []);
+
+            if (($percent === null || $percent === '') && $steps === []) {
+                $group->productGroupDiscounts()->where('product_group_id', $productGroupId)->delete();
+
+                continue;
+            }
+
+            $own = $group->productGroupDiscounts()->updateOrCreate(
+                ['product_group_id' => $productGroupId],
+                ['discount_percent' => $percent === null || $percent === '' ? 0 : $percent, 'basis' => $steps === [] ? ClientGroupDiscount::BASIS_FIXED : $basis],
+            );
+
+            $own->tiers()->delete();
+            foreach ($steps as $threshold => $stepPercent) {
+                $own->tiers()->create(['threshold' => $threshold, 'discount_percent' => $stepPercent]);
+            }
+        }
+    }
+
+    /**
+     * The tiers written as "10=20, 20=30" (from 10 on 20%, from 20 on 30%),
+     * as percent by threshold in rising order. Null when it cannot be read:
+     * a pair that is not two numbers, a threshold below zero or given twice,
+     * a percentage outside 0-100.
+     *
+     * @return array<string, float>|null
+     */
+    public static function discountTiers(string $written): ?array
+    {
+        $tiers = [];
+
+        foreach (preg_split('/[\s,;]+/', trim($written), -1, PREG_SPLIT_NO_EMPTY) ?: [] as $pair) {
+            if (! preg_match('/^(\d+(?:\.\d{1,2})?)[=:](\d+(?:\.\d{1,2})?)$/', $pair, $found)) {
+                return null;
+            }
+
+            $threshold = number_format((float) $found[1], 2, '.', '');
+            if (isset($tiers[$threshold]) || (float) $found[2] > 100) {
+                return null;
+            }
+
+            $tiers[$threshold] = (float) $found[2];
+        }
+
+        uksort($tiers, fn (string $a, string $b) => (float) $a <=> (float) $b);
+
+        return $tiers;
     }
 
     public function destroyClientGroup(ClientGroup $group)

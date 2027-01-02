@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Cart;
 use App\Models\Client;
+use App\Models\ClientGroup;
 use App\Models\Domain;
 use App\Models\DomainPricing;
 use App\Models\Order;
@@ -540,6 +541,32 @@ class CartService
         $untaxed = 0.0;
         $enrichedItems = [];
 
+        // The customer's group discount, which can differ by product group:
+        // what each line adds to either side is kept by the discount it takes.
+        $group = $this->cartClient($cart)?->group;
+        $group = $group instanceof ClientGroup && $group->givesDiscount() ? $group : null;
+        $productGroups = $group !== null ? $this->productGroupsFor($items) : [];
+        $discountable = [];
+
+        // A discount that grows with the products the client holds counts
+        // the ones in this basket too, as the invoice will: the product that
+        // reaches a threshold is charged at the new rate.
+        $inBasket = [];
+        foreach ($productGroups as $index => $productGroupId) {
+            if ((float) ($items[$index]['price'] ?? 0) > 0) {
+                $inBasket[$productGroupId] = ($inBasket[$productGroupId] ?? 0) + 1;
+            }
+        }
+        $groupPercents = [];
+        $groupPercent = function (?int $productGroupId) use (&$groupPercents, $group, $cart, $inBasket): float {
+            return $groupPercents[$productGroupId ?? 0] ??= app(ClientGroupDiscountService::class)->percentFor(
+                $group,
+                $this->cartClient($cart),
+                $productGroupId,
+                alsoProducts: $inBasket[$productGroupId ?? 0] ?? 0,
+            );
+        };
+
         foreach ($items as $index => $item) {
             $price = (float) ($item['price'] ?? 0);
             $setupFee = (float) ($item['setup_fee'] ?? 0);
@@ -547,11 +574,20 @@ class CartService
 
             $addonTotal = array_sum(array_map(fn ($a) => (float) ($a['price'] ?? 0), $addons));
 
+            // A domain line belongs to no product group; the setup fee and
+            // the addons take the discount of their product, as on the invoice.
+            $percent = $group !== null
+                ? number_format($groupPercent($productGroups[$index] ?? null), 2, '.', '')
+                : '0.00';
+            $discountable[$percent] ??= ['taxable' => 0.0, 'untaxed' => 0.0];
+
             // The setup fee is taxed as its product is, as the invoice writes it.
             if ($taxFlags['items'][$index] ?? true) {
                 $taxable += $price + $setupFee;
+                $discountable[$percent]['taxable'] += $price + $setupFee;
             } else {
                 $untaxed += $price + $setupFee;
+                $discountable[$percent]['untaxed'] += $price + $setupFee;
             }
 
             foreach ($addons as $addonIndex => $addon) {
@@ -559,8 +595,10 @@ class CartService
 
                 if ($taxFlags['addons'][$index][$addonIndex] ?? true) {
                     $taxable += $addonPrice;
+                    $discountable[$percent]['taxable'] += $addonPrice;
                 } else {
                     $untaxed += $addonPrice;
+                    $discountable[$percent]['untaxed'] += $addonPrice;
                 }
             }
 
@@ -581,16 +619,19 @@ class CartService
         // The group discount comes off each side separately, exactly as the
         // invoice writes it, so the taxable amount falls by the discount given
         // on taxable work and no more.
-        $groupPercent = (float) ($this->cartClient($cart)?->group?->discount_percent ?? 0);
         $groupDiscount = 0.0;
 
-        if ($groupPercent > 0) {
-            $onTaxable = round($taxable * ($groupPercent / 100), 2);
-            $onUntaxed = round($untaxed * ($groupPercent / 100), 2);
+        foreach ($discountable as $percent => $sides) {
+            if ((float) $percent <= 0) {
+                continue;
+            }
+
+            $onTaxable = round($sides['taxable'] * ((float) $percent / 100), 2);
+            $onUntaxed = round($sides['untaxed'] * ((float) $percent / 100), 2);
 
             $taxable -= $onTaxable;
             $untaxed -= $onUntaxed;
-            $groupDiscount = $onTaxable + $onUntaxed;
+            $groupDiscount += $onTaxable + $onUntaxed;
         }
 
         $promoDiscount = 0.0;
@@ -698,6 +739,32 @@ class CartService
             'items' => $enrichedItems,
             'promo_code' => $promoCode,
         ];
+    }
+
+    /**
+     * The product group of each basket line, by line index. A domain line has
+     * none.
+     *
+     * @param  array<int, array<string, mixed>>  $items
+     * @return array<int, int>
+     */
+    private function productGroupsFor(array $items): array
+    {
+        $productIds = [];
+
+        foreach ($items as $index => $item) {
+            if (($item['type'] ?? 'product') !== 'domain' && ! empty($item['product_id'])) {
+                $productIds[$index] = (int) $item['product_id'];
+            }
+        }
+
+        if ($productIds === []) {
+            return [];
+        }
+
+        $groups = Product::whereIn('id', array_unique($productIds))->pluck('group_id', 'id');
+
+        return array_filter(array_map(fn (int $productId) => (int) ($groups[$productId] ?? 0), $productIds));
     }
 
     /**

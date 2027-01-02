@@ -304,9 +304,9 @@ class InvoiceService
      */
     private function applyGroupDiscount(Invoice $invoice): void
     {
-        $percent = (float) ($invoice->client?->group?->discount_percent ?? 0);
+        $group = $invoice->client?->group;
 
-        if ($percent <= 0) {
+        if ($group === null || ! $group->givesDiscount()) {
             return;
         }
 
@@ -318,26 +318,53 @@ class InvoiceService
             return;
         }
 
-        $groupName = $invoice->client->group->name;
+        // A group can be given a discount of its own on some product groups,
+        // and that one can grow with what the client holds: each line takes
+        // the discount of the product group it was sold from. The services
+        // this invoice sells count as held already.
+        $discounts = app(ClientGroupDiscountService::class);
+        $lines = $discounts->lineProductGroups($invoice->items);
+        $percents = [];
+        $percentOf = function (?int $productGroupId) use (&$percents, $discounts, $group, $invoice, $lines): float {
+            return $percents[$productGroupId ?? 0] ??= $discounts->percentFor(
+                $group,
+                $invoice->client,
+                $productGroupId,
+                array_values(array_intersect_key($lines['services'], array_filter($lines['groups'], fn (int $id) => $id === $productGroupId))),
+                at: $invoice->date ? Carbon::parse($invoice->date) : null,
+            );
+        };
 
-        // Taxable and untaxed lines are discounted separately so the taxable
-        // amount falls by exactly the discount given on taxable work, and each
-        // VAT rate gets its own line so its tax falls by the discount on it.
-        foreach ([true, false] as $taxed) {
-            foreach ($this->groupByVat($invoice->items->where('taxed', $taxed)) as $lines) {
-                $base = (float) $lines->sum(fn ($item) => (float) $item->amount * (int) $item->qty);
+        $byPercent = $invoice->items->groupBy(
+            fn ($item) => number_format($percentOf($lines['groups'][$item->id] ?? null), 2, '.', '')
+        );
 
-                if ($base <= 0) {
-                    continue;
+        foreach ($byPercent as $percent => $items) {
+            $percent = (float) $percent;
+
+            if ($percent <= 0) {
+                continue;
+            }
+
+            // Taxable and untaxed lines are discounted separately so the taxable
+            // amount falls by exactly the discount given on taxable work, and each
+            // VAT rate gets its own line so its tax falls by the discount on it.
+            foreach ([true, false] as $taxed) {
+                foreach ($this->groupByVat($items->where('taxed', $taxed)) as $lines) {
+                    $base = (float) $lines->sum(fn ($item) => (float) $item->amount * (int) $item->qty);
+
+                    if ($base <= 0) {
+                        continue;
+                    }
+
+                    $this->addLineItem($invoice, [
+                        'type' => 'Discount',
+                        'rel_id' => 0,
+                        'description' => "{$group->name} discount ({$percent}%)",
+                        'amount' => -round($base * ($percent / 100), 2),
+                        'taxed' => $taxed,
+                    ] + $this->vatOf($lines));
                 }
-
-                $this->addLineItem($invoice, [
-                    'type' => 'Discount',
-                    'rel_id' => 0,
-                    'description' => "{$groupName} discount ({$percent}%)",
-                    'amount' => -round($base * ($percent / 100), 2),
-                    'taxed' => $taxed,
-                ] + $this->vatOf($lines));
             }
         }
     }
