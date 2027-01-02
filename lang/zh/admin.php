@@ -811,6 +811,8 @@ return [
     'client_groups.create_group' => '创建组',
     'client_groups.description' => '客户组可用于客户分类，并为各组设置不同的折扣、付款期限或其他选项。',
     'client_groups.discount_pct' => '折扣%',
+    'client_groups.product_group_discounts' => '按产品组设置折扣 %',
+    'client_groups.product_group_discounts_hint' => '留空则该产品组使用客户组的通用折扣。填写数字则在该产品组替代通用折扣；0 表示该产品组按原价计费。',
     'client_groups.suspend_exempt' => '从不自动暂停此组的客户',
     'client_groups.terminate_exempt' => '从不自动终止此组客户的服务',
     'client_groups.group_name' => '组名称',

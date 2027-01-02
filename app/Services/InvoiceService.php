@@ -12,9 +12,13 @@ use App\Models\Client;
 use App\Models\Credit;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
+use App\Models\Product;
+use App\Models\Service;
+use App\Models\ServiceAddon;
 use App\Models\Setting;
 use App\Models\TaxRule;
 use App\Models\Transaction;
+use App\Models\Upgrade;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
@@ -304,9 +308,9 @@ class InvoiceService
      */
     private function applyGroupDiscount(Invoice $invoice): void
     {
-        $percent = (float) ($invoice->client?->group?->discount_percent ?? 0);
+        $group = $invoice->client?->group;
 
-        if ($percent <= 0) {
+        if ($group === null || ! $group->givesDiscount()) {
             return;
         }
 
@@ -318,28 +322,99 @@ class InvoiceService
             return;
         }
 
-        $groupName = $invoice->client->group->name;
+        // A group can be given a discount of its own on some product groups:
+        // each line takes the discount of the product group it was sold from.
+        $productGroups = $this->productGroupsOf($invoice->items);
+        $byPercent = $invoice->items->groupBy(
+            fn ($item) => number_format($group->discountFor($productGroups[$item->id] ?? null), 2, '.', '')
+        );
 
-        // Taxable and untaxed lines are discounted separately so the taxable
-        // amount falls by exactly the discount given on taxable work, and each
-        // VAT rate gets its own line so its tax falls by the discount on it.
-        foreach ([true, false] as $taxed) {
-            foreach ($this->groupByVat($invoice->items->where('taxed', $taxed)) as $lines) {
-                $base = (float) $lines->sum(fn ($item) => (float) $item->amount * (int) $item->qty);
+        foreach ($byPercent as $percent => $items) {
+            $percent = (float) $percent;
 
-                if ($base <= 0) {
-                    continue;
+            if ($percent <= 0) {
+                continue;
+            }
+
+            // Taxable and untaxed lines are discounted separately so the taxable
+            // amount falls by exactly the discount given on taxable work, and each
+            // VAT rate gets its own line so its tax falls by the discount on it.
+            foreach ([true, false] as $taxed) {
+                foreach ($this->groupByVat($items->where('taxed', $taxed)) as $lines) {
+                    $base = (float) $lines->sum(fn ($item) => (float) $item->amount * (int) $item->qty);
+
+                    if ($base <= 0) {
+                        continue;
+                    }
+
+                    $this->addLineItem($invoice, [
+                        'type' => 'Discount',
+                        'rel_id' => 0,
+                        'description' => "{$group->name} discount ({$percent}%)",
+                        'amount' => -round($base * ($percent / 100), 2),
+                        'taxed' => $taxed,
+                    ] + $this->vatOf($lines));
                 }
-
-                $this->addLineItem($invoice, [
-                    'type' => 'Discount',
-                    'rel_id' => 0,
-                    'description' => "{$groupName} discount ({$percent}%)",
-                    'amount' => -round($base * ($percent / 100), 2),
-                    'taxed' => $taxed,
-                ] + $this->vatOf($lines));
             }
         }
+    }
+
+    /**
+     * The product group each line was sold from, by line id: the product of
+     * its service for a service, setup fee or overage line, of the addon's
+     * service for an addon, and the product an upgrade moves to. A line that
+     * belongs to no product (a domain, a manual line) is left out.
+     *
+     * @param  Collection<array-key, mixed>  $items
+     * @return array<int, int>
+     */
+    private function productGroupsOf(Collection $items): array
+    {
+        $serviceOf = [];
+        $productOf = [];
+
+        $ofType = fn (array $types) => $items->whereIn('type', $types)->filter(fn ($item) => (int) $item->rel_id > 0);
+
+        foreach ($ofType(['Hosting', 'Service', 'hosting', 'service', 'Setup', 'Overage']) as $item) {
+            $serviceOf[$item->id] = (int) $item->rel_id;
+        }
+
+        $addonLines = $ofType(['Addon']);
+        $addonServices = $addonLines->isEmpty() ? [] : ServiceAddon::whereIn('id', $addonLines->pluck('rel_id'))->pluck('service_id', 'id');
+        foreach ($addonLines as $item) {
+            if (isset($addonServices[$item->rel_id])) {
+                $serviceOf[$item->id] = (int) $addonServices[$item->rel_id];
+            }
+        }
+
+        $upgradeLines = $ofType(['Upgrade']);
+        $upgrades = $upgradeLines->isEmpty() ? [] : Upgrade::whereIn('id', $upgradeLines->pluck('rel_id'))->get()->keyBy('id');
+        foreach ($upgradeLines as $item) {
+            $upgrade = $upgrades[$item->rel_id] ?? null;
+
+            if ($upgrade?->type === 'product') {
+                $productOf[$item->id] = (int) $upgrade->new_value;
+            } elseif ($upgrade !== null) {
+                $serviceOf[$item->id] = (int) $upgrade->rel_id;
+            }
+        }
+
+        if ($serviceOf !== []) {
+            $products = Service::whereIn('id', array_unique($serviceOf))->pluck('product_id', 'id');
+            foreach ($serviceOf as $itemId => $serviceId) {
+                if (! empty($products[$serviceId])) {
+                    $productOf[$itemId] = (int) $products[$serviceId];
+                }
+            }
+        }
+
+        if ($productOf === []) {
+            return [];
+        }
+
+        $groups = Product::whereIn('id', array_unique($productOf))->pluck('group_id', 'id');
+
+        return array_filter(array_map(fn (int $productId) => (int) ($groups[$productId] ?? 0), $productOf));
     }
 
     /**

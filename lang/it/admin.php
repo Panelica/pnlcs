@@ -683,6 +683,8 @@ return [
     'client_groups.create_group' => 'Crea gruppo',
     'client_groups.description' => 'I gruppi clienti permettono di categorizzare i clienti e applicare impostazioni, livelli di sconto o termini di pagamento diversi per gruppo.',
     'client_groups.discount_pct' => 'Sconto %',
+    'client_groups.product_group_discounts' => 'Sconto % per gruppo di prodotti',
+    'client_groups.product_group_discounts_hint' => 'Lascia vuoto un campo per applicare a quel gruppo di prodotti lo sconto generale del gruppo. Un numero lo sostituisce; 0 lascia quel gruppo di prodotti a prezzo pieno.',
     'client_groups.suspend_exempt' => 'Non sospendere mai automaticamente i clienti di questo gruppo',
     'client_groups.terminate_exempt' => 'Non terminare mai automaticamente i clienti di questo gruppo',
     'client_groups.group_name' => 'Nome del gruppo',

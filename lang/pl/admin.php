@@ -811,6 +811,8 @@ return [
     'client_groups.create_group' => 'Utwórz grupę',
     'client_groups.description' => 'Grupy klientów umożliwiają kategoryzację klientów i stosowanie różnych ustawień, poziomów rabatów lub warunków płatności dla każdej grupy.',
     'client_groups.discount_pct' => 'Rabat %',
+    'client_groups.product_group_discounts' => 'Rabat % według grupy produktów',
+    'client_groups.product_group_discounts_hint' => 'Pozostaw pole puste, aby dla tej grupy produktów obowiązywał ogólny rabat grupy. Liczba zastępuje go w tej grupie; 0 pozostawia tę grupę produktów w pełnej cenie.',
     'client_groups.suspend_exempt' => 'Nigdy nie zawieszaj automatycznie klientów tej grupy',
     'client_groups.terminate_exempt' => 'Nigdy nie usuwaj automatycznie usług klientów tej grupy',
     'client_groups.group_name' => 'Nazwa grupy',

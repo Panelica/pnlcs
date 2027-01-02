@@ -802,6 +802,8 @@ return [
     'client_groups.create_group' => 'Grup Oluştur',
     'client_groups.description' => 'Müşteri grupları, müşterilerinizi sınıflandırmanızı ve her gruba farklı ayarlar, indirim oranları veya ödeme koşulları uygulamanızı sağlar.',
     'client_groups.discount_pct' => 'İndirim %',
+    'client_groups.product_group_discounts' => 'Ürün grubuna göre indirim %',
+    'client_groups.product_group_discounts_hint' => 'Bir alanı boş bırakırsanız o ürün grubunda grubun genel indirimi uygulanır. Bir sayı orada onun yerine geçer; 0 o ürün grubunu tam fiyatta bırakır.',
     'client_groups.suspend_exempt' => 'Bu gruptaki müşterileri asla otomatik askıya alma',
     'client_groups.terminate_exempt' => 'Bu gruptaki müşterilerin hizmetlerini asla otomatik kapatma',
     'client_groups.group_name' => 'Grup Adı',
