@@ -811,6 +811,8 @@ return [
     'client_groups.create_group' => 'Gruppe erstellen',
     'client_groups.description' => 'Mit Kundengruppen können Sie Kunden kategorisieren und pro Gruppe unterschiedliche Einstellungen, Rabattstufen oder Zahlungsbedingungen anwenden.',
     'client_groups.discount_pct' => 'Rabatt %',
+    'client_groups.product_group_discounts' => 'Rabatt % nach Produktgruppe',
+    'client_groups.product_group_discounts_hint' => 'Lassen Sie ein Feld leer, damit für diese Produktgruppe der allgemeine Rabatt der Gruppe gilt. Eine Zahl ersetzt ihn dort; 0 belässt diese Produktgruppe beim vollen Preis.',
     'client_groups.suspend_exempt' => 'Kunden dieser Gruppe nie automatisch sperren',
     'client_groups.terminate_exempt' => 'Kunden dieser Gruppe nie automatisch kündigen',
     'client_groups.group_name' => 'Gruppenname',

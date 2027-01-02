@@ -811,6 +811,8 @@ return [
     'client_groups.create_group' => 'Create Group',
     'client_groups.description' => 'Client groups allow you to categorize clients and apply different settings, discount levels, or payment terms per group.',
     'client_groups.discount_pct' => 'Discount %',
+    'client_groups.product_group_discounts' => 'Discount % by product group',
+    'client_groups.product_group_discounts_hint' => 'Leave a field empty to give the group\'s general discount on that product group. A number replaces it there; 0 keeps that product group at full price.',
     'client_groups.suspend_exempt' => 'Never suspend this group\'s clients automatically',
     'client_groups.terminate_exempt' => 'Never terminate this group\'s clients automatically',
     'client_groups.group_name' => 'Group Name',

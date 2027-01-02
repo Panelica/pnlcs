@@ -49,6 +49,7 @@ use App\Models\Pricing;
 use App\Models\Product;
 use App\Models\ProductAddon;
 use App\Models\ProductBundle;
+use App\Models\ProductGroup;
 use App\Models\Promotion;
 use App\Models\Quote;
 use App\Models\RegistrarSettings;
@@ -90,6 +91,7 @@ use App\Support\ServerAddress;
 use App\Support\TaxNotice;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -2787,21 +2789,74 @@ class ConfigController extends Controller
     // ===== CLIENT GROUPS =====
     public function clientGroups()
     {
-        return view('admin.config.client-groups', ['groups' => ClientGroup::withCount('clients')->get()]);
+        return view('admin.config.client-groups', [
+            'groups' => ClientGroup::withCount('clients')->with('productGroupDiscounts')->get(),
+            'productGroups' => ProductGroup::orderBy('sort_order')->orderBy('name')->get(['id', 'name']),
+        ]);
     }
 
     public function storeClientGroup(Request $request)
     {
-        ClientGroup::create($request->validate(['name' => 'required', 'color' => 'nullable|string|max:7', 'discount_percent' => 'nullable|numeric|min:0|max:100', 'suspend_exempt' => 'sometimes|boolean', 'terminate_exempt' => 'sometimes|boolean']));
+        $data = $request->validate($this->clientGroupRules());
+        $group = ClientGroup::create(Arr::except($data, 'product_group_discounts'));
+        $this->saveProductGroupDiscounts($group, $data['product_group_discounts'] ?? null);
 
         return back()->with('success', __('admin.messages.client_group_created'));
     }
 
     public function updateClientGroup(Request $request, ClientGroup $group)
     {
-        $group->update($request->validate(['name' => 'required', 'color' => 'nullable|string|max:7', 'discount_percent' => 'nullable|numeric|min:0|max:100', 'suspend_exempt' => 'sometimes|boolean', 'terminate_exempt' => 'sometimes|boolean']));
+        $data = $request->validate($this->clientGroupRules());
+        $group->update(Arr::except($data, 'product_group_discounts'));
+        $this->saveProductGroupDiscounts($group, $data['product_group_discounts'] ?? null);
 
         return back()->with('success', __('admin.messages.client_group_updated'));
+    }
+
+    /** @return array<string, string> */
+    private function clientGroupRules(): array
+    {
+        return [
+            'name' => 'required',
+            'color' => 'nullable|string|max:7',
+            'discount_percent' => 'nullable|numeric|min:0|max:100',
+            'suspend_exempt' => 'sometimes|boolean',
+            'terminate_exempt' => 'sometimes|boolean',
+            'product_group_discounts' => 'sometimes|array',
+            'product_group_discounts.*' => 'nullable|numeric|min:0|max:100',
+        ];
+    }
+
+    /**
+     * The discounts of the group on single product groups, as the form sent
+     * them: a number is kept - zero included, it keeps that product group at
+     * full price - and an empty field goes back to the general discount. A
+     * request without the fields (the API, an older form) changes nothing.
+     *
+     * @param  array<int|string, mixed>|null  $discounts  percent by product group id
+     */
+    private function saveProductGroupDiscounts(ClientGroup $group, ?array $discounts): void
+    {
+        if ($discounts === null) {
+            return;
+        }
+
+        $known = ProductGroup::whereIn('id', array_keys($discounts))->pluck('id')->all();
+
+        foreach ($known as $productGroupId) {
+            $percent = $discounts[$productGroupId] ?? null;
+
+            if ($percent === null || $percent === '') {
+                $group->productGroupDiscounts()->where('product_group_id', $productGroupId)->delete();
+
+                continue;
+            }
+
+            $group->productGroupDiscounts()->updateOrCreate(
+                ['product_group_id' => $productGroupId],
+                ['discount_percent' => $percent],
+            );
+        }
     }
 
     public function destroyClientGroup(ClientGroup $group)
